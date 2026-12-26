@@ -23,6 +23,7 @@ export const SERIES_SCHEMA = "paystage-x402-list-series/v1";
 export const CENSUS_HOSTS_SCHEMA = "paystage-census-hosts/v1";
 export const AGREEMENT_SCHEMA = "paystage-x402-list-agreement/v1";
 export const TRACTION_SCHEMA = "paystage-x402-list-traction/v1";
+export const SETTLEMENT_SCHEMA = "paystage-x402-list-settlement/v1";
 
 export const X402_LIST_SOURCE = Object.freeze({
   name: "x402-list.com",
@@ -720,6 +721,9 @@ export function copyGuardProblems(text, label = "copy") {
   if (/\$?347,?584|\$?398,?646|\b35\.0%|\b64\.7%|\b72\.7%|\b205,?161|\b24,?940|\b95\.6%|\b639,?216|\b2,096,237|\b2,114,080|\$1,?840\b/.test(value)) {
     problems.push(`${label}: types an R656 traction figure that must come from the generated snapshot`);
   }
+  if (/\$?386,?979|\$?2,562,?775|\b15\.1%|\b18\.3%|\b21\.2%\b/.test(value)) {
+    problems.push(`${label}: types an R551 settlement-share figure that must come from the generated snapshot`);
+  }
   if (/\blike-for-like\b/i.test(value)) {
     problems.push(`${label}: presents x402-list traction as like-for-like with our Base-USDC count`);
   }
@@ -1009,6 +1013,137 @@ export function normalizeTraction(raw) {
   };
 }
 
+/** A settlement share is refused when the denominator it is a share of is missing or non-positive. */
+export class MissingDenominatorError extends Error {
+  constructor(message, { field, denominator } = {}) {
+    super(message);
+    this.name = "MissingDenominatorError";
+    this.field = field;
+    this.denominator = denominator;
+  }
+}
+
+/**
+ * The two settlement denominators side by side (#1571). x402-list publishes a share
+ * (15.1%) of *its own* facilitator sum, which is a sum per facilitator and not deduplicated;
+ * x402stats publishes a 30-day raw total. The two totals are ~21% apart, so the same
+ * numerator is ~15.1% of one and ~18.3% of the other, and a share printed without the
+ * denominator it belongs to is the defect this refuses.
+ */
+export function normalizeSettlementShare({ numeratorUsd, sharePct, denominatorUsd, label = "settlement" }) {
+  if (!isNum(numeratorUsd) || numeratorUsd <= 0) {
+    throw new Error(`x402-list: ${label} numerator is ${JSON.stringify(numeratorUsd)}, expected a positive number`);
+  }
+  if (!isNum(sharePct) || sharePct <= 0 || sharePct > 100) {
+    throw new Error(`x402-list: ${label} share is ${JSON.stringify(sharePct)}, expected a percentage in (0, 100]`);
+  }
+  if (!isNum(denominatorUsd) || denominatorUsd <= 0) {
+    throw new MissingDenominatorError(
+      `x402-list: refusing ${label} share ${sharePct}% of ${numeratorUsd} without a positive denominator (got ${JSON.stringify(denominatorUsd)})`,
+      { field: "denominatorUsd", denominator: denominatorUsd },
+    );
+  }
+  const rederived = round1((numeratorUsd / denominatorUsd) * 100);
+  if (Math.abs(rederived - sharePct) > 0.15) {
+    throw new Error(
+      `x402-list: ${label} share ${sharePct}% does not re-derive from ${numeratorUsd} / ${denominatorUsd} (${rederived}%)`,
+    );
+  }
+  return { numeratorUsd, sharePct, denominatorUsd, rederivedPct: rederived };
+}
+
+/**
+ * Normalise the dated R551 settlement-share read (#1571). x402-list's home page states
+ * $386,979 paid to listed services over 30 days = 15.1% of all facilitator settlement;
+ * that 15.1% is a share of its own ~$2.56M non-deduplicated facilitator sum, not of
+ * x402stats' $2,114,080 raw (where it would be 18.3%). Its per-facilitator JSON
+ * (`/api/v1/stats`) was metered when read — 402 `metering_fee_required`, $0.01/call.
+ */
+export function normalizeSettlement(raw, { x402statsRawVolumeUsd30d } = {}) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new TypeError("x402-list: settlement input is not an object");
+  }
+  if (raw.schema !== SETTLEMENT_SCHEMA) {
+    throw new Error(`x402-list: settlement schema is ${String(raw.schema)}, expected ${SETTLEMENT_SCHEMA}`);
+  }
+  if (typeof raw.at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw.at)) {
+    throw new Error("x402-list: settlement input has no YYYY-MM-DD at date");
+  }
+  if (typeof raw.readAt !== "string" || raw.readAt.trim() === "") {
+    throw new Error("x402-list: settlement input has no readAt timestamp");
+  }
+  const numerator = moneyNumber(raw.paidToServicesUsd30d, "settlement.paidToServicesUsd30d", { positive: true });
+  const share = moneyNumber(raw.shareOfFacilitatorPct, "settlement.shareOfFacilitatorPct", { positive: true });
+  if (share > 100) throw new Error(`x402-list: settlement share ${share} is above 100%`);
+  const xs = raw.x402stats;
+  if (!xs || typeof xs !== "object") throw new Error("x402-list: settlement input has no x402stats block");
+  const statsRaw = moneyNumber(xs.volumeUsd30d, "settlement.x402stats.volumeUsd30d", { positive: true });
+  if (typeof xs.readAt !== "string" || xs.readAt.trim() === "") {
+    throw new Error("x402-list: settlement x402stats block has no readAt timestamp");
+  }
+  if (x402statsRawVolumeUsd30d !== undefined && x402statsRawVolumeUsd30d !== statsRaw) {
+    throw new Error(
+      `x402-list: settlement x402stats volume ${statsRaw} disagrees with the traction input's ${x402statsRawVolumeUsd30d} — one denominator, two values`,
+    );
+  }
+  // x402-list's own denominator is not published as a number: it is implied by its share.
+  // It is derived here, never typed, and the derivation is stated with the figure.
+  const impliedListDenominatorUsd = numerator / (share / 100);
+  const own = normalizeSettlementShare({
+    numeratorUsd: numerator,
+    sharePct: share,
+    denominatorUsd: impliedListDenominatorUsd,
+    label: "x402-list",
+  });
+  const againstX402stats = normalizeSettlementShare({
+    numeratorUsd: numerator,
+    sharePct: round1((numerator / statsRaw) * 100),
+    denominatorUsd: statsRaw,
+    label: "x402stats",
+  });
+  const sj = raw.statsJson;
+  if (!sj || typeof sj !== "object") throw new Error("x402-list: settlement input has no statsJson block");
+  if (!Number.isInteger(sj.status) || sj.status < 400) {
+    throw new Error(`x402-list: settlement statsJson.status is ${JSON.stringify(sj.status)}, expected a 4xx refusal`);
+  }
+  if (typeof sj.error !== "string" || sj.error.trim() === "") {
+    throw new Error("x402-list: settlement statsJson has no named error");
+  }
+  const price = moneyNumber(sj.priceUsd, "settlement.statsJson.priceUsd", { positive: true });
+  return {
+    schema: SETTLEMENT_SCHEMA,
+    at: raw.at,
+    measuredAt: text(raw.measuredAt),
+    readAt: raw.readAt,
+    sourceUrl: text(raw.sourceUrl),
+    measuredServices: Number.isInteger(raw.measuredServices) ? raw.measuredServices : null,
+    topServiceSharePct: isNum(raw.topServiceSharePct) ? raw.topServiceSharePct : null,
+    denominatorNote: text(raw.denominatorNote),
+    list: {
+      numeratorUsd: own.numeratorUsd,
+      sharePct: own.sharePct,
+      denominatorUsd: round2(impliedListDenominatorUsd),
+      denominatorInferred: true,
+    },
+    x402stats: {
+      numeratorUsd: againstX402stats.numeratorUsd,
+      sharePct: againstX402stats.sharePct,
+      denominatorUsd: statsRaw,
+      denominatorInferred: false,
+      readAt: xs.readAt,
+    },
+    gapPct: round1((Math.abs(impliedListDenominatorUsd - statsRaw) / statsRaw) * 100),
+    statsJson: {
+      url: text(sj.url),
+      readAt: text(sj.readAt),
+      status: sj.status,
+      error: sj.error,
+      priceUsd: price,
+      metered: true,
+    },
+  };
+}
+
 /** Re-derive the published summary from a stored snapshot and the dated census input. */
 export function deriveSummaryFromSnapshot(snapshot, census, options = {}) {
   if (!snapshot || snapshot.schema !== X402_LIST_SCHEMA) {
@@ -1079,6 +1214,13 @@ export function deriveSummaryFromSnapshot(snapshot, census, options = {}) {
     assessments: assessmentCounts,
     agreement: options.agreement ? normalizeAgreement(options.agreement, snapshot) : null,
     traction: options.traction ? normalizeTraction(options.traction) : null,
+    settlement: options.settlement
+      ? normalizeSettlement(options.settlement, {
+          x402statsRawVolumeUsd30d: options.traction
+            ? normalizeTraction(options.traction).facilitator.x402statsRawVolumeUsd30d
+            : undefined,
+        })
+      : null,
     counts: {
       services: services.length,
       endpoints,

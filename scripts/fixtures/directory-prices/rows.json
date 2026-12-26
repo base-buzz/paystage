@@ -1,0 +1,140 @@
+{
+  "schema": "x402-merchant-directory/v1",
+  "at": "2026-12-22",
+  "sourceTotal": 4,
+  "fetched": 4,
+  "complete": true,
+  "source": {
+    "census": { "name": "price-fixture", "verifiedOn": "2026-12-22" },
+    "history": [],
+    "demand": null,
+    "upstream": { "capturedOn": "2026-12-15", "method": "fixture", "evidence": "fixture" },
+    "prices": { "capturedOn": "2026-12-22", "method": "fixture: two probes per row", "script": "fixture" }
+  },
+  "rows": [
+    {
+      "host": "orth-predictleads.example",
+      "resource": "https://orth-predictleads.example/predictleads/v3/companies/:company_id_or_domain/similar_companies",
+      "upstream": "PredictLeads",
+      "category": "data",
+      "priceUsd": 0.04,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": ["Base"],
+      "challengeBytes": 1000,
+      "firstVerifiedOn": "2026-11-27",
+      "lastVerifiedOn": "2026-11-27",
+      "verifiedSource": "price-fixture",
+      "payTo": "0x0000000000000000000000000000000000000001",
+      "x402scan": null,
+      "quotedAt": "2026-12-22T12:00:00.000Z",
+      "dynamic": true,
+      "live": {
+        "readAt": "2026-12-22T12:00:00.000Z",
+        "verdict": "varies",
+        "amountAtomic": "872000",
+        "amountUsd": 0.872,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          { "readAt": "2026-12-22T12:00:00.000Z", "status": 402, "source": "header", "version": 2, "amountAtomic": "872000", "amountUsd": 0.872, "network": "eip155:8453", "cause": null },
+          { "readAt": "2026-12-22T12:00:01.000Z", "status": 402, "source": "header", "version": 2, "amountAtomic": "436000", "amountUsd": 0.436, "network": "eip155:8453", "cause": null }
+        ]
+      }
+    },
+    {
+      "host": "fixed-agrees.example",
+      "resource": "https://fixed-agrees.example/v1/weather",
+      "upstream": "Open-Meteo",
+      "category": "data",
+      "priceUsd": 0.002,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": ["Base"],
+      "challengeBytes": 1000,
+      "firstVerifiedOn": "2026-11-27",
+      "lastVerifiedOn": "2026-11-27",
+      "verifiedSource": "price-fixture",
+      "payTo": "0x0000000000000000000000000000000000000002",
+      "x402scan": null,
+      "quotedAt": "2026-12-22T12:00:00.000Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T12:00:00.000Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          { "readAt": "2026-12-22T12:00:00.000Z", "status": 402, "source": "header", "version": 2, "amountAtomic": "2000", "amountUsd": 0.002, "network": "eip155:8453", "cause": null },
+          { "readAt": "2026-12-22T12:00:01.000Z", "status": 402, "source": "header", "version": 2, "amountAtomic": "2000", "amountUsd": 0.002, "network": "eip155:8453", "cause": null }
+        ]
+      }
+    },
+    {
+      "host": "stale-fixed.example",
+      "resource": "https://stale-fixed.example/v1/perp",
+      "upstream": "unstated",
+      "category": "data",
+      "priceUsd": 0.002,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": ["Base"],
+      "challengeBytes": 1000,
+      "firstVerifiedOn": "2026-11-27",
+      "lastVerifiedOn": "2026-11-27",
+      "verifiedSource": "price-fixture",
+      "payTo": "0x0000000000000000000000000000000000000003",
+      "x402scan": null,
+      "quotedAt": "2026-11-27T00:00:00.000Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T12:00:00.000Z",
+        "verdict": "mismatch",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          { "readAt": "2026-12-22T12:00:00.000Z", "status": 402, "source": "header", "version": 2, "amountAtomic": "1000", "amountUsd": 0.001, "network": "eip155:8453", "cause": null },
+          { "readAt": "2026-12-22T12:00:01.000Z", "status": 402, "source": "header", "version": 2, "amountAtomic": "1000", "amountUsd": 0.001, "network": "eip155:8453", "cause": null }
+        ]
+      }
+    },
+    {
+      "host": "unreadable.example",
+      "resource": "https://unreadable.example/v1/gone",
+      "upstream": "unstated",
+      "category": "data",
+      "priceUsd": 0.01,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": ["Base"],
+      "challengeBytes": 1000,
+      "firstVerifiedOn": "2026-11-27",
+      "lastVerifiedOn": "2026-11-27",
+      "verifiedSource": "price-fixture",
+      "payTo": "0x0000000000000000000000000000000000000004",
+      "x402scan": null,
+      "quotedAt": "2026-11-27T00:00:00.000Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T12:00:00.000Z",
+        "verdict": "unreadable",
+        "amountAtomic": null,
+        "amountUsd": null,
+        "network": null,
+        "cause": "HTTP 404, no readable 6-decimal accepts[]",
+        "probes": [
+          { "readAt": "2026-12-22T12:00:00.000Z", "status": 404, "source": null, "version": null, "amountAtomic": null, "amountUsd": null, "network": null, "cause": "HTTP 404, no readable 6-decimal accepts[]" },
+          { "readAt": "2026-12-22T12:00:01.000Z", "status": 404, "source": null, "version": null, "amountAtomic": null, "amountUsd": null, "network": null, "cause": "HTTP 404, no readable 6-decimal accepts[]" }
+        ]
+      }
+    }
+  ]
+}

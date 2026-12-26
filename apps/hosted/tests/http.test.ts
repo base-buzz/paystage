@@ -112,7 +112,7 @@ describe("hosted app", () => {
      * against the live `https://api.paystage.xyz` resource URL (2,284 in this harness), so the cap is still the guard.
      *
      * #1824 moved it again: the three derived-data intel402 challenges carry `paystage.provenance`
-     * (`{source, datasetVersion, asOf, snapshotId}`) plus the readable provenance sentence in
+     * (`{source, datasetVersion, as_of, snapshotId}`, renamed from `asOf` by #1863) plus the readable provenance sentence in
      * `description`, which puts the largest (cost) at 2,840 bytes in this harness. Raising it to
      * 3,072 is a deliberate rise, still >2.6× under the 8 KB proxy limit.
      */

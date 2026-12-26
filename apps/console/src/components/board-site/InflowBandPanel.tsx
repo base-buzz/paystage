@@ -5,14 +5,17 @@ import {
   bandFor,
   bandSentence,
   count,
+  inflowExclusionSentence,
   inflowTotals,
   money,
+  nonReceivableInflowList,
   perTransferLabel,
   topInflowRows,
   topInflowSentence,
 } from "@/lib/market-inflow";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { MARKET_OVER_CAP_DATE, MARKET_OVER_CAP_HEADLINE, marketOverCapSentence } from "@/lib/market-over-cap";
 
 /**
  * **The income is USDC inflow, not x402 revenue (#1792).**
@@ -44,11 +47,21 @@ export function InflowBandPanel() {
         {topInflowSentence()}
       </p>
 
+      <p className="board-note" data-income-exclusion>
+        <strong>Non-receivable payees are not income.</strong> {inflowExclusionSentence()}. The excluded rows:{" "}
+        <span data-income-excluded-list>{nonReceivableInflowList()}</span>.
+      </p>
+
       <p className="board-note" data-inflow-definition data-inflow-caveat>
         <strong>What the field is.</strong> {INCOME7DUSD_DEFINITION}. It includes non-x402 inflows: a deposit,
         treasury move or airdrop lands in the same USDC balance as a paid call, and the observatory publishes no
         field that separates them. The band below is the only per-host test we can make: the average transfer is
         compared with the cheapest call the host advertises.
+      </p>
+
+      {/* #1854 / R822: the price band's over-cap rule. The quote is the price signed; the guard warns and never clamps. */}
+      <p className="board-note" data-over-cap-rule data-over-cap-date={MARKET_OVER_CAP_DATE}>
+        <strong>{MARKET_OVER_CAP_HEADLINE}.</strong> {marketOverCapSentence()}
       </p>
 
       <div className="board-table-wrap">

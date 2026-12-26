@@ -25,6 +25,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { UnprovenSnapshotError, readProvenSnapshot } from "./lib/snapshot-proof.mjs";
+import { DYNAMIC_LABEL, validateDirectoryPrices } from "./lib/directory-prices.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT = join(ROOT, "apps/console/src/lib/directory.generated.json");
@@ -52,6 +53,7 @@ function read(path, label) {
 
 /** #742: the snapshot must prove its capture closed before any published count is read from it. */
 let data = null;
+let dynamicRows = [];
 try {
   data = readProvenSnapshot(SNAPSHOT);
 } catch (error) {
@@ -217,6 +219,21 @@ if (data) {
   if (data.ordering?.by !== "priceUsd" || data.ordering?.direction !== "ascending") {
     fail("the snapshot does not state a price-ascending order");
   }
+
+  /**
+   * #1910 / R833: the stored price is a dated quote and the live 402 is the authority. Every row carries
+   * `quotedAt`, `dynamic` and a two-probe `live` read; a dynamic row never agrees with one number; a
+   * fixed row with a readable 402 must equal it (a stale fixed price is the failure this row exists for).
+   */
+  for (const problem of validateDirectoryPrices(data)) fail(problem);
+  if (!data.source?.prices || !isDate(data.source.prices.capturedOn) || typeof data.source.prices.method !== "string") {
+    fail("the snapshot does not record the price-read provenance under source.prices");
+  }
+  dynamicRows = rows.filter((row) => row.dynamic === true);
+  if (dynamicRows.length === 0) fail("no row is marked dynamic — a directory that quotes a moving price must show one, or the flag is untested");
+  for (const row of dynamicRows) {
+    if (row.live?.verdict !== "varies") fail(`row ${row.host}: dynamic row's verdict is ${row.live?.verdict}, not varies`);
+  }
 }
 
 /**
@@ -237,6 +254,10 @@ if (!page || !/upstreamSentence|DirectoryTable/.test(page)) fail("the page does 
 const table = read(TABLE, "directory table component");
 if (!table || !/row\.upstream|upstreamLabel/.test(table)) fail("the directory table does not render row.upstream");
 if (!table || !/Price<\/th>[\s\S]{0,160}Upstream<\/th>/.test(table)) fail("the upstream column is not rendered beside the price");
+if (!table || !/priceCell/.test(table)) fail("the directory table does not render priceCell()");
+if (!table || !/row\.dynamic/.test(table)) fail("the directory table does not branch on row.dynamic");
+if (lib && !lib.includes(DYNAMIC_LABEL)) fail(`the directory module does not carry the dynamic label "${DYNAMIC_LABEL}"`);
+if (page && !/priceSentence/.test(page)) fail("the page does not state the price provenance and the dynamic count");
 if (route && !/from "@\/lib\/directory"/.test(route)) fail("the JSON endpoint does not import @/lib/directory");
 if (route && !/directoryPayload/.test(route) && !/directorySearchPayload/.test(route)) {
   fail("the JSON endpoint does not serve directoryPayload()/directorySearchPayload()");
@@ -261,5 +282,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; ${data.counts.withUpstream} with a named upstream, ${data.counts.unstated} unstated; upstream required by schema and evidenced; page and JSON read the same snapshot; /directory.json search is free and query-driven`,
+  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; ${data.counts.withUpstream} with a named upstream, ${data.counts.unstated} unstated; upstream required by schema and evidenced; every price is a dated quote with quotedAt+dynamic and its live 402 read (${dynamicRows.length} dynamic); page and JSON read the same snapshot; /directory.json search is free and query-driven`,
 );

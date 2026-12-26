@@ -2,12 +2,13 @@
   "schema": "model-quote-identity/1",
   "row": 1699,
   "measured_on": "2026-12-19",
-  "scope": "per-model routes from the 2026-12-18 fleet probe (R592), the 2026-12-19 per-model probes (R623) and the seller-published alias maps (Taifoon catalog reference_model; Telnyx /v1/models route names). Two non-fleet sellers publish an alias map; aliases are not inferred from suffixes.",
+  "scope": "per-model routes from the 2026-12-18 fleet probe (R592), the 2026-12-19 per-model probes (R623) and the seller-published alias maps (Taifoon catalog reference_model; Telnyx /v1/models route names). Two non-fleet sellers publish an alias map; aliases are not inferred from suffixes. #1803 extends it to the 13 census hosts R665 measured (2026-12-20): every /v1/models map shape and the 546-quote tally, in catalog_alias_surface.",
   "sources": {
     "fleet": "apps/console/src/lib/fleet-endpoint-expansion.generated.json (R592 modelRoutes, probed 2026-12-18)",
     "probes": "docs/research/r623-per-model-probes-2026-12-19.json",
     "taifoon_aliases": "docs/research/r623-taifoon-alias-probes-2026-12-19.json",
-    "inventory": "docs/research/r641-model-alias-inventory-2026-12-19.json"
+    "inventory": "docs/research/r641-model-alias-inventory-2026-12-19.json",
+    "catalog_inventory": "docs/state/model-route-identity-r665-2026-12-20.json (R665, 2026-12-20)"
   },
   "alias_maps": {
     "taifoon": {
@@ -1851,5 +1852,258 @@
       "probed_on": "2026-12-19",
       "source": "docs/research/r623-per-model-probes-2026-12-19.json"
     }
-  ]
+  ],
+  "catalog_alias_surface": {
+    "schema": "paystage.model-alias-surface.v1",
+    "measured_on": "2026-12-20",
+    "source_row": 665,
+    "statement": "13 census hosts publish a model map; the route→model map is the commonest shape (11 GEDX402 shards); sampled, not exhaustive",
+    "census_hosts": 13,
+    "gedx_shards": 11,
+    "mapped_entries": 1372,
+    "catalog_entries": 1786,
+    "hosts": [
+      {
+        "host": "api.xfuel.app",
+        "map_shape": "aliases",
+        "detail": "501 models · top-level 13-entry aliases + 12 alias_patterns + per-entry alias/aliases"
+      },
+      {
+        "host": "api.chit402.com",
+        "map_shape": "aliases",
+        "detail": "501 models · top-level 13-entry aliases + 12 alias_patterns + per-entry alias/aliases"
+      },
+      {
+        "host": "x402.telnyx.com",
+        "map_shape": "aliases",
+        "detail": "18 models · per-entry aliases (whisper has 2)"
+      },
+      {
+        "host": "llm.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "embed.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "search.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "social.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "browser.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "jobs.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "db.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "images-api.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "chat.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      },
+      {
+        "host": "verify.gedx402.com",
+        "map_shape": "routes[].model",
+        "detail": "GEDX402 shard · routes[] with {path, method, model}"
+      }
+    ],
+    "map_shapes": [
+      {
+        "shape": "reference_model",
+        "where": "per-entry",
+        "example": "Taifoon /v1/models"
+      },
+      {
+        "shape": "aliases",
+        "where": "top-level map",
+        "example": "xfuel / chit402 /v1/models (13 entries + alias_patterns)"
+      },
+      {
+        "shape": "aliases",
+        "where": "per-entry list",
+        "example": "Telnyx /v1/models (18 models)"
+      },
+      {
+        "shape": "alias",
+        "where": "per-entry",
+        "example": "agent-data-tools /v1/models (10 models)"
+      },
+      {
+        "shape": "upstream",
+        "where": "per-entry",
+        "example": "AI Foundry /v1/models (7 × 2 hosts)"
+      },
+      {
+        "shape": "root",
+        "where": "per-entry",
+        "example": "chat.madebydevx, agents.ai-rook"
+      },
+      {
+        "shape": "parent",
+        "where": "per-entry",
+        "example": "agents.ai-rook"
+      },
+      {
+        "shape": "routes[].model",
+        "where": "route map",
+        "example": "GEDX402 11 shards (1–192 routes)"
+      }
+    ],
+    "quotes": {
+      "total": 546,
+      "path_same": 530,
+      "path_diff": 16,
+      "path_diff_hosts": [
+        "x402.telnyx.com"
+      ],
+      "path_diff_rows": [
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "moonshotai/Kimi-K3.1-Pro",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/kimi-k3.1-pro"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/deepseek-v4.1-flash"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "moonshotai/Kimi-K3",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/kimi-k3"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "zai-org/GLM-5.3-Flash",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/glm-5.3-flash"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "moonshotai/Kimi-K3.1-Pro-thinking",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/kimi-k3.1-pro-thinking"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "zai-org/GLM-5.2",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/glm-5.2"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "zai-org/GLM-5.3",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/glm-5.3"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "MiniMaxAI/MiniMax-M3-MXFP8",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/minimax-m3"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/deepseek-v4-flash-0731"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "moonshotai/Kimi-K2.6",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/mid"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "Qwen/Qwen3.8-27B",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/qwen3.8-27b"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "meta-llama/Llama-3.3-70B-Instruct",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/llama-3.3-70b"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "moonshotai/Kimi-K2.6-long",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/kimi-long"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "google/gemma-4-26B-A4B-it",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/gemma-4-26b"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "openai/gpt-oss-120b",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/gpt-oss-120b"
+        },
+        {
+          "host": "x402.telnyx.com",
+          "called_id": "MiniMaxAI/MiniMax-M2.7",
+          "called_url": "https://x402.telnyx.com/v1/chat/completions",
+          "called_path": "/v1/chat/completions",
+          "quote_path": "/v1/chat/completions/_t/mini"
+        }
+      ]
+    },
+    "classes": {
+      "match": 6,
+      "alias": 0,
+      "variant-diff": 0,
+      "generic": 540,
+      "different-family": 0
+    },
+    "declared_alias_rows": 11,
+    "wrong_model": 0,
+    "line": "Alias-aware quote identity of 546 402 quotes on the census alias hosts (2026-12-20): 6 match, 0 alias, 0 variant-diff, 0 different-family, 540 generic; 530 quote the called path and 16 quote another (x402.telnyx.com). No probed quote named a model other than the called one or its declared alias.",
+    "gedx_hosts_named": 10,
+    "host_count_note": "the R665 statement says 11 GEDX402 shards; its 13-host list names 10 gedx hosts (10 + xfuel + chit402 + telnyx = 13)"
+  }
 }
