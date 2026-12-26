@@ -255,7 +255,7 @@ export const QUERY_CLASS_CSS = `
 .uqc .uqc-badge.session { background: color-mix(in oklab, var(--lp-dim) 12%, transparent); color: var(--lp-dim); border-color: var(--lp-line); }
 .uqc .uqc-badge.js-app { background: color-mix(in oklab, var(--lp-mint-dim) 12%, transparent); color: var(--lp-mint-dim); border-color: var(--lp-mint-dim); }
 .uqc .uqc-badge.blocked { background: color-mix(in oklab, var(--lp-red) 12%, transparent); color: var(--lp-red); border-color: var(--lp-red); }
-.uqc .uqc-badge.request-only { background: color-mix(in oklab, var(--lp-amber) 12%, transparent); color: var(--lp-amber); border-color: var(--lp-amber); }
+.uqc .uqc-badge.request-only { background: color-mix(in oklab, var(--lp-amber) 12%, transparent); color: color-mix(in oklab, var(--lp-amber) 85%, var(--lp-text)); border-color: var(--lp-amber); }
 .uqc .uqc-basis { font-size: 12px; color: var(--lp-dim); white-space: nowrap; }
 .uqc td strong { white-space: nowrap; }
 .uqc .uqc-basis.inferred { color: var(--lp-amber); }
@@ -277,4 +277,5 @@ export const QUERY_CLASS_CSS = `
   .uqc table.uqc-states td.uqc-state-cell { font-size: 15px; font-weight: 600; padding-bottom: 4px; }
   .uqc .uqc-url { font-size: 11px; }
 }
+.uqc table[data-dataset-registry] .uqc-state-url { white-space: nowrap; }
 `;

@@ -572,7 +572,7 @@ export default function UnclaimedPricingPage() {
           .
         </p>
 
-        <table data-dataset-registry>
+        <table className="uqc-states" data-dataset-registry>
           <thead>
             <tr>
               <th scope="col">state</th>

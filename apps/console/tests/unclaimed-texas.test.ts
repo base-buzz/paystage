@@ -87,6 +87,10 @@ describe("/unclaimed — the Texas dataset registry row is request-only (R857, 2
 
   it("renders the Texas row with data-texas-access-class=request-only and every R857 fact", () => {
     expect(html).toContain("data-dataset-registry");
+    // The registry table reuses the state-table mobile card labels and keeps the dataset id on one line.
+    expect(html).toContain('class="uqc-states"');
+    expect(html).toContain('data-label="Dataset"');
+    expect(html).toContain(".uqc table[data-dataset-registry] .uqc-state-url { white-space: nowrap; }");
     expect(html).toContain('data-state="TX"');
     expect(html).toContain('data-access-class="request-only"');
     expect(html).toContain('data-texas-access-class="request-only"');
