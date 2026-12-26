@@ -490,6 +490,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1531: a no-x-* OpenAPI doc is not price-less — the ladder reads /.well-known/x402 before the 402 challenge,
        llms.txt is prose never a price, and the R506 capture's 22-of-33 carries its read date. Static, no network. */
     "check-price-source.mjs",
+    /* #1532: a no-mark manifest's price is read in three shapes, GET-or-POST is GET+POST, priceAgrees is
+       measured (never assumed), and the committed capture publishes 12 of 12 with its date. */
+    "check-host-manifest-price.mjs",
     "check-payee-quiet.mjs",
     "check-outage-class.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
@@ -658,6 +661,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-census-payee-set", "node", ["--test", "scripts/check-census-payee-set.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
+  /* #1532: the three manifest price shapes, the decimal USD mapping and GET-or-POST as two methods. */
+  runFast("test scripts/host-manifest-price", "node", ["--test", "scripts/host-manifest-price.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
      percentile conventions, because the 66 MB export is not a CI input. */
   runFast("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], ROOT);
@@ -1052,6 +1057,7 @@ try {
   // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
   run("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
+  run("test scripts/host-manifest-price", "node", ["--test", "scripts/host-manifest-price.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
@@ -1456,6 +1462,9 @@ try {
     /* #1531: a no-x-* OpenAPI doc is not price-less — the ladder reads /.well-known/x402 before the 402 challenge,
        llms.txt is prose never a price, and the R506 capture's 22-of-33 carries its read date. Static, no network. */
     "check-price-source.mjs",
+    /* #1532: a no-mark manifest's price is read in three shapes, GET-or-POST is GET+POST, priceAgrees is
+       measured (never assumed), and the committed capture publishes 12 of 12 with its date. */
+    "check-host-manifest-price.mjs",
     "check-payee-quiet.mjs",
     "check-outage-class.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
