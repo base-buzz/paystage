@@ -38,7 +38,7 @@ import {
   type StepUpAuthorisation,
   type StepUpCredential,
 } from "./step-up.js";
-import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
+import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type PassQuoteDetails, type VouchPassSpec } from "./pass.js";
 import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
 import {
   atomicAmount,
@@ -224,6 +224,11 @@ export interface GuardVerdict extends SettlementAmounts {
    * no refund in the exact scheme).
    */
   overCapWarnings?: OverCapWarning[];
+  /**
+   * The 402 quote the VouchGuard pass judged (#1904), when a pass was enforced. It is the quote
+   * the attempt faced — copied, never lowered — so an allowed or refused verdict joins to its 402.
+   */
+  passQuote?: PassQuoteDetails;
 }
 
 export interface GuardResult {
@@ -243,6 +248,8 @@ export interface GuardResult {
   refusal?: string;
   /** Request-body fields above the seller's documented cap (#1854). Advisory; never blocks. */
   overCapWarnings?: OverCapWarning[];
+  /** The 402 quote the VouchGuard pass judged (#1904); absent when no pass was enforced. */
+  passQuote?: PassQuoteDetails;
 }
 
 /** Decode the x402 v2 `payment-required` header without taking a dependency on x402-fetch. */
@@ -315,7 +322,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     verdict: Verdict,
     reasonCodes: string[],
     payTo?: string,
-    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal"> & {
+    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal" | "passQuote"> & {
       ceiling?: unknown;
       settled?: unknown;
     } = {},
@@ -331,6 +338,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       ...(extra.packet !== undefined ? { packet: extra.packet } : {}),
       ...(extra.stepUpAnswer !== undefined ? { stepUpAnswer: extra.stepUpAnswer } : {}),
       ...(extra.refusal !== undefined ? { refusal: extra.refusal } : {}),
+      ...(extra.passQuote !== undefined ? { passQuote: extra.passQuote } : {}),
       ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
       // A refusal has a ceiling and no settlement; a paid call has both. `settledAtomic` is
       // `null` whenever the final response carried no readable amount — never the ceiling.
@@ -462,9 +470,10 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         category?: CategoryAttestation;
         stepUp?: StepUpRequirement;
         packet?: ReviewPacket;
-        selectedAccept?: { payTo?: string; network?: string; amount?: string; asset?: string; maxTimeoutSeconds?: number };
+        selectedAccept?: { payTo?: string; network?: string; amount?: string; asset?: string; scheme?: string; maxTimeoutSeconds?: number };
       };
       let attested: CategoryAttestation | undefined;
+      let passQuote: PassQuoteDetails | undefined;
       let normalized: ReturnType<typeof normalizePaymentRequired>;
       try {
         normalized = normalizePaymentRequired(challenge as never);
@@ -589,6 +598,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
           ...(accept.payTo === undefined ? {} : { payTo: accept.payTo, payee: accept.payTo }),
           ...(accept.network === undefined ? {} : { network: accept.network }),
           ...(accept.asset === undefined ? {} : { asset: accept.asset }),
+          ...(accept.scheme === undefined ? {} : { scheme: accept.scheme }),
           ...(accept.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: accept.maxTimeoutSeconds }),
         }));
         let passResult: Awaited<ReturnType<typeof evaluatePassOptions>>;
@@ -600,6 +610,9 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             ...(now === undefined ? {} : { now }),
             ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
             ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+            // #1904: the quote the attempt faced, so the ledger entry and verdict join to that 402.
+            ...(warningUrl === undefined ? {} : { resource: warningUrl }),
+            ...(normalized.x402Version === undefined ? {} : { x402Version: normalized.x402Version }),
           });
         } catch (error) {
           passResult = {
@@ -611,15 +624,24 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         }
         if (!passResult.allowed) {
           const passCodes = passResult.reasonCodes.length > 0 ? passResult.reasonCodes : [PASS_RULES.malformed];
+          passQuote = passResult.quote;
           lastResult.current = {
             response: first,
             verdict: "do_not_pay",
             reasonCodes: passCodes,
+            ...(passQuote === undefined ? {} : { passQuote }),
             ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
           };
-          announce("do_not_pay", passCodes, payTo, { ceiling: ceilingAtomic }, overCap);
+          announce(
+            "do_not_pay",
+            passCodes,
+            payTo,
+            { ceiling: ceilingAtomic, ...(passQuote === undefined ? {} : { passQuote }) },
+            overCap,
+          );
           return withVerdict(first, "do_not_pay", passCodes);
         }
+        passQuote = passResult.quote;
       }
 
       // A v2 client is the right object for a different surface. Naming that here costs one check and saves the
@@ -654,6 +676,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         ...(stepUp !== undefined ? { stepUp } : {}),
         ...(packet !== undefined ? { packet } : {}),
         ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+        ...(passQuote === undefined ? {} : { passQuote }),
         ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
       };
       announce(verdict, codes, payTo, {
@@ -661,6 +684,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         ...(stepUp !== undefined ? { stepUp } : {}),
         ...(packet !== undefined ? { packet } : {}),
         ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+        ...(passQuote === undefined ? {} : { passQuote }),
         ceiling: ceilingAtomic,
         settled: settledAtomic,
       }, overCap);
@@ -776,6 +800,7 @@ export {
   type VouchPassSpec,
   type PassLedger,
   type PassLedgerEntry,
+  type PassQuoteDetails,
   type PassEvaluation,
   type EvaluatePassInput,
   type PassOptionsInput,

@@ -219,6 +219,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1951/R808: the Solana shared leg is labelled with its 7-day figure, bounded read as a lower
+       bound and two host records; an EVM-only claim that omits the Solana shared wallet is red. */
+    "gen-market-solana-leg.mjs --check",
+    "check-market-solana-leg.mjs",
     /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
        stored capture, names the capture date and the excluded outlier, and the board renders five
        sparklines with `of N sellers, M clear $X per week`. Static, no network. */
@@ -821,6 +825,9 @@ const runFast = (label, command, commandArgs, cwd) => {
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
   runFast("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], ROOT);
+  /* #1951/R808: the Solana-leg guard's negative cases — a lost lower-bound label, a lost host record,
+     a changed figure and an EVM-only claim that omits the Solana shared wallet each fail. Offline. */
+  runFast("test scripts/check-market-solana-leg", "node", ["--test", "scripts/check-market-solana-leg.test.mjs"], ROOT);
   /* #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures. */
   runFast("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], ROOT);
   runFast("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], ROOT);
@@ -1057,6 +1064,7 @@ try {
   run("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
+  run("test scripts/check-market-solana-leg", "node", ["--test", "scripts/check-market-solana-leg.test.mjs"], worktree);
   // #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures.
   run("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], worktree);
   run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
@@ -1192,6 +1200,10 @@ try {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1951/R808: the Solana shared leg is labelled with its 7-day figure, bounded read as a lower
+       bound and two host records; an EVM-only claim that omits the Solana shared wallet is red. */
+    "gen-market-solana-leg.mjs --check",
+    "check-market-solana-leg.mjs",
     /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
        stored capture, names the capture date and the excluded outlier, and the board renders five
        sparklines with `of N sellers, M clear $X per week`. Static, no network. */

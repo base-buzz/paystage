@@ -123,7 +123,7 @@ export default function PricingPage() {
                 <tr className="border-t border-ink/10">
                   <td className="py-1 pr-3">Coinbase CDP</td>
                   <td className="py-1 pr-3">first 1,000 tx/month free, then $0.001 each (verification always free)</td>
-                  <td className="py-1">50% past the free tier, 0% under 1,000</td>
+                  <td className="py-1">paid by the seller, not the buyer: 50% of a 2¢ call past the free tier, 0% under 1,000</td>
                 </tr>
                 <tr className="border-t border-ink/10">
                   <td className="py-1 pr-3">PayAI</td>
@@ -143,9 +143,11 @@ export default function PricingPage() {
             </table>
             <p className="mt-2 text-xs leading-relaxed text-ink/50">
               CDP: <em>&ldquo;the first 1,000 onchain Facilitator transactions each month are free, then each additional onchain transaction costs
-              $0.001&rdquo;</em> — read 2026-12-01. PayAI: <em>&ldquo;per settlement, never a percentage&rdquo;</em> — read 2026-12-01 from
-              <code>facilitator.payai.network/pricing</code>; its earlier terms also carried a 30% margin on gas, which R8 recorded and this table does not
-              rely on. Both are theirs, not our measurement, and both can change without us.
+              $0.001&rdquo;</em> — read 2026-12-26 from <code>docs.cdp.coinbase.com/x402/seller/facilitator.md</code>; CDP bills the seller&rsquo;s
+              account for the settle call, so the fee is a cost on the seller&rsquo;s side and is never added to the route price. PayAI:{" "}
+              <em>&ldquo;per settlement, never a percentage&rdquo;</em> — read 2026-12-01 from <code>facilitator.payai.network/pricing</code>;
+              its earlier terms also carried a 30% margin on gas, which R8 recorded and this table does not rely on. Both are theirs, not our
+              measurement, and both can change without us.
             </p>
           </div>
 

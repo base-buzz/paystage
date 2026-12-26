@@ -21,10 +21,17 @@
  * An empty parse is a `fetch_failure` **with its status and size**, never "the page has no data".
  * `not_found` is deliberately not retried and deliberately not folded into `fetch_failure`.
  *
- * Retried: timeouts, transport errors, 429 and 5xx. Not retried: 404 and every other 4xx, because a
- * second request gets the same answer. Backoff is exponential from `retryDelayMs`, and a 429's
- * `Retry-After` is honoured when it asks for longer. The attempt number and the attempt count are on
- * every record, including the successful one.
+ * Retried: timeouts, transport errors, 429 (once, after Retry-After) and 5xx. Not retried: 404 and
+ * every other 4xx, because a second request gets the same answer. Backoff is exponential from
+ * `retryDelayMs`, and a 429's `Retry-After` is honoured when it asks for longer. The attempt number
+ * and the attempt count are on every record, including the successful one.
+ *
+ * A 429 is recorded as outcome `rate-limited` with the host's rate-limit headers (`x-ratelimit-*`,
+ * `ratelimit-*`, `retry-after`) attached, so a probe run can report which hosts rate-limited it and what
+ * their limits are. Those headers are kept on **every** answer, not only a 429: a host's limits are
+ * visible on a 200 (api.chit402.com publishes `x-ratelimit-limit: 120` and `-reset: 60` on its
+ * discovery file). The 429 retry is a single deferred attempt, not the full retry budget — hammering a
+ * rate-limited host is the behaviour #1508 is fixing.
  *
  * `parse` receives `(text, response)` and its return value is the payload. If it throws, or if
  * `isEmpty(parsed)` says so, the record is a `fetch_failure` carrying the status and byte count —
@@ -129,6 +136,7 @@ export const FETCH_OUTCOMES = Object.freeze({
   FETCH_FAILURE: "fetch_failure",
   NOT_FOUND: "not_found",
   TIMEOUT: "timeout",
+  RATE_LIMITED: "rate-limited",
 });
 
 /** Statuses a second attempt can plausibly change. 404 and other 4xx are not in this set. */
@@ -244,6 +252,8 @@ export async function fetchRecorded(url, options = {}) {
 
   const startedAt = Date.now();
   let last = null;
+  /** A 429 gets exactly one deferred retry, whatever the attempt budget: hammering a limiter is the bug. */
+  let rateLimitedOnce = false;
   const attemptCauses = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -305,6 +315,8 @@ export async function fetchRecorded(url, options = {}) {
       timedOut ||
       (status === null && (isTimeoutCode(transportCode) || (transportError !== null && /timeout/i.test(transportError))));
     const bytes = Buffer.byteLength(text ?? "", "utf8");
+    /** Every answer's rate-limit headers are kept, not only a 429's: a host's limits are visible on a 200. */
+    const rateLimit = extractRateLimitHeaders(headersOut);
     const base = {
       url,
       method,
@@ -330,6 +342,8 @@ export async function fetchRecorded(url, options = {}) {
       /** One entry per attempt, including every address cause — `err.cause.address` is not lost on retry. */
       attemptCauses: attemptCauses.map((entry) => ({ ...entry, causes: entry.causes.map((cause) => ({ ...cause })) })),
       retried: attempt > 1,
+      /** The host's published limits (`x-ratelimit-*`, `ratelimit-*`, `retry-after`), kept on every answer. */
+      rateLimit,
     };
 
     // No HTTP answer at all: a timeout is its own class; anything else is a transport failure.
@@ -354,6 +368,24 @@ export async function fetchRecorded(url, options = {}) {
     // `fetch_failure`.
     if (status === 404) {
       return { ...base, outcome: FETCH_OUTCOMES.NOT_FOUND, error: "HTTP 404 not found" };
+    }
+
+    if (status === 429) {
+      // A 429 is a rate-limit signal, not a generic failure. Record the rate-limit headers the host
+      // publishes (e.g. api.chit402.com's 120/60s) and label the outcome `rate-limited`. Retry exactly
+      // once after the host's Retry-After (or the default backoff), then surface the 429 as observed.
+      last = {
+        ...base,
+        outcome: FETCH_OUTCOMES.RATE_LIMITED,
+        error: `HTTP 429 rate-limited after ${attempt} attempt(s)`,
+      };
+      if (attempt < maxAttempts && !rateLimitedOnce) {
+        rateLimitedOnce = true;
+        const retryAfterMs = retryAfterOf(headersOut);
+        await sleep(Math.max(backoff(retryDelayMs, 1, maxRetryDelayMs), retryAfterMs));
+        continue;
+      }
+      return last;
     }
 
     if (isRetryableStatus(status)) {
@@ -417,4 +449,23 @@ function retryAfterOf(headers) {
   const raw = headers?.get?.("retry-after");
   const seconds = Number(raw);
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
+}
+
+/**
+ * Extract the standard rate-limit headers from a response, for recording beside every answer.
+ * These are the headers `api.chit402.com` publishes (`x-ratelimit-limit: 120`, `-remaining`,
+ * `-reset: 60`) and the IETF form (`RateLimit-Policy: 200;w=10`) other hosts use. Returns null when
+ * the host published none, so a record without limits stays clean instead of carrying empty fields.
+ */
+export function extractRateLimitHeaders(headers) {
+  if (!headers || typeof headers.get !== "function") return null;
+  const record = {
+    policy: headers.get("ratelimit-policy") ?? null,
+    limit: headers.get("x-ratelimit-limit") ?? headers.get("ratelimit-limit") ?? null,
+    remaining: headers.get("x-ratelimit-remaining") ?? headers.get("ratelimit-remaining") ?? null,
+    reset: headers.get("x-ratelimit-reset") ?? headers.get("ratelimit-reset") ?? null,
+    window: headers.get("x-ratelimit-window") ?? headers.get("ratelimit-window") ?? null,
+    retryAfter: headers.get("retry-after") ?? null,
+  };
+  return Object.values(record).some((value) => value !== null) ? record : null;
 }
