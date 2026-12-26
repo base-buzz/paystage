@@ -45,7 +45,7 @@ const ASK: AskInput = {
   price: { amount: "0.02", currency: "USDC", network: "eip155:8453" },
   grant: { cap: "5.00", period: "day", expiresAt: "2026-12-15T08:52:11.000Z" },
   issuer: { kind: "stablecoin", mandateEndpoint: "https://issuer.example/mandates" },
-  presentedAt: NOW.toISOString(),
+  as_of: NOW.toISOString(),
 };
 
 describe("@paystage/ask — approve issues a real mandate", () => {

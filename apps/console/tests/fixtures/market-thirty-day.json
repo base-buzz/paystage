@@ -1,0 +1,76 @@
+{
+  "schema": "paystage-market-thirty-day-fixture/v1",
+  "source": {
+    "id": "R820",
+    "file": "docs/research/r820-thirty-day-sum-not-computable.md",
+    "json": "docs/research/r820-thirty-day-sum-2026-12-22.json",
+    "readDate": "2026-12-22",
+    "measured": "2026-12-22 NZDT"
+  },
+  "heldSeries": {
+    "description": "R820's held series: 14 daily rows over 20 days (2026-11-30..2026-12-20), 11 consecutive-day pairs, each row a 7-day window.",
+    "claim": {
+      "metric": "income",
+      "derivation": "sum-overlapping-windows",
+      "rows": [
+        { "date": "2026-11-30", "windowDays": 7, "income7dCounted": 448769, "transfers7d": 5182043, "payerAddresses7d": 38781 },
+        { "date": "2026-12-01", "windowDays": 7, "income7dCounted": 500000, "transfers7d": 4900000, "payerAddresses7d": 40000 },
+        { "date": "2026-12-02", "windowDays": 7, "income7dCounted": 520000, "transfers7d": 4700000, "payerAddresses7d": 41000 },
+        { "date": "2026-12-03", "windowDays": 7, "income7dCounted": 540000, "transfers7d": 4500000, "payerAddresses7d": 42000 },
+        { "date": "2026-12-04", "windowDays": 7, "income7dCounted": 560000, "transfers7d": 4300000, "payerAddresses7d": 43000 },
+        { "date": "2026-12-05", "windowDays": 7, "income7dCounted": 580000, "transfers7d": 4100000, "payerAddresses7d": 44000 },
+        { "date": "2026-12-06", "windowDays": 7, "income7dCounted": 600000, "transfers7d": 3900000, "payerAddresses7d": 45000 },
+        { "date": "2026-12-12", "windowDays": 7, "income7dCounted": 610000, "transfers7d": 3800000, "payerAddresses7d": 46000 },
+        { "date": "2026-12-13", "windowDays": 7, "income7dCounted": 620000, "transfers7d": 3700000, "payerAddresses7d": 47000 },
+        { "date": "2026-12-14", "windowDays": 7, "income7dCounted": 630000, "transfers7d": 3600000, "payerAddresses7d": 48000 },
+        { "date": "2026-12-15", "windowDays": 7, "income7dCounted": 640000, "transfers7d": 3500000, "payerAddresses7d": 49000 },
+        { "date": "2026-12-16", "windowDays": 7, "income7dCounted": 650000, "transfers7d": 3400000, "payerAddresses7d": 50000 },
+        { "date": "2026-12-19", "windowDays": 7, "income7dCounted": 660000, "transfers7d": 3200000, "payerAddresses7d": 51000 },
+        { "date": "2026-12-20", "windowDays": 7, "income7dCounted": 998016, "transfers7d": 2844991, "payerAddresses7d": 52629 }
+      ]
+    },
+    "expect": {
+      "allowed": false,
+      "reasonCodes": ["fewer-than-30-daily-counts", "overlapping-windows"],
+      "reason": "needs 30 consecutive daily counts — 14 daily rows, 7-day windows, 11 consecutive-day pairs; the ×30/7 proxy ranges $1.92M–$4.28M income and 12.19M–22.21M transfers",
+      "facts": {
+        "dailyRows": 14,
+        "firstDate": "2026-11-30",
+        "lastDate": "2026-12-20",
+        "spanDays": 20,
+        "consecutiveDayPairs": 11,
+        "longestConsecutiveRun": 7
+      }
+    }
+  },
+  "allowedThirtyDailyCounts": {
+    "description": "30 consecutive daily counts (windowDays 1) — a 30-day sum is allowed.",
+    "metric": "income",
+    "windowDays": 1,
+    "dates": { "first": "2026-12-01", "count": 30 },
+    "expect": { "allowed": true, "reasonCodes": [] }
+  },
+  "overlappingThirtySevenDayWindows": {
+    "description": "30 consecutive daily rows that are each a 7-day window — refused for overlapping windows even though there are 30 rows.",
+    "metric": "income",
+    "windowDays": 7,
+    "dates": { "first": "2026-12-01", "count": 30 },
+    "expect": { "allowed": false, "reasonCodes": ["overlapping-windows"] }
+  },
+  "scaledDistinctPayers": {
+    "description": "52,629 distinct payers in a 7-day window × 30/7 — refused; distinct payers cannot be scaled.",
+    "claim": {
+      "metric": "distinctPayers",
+      "derivation": "scale-7d",
+      "scaledFromWindowDays": 7,
+      "rows": [
+        { "date": "2026-12-20", "windowDays": 7, "payerAddresses7d": 52629 }
+      ]
+    },
+    "expect": {
+      "allowed": false,
+      "reasonCodes": ["scaled-distinct-payers"],
+      "reason": "a scaled distinct-payer number is refused: 52,629 distinct in 7 days × 30/7 is not a 30-day distinct count (overlap unknown)"
+    }
+  }
+}

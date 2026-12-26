@@ -21,7 +21,7 @@ const FLAT_ASK: AskInput = {
   period: "day",
   issuer: { kind: "stablecoin", mandateEndpoint: "https://vouchguard.app/api/mandates" },
   sellerRowUrl: "https://402board.com/api/board/seller/0xabcdefabcdefabcdefabcdefabcdefabcdefabcd",
-  presentedAt: NOW.toISOString(),
+  as_of: NOW.toISOString(),
 };
 
 const NESTED_ASK = {
@@ -32,7 +32,7 @@ const NESTED_ASK = {
   grant: { cap: "5.00", period: "day", expiresAt: "2026-12-21T00:00:00.000Z" },
   trust: { verifiedPayee: true, denyList: "clear", boardRow: "https://402board.com/seller/0xabcdefabcdefabcdefabcdefabcdefabcdefabcd" },
   issuer: { kind: "card", credentialFlowUrl: "https://issuer.example/credentials" },
-  presentedAt: NOW.toISOString(),
+  as_of: NOW.toISOString(),
 };
 
 describe("@paystage/ask — the ask object", () => {
@@ -98,7 +98,7 @@ describe("@paystage/ask — the ask object", () => {
         cap: 10,
         period: "week",
         issuer: "stablecoin",
-        presentedAt: NOW.toISOString(),
+        as_of: NOW.toISOString(),
       },
       { now: NOW },
     );

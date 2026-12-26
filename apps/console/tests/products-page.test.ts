@@ -1,11 +1,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The page imports the Supabase-backed countProspects; mock it so the test is offline and sees 106.
 vi.mock("server-only", () => ({}));
 const countProspects = vi.hoisted(() => vi.fn(async () => 106));
 vi.mock("@/lib/prospects-query", () => ({ countProspects }));
+const readLoopItems = vi.hoisted(() => vi.fn());
+const selectRowsStrict = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/admin-loop", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/admin-loop")>();
+  return { ...actual, readLoopItems };
+});
+vi.mock("@/lib/supabase", () => ({ selectRowsStrict }));
 
 import ProductsPage, { metadata } from "@/app/(admin)/products/page";
 import { FeedsCell } from "@/components/admin/ProspectsTable";
@@ -13,14 +20,23 @@ import {
   CATEGORY_PRODUCTS,
   DATASETS,
   PRODUCTS,
+  assertDisplayedStatesMatch,
   categoriesForProduct,
+  displayedStateProblemsFromMarkup,
+  productEventsQuery,
   productsForCategory,
+  summariseProductEvents,
+  type ProductEventRow,
+  type ProductLoopItem,
 } from "@/lib/product-sources";
 import fixture from "./fixtures/prospect-categories.json";
 
 /**
  * #1349: `/products` renders the four rows from the plan, the strip links to its lists, and the
  * category → product map is pinned to the 106 prospects' actual categories.
+ * #2066: each row shows its `loop.items` row state (read, never typed), links to its loop row, and
+ * counts calls/paying agents from `events` once the row is live; the disagreement guard fails when
+ * the displayed state differs from the row.
  */
 
 const actualCategories = Object.keys(fixture.byCategory).sort();
@@ -33,6 +49,34 @@ function escaped(text: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#x27;");
 }
+
+const LOOP_ITEMS: ProductLoopItem[] = [
+  { id: 2054, state: "queued", title: "Build /v1/screen/entity" },
+  { id: 2055, state: "queued", title: "Build /v1/legal/litigation-profile" },
+  { id: 2056, state: "taken", title: "Build /v1/property/underwrite" },
+  { id: 2057, state: "queued", title: "Build /v1/shipping/vessel-risk" },
+];
+
+function loopItemsRead(items: readonly ProductLoopItem[] = LOOP_ITEMS) {
+  return {
+    ok: true as const,
+    generatedAt: "2026-12-26T09:00:00.000Z",
+    items: items.map((item) => ({
+      id: item.id,
+      title: item.title ?? "",
+      state: item.state,
+      gate: null,
+      created_at: null,
+      closed_at: null,
+    })),
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  readLoopItems.mockResolvedValue(loopItemsRead());
+  selectRowsStrict.mockResolvedValue({ ok: true, rows: [] });
+});
 
 describe("the category → product map is pinned to the 106's actual categories", () => {
   it("accounts for all 106 rows and all 11 actual categories", () => {
@@ -101,20 +145,29 @@ describe("the category → product map is pinned to the 106's actual categories"
 });
 
 describe("the four products are the plan's own data", () => {
-  it("has exactly the plan's four endpoints, states, prices and dataset count", () => {
+  it("has exactly the plan's four endpoints, prices, dataset count and build rows", () => {
     expect(PRODUCTS.map((product) => product.path)).toEqual([
       "/v1/screen/entity",
       "/v1/legal/litigation-profile",
       "/v1/property/underwrite",
       "/v1/shipping/vessel-risk",
     ]);
+    expect(PRODUCTS.map((product) => [product.slug, product.rowId, product.eventTool])).toEqual([
+      ["screen-entity", 2054, "screen_entity"],
+      ["litigation-profile", 2055, "litigation_profile"],
+      ["property-underwrite", 2056, "property_underwrite"],
+      ["vessel-risk", 2057, "vessel_risk"],
+    ]);
+    expect(new Set(PRODUCTS.map((product) => product.rowId)).size).toBe(PRODUCTS.length);
+    expect(new Set(PRODUCTS.map((product) => product.eventTool)).size).toBe(PRODUCTS.length);
     expect(DATASETS).toHaveLength(16);
     for (const product of PRODUCTS) {
       expect(product.method).toBe("POST");
-      expect(product.state).toBe("plan");
       expect(product.price).toBeNull();
-      expect(product.calls7d).toBeNull();
-      expect(product.payingAgents7d).toBeNull();
+      // No typed state or prepared counts: the page reads state from loop.items and counts from events.
+      expect(product).not.toHaveProperty("state");
+      expect(product).not.toHaveProperty("calls7d");
+      expect(product).not.toHaveProperty("payingAgents7d");
       expect(product.buyer.length).toBeGreaterThan(0);
       expect(product.input.length).toBeGreaterThan(0);
       expect(product.output.length).toBeGreaterThan(0);
@@ -136,7 +189,7 @@ describe("the four products are the plan's own data", () => {
 });
 
 describe("/products renders the four rows and the linked pipeline strip", () => {
-  it("renders the four rows with their data, checks and source chips", async () => {
+  it("renders the four rows with their data, checks, row states and source chips", async () => {
     const html = renderToStaticMarkup(await ProductsPage());
     for (const product of PRODUCTS) {
       expect(html).toContain(`data-product="${product.slug}"`);
@@ -145,8 +198,9 @@ describe("/products renders the four rows and the linked pipeline strip", () => 
       expect(html).toContain(escaped(product.buyer));
       expect(html).toContain(escaped(product.input));
       expect(html).toContain(escaped(product.output));
-      expect(html).toContain('data-calls=""');
-      expect(html).toContain('data-agents=""');
+      expect(html).toContain(`data-row-id="${product.rowId}"`);
+      expect(html).toContain(`href="/backlog#n${product.rowId}"`);
+      expect(html).toContain(`data-row-link="${product.rowId}"`);
     }
     for (const category of ["sanctions", "court-records", "property-tax", "shipping"]) {
       expect(html).toContain(`href="/prospects?category=${category}"`);
@@ -154,6 +208,10 @@ describe("/products renders the four rows and the linked pipeline strip", () => 
     }
     expect(html).not.toContain("unused");
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
+    // No live product in the default fixture: calls/agents stay not-measured and events is not read.
+    expect(html).toContain('data-calls=""');
+    expect(html).toContain('data-agents=""');
+    expect(selectRowsStrict).not.toHaveBeenCalled();
   });
 
   it("links all four pipeline counts to their lists", async () => {
@@ -170,6 +228,147 @@ describe("/products renders the four rows and the linked pipeline strip", () => 
     expect(html).toContain('href="#products"');
     expect(html).toContain('data-pipeline-step="paying-agents"');
     expect(html).toContain('href="/dashboard?tab=money"');
+  });
+});
+
+describe("#2066 row state comes from loop.items and disagrees are caught", () => {
+  it("renders each endpoint's own loop row state and link, and matches the row", async () => {
+    const items: ProductLoopItem[] = [
+      { id: 2054, state: "queued" },
+      { id: 2055, state: "taken" },
+      { id: 2056, state: "proposed" },
+      { id: 2057, state: "closed" },
+    ];
+    readLoopItems.mockResolvedValue(loopItemsRead(items));
+    const html = renderToStaticMarkup(await ProductsPage());
+    expect(html).toContain('data-row-id="2054"');
+    for (const state of ["queued", "taken", "proposed", "closed"]) {
+      expect(html).toContain(`data-row-state="${state}"`);
+    }
+    expect(displayedStateProblemsFromMarkup(html, items)).toEqual([]);
+    expect(() => assertDisplayedStatesMatch(html, items)).not.toThrow();
+    // Four build-progress counts render from the same rows.
+    for (const state of ["queued", "taken", "proposed", "closed"]) {
+      expect(html).toContain(`data-state-count="${state}"`);
+    }
+    expect(html).toContain("queued <strong>1</strong>");
+    expect(html).toContain("closed <strong>1</strong>");
+  });
+
+  it("fails the guard when a displayed state disagrees with the loop.items row", async () => {
+    const items: ProductLoopItem[] = [
+      { id: 2054, state: "queued" },
+      { id: 2055, state: "taken" },
+      { id: 2056, state: "proposed" },
+      { id: 2057, state: "queued" },
+    ];
+    readLoopItems.mockResolvedValue(loopItemsRead(items));
+    const html = renderToStaticMarkup(await ProductsPage());
+    const staleRow: ProductLoopItem[] = items.map((item) => (item.id === 2056 ? { ...item, state: "taken" } : item));
+    const problems = displayedStateProblemsFromMarkup(html, staleRow);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("row #2056");
+    expect(problems[0]).toContain('displayed state "proposed" disagrees with loop.items state "taken"');
+    expect(() => assertDisplayedStatesMatch(html, staleRow)).toThrow(/disagrees with loop\.items state/);
+  });
+
+  it("shows not read, never a guessed plan state, when loop.items cannot be read", async () => {
+    readLoopItems.mockResolvedValue({ ok: false, reason: "forbidden" });
+    const html = renderToStaticMarkup(await ProductsPage());
+    expect(html).toContain('data-loop-state-error="forbidden"');
+    expect(html).toContain("the loop API refused the token (401/403)");
+    expect(html).toContain("not read");
+    expect(html).not.toContain(">plan<");
+    expect(html).not.toContain('data-row-state="plan"');
+    expect(html).toContain('data-row-state=""');
+    expect(selectRowsStrict).not.toHaveBeenCalled();
+  });
+
+  it("names an events read failure on a live row instead of showing zero", async () => {
+    readLoopItems.mockResolvedValue(
+      loopItemsRead([
+        { id: 2054, state: "queued" },
+        { id: 2055, state: "queued" },
+        { id: 2056, state: "taken" },
+        { id: 2057, state: "closed" },
+      ]),
+    );
+    selectRowsStrict.mockResolvedValue({ ok: false, reason: "unreachable" });
+    const html = renderToStaticMarkup(await ProductsPage());
+    expect(selectRowsStrict).toHaveBeenCalled();
+    expect(html).toContain('data-events-error="unreachable"');
+    expect(html).toContain("the events table did not answer");
+    expect(html).toContain('data-calls=""');
+    expect(html).toContain('data-agents=""');
+    // The pipeline count is unavailable, not a zero.
+    expect(html).toContain("<strong>—</strong> paying agents");
+    expect(html).not.toContain("<strong>0</strong> paying agents");
+  });
+
+  it("counts calls and paying agents from events once the row is live", async () => {
+    const items: ProductLoopItem[] = [
+      { id: 2054, state: "queued" },
+      { id: 2055, state: "queued" },
+      { id: 2056, state: "taken" },
+      { id: 2057, state: "closed" },
+    ];
+    readLoopItems.mockResolvedValue(loopItemsRead(items));
+    const now = Date.now();
+    const at = (msAgo: number) => new Date(now - msAgo).toISOString();
+    const events: ProductEventRow[] = [
+      { ts: at(3_600_000), tool: "vessel_risk", payer: "0x1111111111111111111111111111111111111111", decision: "settled" },
+      { ts: at(2 * 3_600_000), tool: "vessel_risk", payer: "0x2222222222222222222222222222222222222222", decision: "pay" },
+      { ts: at(3 * 3_600_000), tool: "vessel_risk", payer: "0x1111111111111111111111111111111111111111", decision: "settled" },
+      { ts: at(4 * 3_600_000), tool: "vessel_risk", payer: null, decision: "settled" },
+      { ts: at(1 * 3_600_000), tool: "vessel_risk", payer: "0x3333333333333333333333333333333333333333", decision: "402" },
+      { ts: at(10 * 86_400_000), tool: "vessel_risk", payer: "0x4444444444444444444444444444444444444444", decision: "settled" },
+      { ts: at(1 * 3_600_000), tool: "screen_entity", payer: "0x5555555555555555555555555555555555555555", decision: "settled" },
+    ];
+    selectRowsStrict.mockResolvedValue({ ok: true, rows: events });
+    const html = renderToStaticMarkup(await ProductsPage());
+    expect(selectRowsStrict).toHaveBeenCalledTimes(1);
+    const query = selectRowsStrict.mock.calls[0][1] as string;
+    expect(query).toContain("tool=in.(vessel_risk)");
+    expect(query).toContain("decision=in.(settled,pay)");
+    // vessel-risk row #2057: 4 paid calls in window from 2 distinct valid payers.
+    expect(html).toContain('data-calls="4"');
+    expect(html).toContain('data-agents="2"');
+    // The three non-live rows keep the not-measured dash.
+    expect((html.match(/data-calls=""/g) ?? []).length).toBe(3);
+    expect((html.match(/data-agents=""/g) ?? []).length).toBe(3);
+    expect(html).toContain("<strong>2</strong> paying agents");
+    expect(displayedStateProblemsFromMarkup(html, items)).toEqual([]);
+  });
+});
+
+describe("summariseProductEvents tallies only paid product rows in the window", () => {
+  it("groups by eventTool, dedupes payers per product and counts the union across products", () => {
+    const now = Date.parse("2026-12-26T09:00:00.000Z");
+    const rows: ProductEventRow[] = [
+      { ts: "2026-12-26T08:00:00.000Z", tool: "screen_entity", payer: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", decision: "settled" },
+      { ts: "2026-12-25T08:00:00.000Z", tool: "screen_entity", payer: "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", decision: "pay" },
+      { ts: "2026-12-25T07:00:00.000Z", tool: "vessel_risk", payer: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", decision: "settled" },
+      { ts: "2026-12-25T06:00:00.000Z", tool: "vessel_risk", payer: "not-an-address", decision: "settled" },
+      { ts: "2026-12-18T06:00:00.000Z", tool: "vessel_risk", payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", decision: "settled" },
+      { ts: "2026-12-25T06:00:00.000Z", tool: "vessel_risk", payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", decision: "do_not_pay" },
+      { ts: "2026-12-25T06:00:00.000Z", tool: "other_tool", payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", decision: "settled" },
+    ];
+    const summary = summariseProductEvents(rows, { now });
+    expect(summary.bySlug["screen-entity"]).toEqual({ calls7d: 2, payingAgents7d: 1 });
+    expect(summary.bySlug["vessel-risk"]).toEqual({ calls7d: 2, payingAgents7d: 1 });
+    expect(summary.bySlug["litigation-profile"]).toEqual({ calls7d: 0, payingAgents7d: 0 });
+    expect(summary.callsTotal).toBe(4);
+    // Same wallet on both products counts once in the pipeline union.
+    expect(summary.payingAgentsTotal).toBe(1);
+  });
+
+  it("builds a bounded tools query for the live products", () => {
+    const query = productEventsQuery(["vessel_risk", "screen_entity"], "2026-12-19T09:00:00.000Z", 0);
+    expect(query).toContain("tool=in.(vessel_risk,screen_entity)");
+    expect(query).toContain("decision=in.(settled,pay)");
+    expect(query).toContain("ts=gte.2026-12-19T09%3A00%3A00.000Z");
+    expect(query).toContain("limit=1000");
+    expect(query).toContain("offset=0");
   });
 });
 
