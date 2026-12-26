@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 
 import {
   buildCandidates,
+  editorialProblems,
   isNumber,
   isPage,
   newestUnposted,
@@ -121,6 +122,25 @@ test("fails the wrong size, a bad date, a duplicate sha and a multi-line feature
   assert.match(joined, /duplicate sha/);
   assert.match(joined, /date is not YYYY-MM-DD/);
   assert.match(joined, /one line/);
+});
+
+test("fails a committed page or number that drifted from EDITORIAL", () => {
+  const editorial = [entry("cccc1111"), entry("aaaa1111"), entry("bbbb1111")];
+  const items = good();
+  assert.deepEqual(editorialProblems(items, editorial), []);
+  items[0].page = "https://paystage.xyz/skills";
+  items[1].number = "shipped";
+  assert.deepEqual(editorialProblems(items, editorial), [
+    "candidate 1 (aaaa1111): page does not match EDITORIAL; run --write to regenerate the list",
+    "candidate 2 (bbbb1111): number does not match EDITORIAL; run --write to regenerate the list",
+  ]);
+});
+
+test("fails an EDITORIAL entry that the committed list does not carry", () => {
+  const editorial = [entry("cccc1111"), entry("aaaa1111"), entry("bbbb1111"), entry("dddd1111")];
+  assert.deepEqual(editorialProblems(good(), editorial), [
+    "EDITORIAL entry dddd1111 is not in the committed list; run --write to regenerate the list",
+  ]);
 });
 
 test("newestUnposted takes the newest item when nothing is posted", () => {

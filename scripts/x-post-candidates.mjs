@@ -56,7 +56,7 @@ export const EDITORIAL = [
     page: "https://402board.com/routes",
     feature: "Every published route is searchable by host, path and price from the route index",
     number: "296,755 routes in public.routes",
-    numberSource: "commit 467a19c1: the product table public.routes, read server-side",
+    numberSource: "apps/console/src/lib/route-index.ts:11 (296,755 rows at 2026-12-20)",
   },
   {
     sha: "ab14e6bf",
@@ -116,10 +116,10 @@ export const EDITORIAL = [
   },
   {
     sha: "89668c87",
-    page: "https://paystage.xyz/skills",
+    page: "https://api.paystage.xyz/SKILL.md",
     feature: "Client-shaped hook configs for Copilot, Codex, Cursor and Kiro, all invoking the payment guard",
     number: "4 clients",
-    numberSource: "packages/skill/client-hooks/{copilot,codex,cursor,kiro}.json",
+    numberSource: "packages/skill/client-hooks/ (copilot, codex, cursor, kiro .json)",
   },
   {
     sha: "c7441b7d",
@@ -133,7 +133,7 @@ export const EDITORIAL = [
     page: "https://paystage.xyz/price-index",
     feature: "The payee-de-duplicated price distribution beside host listings",
     number: "4,529 provider hosts grouped by payee",
-    numberSource: "apps/console/src/lib/provider-payee-figures.volume.json rows/matchedHosts (194 hosts absent, named)",
+    numberSource: "apps/console/src/lib/provider-payee-figures.volume.json capture.rows/capture.matchedHosts (194 missingHosts)",
   },
   {
     sha: "e2748f6f",
@@ -147,7 +147,7 @@ export const EDITORIAL = [
     page: "https://402board.com/liveness",
     feature: "Handler-live sub-state on /liveness: a 402 challenge is not a working handler, from the 9-path census probe",
     number: "4,671 hosts probed, 23 broken -> 5 strict + 6 host-wide",
-    numberSource: "apps/console/src/lib/host-liveness.generated.json handlerProbe.counts",
+    numberSource: "apps/console/src/lib/host-liveness.generated.json handlerProbe.censusHosts/hostsWith5xxOr410/counts",
   },
 ];
 
@@ -273,6 +273,46 @@ export function validateCandidates(items, { size = LIST_SIZE } = {}) {
   return problems;
 }
 
+/**
+ * The committed list must still be the one EDITORIAL describes. A page, feature, number or source edited in
+ * only one of the two places is a stale list: `--write` regenerates it, and `--check` fails it by name so a
+ * hand edit cannot drift away from the generator (found on the first resume: two pages differed).
+ */
+export function editorialProblems(items, editorial = EDITORIAL) {
+  const problems = [];
+  const list = Array.isArray(items) ? items : [];
+  const entries = Array.isArray(editorial) ? editorial : [];
+  const entryFor = (sha) => {
+    const short = String(sha ?? "").toLowerCase();
+    return entries.find((entry) => {
+      const known = String(entry.sha ?? "").toLowerCase();
+      return known !== "" && (short.startsWith(known) || known.startsWith(short));
+    });
+  };
+  const matched = new Set();
+  list.forEach((item, i) => {
+    const at = `candidate ${i + 1}${item?.sha ? ` (${String(item.sha).slice(0, 8)})` : ""}`;
+    const entry = entryFor(item?.sha);
+    if (!entry) {
+      problems.push(`${at}: no editorial entry for this sha`);
+      return;
+    }
+    matched.add(String(entry.sha).toLowerCase());
+    for (const field of ["page", "feature", "number", "numberSource"]) {
+      if (entry[field] == null) continue;
+      if (oneLine(entry[field]) !== oneLine(item?.[field])) {
+        problems.push(`${at}: ${field} does not match EDITORIAL; run --write to regenerate the list`);
+      }
+    }
+  });
+  for (const entry of entries) {
+    if (!matched.has(String(entry.sha ?? "").toLowerCase())) {
+      problems.push(`EDITORIAL entry ${entry.sha} is not in the committed list; run --write to regenerate the list`);
+    }
+  }
+  return problems;
+}
+
 /** Posted shas from a record: JSONL or JSON of entries with `sha` (or a post's `items`). */
 export function postedShas(text) {
   const shas = new Set();
@@ -323,7 +363,7 @@ function main() {
 
   if (check) {
     const doc = readList(listFile);
-    const problems = validateCandidates(doc.items);
+    const problems = [...validateCandidates(doc.items), ...editorialProblems(doc.items)];
     if (postedFile) {
       try {
         postedShas(readFileSync(resolve(ROOT, postedFile), "utf8"));
@@ -341,7 +381,19 @@ function main() {
 
   if (next) {
     const doc = readList(listFile);
-    const posted = postedFile ? postedShas(readFileSync(resolve(ROOT, postedFile), "utf8")) : new Set();
+    const problems = [...validateCandidates(doc.items), ...editorialProblems(doc.items)];
+    if (problems.length) {
+      for (const problem of problems) console.error(`x-post-candidates: ${problem}`);
+      process.exit(1);
+    }
+    let posted = new Set();
+    if (postedFile) {
+      try {
+        posted = postedShas(readFileSync(resolve(ROOT, postedFile), "utf8"));
+      } catch (error) {
+        throw new UsageError(`posted record ${postedFile} is unreadable: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     const item = newestUnposted(doc.items, posted);
     if (!item) {
       console.log("x-post-candidates: every candidate is posted");
