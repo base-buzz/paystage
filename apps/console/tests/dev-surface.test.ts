@@ -92,6 +92,13 @@ const PUBLIC_API_PREFIXES = [
   "/api/health",
   /** #1806: the social sign-in routes beside SIWE, and the signed-in probe for the session cookie they mint. */
   "/api/auth",
+  /**
+   * #1635: the per-property offers read and the click/conversion writer. Public in the routing sense only
+   * — the route itself requires a key-holder (`Bearer psk_…`) or a SIWE member session and refuses the
+   * rest, and a key sees its own property's offers alone. It is not under a dev prefix, so it is named
+   * here deliberately rather than left to fail the route-tree test.
+   */
+  "/api/offers",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

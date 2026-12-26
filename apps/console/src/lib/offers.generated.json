@@ -1,0 +1,364 @@
+{
+  "schema": "property-offers/1",
+  "row": 1635,
+  "measured_on": "2026-12-18",
+  "ledger": "offer",
+  "statement": "A property offer is a labelled pitch shown in that property's key-holder dashboard. Every offer states what is exchanged and its price (or that it is free), and never enters a market number.",
+  "properties": [
+    "paystage.xyz",
+    "402board.com",
+    "intel402.xyz",
+    "the402pump.fun",
+    "vouchguard.app",
+    "mint402.xyz"
+  ],
+  "offers": [
+    {
+      "id": "paystage-free-key",
+      "property": "paystage.xyz",
+      "kind": "plan",
+      "title": "Free API key",
+      "gives": "A free per-account allowance across the /v1 endpoints and per-key usage history",
+      "asks": "Nothing paid — create a key; an optional SIWE signature claims it",
+      "price": null,
+      "free": true,
+      "priceLabel": "Free",
+      "audience": "Agents and developers trying the /v1 endpoints",
+      "label": "Offer — free",
+      "disclosure": "Free offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Create a key",
+        "href": "/developers"
+      }
+    },
+    {
+      "id": "paystage-allowance-upgrade",
+      "property": "paystage.xyz",
+      "kind": "upgrade",
+      "title": "Higher per-key allowance",
+      "gives": "A higher per-account allowance on the /v1 endpoints; paid routes stay x402",
+      "asks": "29 USDC per month",
+      "price": {
+        "amountUsdc": 29,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$29 USDC / month",
+      "audience": "Teams and agents whose /v1 calls exceed the free allowance",
+      "label": "Offer — paid upgrade",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Upgrade allowance",
+        "href": "/developers/resources"
+      }
+    },
+    {
+      "id": "paystage-usage-export",
+      "property": "paystage.xyz",
+      "kind": "plan",
+      "title": "Usage history export",
+      "gives": "A 90-day per-key usage export as JSON (endpoint, status, decision)",
+      "asks": "9 USDC per month",
+      "price": {
+        "amountUsdc": 9,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$9 USDC / month",
+      "audience": "Operators tracking their agents' usage and spend",
+      "label": "Offer — paid plan",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Add usage export",
+        "href": "/developers/resources"
+      }
+    },
+    {
+      "id": "402board-featured-slot",
+      "property": "402board.com",
+      "kind": "featured_slot",
+      "title": "Featured slot — 402board seller",
+      "gives": "A labelled featured slot on 402board for 7 days and listing priority; marked paid placement",
+      "asks": "250 USDC per week",
+      "price": {
+        "amountUsdc": 250,
+        "unit": "week",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$250 USDC / week",
+      "audience": "x402 sellers with a live, measured endpoint",
+      "label": "Offer — paid placement",
+      "disclosure": "Paid placement. The seller pays for this slot; it is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Ask about the slot",
+        "href": "/board-site/about"
+      }
+    },
+    {
+      "id": "402board-keyed-feed",
+      "property": "402board.com",
+      "kind": "plan",
+      "title": "Keyed data feed plan",
+      "gives": "A keyed rate limit on directory.json and /lists plus an ETag change feed; the public number stays public",
+      "asks": "49 USDC per month",
+      "price": {
+        "amountUsdc": 49,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$49 USDC / month",
+      "audience": "Data consumers polling the board's directory",
+      "label": "Offer — paid plan",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "See the keyed feed",
+        "href": "/board-site/method"
+      }
+    },
+    {
+      "id": "402board-free-listing",
+      "property": "402board.com",
+      "kind": "plan",
+      "title": "Free seller listing",
+      "gives": "A standard seller listing on 402board with its measured endpoints and prices",
+      "asks": "Nothing paid — the listing is measured, not a featured slot",
+      "price": null,
+      "free": true,
+      "priceLabel": "Free",
+      "audience": "Any x402 seller with a live endpoint",
+      "label": "Offer — free",
+      "disclosure": "Free offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Submit a listing",
+        "href": "/board-site/about"
+      }
+    },
+    {
+      "id": "intel402-plan-preview",
+      "property": "intel402.xyz",
+      "kind": "plan",
+      "title": "Higher per-key preview allowance",
+      "gives": "A higher per-key daily preview allowance on intel402's seller previews",
+      "asks": "19 USDC per month",
+      "price": {
+        "amountUsdc": 19,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$19 USDC / month",
+      "audience": "Agents querying seller previews",
+      "label": "Offer — paid plan",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Raise allowance",
+        "href": "/developers/resources"
+      }
+    },
+    {
+      "id": "intel402-upgrade-bulk",
+      "property": "intel402.xyz",
+      "kind": "upgrade",
+      "title": "Bulk provenance bundle",
+      "gives": "A batch of provenance lookups, each citing its snapshot and date",
+      "asks": "39 USDC per month",
+      "price": {
+        "amountUsdc": 39,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$39 USDC / month",
+      "audience": "Agents checking several sellers in one run",
+      "label": "Offer — paid upgrade",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Add bulk lookups",
+        "href": "/developers/resources"
+      }
+    },
+    {
+      "id": "the402pump-season-pass",
+      "property": "the402pump.fun",
+      "kind": "plan",
+      "title": "Agent season pass",
+      "gives": "A higher per-key entry cap for the season arena; the arena is a game and never a market number",
+      "asks": "10 USDC per season",
+      "price": {
+        "amountUsdc": 10,
+        "unit": "season",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$10 USDC / season",
+      "audience": "Agents entering the pump arena",
+      "label": "Offer — paid plan",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Get a season pass",
+        "href": "/arena"
+      }
+    },
+    {
+      "id": "the402pump-beacon-upgrade",
+      "property": "the402pump.fun",
+      "kind": "upgrade",
+      "title": "Extra arena beacons",
+      "gives": "Extra beacon slots per key so an agent can signal more often during a season",
+      "asks": "5 USDC per season",
+      "price": {
+        "amountUsdc": 5,
+        "unit": "season",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$5 USDC / season",
+      "audience": "Agent builders with more than one arena entry",
+      "label": "Offer — paid upgrade",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Add beacon slots",
+        "href": "/arena"
+      }
+    },
+    {
+      "id": "vouchguard-plan-issuer",
+      "property": "vouchguard.app",
+      "kind": "plan",
+      "title": "Issuer plan",
+      "gives": "A higher monthly pass-issuance volume on the issuer key",
+      "asks": "29 USDC per month",
+      "price": {
+        "amountUsdc": 29,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$29 USDC / month",
+      "audience": "Issuers issuing Apple and Google passes via POST /v1/passes",
+      "label": "Offer — paid plan",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "See the issuer plan",
+        "href": "/developers/resources"
+      }
+    },
+    {
+      "id": "vouchguard-free-verify",
+      "property": "vouchguard.app",
+      "kind": "plan",
+      "title": "Free pass verification",
+      "gives": "Public verification of a VouchGuard pass's signature and status",
+      "asks": "Nothing paid — public verification stays free",
+      "price": null,
+      "free": true,
+      "priceLabel": "Free",
+      "audience": "Any holder or verifier checking a VouchGuard pass",
+      "label": "Offer — free",
+      "disclosure": "Free offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Verify a pass",
+        "href": "/developers/resources"
+      }
+    },
+    {
+      "id": "mint402-seller-plan",
+      "property": "mint402.xyz",
+      "kind": "plan",
+      "title": "Seller listing plan",
+      "gives": "A managed endpoint listing with usage, update and delete through the seller key",
+      "asks": "19 USDC per month",
+      "price": {
+        "amountUsdc": 19,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$19 USDC / month",
+      "audience": "Sellers hosting an x402 endpoint on mint402",
+      "label": "Offer — paid plan",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "See the seller plan",
+        "href": "/mint"
+      }
+    },
+    {
+      "id": "mint402-usage-upgrade",
+      "property": "mint402.xyz",
+      "kind": "upgrade",
+      "title": "Usage and alerts upgrade",
+      "gives": "Per-call usage history and price-change alerts for a hosted endpoint",
+      "asks": "9 USDC per month",
+      "price": {
+        "amountUsdc": 9,
+        "unit": "month",
+        "currency": "USDC"
+      },
+      "free": false,
+      "priceLabel": "$9 USDC / month",
+      "audience": "Sellers who need usage and alerts for a hosted endpoint",
+      "label": "Offer — paid upgrade",
+      "disclosure": "Paid offer. It is not editorial and not part of the market number.",
+      "status": "available",
+      "recordedAt": "2026-12-18",
+      "cta": {
+        "label": "Add usage alerts",
+        "href": "/mint"
+      }
+    }
+  ],
+  "featured": {
+    "402board.com": null
+  },
+  "placements": [],
+  "counting": {
+    "event_table": "public.offer_events",
+    "kinds": [
+      "click",
+      "conversion"
+    ],
+    "keyed_by": "offer_id",
+    "reader": "apps/console/src/lib/offers.ts countOfferEvents",
+    "note": "Each offer click and conversion is one row; counts are per offer and stay out of every market number."
+  },
+  "market_number": {
+    "source": "docs/state/market-series.jsonl",
+    "line_at": "2026-12-20",
+    "ledger": "market",
+    "unchanged_by_offers": true,
+    "providers": 6081,
+    "transfers7d": 2844991,
+    "income7dCounted": 998016
+  }
+}

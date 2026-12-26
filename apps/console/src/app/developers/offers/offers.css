@@ -1,0 +1,306 @@
+/* Property offers panel (#1635). Scoped to .offers-shell / .offers-panel; tokens fall back to the
+   site palette when landing.css has not painted them. */
+
+.offers-shell {
+  --offer-panel: var(--lp-panel, #111318);
+  --offer-panel-2: var(--lp-bg, #161922);
+  --offer-line: var(--lp-line, #232733);
+  --offer-text: var(--lp-text, #e6e8ee);
+  --offer-dim: var(--lp-dim, #8b90a0);
+  --offer-mint: var(--lp-mint, #3ecf8e);
+  --offer-amber: var(--lp-amber, #f5a524);
+  --offer-blue: var(--lp-blue, #5b8cff);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 72px;
+  color: var(--offer-text);
+  overflow-wrap: anywhere;
+}
+
+.offers-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--offer-mint);
+}
+
+.offers-title {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.offers-lead {
+  margin: 12px 0 0;
+  max-width: 72ch;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--offer-dim);
+}
+
+.offers-fixture-note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--offer-line);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--offer-amber);
+  background: color-mix(in srgb, var(--offer-amber) 8%, transparent);
+}
+
+.offers-property-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 8px;
+}
+
+.offers-property-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--offer-line);
+  color: var(--offer-dim);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.offers-property-nav a:hover,
+.offers-property-nav a:focus-visible {
+  color: var(--offer-text);
+  border-color: var(--offer-mint);
+  outline: none;
+}
+
+.offers-panel {
+  margin-top: 8px;
+}
+
+.offers-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.offers-property {
+  margin-top: 34px;
+  padding-top: 22px;
+  padding-bottom: 20px;
+  border-top: 1px solid var(--offer-line);
+}
+
+.offers-property-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.offers-property-domain {
+  margin: 0;
+  font-size: clamp(20px, 3.4vw, 26px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.offers-property-count {
+  font-size: 13px;
+  color: var(--offer-dim);
+}
+
+.offers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.offer-card {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 7;
+  column-gap: 8px;
+  row-gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  background: var(--offer-panel);
+  border: 1px solid var(--offer-line);
+  border-radius: 14px;
+}
+
+.offer-kind-featured_slot {
+  border-color: color-mix(in srgb, var(--offer-amber) 45%, var(--offer-line));
+  background: color-mix(in srgb, var(--offer-amber) 5%, var(--offer-panel));
+}
+
+/* One layout for every head: the label on its own line, the price under it.
+   A wrapping flex row put the price beside the badge on short cards and under it on
+   long ones, so the price sat at a different height in every card (measured 558/559
+   vs 543/574 at 1624) and the cards read as misaligned. */
+.offer-card-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+}
+
+.offer-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--offer-amber) 45%, transparent);
+  background: color-mix(in srgb, var(--offer-amber) 12%, transparent);
+  color: var(--offer-amber);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.offer-free .offer-badge {
+  border-color: color-mix(in srgb, var(--offer-mint) 45%, transparent);
+  background: color-mix(in srgb, var(--offer-mint) 12%, transparent);
+  color: var(--offer-mint);
+}
+
+.offer-price {
+  padding: 3px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--offer-text);
+  white-space: nowrap;
+}
+
+.offer-card-head,
+.offer-title,
+.offer-disclosure,
+.offer-card-foot {
+  grid-column: 1 / -1;
+}
+
+.offer-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* The card is a 7-row subgrid (head, title, three exchange rows, disclosure, foot), so labels
+   and values align across every card in a row. The exchange wrapper is transparent to layout. */
+.offer-exchange,
+.offer-exchange > div {
+  display: contents;
+}
+
+.offer-exchange dt {
+  grid-column: 1;
+  align-self: start;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--offer-dim);
+  padding-top: 1px;
+  white-space: nowrap;
+}
+
+.offer-exchange dd {
+  grid-column: 2;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--offer-text);
+}
+
+.offer-disclosure {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--offer-panel-2);
+  border: 1px solid var(--offer-line);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--offer-dim);
+}
+
+/* Two buttons share one grid row of fixed min-height and counts sit below: footers keep the same
+   height across cards in a row, so CTAs and counts align vertically. */
+.offer-card-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.offer-cta,
+.offer-take {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.offer-cta {
+  border: 1px solid color-mix(in srgb, var(--offer-blue) 50%, transparent);
+  background: color-mix(in srgb, var(--offer-blue) 16%, transparent);
+  color: var(--offer-text);
+  text-decoration: none;
+}
+
+.offer-cta:hover,
+.offer-cta:focus-visible {
+  border-color: var(--offer-blue);
+  outline: none;
+}
+
+.offer-take {
+  border: 1px solid var(--offer-line);
+  background: transparent;
+  color: var(--offer-dim);
+}
+
+.offer-take:hover,
+.offer-take:focus-visible {
+  color: var(--offer-text);
+  border-color: var(--offer-mint);
+  outline: none;
+}
+
+.offer-counts {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--offer-dim);
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .offers-shell { padding: 20px 14px 56px; }
+  .offer-card { padding: 16px; }
+  .offer-card-foot { grid-template-columns: 1fr; }
+  .offer-cta,
+  .offer-take { min-height: 44px; }
+}
