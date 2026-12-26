@@ -76,6 +76,14 @@ describe("x402stats parity table (#1546)", () => {
     expect(X402_STATS_PARITY.threeWeek.overlaps).toBe(X402_STATS_PARITY.overlaps.length);
   });
 
+  it("wraps its caption at the viewport instead of inside the sideways-scrolling table", () => {
+    // Mobile vision review caught the <caption> laid out at the 1228px table width inside the overflow-x wrapper,
+    // so its sentence was cut at the viewport edge. It lives outside the wrapper and wraps in the 340px column.
+    expect(html).toContain('data-parity-caption="true"');
+    expect(html).not.toContain("<caption");
+    expect(html).toMatch(/<table aria-label="[^"]+"[^>]*>/);
+  });
+
   it("is rendered beside the series on the 402board market page and on /lab", () => {
     const board = readFileSync(new URL("../src/components/board-site/MarketSections.tsx", import.meta.url), "utf8");
     const labPanel = readFileSync(new URL("../src/components/MarketObservatoryPanel.tsx", import.meta.url), "utf8");
