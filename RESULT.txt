@@ -1,7 +1,7 @@
 ROW: #2093
 SHA: b1fc882eb
 CHANGED: 4 file(s) — scripts/check-faucet-live.mjs, scripts/check-faucet-live.test.mjs, scripts/ci-local.mjs, .github/workflows/ci.yml
-TESTS: 3 pass, 0 fail (TMPDIR=/tmp node --test scripts/check-faucet-live.test.mjs); 948 pass, 0 fail, 2 skipped (TMPDIR=/tmp npm test); npm run typecheck exit 0
+TESTS: 3 pass, 0 fail (TMPDIR=/tmp node --test scripts/check-faucet-live.test.mjs); 978 pass, 0 fail, 2 skipped (TMPDIR=/tmp npm test); npm run typecheck exit 0
 FAILED: none
 UNVERIFIED: none
 DONE_WHEN: downstream 502 is advisory-only with the 502 and URL printed, a fixture test proves 502 cannot fail the gate, and ci-local stays green; check: TMPDIR=/tmp node --test scripts/check-faucet-live.test.mjs -> 3 pass; live node scripts/check-faucet-live.mjs -> "faucet-live: advisory — https://sepolia.api.paystage.xyz/faucet returned HTTP 502 after 3 attempt(s)" exit 0
