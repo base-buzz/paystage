@@ -90,6 +90,25 @@ describe("#1291 the route index query is host AND path AND advertised price, pag
     expect(originHostPredicate("  ")).toBe("");
   });
 
+  it("#1957 reads a stored full-URL origin via the hostname filter and links the host back to it", async () => {
+    // Both origin forms: the board's link carries the bare host, the table row stores the full URL.
+    const stored = { ...ROW, origin: "https://x402helper.xyz" };
+    expect(routesForHostHref(stored.origin)).toBe(routesForHostHref("x402helper.xyz"));
+    expect(routesForHostHref("https://x402helper.xyz/api")).toBe("/routes?origin=x402helper.xyz");
+    supabase.selectRowsStrict.mockResolvedValueOnce({ ok: true, rows: [stored] });
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
+    const read = await readRouteIndex({ origin: "x402helper.xyz", path: null, price: null });
+    expect(supabase.selectRowsStrict).toHaveBeenLastCalledWith(
+      "routes",
+      expect.stringContaining("origin.ilike.https%3A%2F%2Fx402helper.xyz"),
+    );
+    expect(read).toMatchObject({ state: "ok", n: 1, total: 36109 });
+    expect(read.rows[0].origin).toBe("https://x402helper.xyz");
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
+    expect(await readHostRouteCount(stored.origin)).toEqual({ state: "ok", count: 36109 });
+    expect(supabase.countRows).toHaveBeenLastCalledWith("routes", originHostPredicate("x402helper.xyz"), "origin");
+  });
+
   it("maps a database row and builds the host link", () => {
     expect(toPublishedRoute(ROW)).toEqual({
       origin: "x402helper.xyz",
@@ -112,7 +131,7 @@ describe("#1291 the route index query is host AND path AND advertised price, pag
 describe("#1291 readRouteIndex reads public.routes and never turns a failure into a zero", () => {
   it("returns the page of rows and the filtered total", async () => {
     supabase.selectRowsStrict.mockResolvedValueOnce({ ok: true, rows: [ROW] });
-    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36105 });
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
     const read = await readRouteIndex({ origin: "x402helper.xyz", path: null, price: null }, { page: 0 });
     expect(supabase.selectRowsStrict).toHaveBeenCalledWith(
       "routes",
@@ -121,7 +140,7 @@ describe("#1291 readRouteIndex reads public.routes and never turns a failure int
     expect(supabase.countRows).toHaveBeenCalledWith("routes", originHostPredicate("x402helper.xyz"), "origin");
     expect(read.state).toBe("ok");
     expect(read.n).toBe(1);
-    expect(read.total).toBe(36105);
+    expect(read.total).toBe(36109);
     expect(read.rows[0].path).toBe("/f553f2/api/paid/stores");
   });
 
@@ -135,8 +154,8 @@ describe("#1291 readRouteIndex reads public.routes and never turns a failure int
   });
 
   it("counts one host's published routes; a missing count is null, not zero", async () => {
-    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36105 });
-    expect(await readHostRouteCount("X402Helper.xyz")).toEqual({ state: "ok", count: 36105 });
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
+    expect(await readHostRouteCount("X402Helper.xyz")).toEqual({ state: "ok", count: 36109 });
     expect(supabase.countRows).toHaveBeenLastCalledWith("routes", originHostPredicate("x402helper.xyz"), "origin");
     supabase.countRows.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
     expect(await readHostRouteCount("x402helper.xyz")).toEqual({ state: "unreachable", count: null });
@@ -148,7 +167,7 @@ describe("#1291 the route index renders published rows, their sources and date, 
     const markup = renderToStaticMarkup(
       createElement(RouteIndex, {
         filters: { origin: "x402helper.xyz", path: null, price: null },
-        read: { state: "ok", rows: [toPublishedRoute(ROW)], n: 1, total: 36105, page: 0, pageSize: 50 },
+        read: { state: "ok", rows: [toPublishedRoute(ROW)], n: 1, total: 36109, page: 0, pageSize: 50 },
       }),
     );
     expect(markup).toContain("A published route is not a live route");
@@ -159,7 +178,7 @@ describe("#1291 the route index renders published rows, their sources and date, 
     expect(markup).toContain("0.001");
     expect(markup).toContain("mcp, openapi");
     expect(markup).toContain("2026-11-29");
-    expect(markup).toContain("36,105 published routes");
+    expect(markup).toContain("36,109 published routes");
     expect(markup).toContain('name="origin"');
     expect(markup).toContain('name="path"');
     expect(markup).toContain('name="price"');
