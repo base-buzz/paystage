@@ -237,8 +237,8 @@ export function probeVsSweepSentence(): string {
   const unresolved = format(providerPopulation.unresolved);
   const gap = format(Math.abs(observatoryProviders - providerPopulation.providersInSource));
   return (
-    `Probe vs sweep, as evidence rather than one number: the observatory's probe counted ${probe} providers on ` +
-    `${observatoryCapture}, while our sweep counted ${sweep} providers in the list it captured on ${sweepCapturedOn} ` +
+    `Probe vs sweep, as evidence rather than one number: the observatory's probe counted ${probe} hostnames (providers) on ` +
+    `${observatoryCapture}, while our sweep counted ${sweep} hostnames in the list it captured on ${sweepCapturedOn} ` +
     `(per-provider detail read ${detailReadOn}), ${unresolved} of which are unresolved. These are different captures ` +
     `on different dates, not one series read twice, so the ${gap}-provider difference is a disagreement between two ` +
     `probes and not a drift within one series. Neither figure is adjusted to the other, and the ${unresolved} ` +

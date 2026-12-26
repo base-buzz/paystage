@@ -24,7 +24,7 @@ export function DirectoryTable({ snapshot }: { snapshot: DirectorySnapshot }) {
   return (
     <table>
       <caption className="lp-note">
-        {counts.resources} resources across {counts.hosts} hosts · {counts.withDemand} with an x402scan demand figure,{" "}
+        {counts.resources} resources across {counts.hosts} hostnames · {counts.withDemand} with an x402scan demand figure,{" "}
         {counts.withoutDemand} <code>not known</code> · {counts.withUpstream} name an upstream, {counts.unstated}{" "}
         <code>unstated</code>.
       </caption>
