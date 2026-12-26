@@ -83,6 +83,7 @@ function rowView(row) {
     host: String(row?.host ?? "").trim().toLowerCase(),
     name: typeof row?.name === "string" && row.name.trim() !== "" ? row.name.trim() : null,
     live: row?.live === true,
+    checkedAt: typeof row?.checkedAt === "string" ? row.checkedAt : null,
     priceUsd: price,
     transfers7d: Math.max(0, Math.round(num(row?.transfers7d) ?? 0)),
     payers7d: Math.max(0, Math.round(num(row?.payers7d) ?? 0)),
@@ -190,6 +191,10 @@ export function problems(record) {
       if (typeof row?.host !== "string" || row.host === "") problems.push(`category ${definition.id} has a row with no host`);
       if (hosts.has(row?.host)) problems.push(`category ${definition.id} lists ${row.host} twice`);
       hosts.add(row?.host);
+      if (typeof row?.live !== "boolean") problems.push(`category ${definition.id} row ${row?.host} has no live flag`);
+      if (row?.checkedAt !== null && !/^\d{4}-\d{2}-\d{2}/.test(String(row?.checkedAt))) {
+        problems.push(`category ${definition.id} row ${row?.host} has no readable checkedAt beside its live flag`);
+      }
       if (!re.test(String(row?.host)) && !re.test(String(row?.name ?? ""))) {
         problems.push(`category ${definition.id} includes ${row?.host}, which does not match the selection rule`);
       }

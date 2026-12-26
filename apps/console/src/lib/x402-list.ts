@@ -199,6 +199,40 @@ export interface X402ListTraction {
   };
 }
 
+/**
+ * The settlement-share read (#1571): one numerator, two denominators. x402-list's published
+ * share is of *its own* facilitator sum (a sum per facilitator, not deduplicated); x402stats'
+ * 30-day raw total is the other. The two totals differ by about a fifth, so the same numerator
+ * is a larger share of the smaller denominator.
+ */
+export interface X402ListSettlement {
+  schema: string;
+  at: string;
+  measuredAt: string | null;
+  readAt: string;
+  sourceUrl: string | null;
+  measuredServices: number | null;
+  topServiceSharePct: number | null;
+  denominatorNote: string | null;
+  list: { numeratorUsd: number; sharePct: number; denominatorUsd: number; denominatorInferred: boolean };
+  x402stats: {
+    numeratorUsd: number;
+    sharePct: number;
+    denominatorUsd: number;
+    denominatorInferred: boolean;
+    readAt: string;
+  };
+  gapPct: number;
+  statsJson: {
+    url: string | null;
+    readAt: string | null;
+    status: number;
+    error: string;
+    priceUsd: number;
+    metered: boolean;
+  };
+}
+
 export interface X402ListSummary {
   schema: string;
   at: string;
@@ -213,6 +247,7 @@ export interface X402ListSummary {
   assessments: X402ListAssessmentCounts;
   agreement?: X402ListAgreement | null;
   traction?: X402ListTraction | null;
+  settlement?: X402ListSettlement | null;
   counts: X402ListCounts;
   census: {
     at: string;
@@ -411,5 +446,34 @@ export function x402ListTractionDetailSentence(summary: X402ListSummary = X402_L
     `${largest.slug} is ${usdRound(largest.usd30d)} (${pct(largest.shareOfPerServicePct)} of the per-service sum) with ${usdFloor(largest.baseInflow30d)} Base inflow (${pct(largest.baseShareOfListPct)}) and ${pct(largest.topBuyerSharePct)} from one buyer; ${outlier.slug} lists ${usdRound(outlier.usd30d)} against ${usdFloor(outlier.baseInflow30d)} Base inflow; ${agreement.slug} agrees ${pct(agreement.agreementPct)} (${usdRound(agreement.usd30d)} vs ${usdFloor(agreement.censusScaledBase30d)} Base, census-scaled). ` +
     `The list's facilitator volume is ${usdRound(traction.facilitator.listVolumeUsd30d)} over 30 days against x402stats' ${usdRound(traction.facilitator.x402statsRawVolumeUsd30d)} raw (${pct(traction.facilitator.gapPct)} apart), and the listed traction is ${pct(stats.coverageOfMeasuredFlowPct)} of the measurable facilitator flow. ` +
     `Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.`
+  );
+}
+
+/**
+ * Both settlement denominators side by side (#1571). x402-list's share is a share of its own
+ * non-deduplicated facilitator sum, not of x402stats' raw total, and the two are about a fifth
+ * apart; the per-facilitator JSON that would settle the difference is metered.
+ * Every share is printed with the denominator it belongs to.
+ */
+export function x402ListSettlementSentence(summary: X402ListSummary = X402_LIST): string {
+  const s = summary.settlement;
+  if (!s) return "The settlement-share read was not reconciled for this snapshot; no share of a facilitator total is claimed.";
+  const stats = summary.traction?.stats;
+  return (
+    `x402-list home (read ${s.at}): ${usdRound(s.list.numeratorUsd)} paid to listed services over 30 days is ${pct(s.list.sharePct)} of all facilitator settlement, and that denominator is its own non-deduplicated facilitator sum of ~${usdRound(s.list.denominatorUsd)} (implied by its published share, not published as a number)${s.measuredServices ? `, over ${count(s.measuredServices)} measured services` : ""}${s.topServiceSharePct !== null ? ` with ${pct(s.topServiceSharePct)} of it to one service` : ""}. ` +
+    `x402stats' 30-day raw total is ${usdRound(s.x402stats.denominatorUsd)} (read ${s.x402stats.readAt.slice(0, 10)}), so the same ${usdRound(s.x402stats.numeratorUsd)} is ${pct(s.x402stats.sharePct)} of that denominator: the two denominators are ${pct(s.gapPct)} apart, and ${pct(s.list.sharePct)} is not a share of the x402stats total. ` +
+    (stats
+      ? `x402-list's own dedup total for the same window is ${usdRound(stats.volumeUsd30d)} (read ${summary.traction?.at}), which is ${pct(summary.traction?.facilitator.dedupShareOfListVolumePct ?? 0)} of its facilitator sum. `
+      : "") +
+    `The per-facilitator settlement JSON is ${s.statsJson.url ?? "x402-list.com/api/v1/stats"}: on ${s.statsJson.readAt?.slice(0, 10) ?? s.at} it answered ${s.statsJson.status} ${s.statsJson.error} with $${s.statsJson.priceUsd.toFixed(2)} per call, so it cannot be re-read from the free data without paying and the two totals are quoted, not reconciled by us.`
+  );
+}
+
+/** The same share printed without its denominator is the defect; this is the guard sentence a page cites. */
+export function x402ListSettlementGuardSentence(summary: X402ListSummary = X402_LIST): string {
+  const s = summary.settlement;
+  if (!s) return "";
+  return (
+    `A settlement share is only printed with the denominator it belongs to: ${pct(s.list.sharePct)} is of x402-list's ~${usdRound(s.list.denominatorUsd)} sum, ${pct(s.x402stats.sharePct)} is of x402stats' ${usdRound(s.x402stats.denominatorUsd)} raw, and check-x402-list refuses a share without one.`
   );
 }

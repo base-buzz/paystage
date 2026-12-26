@@ -17,6 +17,7 @@
 import CAPTURE_JSON from "@/lib/market-inflow-band.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
+import { compactUsd, incomeExcludingNonReceivable, namesNonReceivablePayee } from "@/lib/non-receivable";
 
 export interface InflowRow {
   host: string;
@@ -25,6 +26,10 @@ export interface InflowRow {
   payers7d: number;
   /** The cheapest call the host advertises, or null when the capture has no usable price. */
   cheapestUsd: number | null;
+  /** #1788: the host's primary payTo (or null when the sweep read none), lower-cased. */
+  payee?: string | null;
+  /** #1788: every payee the host advertises, so a non-receivable sink in accepts[] excludes the row. */
+  payees?: readonly string[];
 }
 
 export interface InflowCapture {
@@ -35,6 +40,8 @@ export interface InflowCapture {
   sha256: string;
   rowsInSource: number;
   rows: number;
+  /** #1788: the same-date host sweep each row's payee set was joined to. */
+  sweep?: { path: string; at: string; rows: number; sha256: string };
   providers: InflowRow[];
 }
 
@@ -57,10 +64,43 @@ export const INFLOW_BY_HOST: ReadonlyMap<string, InflowRow> = new Map(
   INFLOW_CAPTURE.providers.map((row) => [row.host.trim().toLowerCase(), row]),
 );
 
-/** The capture's rows minus the excluded hosts: the payable population the band ranks. */
-export const PAYABLE_INFLOW_ROWS: InflowRow[] = INFLOW_CAPTURE.providers.filter(
-  (row) => !EXCLUDED_HOSTS.has(row.host.trim().toLowerCase()),
+/**
+ * The capture's rows with a non-receivable payee, classified by the shared helper (#1788 / R725).
+ * `api.cleave.fi` is here: its $562.7M is a burn address's inflow, not a seller's income.
+ */
+export const NON_RECEIVABLE_INFLOW_ROWS: InflowRow[] = INFLOW_CAPTURE.providers.filter((row) =>
+  namesNonReceivablePayee([row.payee, ...(row.payees ?? [])]),
 );
+
+/** The capture with each row's income under the helper's own name, for the exclusion total. */
+const INFLOW_EXCLUSION_INPUT = INFLOW_CAPTURE.providers.map((row) => ({ ...row, incomeUsd: row.income7dUsd }));
+
+/** The full capture's exclusion: included total, excluded non-receivable amount, raw host sum. */
+export const INFLOW_EXCLUSION = incomeExcludingNonReceivable(INFLOW_EXCLUSION_INPUT);
+
+/** The capture's rows minus the excluded hosts and non-receivable payees: the payable population the band ranks. */
+export const PAYABLE_INFLOW_ROWS: InflowRow[] = INFLOW_CAPTURE.providers.filter(
+  (row) => !EXCLUDED_HOSTS.has(row.host.trim().toLowerCase()) && !namesNonReceivablePayee([row.payee, ...(row.payees ?? [])]),
+);
+
+/** The exclusion line for the band's own caption: what left the rows before the band sums anything. */
+export function inflowExclusionSentence(): string {
+  if (NON_RECEIVABLE_INFLOW_ROWS.length === 0) return "No host in this capture names a non-receivable payee, so none was excluded.";
+  const names = NON_RECEIVABLE_INFLOW_ROWS.map((row) => row.host).join(", ");
+  const zero = NON_RECEIVABLE_INFLOW_ROWS.some((row) =>
+    [row.payee, ...(row.payees ?? [])].some((value) => typeof value === "string" && /^0x0{40}$/.test(value.toLowerCase())),
+  );
+  const share =
+    INFLOW_EXCLUSION.excludedShareOfRawSum === null
+      ? "share not measured"
+      : `${(INFLOW_EXCLUSION.excludedShareOfRawSum * 100).toFixed(1)}% of the ${compactUsd(INFLOW_EXCLUSION.rawSumUsd)} raw host sum`;
+  return `Non-receivable excluded before the band: ${compactUsd(INFLOW_EXCLUSION.excludedSumUsd)} (${zero ? "zero address" : "non-receivable"}; ${names}; ${share}); none of it is in the band or its totals`;
+}
+
+/** The excluded rows as a compact list: `api.cleave.fi $562.7M`. */
+export function nonReceivableInflowList(): string {
+  return NON_RECEIVABLE_INFLOW_ROWS.map((row) => `${row.host} ${compactUsd(row.income7dUsd)}`).join(", ");
+}
 
 export const INFLOW_CAPTURE_DATE = INFLOW_CAPTURE.at;
 export const INFLOW_WINDOW_DAYS = 7;
@@ -168,7 +208,9 @@ export function inflowTotals(rows: InflowRow[] = PAYABLE_INFLOW_ROWS, ceilingUsd
   let withinCeilingHosts = 0;
   let inBandIncomeUsd = 0;
   let inBandTransfers = 0;
-  for (const row of rows) {
+  /** #1788: a non-receivable payee never enters a total, even if a caller passes the raw capture. */
+  const excluded = incomeExcludingNonReceivable(rows.map((row) => ({ ...row, incomeUsd: row.income7dUsd })));
+  for (const row of excluded.includedRows) {
     values.add(row.income7dUsd);
     summedUsd += row.income7dUsd;
     transfers += row.transfers7d;
@@ -186,7 +228,7 @@ export function inflowTotals(rows: InflowRow[] = PAYABLE_INFLOW_ROWS, ceilingUsd
   }
   const dedupedUsd = [...values].reduce((sum, value) => sum + value, 0);
   return {
-    hosts: rows.length,
+    hosts: excluded.includedRows.length,
     distinctIncomeValues: values.size,
     summedUsd: round2(summedUsd),
     dedupedUsd: round2(dedupedUsd),
@@ -212,7 +254,9 @@ export function inflowTotals(rows: InflowRow[] = PAYABLE_INFLOW_ROWS, ceilingUsd
 export function topInflowRows(limit = 10, rows: InflowRow[] = PAYABLE_INFLOW_ROWS): InflowRow[] {
   const seen = new Set<number>();
   const out: InflowRow[] = [];
-  for (const row of [...rows].sort((a, b) => b.income7dUsd - a.income7dUsd || a.host.localeCompare(b.host))) {
+  /** #1788: even a raw capture cannot put a non-receivable payee into the ranking. */
+  const payable = rows.filter((row) => !namesNonReceivablePayee([row.payee, ...(row.payees ?? [])]));
+  for (const row of [...payable].sort((a, b) => b.income7dUsd - a.income7dUsd || a.host.localeCompare(b.host))) {
     if (seen.has(row.income7dUsd)) continue;
     seen.add(row.income7dUsd);
     out.push(row);
