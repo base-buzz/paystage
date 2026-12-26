@@ -43,6 +43,11 @@ import {
   sharedPayeeSplitSentence,
   type SharedPayeeRecord,
 } from "@/lib/shared-payee-attribution";
+import {
+  partnerAppForPayee,
+  partnerAppRelationSentence,
+  partnerAppsForConsoleHost,
+} from "@/lib/partner-apps";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -121,6 +126,8 @@ export default async function SellerPage({ params }: PageProps) {
   // #1291: how many routes the tools atlas holds for this host, and the link to its published route list.
   const publishedRoutes = seller ? await readHostRouteCount(seller.host) : null;
   const fleet = shared ? null : fleetForPayee(clean);
+  const partnerApp = seller ? (seller.partnerApp ?? null) : partnerAppForPayee(clean);
+  const consolePartnerApps = seller && !partnerApp ? partnerAppsForConsoleHost(seller.host) : [];
   const settlements = read.ok ? read.settlements.filter((settlement) => settlement.payee === clean) : [];
   const now = read.ok ? read.board.now : Date.now();
   const dayAgo = now - 86_400_000;
@@ -275,6 +282,29 @@ export default async function SellerPage({ params }: PageProps) {
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 
       {shared ? <SharedPayeeAttributionCard address={clean} /> : null}
+      {partnerApp ? (
+        <p className="bs-callout bs-partner-callout" data-partner-app={partnerApp.cohort}>
+          <strong>{partnerApp.label}.</strong> {partnerApp.sharedPayersSentence} Clash of Coins keeps its own payee{" "}
+          (<span className="bs-seller-mono">{shortAddress(partnerApp.payees[0])}</span>) while AX1 Console&apos;s payee
+          is <span className="bs-seller-mono">{shortAddress(partnerApp.consolePayees[0])}</span>, so it is a shared
+          Console payer base, not a reseller or proxy. {partnerAppRelationSentence()}
+        </p>
+      ) : null}
+      {consolePartnerApps.length > 0 ? (
+        <p className="bs-callout bs-partner-callout" data-partner-app-console={consolePartnerApps[0].cohort}>
+          <strong>{consolePartnerApps[0].console} partner apps:</strong>{" "}
+          {consolePartnerApps.map((app, index) => (
+            <span key={app.host}>
+              {index > 0 ? " · " : ""}
+              <a href={`https://${app.host}`} rel="nofollow noopener">
+                {app.name}
+              </a>{" "}
+              ({app.label})
+            </span>
+          ))}{" "}
+          — they count in the {consolePartnerApps[0].cohortLabel} once, not as second independent sellers.
+        </p>
+      ) : null}
 
       {fleet ? <FleetSellerCard fleet={fleet} /> : null}
 

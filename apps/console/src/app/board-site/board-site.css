@@ -3451,6 +3451,14 @@ html {
   white-space: nowrap;
 }
 
+.bs-liveness-probe-date {
+  color: var(--lp-text);
+  font-size: 10.5px;
+  font-weight: 400;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
 .bs-liveness-state-live {
   color: var(--lp-mint);
   border-color: color-mix(in srgb, var(--lp-mint) 40%, var(--lp-line));
@@ -5479,10 +5487,12 @@ a.scan-result-title:hover {
   vertical-align: bottom;
   color: #aeb5c2;
   font-size: 10.5px;
+  /* The base table rule is nowrap; a long header is what forced this table wider than its column at 1624px. */
+  white-space: normal;
 }
 
 .board-host-census .board-table td {
-  vertical-align: middle;
+  vertical-align: top;
   padding-top: 10px;
   padding-bottom: 10px;
   overflow-wrap: break-word;
@@ -5525,6 +5535,23 @@ a.scan-result-title:hover {
   color: #b8bfcc;
 }
 
+/* #1752: a host that quotes a fresh payee per request shows the class and the sample date, not one address. */
+.board-payee-class {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.board-payee-class strong {
+  color: #e6e9f0;
+  font-weight: 600;
+}
+
 .board-shared-hosts {
   display: flex;
   flex-direction: column;
@@ -5557,6 +5584,12 @@ a.scan-result-title:hover {
 
   .board-host-census .board-table thead {
     display: none;
+  }
+
+  /* With the table parts set to block, the caption shrinks to its longest word unless it is given the width. */
+  .board-host-census .board-table caption {
+    display: block;
+    width: 100%;
   }
 
   .board-host-census .board-table tr {
@@ -6521,6 +6554,38 @@ a.bs-member-host:hover {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
+  white-space: nowrap;
+}
+
+.bs-cat-liveness {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  margin-top: 5px;
+  color: var(--lp-text);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.bs-cat-liveness-flag {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.bs-cat-liveness-age {
+  opacity: 0.8;
+}
+
+.bs-cat-liveness-stale-badge {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--lp-warn, #ffd08a);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -7976,4 +8041,36 @@ a.bs-member-host:hover {
 .bs-wallet-channel-lines,
 .bs-wallet-channel-limits {
   max-width: 78ch;
+}
+
+/* Partner app label (#1545): Clash of Coins is an AX1 Console partner app, not a second independent seller. */
+.board-partner-badge {
+  border-color: color-mix(in srgb, var(--lp-mint) 45%, transparent);
+  color: var(--lp-mint);
+  opacity: 1;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  white-space: normal;
+}
+
+.bs-partner-callout {
+  border-left-color: var(--lp-mint);
+}
+
+.bs-seller-partner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin-top: 4px;
+}
+
+.bs-partner-badge {
+  white-space: normal;
+}
+
+@media (max-width: 860px) {
+  .bs-seller-num {
+    white-space: normal;
+  }
 }

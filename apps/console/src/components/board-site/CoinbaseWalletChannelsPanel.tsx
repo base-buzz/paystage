@@ -86,7 +86,7 @@ export function CoinbaseWalletChannelsPanel() {
           migrated-products page
         </a>{" "}
         (read {record.naming.baseAppDocsReadAt.slice(0, 10)}) and Coinbase&apos;s x402 docs for each channel: &ldquo;
-        {record.naming.quote}&rdquo; The channels are the 2026-12-18 R562 read; a catalog or hook can change, and the
+        {record.naming.quote}&rdquo; The channels are the {record.at} R562 read; a catalog or hook can change, and the
         docs are Coinbase&apos;s.
       </p>
     </section>

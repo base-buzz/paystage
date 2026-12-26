@@ -371,6 +371,14 @@ export function BoardTable({ board }: { board: BoardView }) {
                     <Link className="board-seller-card-link" href={sellerPath(row.payees[0])}>
                       card →
                     </Link>
+                    {row.partnerApp ? (
+                      <>
+                        <span className="board-badge board-partner-badge" data-partner-app={row.partnerApp.cohort}>
+                          {row.partnerApp.label}
+                        </span>
+                        <span className="board-route">{row.partnerApp.sharedPayersSentence}</span>
+                      </>
+                    ) : null}
                   </td>
                   <td data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
                     <span className="board-cat">{row.category}</span>

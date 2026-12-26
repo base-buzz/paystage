@@ -13,6 +13,7 @@ import { readPayeeLiveLookup } from "@/lib/payee-live";
 import { heldPayee } from "@/lib/scan";
 import { OperatorClusterCard } from "@/components/board-site/OperatorClusterCard";
 import { operatorClusterForPayee } from "@/lib/operator-labels";
+import { ONE_SHOT_PAYEE_LABEL, oneShotPayeeByAddress } from "@/lib/one-shot-payees";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -98,6 +99,7 @@ export default async function PayeePage({ params }: PageProps) {
     (held.hosts.length === 1 ? held.hosts[0].host : null) ??
     (shared && shared.candidate_hosts.length === 1 ? shared.candidate_hosts[0].host : null) ??
     (operatorCluster && operatorCluster.hosts.length === 1 ? operatorCluster.hosts[0] : null);
+  const oneShot = oneShotPayeeByAddress(clean);
 
   return (
     <main className="board bs-page">
@@ -106,6 +108,11 @@ export default async function PayeePage({ params }: PageProps) {
           <Link href="/scan">← scan</Link>
         </p>
         <h1>{payeePageTitle(clean)}</h1>
+        {oneShot ? (
+          <p className="bs-eyebrow" data-one-shot-payee={oneShot.host}>
+            {ONE_SHOT_PAYEE_LABEL} on {oneShot.host} · sampled {oneShot.sampleDate} · not a seller wallet
+          </p>
+        ) : null}
         {shared ? (
           <p className="bs-eyebrow" data-shared-payee-header={shared.payee}>
             {sharedPayeeLabel(shared)} — the transfer total is never one host&apos;s volume
@@ -121,9 +128,11 @@ export default async function PayeePage({ params }: PageProps) {
           )}
         </p>
         <p>
-          {held.market
-            ? `This payee is in the 7-day volume capture and appears on ${held.listedHosts} swept host listing${held.listedHosts === 1 ? "" : "s"}.`
-            : "This payee is not in our dated volume capture. That is not the same as zero."}{" "}
+          {oneShot
+            ? `This address is one sample from ${oneShot.host}, which quotes a fresh EVM payee on every 402 request. The field names the class and the sample date; no wallet family or account type is inferred.`
+            : held.market
+              ? `This payee is in the 7-day volume capture and appears on ${held.listedHosts} swept host listing${held.listedHosts === 1 ? "" : "s"}.`
+              : "This payee is not in our dated volume capture. That is not the same as zero."}{" "}
           The left panel is what we hold; the right panel is a live read of the last blocks, with its own window.
         </p>
       </header>

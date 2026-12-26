@@ -1,0 +1,102 @@
+{
+  "schema": "paystage-liveness-check-age-fixture/v1",
+  "snapshotAt": "2026-12-19",
+  "probeAt": "2026-12-22",
+  "source": "R819 — the 12-19 observatory snapshot's 12-host outage set, and the 12-22 probe of the same hosts.",
+  "liveTrueStale": [
+    {
+      "host": "k2so.grok.me",
+      "live": true,
+      "uptime72h": 100,
+      "checkedAt": "2026-12-07T21:16:40.555Z",
+      "lastCheck": { "httpStatus": 402, "note": "valid x402 v2 terms" },
+      "downOnSnapshot": true,
+      "probeStatus": 200
+    },
+    {
+      "host": "terminal.themonexus.com",
+      "live": true,
+      "uptime72h": 100,
+      "checkedAt": "2026-12-07T21:17:37.407Z",
+      "lastCheck": { "httpStatus": 402, "note": "valid x402 v1 terms" },
+      "downOnSnapshot": true,
+      "probeStatus": 200
+    },
+    {
+      "host": "mizan-bazar.higgsfield.app",
+      "live": true,
+      "uptime72h": 100,
+      "checkedAt": "2026-11-20T05:32:01.873Z",
+      "lastCheck": { "httpStatus": 402, "note": "valid x402 v2 terms" },
+      "downOnSnapshot": true,
+      "probeStatus": 200
+    },
+    {
+      "host": "desktop-e0tud1n.tail4e5538.ts.net",
+      "live": true,
+      "uptime72h": 100,
+      "checkedAt": "2026-11-20T08:14:54.194Z",
+      "lastCheck": { "httpStatus": 402, "note": "valid x402 v2 terms" },
+      "downOnSnapshot": true,
+      "probeStatus": 502
+    }
+  ],
+  "liveFalseCounterExamples": [
+    {
+      "host": "agentvet.themonexus.com",
+      "live": false,
+      "uptime72h": 0,
+      "checkedAt": "2026-11-20T06:54:52.895Z",
+      "lastCheck": { "httpStatus": 502, "note": "HTTP 502 instead of 402" },
+      "downOnSnapshot": true,
+      "probeStatus": 403
+    },
+    {
+      "host": "botcheck.themonexus.com",
+      "live": false,
+      "uptime72h": 0,
+      "checkedAt": "2026-11-20T07:19:49.617Z",
+      "lastCheck": { "httpStatus": 502, "note": "HTTP 502 instead of 402" },
+      "downOnSnapshot": true,
+      "probeStatus": 200
+    },
+    {
+      "host": "rentcheck.themonexus.com",
+      "live": false,
+      "uptime72h": 0,
+      "checkedAt": "2026-11-20T05:46:53.789Z",
+      "lastCheck": { "httpStatus": 502, "note": "HTTP 502 instead of 402" },
+      "downOnSnapshot": true,
+      "probeStatus": 200
+    },
+    {
+      "host": "basketprice.themonexus.com",
+      "live": false,
+      "uptime72h": 0,
+      "checkedAt": "2026-11-20T07:17:51.969Z",
+      "lastCheck": { "httpStatus": 502, "note": "HTTP 502 instead of 402" },
+      "downOnSnapshot": true,
+      "probeStatus": 403
+    },
+    {
+      "host": "regradar.themonexus.com",
+      "live": false,
+      "uptime72h": 0,
+      "checkedAt": "2026-11-20T05:46:50.526Z",
+      "lastCheck": { "httpStatus": 502, "note": "HTTP 502 instead of 402" },
+      "downOnSnapshot": true,
+      "probeStatus": 403
+    }
+  ],
+  "badCopy": [
+    { "name": "bare live verdict", "copy": "<span>live</span>" },
+    { "name": "live:true with uptime and no check age", "copy": "<span>live:true · uptime72h 100</span>" },
+    { "name": "not-live label with no check age", "copy": "<span class=\"bs-cat-not-live\">not live</span>" },
+    { "name": "live:false with no check age", "copy": "<span>live:false</span>" }
+  ],
+  "goodCopy": [
+    { "name": "dated stale check", "copy": "<span>live:true last checked 2026-12-07 · 12d old stale check</span>" },
+    { "name": "explicitly undated", "copy": "<span>live:true no check date · the flag cannot be aged</span>" },
+    { "name": "dated live:false", "copy": "<span>live:false last checked 2026-11-20 · 29d old stale check</span>" }
+  ]
+}

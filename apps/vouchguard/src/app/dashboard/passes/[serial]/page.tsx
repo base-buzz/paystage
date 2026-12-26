@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, Clock3, KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Ban, Clock3, KeyRound, PencilLine, Save, ShieldAlert, ShieldCheck } from "lucide-react";
 
+import { AddToAppleWallet } from "@/components/add-to-apple-wallet";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { lowerPassCapAction, revokePassAction } from "@/app/dashboard/actions";
+import { lowerPassCapAction, revokePassAction, updatePassAction } from "@/app/dashboard/actions";
 import { getSession } from "@/lib/auth";
 import { DEMO_PASSES, activityForSerial, passBySerial, type Verdict } from "@/lib/demo-data";
 import { getLivePasses } from "@/lib/live-passes";
@@ -54,12 +55,14 @@ function StoredPassDetail({
   pass,
   readiness,
   usage,
+  canEdit,
   query = {},
 }: {
   pass: OwnedPass;
   readiness: { ready: true } | { ready: false; reason: string };
   usage: PassUsage;
-  query?: { error?: unknown; detail?: unknown; revoked?: unknown; already?: unknown; tag?: unknown };
+  canEdit: boolean;
+  query?: { error?: unknown; detail?: unknown; revoked?: unknown; already?: unknown; tag?: unknown; edited?: unknown };
 }) {
   const download = `/dashboard/passes/${encodeURIComponent(pass.id)}/pkpass`;
   const limits = passLimits(pass);
@@ -69,6 +72,8 @@ function StoredPassDetail({
     typeof query.detail === "string" && /^\d{3}(?: · [^\n]{1,200})?$/.test(query.detail) ? query.detail : null;
   const tagWarning =
     typeof query.tag === "string" && /^[a-z0-9-]{1,80}$/i.test(query.tag) ? query.tag : null;
+  const edited = query.edited === "1";
+  const editExpiry = pass.expiresAt.slice(0, 10);
   return (
     <div className="space-y-6">
       <div>
@@ -93,6 +98,18 @@ function StoredPassDetail({
           ) : null}
         </div>
       ) : null}
+      {edited ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-md border border-gold/50 bg-gold/10 px-4 py-3 text-sm text-ink"
+        >
+          <p className="font-medium">Pass updated.</p>
+          <p className="mt-1 text-xs leading-relaxed">
+            The stored row has the new values, and the next .pkpass download is built from that row.
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <Card>
@@ -107,11 +124,7 @@ function StoredPassDetail({
           <CardContent className="space-y-3">
             {readiness.ready ? (
               <>
-                <Button asChild className="w-full sm:w-auto">
-                  <a href={download} download={`${pass.id}.pkpass`}>
-                    Add to Apple Wallet
-                  </a>
-                </Button>
+                <AddToAppleWallet href={download} download={`${pass.id}.pkpass`} height={44} />
                 <p className="text-[11px] leading-relaxed text-muted">
                   {pass.mandateSerial ? (
                     <>
@@ -133,9 +146,9 @@ function StoredPassDetail({
                 </p>
               </>
             ) : (
-              <div role="status" className="rounded-md border border-gold/50 bg-gold/10 px-3 py-2 text-xs leading-relaxed text-ink">
+              <div role="status" className="space-y-1 rounded-md border border-gold/50 bg-gold/10 px-3 py-3 text-xs leading-relaxed text-ink">
                 <p className="font-semibold">card=unavailable</p>
-                <p className="mt-1">{readiness.reason}</p>
+                <p className="break-words [overflow-wrap:anywhere]">{readiness.reason}</p>
               </div>
             )}
           </CardContent>
@@ -173,7 +186,9 @@ function StoredPassDetail({
             </div>
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Issued</dt>
-              <dd className="mt-0.5 text-ink">{pass.createdAt}</dd>
+              <dd className="mt-0.5 text-ink">
+                <time dateTime={pass.createdAt}>{pass.createdAt.slice(0, 10)}</time>
+              </dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Allowed payees</dt>
@@ -192,12 +207,123 @@ function StoredPassDetail({
             {pass.revokedAt ? (
               <div className="sm:col-span-2">
                 <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Revoked</dt>
-                <dd className="mt-0.5 text-ink">{pass.revokedAt}</dd>
+                <dd className="mt-0.5 text-ink">
+                  <time dateTime={pass.revokedAt}>{pass.revokedAt.slice(0, 10)}</time>
+                </dd>
               </div>
             ) : null}
           </CardContent>
         </Card>
       </div>
+
+      {canEdit ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <PencilLine aria-hidden="true" className="h-4 w-4 text-deep" />
+              <CardTitle className="text-base">Edit this pass</CardTitle>
+            </div>
+            <CardDescription>
+              Change the limits, expiry or payees of this active pass. The next .pkpass download is built from the
+              updated row. A revoked pass cannot be edited or un-revoked.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={updatePassAction} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="id" value={pass.id} />
+              <div className="space-y-1.5">
+                <Label htmlFor="edit_max_per_call_usdc">Max per call (USD)</Label>
+                <Input
+                  id="edit_max_per_call_usdc"
+                  name="max_per_call_usdc"
+                  inputMode="decimal"
+                  defaultValue={pass.maxPerCallUsdc}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit_max_per_day_usdc">Max per day (USD)</Label>
+                <Input
+                  id="edit_max_per_day_usdc"
+                  name="max_per_day_usdc"
+                  inputMode="decimal"
+                  defaultValue={pass.maxPerDayUsdc}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit_expires_at">Expires</Label>
+                <Input id="edit_expires_at" name="expires_at" type="date" defaultValue={editExpiry} required />
+                <p className="text-[11px] text-muted">Choose a future date; a date means the end of that day (UTC).</p>
+              </div>
+              <div className="space-y-1.5 sm:row-span-2">
+                <Label htmlFor="edit_payees">Allowed payees</Label>
+                <textarea
+                  id="edit_payees"
+                  name="payees"
+                  rows={3}
+                  defaultValue={pass.payees.join("\n")}
+                  className="flex w-full rounded-md border border-ink/15 bg-paper px-3 py-2 text-sm text-ink shadow-sm placeholder:text-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep/40"
+                />
+                <p className="text-[11px] text-muted">One host or address per line. At least one.</p>
+              </div>
+              <div className="flex items-end">
+                <Button type="submit" className="w-full sm:w-auto">
+                  <Save aria-hidden="true" />
+                  Save changes
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : pass.status === "revoked" ? (
+        <Card className="border-red/20">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <ShieldAlert aria-hidden="true" className="h-4 w-4 text-red" />
+              <CardTitle className="text-base">This pass is revoked</CardTitle>
+            </div>
+            <CardDescription>
+              A revoke is terminal. This pass cannot be edited, un-revoked or reused; issue a new pass from the
+              dashboard if you need one.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      ) : pass.status === "expired" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">This pass has expired</CardTitle>
+            <CardDescription>An expired pass cannot be edited; issue a new pass from the dashboard.</CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Editing needs the pass owner</CardTitle>
+            <CardDescription>
+              This session is a wallet holder, not the account that issued the pass. Sign in with the one-use email
+              link that owns this pass to edit it; you can still download its .pkpass here.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">What the cap does — and does not do</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm leading-relaxed text-ink/75">
+          <p>
+            A pass cap is a hard filter: the guard refuses an over-cap call before signing and never quotes
+            down or offers a cheaper alternative.
+          </p>
+          <p>
+            Whether a cap changes what an agent buys is unmeasured until the pass path has spend. As of the
+            2026-12-22 read, the pass store held 0 rows, there was no pass spend, and no pass ledger rows
+            existed in docs/state.
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -324,7 +450,7 @@ export default async function PassDetailPage({
   searchParams,
 }: {
   params: Promise<{ serial: string }>;
-  searchParams?: Promise<{ error?: string; detail?: string; revoked?: string; already?: string; tag?: string }>;
+  searchParams?: Promise<{ error?: string; detail?: string; revoked?: string; already?: string; tag?: string; edited?: string }>;
 }) {
   const { serial } = await params;
   const query = searchParams ? await searchParams : {};
@@ -340,7 +466,15 @@ export default async function PassDetailPage({
       if (stored.ok) {
         const readiness = pkpassReadiness(await runtimeEnv());
         const usage = await getPassUsage(session, stored.pass);
-        return <StoredPassDetail pass={stored.pass} readiness={readiness} usage={usage} query={query} />;
+        return (
+          <StoredPassDetail
+            pass={stored.pass}
+            readiness={readiness}
+            usage={usage}
+            canEdit={!session.walletAddress && stored.pass.status === "active"}
+            query={query}
+          />
+        );
       }
     }
     const { passes, fetchedAt, error } = await getLivePasses();
