@@ -1110,18 +1110,32 @@ html[data-admin] .lp-wide {
   min-width: 0;
 }
 
-/* #1718: the 13-column model scorecard wraps its long header labels and tightens gutters so it fits at 1624px. */
+/* #1718: the 13-column model scorecard wraps its long header labels and tightens gutters so it fits at 1624px. Headers
+   wrap between words only (a one-word label like "Started" is never split as "START ED"); a cell keeps its own width and
+   lets the table use the panel's full width. */
 html[data-admin] [data-tm-scorecard-table] .admin-table th {
   white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
 }
 html[data-admin] [data-tm-scorecard-table] .admin-table th,
 html[data-admin] [data-tm-scorecard-table] .admin-table td {
   padding-left: 6px;
   padding-right: 6px;
 }
+/* The route cell is already clipped at CELL_MAX with the full value in its title, so it stays on one line on desktop
+   instead of wrapping the trailing ellipsis alone. */
+@media (min-width: 760px) {
+  html[data-admin] [data-tm-scorecard-table] .admin-table td:first-child {
+    white-space: nowrap;
+  }
+}
 
 @media (max-width: 759px) {
-  html[data-admin] [data-tm-scorecard-table] .admin-table td::before {
+  /* Both scorecard tables (routes and keys) stack the label above its value on a phone, so a long key name does not
+     squeeze the value into the right edge. */
+  html[data-admin] [data-panel="machine-tm-model-scorecard"] .admin-table td::before {
     display: block;
     margin-right: 0;
     margin-bottom: 2px;
