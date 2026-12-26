@@ -103,7 +103,11 @@ function main() {
       `${fmt(fleet.census.hosts)} hosts / ${fmt(fleet.census.endpoints)} endpoints (census ${fleet.census.measuredOn}); ` +
       `${fmt(fleet.census.productsWithoutDedicatedHost)} products have no dedicated host; ` +
       `${fmt(fleet.census.gatewayProductsWithDedicatedHost)} gateway products also have one; ` +
-      `${fmt(fleet.census.sharedHostEndpointMismatches)} shared hosts disagree on endpoints; two units, two dates`,
+      `${fmt(fleet.census.sharedHostEndpointMismatches)} shared hosts disagree on endpoints; two units, two dates; ` +
+      `and ${fmt(expansion.modelProbe.routes)} per-model routes probed ${expansion.modelProbe.probedAt}: ` +
+      `${fmt(expansion.modelProbe.answer402)} answer 402, ${fmt(expansion.modelProbe.amountMatchesList)} amounts match the list, ` +
+      `${fmt(expansion.modelProbe.amountDiffersFromList)} differ (the board shows the 402 amount), ` +
+      `${fmt(expansion.modelProbe.descriptionNamesAnotherModel)} name another model and are marked`,
   );
 }
 

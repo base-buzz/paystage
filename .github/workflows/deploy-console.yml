@@ -87,6 +87,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      # #1339: fail before anything touches the Worker if the MANIFEST_KEY step has regressed to a shape
+      # that cannot survive the latest version not being deployed (a bare `secret put` before the deploy, a
+      # `versions secret put` whose version is never deployed, a hex-parsed uuid). The guard reads this
+      # workflow file itself, and CI runs it too, so a bad edit is red before it can wedge a deploy.
+      - name: Check the manifest-key step is deploy-safe
+        working-directory: .
+        run: node scripts/check-manifest-key-step.mjs
+
       - name: Verify machine-readable surfaces
         run: |
           set -euo pipefail
@@ -132,6 +140,21 @@ jobs:
       # cannot be filed from a phone). Setting it at deploy time is the same pattern as the receipt signing key below: the value comes from a repository secret, it is piped
       # into wrangler's stdin, and it is never echoed. The step is skipped, not failed, when the repository secret is absent — a fork or a secret-less environment should
       # deploy a read-only manifest rather than no console at all.
+      #
+      # #1339: `wrangler versions secret put` (not `wrangler secret put`) so the secret is bound to a version
+      # rather than to whatever is currently deployed. `wrangler secret put` edits the DEPLOYED version and is
+      # refused whenever the latest uploaded version is not deployed (a prior deploy that failed after upload,
+      # error 10013 on 2026-12-15), with "Secret edit failed. ... the latest version of your Worker isn't
+      # currently deployed" — which wedged every later deploy, because the step ran before Deploy Worker.
+      # `versions secret put` patches the LATEST version and creates a new one, which then has to be deployed:
+      # the same step deploys it, so the key is on the version that serves traffic, not on an uploaded one.
+      # Both commands stay in ONE step on purpose: the version id is a shell variable of the same run, so
+      # the deploy cannot run without it and there is no GITHUB_ENV handoff to get lost between steps.
+      #
+      # The failure mode is guarded by `scripts/check-manifest-key-step.mjs`, which reads wrangler's own
+      # error strings out of this workflow's commands and fails CI when the step could not survive them:
+      # a bare `wrangler secret put` before a deploy, a `versions secret put` whose version is never deployed,
+      # a version id parsed as hex instead of a UUID, or a missing no-versions error match.
       - name: Set manifest key (seeds API)
         if: env.KEY != ''
         working-directory: apps/console
@@ -139,7 +162,34 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           KEY: ${{ secrets.MANIFEST_KEY }}
-        run: printf '%s' "$KEY" | npx wrangler secret put MANIFEST_KEY
+        run: |
+          set -euo pipefail
+          # wrangler prints "✨ Success! Created version <uuid> with secret MANIFEST_KEY." on success and
+          # "There are currently no uploaded versions of this Worker. Please upload a version before
+          # modifying a secret." when the Worker has no version to patch. The uuid is matched in full,
+          # because a short grep for "Created version" plus hex accepts only a uuid PREFIX (the id is a
+          # UUID: 8-4-4-4-12), and `versions deploy` then rejects the truncated id.
+          VERSION_OUTPUT=$(printf '%s' "$KEY" | npx wrangler versions secret put MANIFEST_KEY 2>&1) || {
+            echo "$VERSION_OUTPUT"
+            if echo "$VERSION_OUTPUT" | grep -qF "There are currently no uploaded versions of this Worker"; then
+              echo "ERROR: no uploaded version of the Worker to bind MANIFEST_KEY to (wrangler: \"There are currently no uploaded versions of this Worker. Please upload a version before modifying a secret.\")"
+              echo "ERROR: the Deploy Worker step above did not produce a version; MANIFEST_KEY is not set and /api/seeds will answer 503"
+              exit 1
+            fi
+            echo "ERROR: wrangler versions secret put MANIFEST_KEY failed; MANIFEST_KEY is not set and /api/seeds will answer 503"
+            exit 1
+          }
+          echo "$VERSION_OUTPUT"
+          VERSION_ID=$(echo "$VERSION_OUTPUT" | grep -oE 'Created version [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' || true)
+          if [ -z "$VERSION_ID" ]; then
+            echo "ERROR: wrangler did not report a created version id for MANIFEST_KEY; the key is not bound to any version"
+            exit 1
+          fi
+          # Deploy the version that has MANIFEST_KEY bound to it; without this the secret lives on an
+          # uploaded-but-not-activated version and the live Worker still answers 503 from /api/seeds.
+          # The positional "<id>@100%" implies --yes (no traffic or message prompt), and --yes is passed
+          # anyway because stdin is not a tty in CI.
+          npx wrangler versions deploy "$VERSION_ID@100%" --yes --message "Manifest key set at deploy time (#1339)"
 
       # #1099: the scheduled conversion-producer workflow authenticates to `/api/property-sync` with this bearer
       # token. Same pattern as MANIFEST_KEY: piped from a repository secret into wrangler's stdin, never echoed, and
@@ -154,6 +204,10 @@ jobs:
         run: printf '%s' "$KEY" | npx wrangler secret put PROPERTY_CONVERSION_TOKEN
 
       - name: Smoke test the live apex
+        env:
+          # Only to decide whether the manifest-key assertion applies: a fork or a secret-less environment
+          # deliberately deploys a read-only manifest (the step above skips), so 503 is expected there.
+          KEY: ${{ secrets.MANIFEST_KEY }}
         run: |
           set -euo pipefail
           sleep 10
@@ -163,6 +217,23 @@ jobs:
             echo "ok   ${path}"
           done
           echo "deployed: $(curl -s https://paystage.xyz/llms.txt | head -1)"
+          # #1339 done-when, second half: the live console answers at the sha this run deployed, so a green
+          # deploy of an older commit is caught here instead of being reported as live.
+          LIVE_SHA=$(curl -s https://paystage.xyz/api/build | sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p')
+          echo "live sha: ${LIVE_SHA:-<none>} · this run: ${PAYSTAGE_BUILD_SHA}"
+          [ "$LIVE_SHA" = "$PAYSTAGE_BUILD_SHA" ] || { echo "FAIL /api/build reports ${LIVE_SHA:-nothing}, not the deployed ${PAYSTAGE_BUILD_SHA}"; exit 1; }
+          # #1339 done-when, first half, checked on the live Worker rather than assumed: an unset
+          # MANIFEST_KEY answers 503 ("the manifest key is not configured"), a set one answers 401 to a
+          # request with no key. Only the 503 is a failure when the repository secret exists; the key
+          # itself is never sent from here.
+          SEEDS_CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://paystage.xyz/api/seeds -H 'content-type: application/json' -d '{}')
+          echo "live POST /api/seeds without a key: ${SEEDS_CODE}"
+          if [ -n "$KEY" ]; then
+            [ "$SEEDS_CODE" != "503" ] || { echo "FAIL MANIFEST_KEY is not configured on the live Worker (/api/seeds -> 503)"; exit 1; }
+            [ "$SEEDS_CODE" = "401" ] || { echo "FAIL /api/seeds -> ${SEEDS_CODE}; expected 401 (key configured, none sent)"; exit 1; }
+          else
+            echo "MANIFEST_KEY is not a repository secret here: the read-only manifest (503) is the expected outcome"
+          fi
 
   deploy-hosted:
     # api.paystage.xyz (mainnet) + sepolia.api.paystage.xyz. Separate from the

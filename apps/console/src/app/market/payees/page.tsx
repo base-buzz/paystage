@@ -5,7 +5,9 @@ import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { IncomeScopePanel } from "@/components/IncomeScopePanel";
+import { INFLOW_LABEL, money as inflowMoney, perTransferIncome } from "@/lib/market-inflow";
 
 import {
   INCOME_REPEAT_WARNING,
@@ -67,7 +69,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "The x402 market, counted per payee",
   description:
-    "The market total joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, income ranked per payee with the per-host repeat stated, and the zero address reported as no address with its income excluded from every total.",
+    "The market total joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, USDC inflow ranked per payee with the per-host repeat stated, and the zero address reported as no address with its USDC inflow excluded from every total.",
   robots: { index: true, follow: true },
 };
 
@@ -87,6 +89,11 @@ export default function PayeeMarketPage() {
   const zero = market.noAddress.zeroAddress;
   const repeatRows = payeeMarketRepeatRows(market);
   const repeatCoverage = payeeMarketCoverage(market);
+  const totalPerTransfer = perTransferIncome(market.totals.incomeUsd, market.totals.transfers7d);
+  const perTransfer = (incomeUsd: number, transfers7d: number): string => {
+    const average = perTransferIncome(incomeUsd, transfers7d);
+    return average === null ? "not measured" : inflowMoney(average);
+  };
 
   return (
     <main className="mx-auto max-w-6xl break-words px-6 py-16">
@@ -128,9 +135,13 @@ export default function PayeeMarketPage() {
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>
+          <p className="text-xs uppercase tracking-wide text-ink/40">{INFLOW_LABEL} · relative index</p>
           <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.income">{formatUsd(market.totals.incomeUsd)}</p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
+          <p className="mt-1 text-xs text-ink/55" data-inflow-caveat>{INFLOW_LABEL}, not x402 revenue: includes non-x402 receipts</p>
+          <p className="mt-1 text-xs text-ink/55" data-income-per-transfer>
+            {totalPerTransfer === null ? "Average per reported transfer: not measured (no reported transfers)." : `Average ${inflowMoney(totalPerTransfer)} per reported transfer, de-duplicated.`}
+          </p>
         </div>
       </section>
 
@@ -256,7 +267,7 @@ export default function PayeeMarketPage() {
         * printed once over every earnings figure on the page, and each income cell repeats the count.
         */}
       <section className="mt-6 rounded border border-ink/15 bg-ink/[0.03] p-5" data-income-repeat-warning>
-        <h2 className="text-sm font-bold text-ink">Income is per payee, and the host count is not a multiplier</h2>
+        <h2 className="text-sm font-bold text-ink">USDC inflow is per payee, and the host count is not a multiplier</h2>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-repeat-sentence>
           {INCOME_REPEAT_WARNING} The hosts column is how many times each payee&apos;s total is repeated — never how
           many times to multiply it.
@@ -347,7 +358,7 @@ export default function PayeeMarketPage() {
         The anti-correlation is the finding: the biggest fleets by host count earn dollars.
       */}
       <section className="mt-10" data-payee-clusters>
-        <h2 className="text-xl font-bold tracking-tight text-ink">Income by payee cluster, with the host count beside it</h2>
+        <h2 className="text-xl font-bold tracking-tight text-ink">USDC inflow by payee cluster, with the host count beside it</h2>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-headline>
           {clusterHeadlineSentence()}
         </p>
@@ -363,8 +374,9 @@ export default function PayeeMarketPage() {
         </p>
 
         <p className="mt-4 pb-3 text-xs text-ink/50">
-          The {PAYEE_CLUSTERS.topClusters.length} clusters with the most de-duplicated 7-day income. Hosts is the
-          number of hostnames in the cluster, not a multiplier of the income.
+          The {PAYEE_CLUSTERS.topClusters.length} clusters with the most de-duplicated 7-day USDC inflow. Hosts is the
+          number of hostnames in the cluster, not a multiplier of the USDC inflow. The per-transfer average is not
+          measured for a cluster row in this record; the market band panel measures it per host.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full table-fixed border-collapse text-xs sm:table-auto sm:text-sm">
@@ -378,8 +390,8 @@ export default function PayeeMarketPage() {
                 <th className="hidden py-2 pr-4 text-right font-normal sm:table-cell" title="payees in the cluster — one seller can publish several addresses">
                   payees
                 </th>
-                <th className="py-2 pr-2 text-right font-normal sm:pr-4" title="per cluster, de-duplicated: the payee's own inflow, never the host count times a value">income</th>
-                <th className="hidden py-2 text-right font-normal sm:table-cell">share of income</th>
+                <th className="py-2 pr-2 text-right font-normal sm:pr-4" title="per cluster, de-duplicated: the payee's own USDC inflow, never the host count times a value">USDC inflow</th>
+                <th className="hidden py-2 text-right font-normal sm:table-cell">share of USDC inflow</th>
               </tr>
             </thead>
             <tbody>
@@ -409,7 +421,7 @@ export default function PayeeMarketPage() {
         </p>
         <p className="mt-4 pb-3 text-xs text-ink/50">
           The {PAYEE_CLUSTERS.hostFleets.length} clusters with the most hosts. A large host count is a large footprint,
-          not a large income.
+          not a large USDC inflow.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full table-fixed border-collapse text-xs sm:table-auto sm:text-sm">
@@ -419,8 +431,8 @@ export default function PayeeMarketPage() {
                 <th className="py-2 pr-2 font-normal sm:pr-4">cluster</th>
                 <th className="hidden py-2 pr-2 text-right font-normal sm:table-cell sm:pr-4">hosts</th>
                 <th className="hidden py-2 pr-4 text-right font-normal sm:table-cell">payees</th>
-                <th className="py-2 pr-2 text-right font-normal sm:pr-4" title="per cluster, de-duplicated: the payee's own inflow, never the host count times a value">income</th>
-                <th className="hidden py-2 text-right font-normal sm:table-cell">share of income</th>
+                <th className="py-2 pr-2 text-right font-normal sm:pr-4" title="per cluster, de-duplicated: the payee's own USDC inflow, never the host count times a value">USDC inflow</th>
+                <th className="hidden py-2 text-right font-normal sm:table-cell">share of USDC inflow</th>
               </tr>
             </thead>
             <tbody>
@@ -461,12 +473,12 @@ export default function PayeeMarketPage() {
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">{noAddressSentence()}</p>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
           The zero address is <span className="font-mono">{zero.address}</span>. It is excluded from the payee count and
-          from every transfer and income total above; the amount shown here is the amount that left those totals.
+          from every transfer and USDC inflow total above; the amount shown here is the amount that left those totals.
         </p>
       </section>
 
       <section className="mt-10" data-payee-income-ranking>
-        <h2 className="text-xl font-bold tracking-tight text-ink">The top ten payees by income</h2>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The top ten payees by USDC inflow</h2>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-ranking-sentence>
           {incomeRankingSentence()}
         </p>
@@ -476,9 +488,9 @@ export default function PayeeMarketPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-3 text-left text-xs text-ink/50">
-              Ranked by each payee&apos;s own income, never by a per-host figure. <strong>Host-order rank</strong> is
-              where the payee&apos;s highest-income host sat when hosts are ranked by the same income column; a payee
-              ranks higher here by the number of repeated host entries above it. The income cell repeats the
+              Ranked by each payee&apos;s own USDC inflow, never by a per-host figure. <strong>Host-order rank</strong> is
+              where the payee&apos;s highest-inflow host sat when hosts are ranked by the same USDC inflow column; a payee
+              ranks higher here by the number of repeated host entries above it. The USDC inflow cell repeats the
               per-payee warning with that payee&apos;s own host count.
             </caption>
             <thead>
@@ -489,8 +501,9 @@ export default function PayeeMarketPage() {
                   hosts
                 </th>
                 <th className="py-2 pr-4 font-normal">transfers</th>
-                <th className="py-2 pr-4 font-normal">income · per payee</th>
-                <th className="py-2 pr-4 font-normal">share of income</th>
+                <th className="py-2 pr-4 font-normal">USDC inflow · per payee</th>
+                <th className="py-2 pr-4 font-normal" title="USDC inflow divided by the payee's de-duplicated reported transfers.">USDC inflow / transfer</th>
+                <th className="py-2 pr-4 font-normal">share of USDC inflow</th>
                 <th className="py-2 font-normal">host-order rank</th>
               </tr>
             </thead>
@@ -515,6 +528,7 @@ export default function PayeeMarketPage() {
                   <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
+                  <td className="py-2 pr-4">{perTransfer(row.incomeUsd, row.transfers7d)}</td>
                   <td className="py-2 pr-4">{formatShare(row.shareOfIncome)}</td>
                   <td className="py-2">
                     {formatCount(row.hostOrderRank)}
@@ -534,7 +548,7 @@ export default function PayeeMarketPage() {
           <table className="w-full border-collapse text-sm">
             <caption className="pb-3 text-left text-xs text-ink/50">
               {formatCount(market.totals.payees)} payees in the artefact; the 20 largest by de-duplicated transfers are
-              shown. The income column is each payee&apos;s own total, repeated on its hosts — it is not a per-host
+              shown. The USDC inflow column is each payee&apos;s own total, repeated on its hosts — it is not a per-host
               figure, and it is not added across hosts. Full addresses are in the committed{" "}
               <span className="font-mono">market-payees.generated.json</span>.
             </caption>
@@ -546,7 +560,8 @@ export default function PayeeMarketPage() {
                 </th>
                 <th className="py-2 pr-4 font-normal">transfers</th>
                 <th className="py-2 pr-4 font-normal">share of transfers</th>
-                <th className="py-2 font-normal">income</th>
+                <th className="py-2 pr-4 font-normal">USDC inflow</th>
+                <th className="py-2 font-normal" title="USDC inflow divided by the payee's de-duplicated reported transfers.">USDC inflow / transfer</th>
               </tr>
             </thead>
             <tbody>
@@ -568,9 +583,10 @@ export default function PayeeMarketPage() {
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
                   <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
                   <td className="py-2 pr-4">{formatShare(row.transfers7d / market.totals.transfers7d)}</td>
-                  <td className="py-2" title={incomeRepeatSentence(row.hosts)}>
+                  <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
+                  <td className="py-2">{perTransfer(row.incomeUsd, row.transfers7d)}</td>
                 </tr>
               ))}
             </tbody>
@@ -607,6 +623,13 @@ export default function PayeeMarketPage() {
         gapLabel={`other payees in this market are ${NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}`}
         gapCount={repeatCoverage.unmeasured}
       />
+
+      {/*
+        #1851 / R810: the third buyer class beside the payee fleets and one-off wallets above.
+        The 68 neither-payee senders are multi-seller buyers, not a fleet and not one-off; the
+        50 payees outside the sweep's host map are surfaced beside the class.
+      */}
+      <NonFleetBuyerPanel />
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5">
         <h2 className="text-sm font-bold text-ink">What this measurement can and cannot say</h2>

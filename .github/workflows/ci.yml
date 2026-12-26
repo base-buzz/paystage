@@ -65,6 +65,13 @@ jobs:
           node scripts/check-examples.mjs
           node scripts/check-strikes.mjs || true
           node scripts/check-social-claims.mjs
+      # #1356: the seller index's schema, one-file-per-host rule and freshness, plus its offline fixtures.
+      # The live 402 probe is the merge gate and runs in the full job; it is deliberately not skipped here
+      # for the index itself — a stale INDEX.md is red on the fast path too.
+      - name: seller index (schema, freshness, fixtures)
+        run: |
+          node bin/check-seller-index.mjs --no-probe
+          node --test bin/check-seller-index.test.mjs
 
   ci:
     needs: changes
@@ -141,6 +148,14 @@ jobs:
       # #1924: a page listing a paying wallet beside a K level must say the K level is the owner's, not the wallet's.
       - run: node scripts/check-ax1-key-attribution.mjs
       - run: node --test scripts/check-ax1-key-attribution.test.mjs
+      # #1304: every published count names its unit in the same sentence — resource, hostname or payee.
+      - run: node scripts/check-count-unit.mjs
+      - run: node --test scripts/check-count-unit.test.mjs
+      # #1589: Base App is Coinbase Wallet and mini apps are sunset. A partner app link is not an x402 seller,
+      # the wallet's three x402 buyer channels and their gates are stated, and in-wallet settlements are not
+      # claimed missing from the on-chain counts.
+      - run: node scripts/check-coinbase-wallet-channels.mjs
+      - run: node --test scripts/check-coinbase-wallet-channels.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs
@@ -340,6 +355,10 @@ jobs:
       - run: node scripts/check-host-state.mjs
       - run: node scripts/check-payee-quiet.mjs
       - run: node --test scripts/host-state.test.mjs
+      # #1627: the outage class — a 5xx paid route with a serving root/discovery is an outage, not dead, and
+      # terminal.themonexus.com's live flag is its 502 probe, never the 12-07 lastCheck that still says 402.
+      - run: node scripts/check-outage-class.mjs
+      - run: node --test scripts/outage-class.test.mjs
       # #1404: a zero payTo is refused and labelled, a host's payee is recorded once with its sample count,
       # multiPayee flips only on a second distinct payTo across routes, and one route never calls a host multi-payee.
       - run: node --test scripts/atlas-402-record.test.mjs
@@ -347,10 +366,19 @@ jobs:
       # without naming the units.
       - run: node scripts/check-fleet-sellers.mjs
       - run: node --test scripts/check-fleet-sellers.test.mjs
+      # #1356: the seller index is self-declared, one file per host, and current. The merge gate is the
+      # live check: every listed host must answer a 402 to a read-only GET/HEAD. Offline fixtures are in the test.
+      - run: node --test bin/check-seller-index.test.mjs
+      - run: node bin/check-seller-index.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       # #1294: the route leaderboard's sanity rule, advertised-price copy, sortable price column and host-row link.
       - run: node scripts/check-route-leaderboard.mjs
+      # #1326: the atlas route prices — x-payment-info docPrice, 402 challengePrice converted by asset decimals,
+      # priceAgrees with disagreements visible, and the 11-of-34 no-price paths still carrying a challenge price.
+      - run: node scripts/gen-atlas-route-prices.mjs --check
+      - run: node scripts/check-atlas-route-prices.mjs
+      - run: node --test scripts/atlas-route-prices.test.mjs
       - run: node --test scripts/check-board-site.test.mjs
       # #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts, and the free
       # query-driven /directory.json search. Static source assertions plus the negative fixture.
@@ -380,6 +408,10 @@ jobs:
       # and before the deploy, or a 60 MiB overflow is a red deploy on main instead of a red check.
       - run: node scripts/check-console-sourcemap-budget.mjs --wiring
       - run: node --test scripts/check-console-sourcemap-budget.test.mjs
+      # #1339: the MANIFEST_KEY step must survive a Worker whose latest version is not deployed, and must
+      # deploy the version it binds the key to. The fixtures prove each red shape (the 2026-12-15 error).
+      - run: node scripts/check-manifest-key-step.mjs
+      - run: node --test scripts/check-manifest-key-step.test.mjs
       - run: node scripts/check-script-bins.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs

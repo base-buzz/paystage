@@ -1,0 +1,3558 @@
+{
+  "schema": "census-funnel/v1",
+  "row": 1568,
+  "measuredOn": "2026-12-18",
+  "title": "The census funnel: 6,594 hosts are not 6,594 sellers",
+  "sources": {
+    "census": {
+      "path": "docs/state/host-census-2026-12-15.json",
+      "asOf": "2026-12-15",
+      "probedAt": "2026-12-15T11:28:06.083Z",
+      "reprobedAt": "2026-12-17T11:49:11.300Z",
+      "hosts": 6594,
+      "payeeField": null,
+      "note": "The census carries no payTo field on the joined core (#1563); it carries cheapestUsd, lastCheck.httpStatus and live."
+    },
+    "sweep": {
+      "path": "docs/state/host-sweep-2026-12-14.json",
+      "asOf": "2026-12-14",
+      "at": "2026-12-14T14:23:47.017Z",
+      "rows": 5113,
+      "joinedCensusHosts": 4808,
+      "unjoinedCensusHosts": 1786,
+      "joinedWithPayTo": 4073,
+      "joinedNonZeroPayToHosts": 4071,
+      "zeroPayToSweepRows": 2,
+      "note": "The payee map is the 2026-12-14 host sweep joined by hostname; the census has no payTo. Two sweep payTo values are 0x0 — no payee (#1563); the sweep-join step counts a non-empty sweep payTo. #1596 overlays 94 payees recovered from the R558 stored response bodies with the fixed #1581 accept reader (docs/state/sweep-payee-reparse-2026-12-20.json; the write-once sweep keeps its raw payTo)."
+    },
+    "payeeRecovery": {
+      "path": "docs/state/sweep-payee-reparse-2026-12-20.json",
+      "source": "docs/research/r558-zero-payee-hosts-2026-12-17.json",
+      "recovered": 94,
+      "byNetwork": {
+        "base": 84,
+        "solana": 8,
+        "base-sepolia": 2
+      },
+      "reparsedAt": "2026-12-20T23:05:00.000Z",
+      "note": "The 94 recovered payees are the 402 rows of the 2026-12-14 sweep whose stored R558 body names a non-zero payee the old accepts[0] parser dropped; the dated sweep is write-once (#1137)."
+    },
+    "cleanPass": {
+      "path": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+      "asOf": "2026-12-16",
+      "at": "2026-12-16T10:53:28.549Z",
+      "rows": 5680,
+      "censusHostsWithRow": 5630,
+      "answering402": 4790,
+      "note": "The 402 step uses this newest probe where a host has a row (2026-12-16 clean pass), and the observatory lastCheck only where it does not."
+    },
+    "reprobe": {
+      "path": "docs/state/priced-non402-reprobe-2026-12-18.json",
+      "asOf": "2026-12-18",
+      "at": "2026-12-18T04:27:51.052Z",
+      "probed": 1037,
+      "at402": 618,
+      "note": "The 2026-12-18 re-probe of the priced-not-402 census hosts with a documented path; the 402 step itself uses the 2026-12-16 clean pass."
+    }
+  },
+  "steps": [
+    {
+      "key": "hosts",
+      "label": "census hosts",
+      "count": 6594,
+      "sharePct": 100,
+      "field": null,
+      "source": "docs/state/host-census-2026-12-15.json · 2026-12-15",
+      "gapFromPrevious": null,
+      "gapReason": null
+    },
+    {
+      "key": "priced",
+      "label": "with a price (cheapestUsd)",
+      "count": 5709,
+      "sharePct": 86.6,
+      "field": "cheapestUsd",
+      "source": "docs/state/host-census-2026-12-15.json · 2026-12-15",
+      "gapFromPrevious": 885,
+      "gapReason": "no recorded cheapestUsd (885 of 6,594)"
+    },
+    {
+      "key": "answering402",
+      "label": "answering 402 (2026-12-16 clean pass, lastCheck fallback)",
+      "count": 4790,
+      "sharePct": 72.6,
+      "field": "clean pass status = 402, else lastCheck.httpStatus = 402",
+      "source": "docs/research/r455-fresh-host-sweep-2026-12-16.json · 2026-12-16; docs/state/host-census-2026-12-15.json · 2026-12-15 · lastCheck fallback",
+      "gapFromPrevious": 919,
+      "gapReason": "919 fewer than the priced step; 5 of these have no recorded price and 924 priced hosts did not answer 402 in the newest probe (2026-12-16 clean pass where a host has a row, observatory lastCheck only where it does not). The 2026-12-18 price-without-402 split shows 1,037 documented-path hosts (618 at 402, 180 404, 101 unreachable, 41 200, 35 400) and 122 with no path; the census lastCheck is stale for 617 of them."
+    },
+    {
+      "key": "payee",
+      "label": "with a payee (2026-12-14 sweep join)",
+      "count": 4073,
+      "sharePct": 61.8,
+      "field": "payTo (sweep join)",
+      "source": "docs/state/host-sweep-2026-12-14.json · 2026-12-14; +94 recovered payees from docs/state/sweep-payee-reparse-2026-12-20.json (docs/research/r558-zero-payee-hosts-2026-12-17.json)",
+      "gapFromPrevious": 717,
+      "gapReason": "no payee in the sweep join (717 fewer than the 402 step)"
+    },
+    {
+      "key": "allThree",
+      "label": "all three — price + 402 + payee",
+      "count": 4022,
+      "sharePct": 61,
+      "field": "cheapestUsd + 402 in newest probe + sweep payTo",
+      "source": "docs/state/host-census-2026-12-15.json · 2026-12-15; docs/research/r455-fresh-host-sweep-2026-12-16.json · 2026-12-16; docs/state/host-sweep-2026-12-14.json · 2026-12-14; +94 recovered payees from docs/state/sweep-payee-reparse-2026-12-20.json (docs/research/r558-zero-payee-hosts-2026-12-17.json)",
+      "gapFromPrevious": 51,
+      "gapReason": "missing a price, a 402, or a payee (51 fewer than the payee step)"
+    }
+  ],
+  "gaps": {
+    "hostsToPriced": 885,
+    "pricedToAnswering402": 919,
+    "answering402ToPayee": 717,
+    "payeeToAllThree": 51,
+    "note": "Gaps are differences between consecutive counts over the 6,594 census hosts; the 402 step uses the 2026-12-16 clean pass where a host has a row (the observatory lastCheck only where it does not). The steps are not strictly nested: 5 hosts answer 402 without a recorded price and 924 have a price without a 402 in the newest probe. Price-without-402 split, measured 2026-12-18: of the 1,159 census hosts with a price and a stale lastCheck != 402, 1,037 have a documented path and 122 have no path (87 not in the clean pass, 35 clean-pass rows with no path); the 2026-12-18 re-probe on the documented path finds 618 at 402, 180 404, 101 unreachable, 41 200, 35 400, 62 other. The 618 answer 402 and are not non-402; the 122 have no documented path to probe."
+  },
+  "counts": {
+    "hosts": 6594,
+    "priced": 5709,
+    "answering402": 4790,
+    "payee": 4073,
+    "allThree": 4022,
+    "unchecked": 1529,
+    "live": 5463,
+    "pricedAnd402": 4785,
+    "answering402WithoutPrice": 5,
+    "priceWithout402": 924,
+    "answering402AndPayee": 4026,
+    "pricedAndPayee": 4045,
+    "joinedCensusHosts": 4808,
+    "unjoinedCensusHosts": 1786,
+    "sweepRows": 5113,
+    "joinedWithPayTo": 4073,
+    "joinedNonZeroPayToHosts": 4071,
+    "zeroPayToSweepRows": 2
+  },
+  "priceWithout402Split": {
+    "label": "price-without-402 split",
+    "title": "Price-without-402 split (census lastCheck is stale)",
+    "measuredOn": "2026-12-18",
+    "total": 1159,
+    "documentedPath": 1037,
+    "noPath": 122,
+    "noPathBreakdown": {
+      "notInCleanPass": 87,
+      "cleanPassNoPath": 35
+    },
+    "notInCleanPass": 87,
+    "cleanPassNoPath": 35,
+    "probed": 1037,
+    "probedMatchesDocumentedPath": true,
+    "at402": 618,
+    "at402Pct": 59.6,
+    "challenge": {
+      "header": 605,
+      "body": 8,
+      "neither": 5
+    },
+    "notFound404": 180,
+    "unreachable": 101,
+    "ok200": 41,
+    "badRequest400": 35,
+    "other": 62,
+    "statusCounts": {
+      "0": 101,
+      "200": 41,
+      "400": 35,
+      "401": 15,
+      "402": 618,
+      "403": 7,
+      "404": 180,
+      "405": 4,
+      "406": 1,
+      "410": 14,
+      "422": 4,
+      "429": 1,
+      "451": 1,
+      "502": 6,
+      "503": 6,
+      "525": 1,
+      "530": 2
+    },
+    "classes": [
+      {
+        "key": "recovered-402",
+        "label": "recovered-402 — a route in their own discovery files answers 402",
+        "count": 52,
+        "sharePct": 23.5
+      },
+      {
+        "key": "discovery-no-402",
+        "label": "discovery-no-402 — publish a discovery file whose routes do not answer 402",
+        "count": 16,
+        "sharePct": 7.2
+      },
+      {
+        "key": "validated-no-402",
+        "label": "validated-no-402 — a discovered route answers 400/404/200 without a paywall",
+        "count": 7,
+        "sharePct": 3.2
+      },
+      {
+        "key": "no-discovery",
+        "label": "no-discovery — publish neither /.well-known/x402 nor openapi.json (not dead)",
+        "count": 146,
+        "sharePct": 66.1
+      }
+    ],
+    "priorClasses": [
+      {
+        "key": "notFound404",
+        "label": "prior 404 — not found at the documented path",
+        "count": 180,
+        "sharePct": 81.4
+      },
+      {
+        "key": "ok200",
+        "label": "prior 200 — answered without a paywall",
+        "count": 41,
+        "sharePct": 18.6
+      }
+    ],
+    "statusClasses": [
+      {
+        "key": "at402",
+        "label": "402 — answer 402 on the documented path",
+        "count": 618,
+        "sharePct": 59.6
+      },
+      {
+        "key": "notFound404",
+        "label": "404 — not found at the documented path",
+        "count": 180,
+        "sharePct": 17.4
+      },
+      {
+        "key": "unreachable",
+        "label": "unreachable — no response (status 0)",
+        "count": 101,
+        "sharePct": 9.7
+      },
+      {
+        "key": "ok200",
+        "label": "200 — answers without a paywall",
+        "count": 41,
+        "sharePct": 4
+      },
+      {
+        "key": "badRequest400",
+        "label": "400 — parameter error",
+        "count": 35,
+        "sharePct": 3.4
+      },
+      {
+        "key": "other",
+        "label": "other statuses",
+        "count": 62,
+        "sharePct": 6
+      }
+    ],
+    "discoverySplit": {
+      "schema": "census-discovery-recovery/1",
+      "row": 1622,
+      "measuredOn": "2026-12-18",
+      "at": "2026-12-18T06:36:41.705Z",
+      "total": 221,
+      "counts": {
+        "total": 221,
+        "recovered402": 52,
+        "discoveryNo402": 16,
+        "validatedNo402": 7,
+        "noDiscovery": 146
+      },
+      "prior": {
+        "notFound404": 180,
+        "ok200": 41
+      },
+      "recoveredByPrior": {
+        "prior404": 39,
+        "prior200": 13
+      },
+      "classes": [
+        {
+          "key": "recovered-402",
+          "label": "recovered-402 — a route in their own discovery files answers 402",
+          "count": 52,
+          "sharePct": 23.5
+        },
+        {
+          "key": "discovery-no-402",
+          "label": "discovery-no-402 — publish a discovery file whose routes do not answer 402",
+          "count": 16,
+          "sharePct": 7.2
+        },
+        {
+          "key": "validated-no-402",
+          "label": "validated-no-402 — a discovered route answers 400/404/200 without a paywall",
+          "count": 7,
+          "sharePct": 3.2
+        },
+        {
+          "key": "no-discovery",
+          "label": "no-discovery — publish neither /.well-known/x402 nor openapi.json (not dead)",
+          "count": 146,
+          "sharePct": 66.1
+        }
+      ],
+      "priorClasses": [
+        {
+          "key": "notFound404",
+          "label": "prior 404 — not found at the documented path",
+          "count": 180,
+          "sharePct": 81.4
+        },
+        {
+          "key": "ok200",
+          "label": "prior 200 — answered without a paywall",
+          "count": 41,
+          "sharePct": 18.6
+        }
+      ],
+      "notDeadClass": "no-discovery",
+      "sources": {
+        "probe": {
+          "path": "docs/research/r590-discovery-probe-2026-12-18.json",
+          "asOf": "2026-12-18",
+          "at": "2026-12-18T06:36:41.705Z",
+          "note": "R590 discovery probe of the 221 prior-404/200 priced-not-402 hosts: /.well-known/x402 + /openapi.json, route shapes + x-payment-info, up to 8 routes per host."
+        },
+        "routeProbe": {
+          "path": "docs/research/r575-route-validation-2026-12-18.json",
+          "asOf": "2026-12-18",
+          "note": "R575 route-validation probe supplies the discovery-file source label (openapi vs manifest) for the recovered route where R590 stored only its status."
+        },
+        "reprobe": {
+          "path": "docs/state/priced-non402-reprobe-2026-12-18.json",
+          "asOf": "2026-12-18",
+          "note": "R572 re-probe supplies the prior 404 (180) / 200 (41) class for the 221 hosts."
+        },
+        "census": {
+          "path": "docs/state/host-census-2026-12-15.json",
+          "asOf": "2026-12-15"
+        }
+      },
+      "sentence": "Discovery recovery on the price-without-402 404/200 slice, measured 2026-12-18: of the 221 hosts that answered 404 (180) or 200 (41) on their documented path — the prior class — 52 are recovered-402 (23.5%; 39 of the prior-404 and 13 of the prior-200: a route in their own openapi.json or /.well-known/x402 answers 402), 16 are discovery-no-402 (a discovery file is published but its routes do not answer 402), 7 are validated-no-402 (a discovered route answers 400/404/200 without a paywall), and 146 are no-discovery (66.1%: they publish neither /.well-known/x402 nor openapi.json). The 146 no-discovery hosts are not dead: their discovery surface is absent, so there is nothing to read; and probeHosts caps at 8 routes per host and probes each route once, so the 52 recovered are not the whole residual. Alternate discovery on the same 146 no-discovery hosts, measured 2026-12-18 (R605): 9 recovered via alternate surface · 1 stale · 136 no paid path found; MCP tools/list was tried: 0 hosts returned tools.",
+      "note": "Price-without-402 discovery split, measured 2026-12-18: 52 recovered-402 · 16 discovery-no-402 · 7 validated-no-402 · 146 no-discovery = 221 hosts. The 180 prior-404 and 41 prior-200 rows stay as the prior class (39 of the prior-404 and 13 of the prior-200 are recovered-402). The 146 no-discovery hosts are not dead — no /.well-known/x402 and no openapi.json means nothing to read, not a dead host. Alternate discovery on the 146 no-discovery hosts (R605): 9 recovered via alternate surface · 1 stale · 136 no paid path found; MCP tools/list was tried: 0 hosts returned tools.",
+      "alternateSplit": {
+        "schema": "census-alternate-discovery/1",
+        "row": 1644,
+        "measuredOn": "2026-12-18",
+        "at": "2026-12-18T15:23:17.483Z",
+        "population": 146,
+        "total": 146,
+        "counts": {
+          "recovered": 9,
+          "stale": 1,
+          "noPaidPath": 136
+        },
+        "recovered": [
+          {
+            "host": "x402.tickerlayer.com",
+            "route": "GET /v1/bond/last/US:10Y",
+            "method": "GET",
+            "path": "/v1/bond/last/US:10Y",
+            "status": 402,
+            "sourceFile": "root JSON descriptor",
+            "sourceFiles": [
+              "root JSON descriptor"
+            ],
+            "via": "root JSON service descriptor + /catalog (41 routes, prices)",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          },
+          {
+            "host": "x402.sumeria.ar",
+            "route": "GET /v1/base/perfil/{direccion}",
+            "method": "GET",
+            "path": "/v1/base/perfil/{direccion}",
+            "status": 402,
+            "sourceFile": "root JSON descriptor",
+            "sourceFiles": [
+              "root JSON descriptor"
+            ],
+            "via": "root JSON endpoint + $0.01",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json",
+            "probedPath": "/v1/base/perfil/0x0000000000000000000000000000000000000001",
+            "priceUsd": 0.01
+          },
+          {
+            "host": "sheaf-recorder.goldencalf.workers.dev",
+            "route": "POST /v1/anchor/local",
+            "method": "POST",
+            "path": "/v1/anchor/local",
+            "status": 402,
+            "sourceFile": "llms.txt",
+            "sourceFiles": [
+              "llms.txt"
+            ],
+            "via": "llms.txt: 3 paid paths/prices (target api.sheafhq.io)",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json",
+            "url": "https://api.sheafhq.io/v1/anchor/local",
+            "priceUsd": 0.01
+          },
+          {
+            "host": "testmint.myproceeds.xyz",
+            "route": "POST /mint",
+            "method": "POST",
+            "path": "/mint",
+            "status": 402,
+            "sourceFile": "llms.txt",
+            "sourceFiles": [
+              "llms.txt"
+            ],
+            "via": "llms.txt → pay.testmint.myproceeds.xyz/openapi.json",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          },
+          {
+            "host": "omniterminal.app",
+            "route": "GET /api/x402/v1/news",
+            "method": "GET",
+            "path": "/api/x402/v1/news",
+            "status": 402,
+            "sourceFile": "sitemap.xml",
+            "sourceFiles": [
+              "sitemap.xml",
+              "/openapi.yaml"
+            ],
+            "via": "sitemap.xml → /x402 page + /openapi.yaml",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          },
+          {
+            "host": "bcchildcare.getregisters.com",
+            "route": "GET /api/v1/feeds/bc-childcare/export",
+            "method": "GET",
+            "path": "/api/v1/feeds/bc-childcare/export",
+            "status": 402,
+            "sourceFile": "llms.txt",
+            "sourceFiles": [
+              "llms.txt"
+            ],
+            "via": "llms.txt → /api/v1/agent-offers → feed export",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          },
+          {
+            "host": "osd.x402jp.com",
+            "route": "GET /api/edinet/7203",
+            "method": "GET",
+            "path": "/api/edinet/7203",
+            "status": 402,
+            "sourceFile": "/.well-known/x402.json",
+            "sourceFiles": [
+              "/.well-known/x402.json"
+            ],
+            "via": "/.well-known/x402.json (the .json variant, 9 endpoints)",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          },
+          {
+            "host": "thepocketoperator.com",
+            "route": "GET /x402-test/premium/brief",
+            "method": "GET",
+            "path": "/x402-test/premium/brief",
+            "status": 402,
+            "sourceFile": "llms.txt",
+            "sourceFiles": [
+              "llms.txt"
+            ],
+            "via": "llms.txt → /x402-test/",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          },
+          {
+            "host": "stockvaluelens.com",
+            "route": "GET /api/v1/companies/AAPL/financials",
+            "method": "GET",
+            "path": "/api/v1/companies/AAPL/financials",
+            "status": 402,
+            "sourceFile": "llms.txt",
+            "sourceFiles": [
+              "llms.txt"
+            ],
+            "via": "llms.txt → /api/v1 descriptor",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json",
+            "priceUsd": 0.001
+          }
+        ],
+        "stale": [
+          {
+            "host": "hardoz.eu.cc",
+            "route": null,
+            "method": null,
+            "path": null,
+            "status": 404,
+            "sourceFile": "llms.txt",
+            "sourceFiles": [
+              "llms.txt"
+            ],
+            "via": "llms.txt (MediaForge x402)",
+            "what": "/x402/.well-known/x402, /x402/openapi.json, /x402/v1/summarize all 404 today",
+            "date": "2026-12-18",
+            "artifact": "docs/research/r605-other-discovery-2026-12-18.json"
+          }
+        ],
+        "noPaidPath": 136,
+        "bySourceFile": {
+          "root JSON descriptor": 2,
+          "llms.txt": 5,
+          "sitemap.xml": 1,
+          "/.well-known/x402.json": 1
+        },
+        "surfaces": {
+          "root200": 35,
+          "llms200": 24,
+          "sitemap200": 21,
+          "mcpJson200": 16,
+          "agent200": 15,
+          "robots200": 60,
+          "mcpToolsListed": 0,
+          "variantHits": 19
+        },
+        "mcpToolsList": {
+          "tried": true,
+          "toolsListed": 0,
+          "hostsAnsweredWithTools": 0,
+          "note": "MCP tools/list: 0 hosts returned tools; 16 /.well-known/mcp.json 200s are mostly Vercel/ngrok interstitial pages (one real server card: api.x402passport.xyz, bearer auth, not x402)"
+        },
+        "sentence": "Alternate discovery on the 146 no-discovery hosts, measured 2026-12-18 (R605): 9 recovered via alternate surface · 1 stale · 136 no paid path found; MCP tools/list was tried: 0 hosts returned tools.",
+        "note": "Alternate discovery on the 146 no-discovery hosts: 9 recovered via alternate surface · 1 stale · 136 no paid path found. MCP tools/list was tried: 0 hosts returned tools.",
+        "sources": {
+          "otherDiscovery": {
+            "path": "docs/research/r605-other-discovery-2026-12-18.json",
+            "asOf": "2026-12-18"
+          },
+          "variants": {
+            "path": "docs/research/r605-variants-2026-12-18.json",
+            "asOf": "2026-12-18"
+          },
+          "hosts": {
+            "path": "docs/research/r605-hosts-2026-12-18.json",
+            "asOf": "2026-12-18"
+          }
+        },
+        "listFile": "docs/state/census-alternate-discovery-2026-12-18.json"
+      },
+      "listFile": "docs/state/census-discovery-recovery-2026-12-18.json"
+    },
+    "sources": {
+      "reprobe": {
+        "path": "docs/state/priced-non402-reprobe-2026-12-18.json",
+        "asOf": "2026-12-18",
+        "note": "Re-probe of the 1,037 documented-path priced-not-402 hosts on 2026-12-18, once each at the 2026-12-16 clean pass path and method."
+      },
+      "cleanPass": {
+        "path": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+        "asOf": "2026-12-16"
+      },
+      "census": {
+        "path": "docs/state/host-census-2026-12-15.json",
+        "asOf": "2026-12-15"
+      },
+      "discoveryProbe": {
+        "path": "docs/research/r590-discovery-probe-2026-12-18.json",
+        "asOf": "2026-12-18",
+        "at": "2026-12-18T06:36:41.705Z",
+        "listFile": "docs/state/census-discovery-recovery-2026-12-18.json",
+        "note": "R590 discovery probe of the 221 prior-404/200 hosts: 52 recovered-402 · 16 discovery-no-402 · 7 validated-no-402 · 146 no-discovery (not dead); R605 alternate surfaces on the 146: 9 recovered via alternate surface · 1 stale · 136 no paid path found, MCP tools/list tried (0 hosts returned tools)."
+      }
+    },
+    "sentence": "Price-without-402 split, measured 2026-12-18: of the 1,159 census hosts with a price and a stale lastCheck != 402, 1,037 have a documented path and 122 have no path. On the documented path: 618 at 402 (605 PAYMENT-REQUIRED header v2, 8 body-only, 5 neither), 180 404, 101 unreachable, 41 200, 35 400, 62 other. The 618 answer 402 on their documented path and are not non-402; the 122 no-path hosts have no documented path to probe.",
+    "note": "Price-without-402 split, measured 2026-12-18: of the 1,159 census hosts with a price and a stale lastCheck != 402, 1,037 have a documented path and 122 have no path (87 not in the clean pass, 35 clean-pass rows with no path); the 2026-12-18 re-probe on the documented path finds 618 at 402, 180 404, 101 unreachable, 41 200, 35 400, 62 other. The 618 answer 402 and are not non-402; the 122 have no documented path to probe."
+  },
+  "unchecked": {
+    "count": 1529,
+    "sharePct": 23.2,
+    "field": "lastCheck",
+    "label": "unchecked",
+    "notDead": true,
+    "sentence": "1,529 hosts have no lastCheck at all (23.2%) — unchecked, not dead.",
+    "note": "A host with no lastCheck was never probed or dropped from the probe; it is unknown, not dead."
+  },
+  "live": {
+    "count": 5463,
+    "sharePct": 82.8
+  },
+  "outage": {
+    "schema": "census-outage/v1",
+    "row": 1627,
+    "label": "outage",
+    "title": "The themonexus.com outage: six hosts, one origin, one payee — an outage, not dead",
+    "measuredOn": "2026-12-18",
+    "class": "outage",
+    "hosts": 6,
+    "hostList": [
+      "agentvet.themonexus.com",
+      "basketprice.themonexus.com",
+      "botcheck.themonexus.com",
+      "regradar.themonexus.com",
+      "rentcheck.themonexus.com",
+      "terminal.themonexus.com"
+    ],
+    "origins": [
+      "187.77.71.153"
+    ],
+    "originCount": 1,
+    "payees": [
+      "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2"
+    ],
+    "payeeCount": 1,
+    "first5xxDate": "2026-12-16",
+    "last402Date": "2026-12-14",
+    "paidRouteStatus": 502,
+    "originStatus": 502,
+    "discoveryFilesUp": [
+      "/llms.txt",
+      "/openapi.json",
+      "/.well-known/x402"
+    ],
+    "discoveryAll200": true,
+    "rootStatusCounts": {
+      "200": 3,
+      "403": 3
+    },
+    "originStatusCounts": {
+      "502": 6
+    },
+    "notDead": true,
+    "notCloudflareRule": true,
+    "liveFlipped": 1,
+    "liveFlippedHosts": [
+      "terminal.themonexus.com"
+    ],
+    "payeeOnChain": {
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+      "latestTransferAt": "2026-12-14T13:33:13+00:00",
+      "latestTransferUsdc": 0.001,
+      "signatureCount": 301,
+      "usdcBalance": "0.064",
+      "explorer": "https://solscan.io/account/CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2"
+    },
+    "mechanisms": {
+      "cloudflare-530": {
+        "mechanism": "cloudflare-530",
+        "label": "Cloudflare origin DNS error (530)",
+        "status": 530,
+        "hostCount": 0,
+        "hosts": [],
+        "bound": "≤2.4 days",
+        "boundType": "max",
+        "boundDays": 2.4,
+        "cadence": "next-day",
+        "reprobeHours": 24,
+        "observed": {
+          "hosts": 3,
+          "recovered": 3,
+          "heldDays": null
+        }
+      },
+      "cloudflare-502": {
+        "mechanism": "cloudflare-502",
+        "label": "Cloudflare-edge 502 (origin unreachable to Cloudflare)",
+        "status": 502,
+        "hostCount": 5,
+        "hosts": [
+          "agentvet.themonexus.com",
+          "basketprice.themonexus.com",
+          "botcheck.themonexus.com",
+          "regradar.themonexus.com",
+          "rentcheck.themonexus.com"
+        ],
+        "bound": "≥5 days",
+        "boundType": "min",
+        "boundDays": 5,
+        "cadence": "held-3-days",
+        "reprobeHours": 72,
+        "observed": {
+          "hosts": 5,
+          "recovered": 0,
+          "heldDays": 5
+        }
+      },
+      "origin-502-nginx": {
+        "mechanism": "origin-502-nginx",
+        "label": "origin nginx 502 (upstream app down behind nginx)",
+        "status": 502,
+        "hostCount": 1,
+        "hosts": [
+          "terminal.themonexus.com"
+        ],
+        "bound": "≥5 days",
+        "boundType": "min",
+        "boundDays": 5,
+        "cadence": "held-3-days",
+        "reprobeHours": 72,
+        "observed": {
+          "hosts": 1,
+          "recovered": 0,
+          "heldDays": 5
+        }
+      },
+      "app-500-vercel": {
+        "mechanism": "app-500-vercel",
+        "label": "Vercel app 500 (x-vercel-id)",
+        "status": 500,
+        "hostCount": 0,
+        "hosts": [],
+        "bound": "≥5 days",
+        "boundType": "min",
+        "boundDays": 5,
+        "cadence": "held-3-days",
+        "reprobeHours": 72,
+        "observed": {
+          "hosts": 1,
+          "recovered": 0,
+          "heldDays": 5
+        }
+      },
+      "app-502": {
+        "mechanism": "app-502",
+        "label": "app 502 with its own body",
+        "status": 502,
+        "hostCount": 0,
+        "hosts": [],
+        "bound": "≥5 days",
+        "boundType": "min",
+        "boundDays": 5,
+        "cadence": "held-3-days",
+        "reprobeHours": 72,
+        "observed": {
+          "hosts": 1,
+          "recovered": 0,
+          "heldDays": 5
+        }
+      },
+      "tcp-502": {
+        "mechanism": "tcp-502",
+        "label": "whole-host 502, no server header (tailnet)",
+        "status": 502,
+        "hostCount": 0,
+        "hosts": [],
+        "bound": "≥5 days",
+        "boundType": "min",
+        "boundDays": 5,
+        "cadence": "held-3-days",
+        "reprobeHours": 72,
+        "observed": {
+          "hosts": 1,
+          "recovered": 0,
+          "heldDays": 5
+        }
+      }
+    },
+    "mechanismRead": {
+      "source": "docs/state/r667-mechanism-2026-12-20.json",
+      "at": "2026-12-20T09:27:39.583Z",
+      "measuredOn": "2026-12-20",
+      "counts": {
+        "cloudflare-502": 5,
+        "origin-502-nginx": 1,
+        "app-500-vercel": 1,
+        "app-502": 1,
+        "tcp-502": 1
+      }
+    },
+    "payeeActivity": {
+      "themonexus": {
+        "operator": "themonexus",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "chain": "solana",
+        "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+        "lastActivityAt": "2026-12-14T13:33:13.000Z",
+        "ageDays": 5,
+        "active": false,
+        "quiet": true,
+        "quietAtLeastDays": null,
+        "windowDays": null,
+        "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+        "source": "docs/state/r667-mechanism-2026-12-20.json"
+      },
+      "sevenfourone": {
+        "operator": "sevenfourone",
+        "payee": "0x86e00a8f8248fb47D8E95D42d51DcA0191dCa4AC",
+        "chain": "base",
+        "lastActivityAt": "2026-12-20T01:30:46.000Z",
+        "ageDays": 0.3,
+        "active": true,
+        "quiet": false,
+        "quietAtLeastDays": null,
+        "windowDays": 3.5,
+        "note": "received USDC on 2026-12-20 01:30:46Z (active)",
+        "source": "docs/state/r667-base-payee-activity-all-2026-12-20.json"
+      },
+      "desktop": {
+        "operator": "desktop-e0tud1n",
+        "payee": "0xA76bfb2f115c41516Aa52829A7C41c5aB828406f",
+        "chain": "base",
+        "lastActivityAt": "2026-12-19T06:18:30.000Z",
+        "ageDays": 1.1,
+        "active": true,
+        "quiet": false,
+        "quietAtLeastDays": null,
+        "windowDays": null,
+        "windowBlocks": 500000,
+        "note": "received USDC on 2026-12-19 06:18:30Z; host still down — activity is a signal, not a guarantee",
+        "source": "docs/state/r667-base-payee-activity-2026-12-20.json"
+      },
+      "k2so": {
+        "operator": "k2so",
+        "payee": "0xc85f0CF16F5e677bBE5dFc94662Cc86F2FbA0604",
+        "chain": "base",
+        "lastActivityAt": null,
+        "ageDays": 23.1,
+        "active": false,
+        "quiet": true,
+        "quietAtLeastDays": 23.1,
+        "windowDays": 23.1,
+        "scannedBlocks": 1000000,
+        "note": "no incoming USDC in 1,000,000 blocks (23.1 days)",
+        "source": "docs/state/r667-base-payee-activity-all-2026-12-20.json"
+      },
+      "mizan": {
+        "operator": "mizan-bazar",
+        "payee": "0xe3Badbd4f38214b9Eae528a1a5398f6678f63fB3",
+        "chain": "base",
+        "lastActivityAt": null,
+        "ageDays": 23.1,
+        "active": false,
+        "quiet": true,
+        "quietAtLeastDays": 23.1,
+        "windowDays": 23.1,
+        "scannedBlocks": 1000000,
+        "note": "no incoming USDC in 1,000,000 blocks (23.1 days)",
+        "source": "docs/state/r667-base-payee-activity-all-2026-12-20.json"
+      }
+    },
+    "hostsDetail": [
+      {
+        "host": "agentvet.themonexus.com",
+        "class": "outage",
+        "live": false,
+        "dead": false,
+        "notDead": true,
+        "origin": "187.77.71.153",
+        "originStatus": 502,
+        "originServer": "nginx",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "method": "GET",
+        "path": "/api/v1/agentvet/watch",
+        "paidStatus": 502,
+        "mechanism": "cloudflare-502",
+        "mechanismLabel": "Cloudflare-edge 502 (origin unreachable to Cloudflare)",
+        "recoveryBound": {
+          "mechanism": "cloudflare-502",
+          "bound": "≥5 days",
+          "boundType": "min",
+          "days": 5,
+          "seriesBound": "not by 5 days (2026-12-16 → 2026-12-20)",
+          "observed": {
+            "hosts": 5,
+            "recovered": 0,
+            "heldDays": 5
+          }
+        },
+        "reprobeCadence": {
+          "mechanism": "cloudflare-502",
+          "cadence": "held-3-days",
+          "hours": 72,
+          "label": "hold ≥3 days"
+        },
+        "payeeActivity": {
+          "operator": "themonexus",
+          "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+          "chain": "solana",
+          "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+          "lastActivityAt": "2026-12-14T13:33:13.000Z",
+          "ageDays": 5,
+          "active": false,
+          "quiet": true,
+          "quietAtLeastDays": null,
+          "windowDays": null,
+          "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+          "source": "docs/state/r667-mechanism-2026-12-20.json"
+        },
+        "nextReprobeAt": "2026-12-21T08:27:26.767Z",
+        "rootStatus": 403,
+        "discovery": {
+          "/llms.txt": 200,
+          "/openapi.json": 200,
+          "/.well-known/x402": 200
+        },
+        "discoveryOk": true,
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "probedAt": "2026-12-18T08:27:26.767Z",
+        "artifact": "docs/research/r598-probe-2026-12-18.json",
+        "reason": "paid route 502 while root 403 and all three discovery files serve — outage, not dead"
+      },
+      {
+        "host": "basketprice.themonexus.com",
+        "class": "outage",
+        "live": false,
+        "dead": false,
+        "notDead": true,
+        "origin": "187.77.71.153",
+        "originStatus": 502,
+        "originServer": "nginx",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "method": "GET",
+        "path": "/api/v1/basketlatest",
+        "paidStatus": 502,
+        "mechanism": "cloudflare-502",
+        "mechanismLabel": "Cloudflare-edge 502 (origin unreachable to Cloudflare)",
+        "recoveryBound": {
+          "mechanism": "cloudflare-502",
+          "bound": "≥5 days",
+          "boundType": "min",
+          "days": 5,
+          "seriesBound": "not by 5 days (2026-12-16 → 2026-12-20)",
+          "observed": {
+            "hosts": 5,
+            "recovered": 0,
+            "heldDays": 5
+          }
+        },
+        "reprobeCadence": {
+          "mechanism": "cloudflare-502",
+          "cadence": "held-3-days",
+          "hours": 72,
+          "label": "hold ≥3 days"
+        },
+        "payeeActivity": {
+          "operator": "themonexus",
+          "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+          "chain": "solana",
+          "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+          "lastActivityAt": "2026-12-14T13:33:13.000Z",
+          "ageDays": 5,
+          "active": false,
+          "quiet": true,
+          "quietAtLeastDays": null,
+          "windowDays": null,
+          "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+          "source": "docs/state/r667-mechanism-2026-12-20.json"
+        },
+        "nextReprobeAt": "2026-12-21T08:27:26.767Z",
+        "rootStatus": 403,
+        "discovery": {
+          "/llms.txt": 200,
+          "/openapi.json": 200,
+          "/.well-known/x402": 200
+        },
+        "discoveryOk": true,
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-02",
+        "probedAt": "2026-12-18T08:27:26.767Z",
+        "artifact": "docs/research/r598-probe-2026-12-18.json",
+        "reason": "paid route 502 while root 403 and all three discovery files serve — outage, not dead"
+      },
+      {
+        "host": "botcheck.themonexus.com",
+        "class": "outage",
+        "live": false,
+        "dead": false,
+        "notDead": true,
+        "origin": "187.77.71.153",
+        "originStatus": 502,
+        "originServer": "nginx",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "method": "POST",
+        "path": "/api/v1/botcheck/classify",
+        "paidStatus": 502,
+        "mechanism": "cloudflare-502",
+        "mechanismLabel": "Cloudflare-edge 502 (origin unreachable to Cloudflare)",
+        "recoveryBound": {
+          "mechanism": "cloudflare-502",
+          "bound": "≥5 days",
+          "boundType": "min",
+          "days": 5,
+          "seriesBound": "not by 5 days (2026-12-16 → 2026-12-20)",
+          "observed": {
+            "hosts": 5,
+            "recovered": 0,
+            "heldDays": 5
+          }
+        },
+        "reprobeCadence": {
+          "mechanism": "cloudflare-502",
+          "cadence": "held-3-days",
+          "hours": 72,
+          "label": "hold ≥3 days"
+        },
+        "payeeActivity": {
+          "operator": "themonexus",
+          "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+          "chain": "solana",
+          "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+          "lastActivityAt": "2026-12-14T13:33:13.000Z",
+          "ageDays": 5,
+          "active": false,
+          "quiet": true,
+          "quietAtLeastDays": null,
+          "windowDays": null,
+          "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+          "source": "docs/state/r667-mechanism-2026-12-20.json"
+        },
+        "nextReprobeAt": "2026-12-21T08:27:26.767Z",
+        "rootStatus": 200,
+        "discovery": {
+          "/llms.txt": 200,
+          "/openapi.json": 200,
+          "/.well-known/x402": 200
+        },
+        "discoveryOk": true,
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "probedAt": "2026-12-18T08:27:26.767Z",
+        "artifact": "docs/research/r598-probe-2026-12-18.json",
+        "reason": "paid route 502 while root 200 and all three discovery files serve — outage, not dead"
+      },
+      {
+        "host": "regradar.themonexus.com",
+        "class": "outage",
+        "live": false,
+        "dead": false,
+        "notDead": true,
+        "origin": "187.77.71.153",
+        "originStatus": 502,
+        "originServer": "nginx",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "method": "GET",
+        "path": "/api/v1/regradar/events",
+        "paidStatus": 502,
+        "mechanism": "cloudflare-502",
+        "mechanismLabel": "Cloudflare-edge 502 (origin unreachable to Cloudflare)",
+        "recoveryBound": {
+          "mechanism": "cloudflare-502",
+          "bound": "≥5 days",
+          "boundType": "min",
+          "days": 5,
+          "seriesBound": "not by 5 days (2026-12-16 → 2026-12-20)",
+          "observed": {
+            "hosts": 5,
+            "recovered": 0,
+            "heldDays": 5
+          }
+        },
+        "reprobeCadence": {
+          "mechanism": "cloudflare-502",
+          "cadence": "held-3-days",
+          "hours": 72,
+          "label": "hold ≥3 days"
+        },
+        "payeeActivity": {
+          "operator": "themonexus",
+          "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+          "chain": "solana",
+          "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+          "lastActivityAt": "2026-12-14T13:33:13.000Z",
+          "ageDays": 5,
+          "active": false,
+          "quiet": true,
+          "quietAtLeastDays": null,
+          "windowDays": null,
+          "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+          "source": "docs/state/r667-mechanism-2026-12-20.json"
+        },
+        "nextReprobeAt": "2026-12-21T08:27:26.767Z",
+        "rootStatus": 403,
+        "discovery": {
+          "/llms.txt": 200,
+          "/openapi.json": 200,
+          "/.well-known/x402": 200
+        },
+        "discoveryOk": true,
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-02",
+        "probedAt": "2026-12-18T08:27:26.767Z",
+        "artifact": "docs/research/r598-probe-2026-12-18.json",
+        "reason": "paid route 502 while root 403 and all three discovery files serve — outage, not dead"
+      },
+      {
+        "host": "rentcheck.themonexus.com",
+        "class": "outage",
+        "live": false,
+        "dead": false,
+        "notDead": true,
+        "origin": "187.77.71.153",
+        "originStatus": 502,
+        "originServer": "nginx",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "method": "GET",
+        "path": "/api/v1/rentcheck/rental/check",
+        "paidStatus": 502,
+        "mechanism": "cloudflare-502",
+        "mechanismLabel": "Cloudflare-edge 502 (origin unreachable to Cloudflare)",
+        "recoveryBound": {
+          "mechanism": "cloudflare-502",
+          "bound": "≥5 days",
+          "boundType": "min",
+          "days": 5,
+          "seriesBound": "not by 5 days (2026-12-16 → 2026-12-20)",
+          "observed": {
+            "hosts": 5,
+            "recovered": 0,
+            "heldDays": 5
+          }
+        },
+        "reprobeCadence": {
+          "mechanism": "cloudflare-502",
+          "cadence": "held-3-days",
+          "hours": 72,
+          "label": "hold ≥3 days"
+        },
+        "payeeActivity": {
+          "operator": "themonexus",
+          "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+          "chain": "solana",
+          "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+          "lastActivityAt": "2026-12-14T13:33:13.000Z",
+          "ageDays": 5,
+          "active": false,
+          "quiet": true,
+          "quietAtLeastDays": null,
+          "windowDays": null,
+          "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+          "source": "docs/state/r667-mechanism-2026-12-20.json"
+        },
+        "nextReprobeAt": "2026-12-21T08:27:26.767Z",
+        "rootStatus": 200,
+        "discovery": {
+          "/llms.txt": 200,
+          "/openapi.json": 200,
+          "/.well-known/x402": 200
+        },
+        "discoveryOk": true,
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "probedAt": "2026-12-18T08:27:26.767Z",
+        "artifact": "docs/research/r598-probe-2026-12-18.json",
+        "reason": "paid route 502 while root 200 and all three discovery files serve — outage, not dead"
+      },
+      {
+        "host": "terminal.themonexus.com",
+        "class": "outage",
+        "live": false,
+        "dead": false,
+        "notDead": true,
+        "origin": "187.77.71.153",
+        "originStatus": 502,
+        "originServer": "nginx",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "method": "GET",
+        "path": "/api/v1/agentpay/latest",
+        "paidStatus": 502,
+        "mechanism": "origin-502-nginx",
+        "mechanismLabel": "origin nginx 502 (upstream app down behind nginx)",
+        "recoveryBound": {
+          "mechanism": "origin-502-nginx",
+          "bound": "≥5 days",
+          "boundType": "min",
+          "days": 5,
+          "seriesBound": "not by 5 days (2026-12-16 → 2026-12-20)",
+          "observed": {
+            "hosts": 1,
+            "recovered": 0,
+            "heldDays": 5
+          }
+        },
+        "reprobeCadence": {
+          "mechanism": "origin-502-nginx",
+          "cadence": "held-3-days",
+          "hours": 72,
+          "label": "hold ≥3 days"
+        },
+        "payeeActivity": {
+          "operator": "themonexus",
+          "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+          "chain": "solana",
+          "tokenAccount": "6f9Rc5UmE68Xs4jyAHqP5QDk8X2nn4bZs7DHrRc3VmmC",
+          "lastActivityAt": "2026-12-14T13:33:13.000Z",
+          "ageDays": 5,
+          "active": false,
+          "quiet": true,
+          "quietAtLeastDays": null,
+          "windowDays": null,
+          "note": "quiet since its 2026-12-14 13:33Z transfer (5 days at 12-20 09:27Z)",
+          "source": "docs/state/r667-mechanism-2026-12-20.json"
+        },
+        "nextReprobeAt": "2026-12-21T08:27:26.767Z",
+        "rootStatus": 200,
+        "discovery": {
+          "/llms.txt": 200,
+          "/openapi.json": 200,
+          "/.well-known/x402": 200
+        },
+        "discoveryOk": true,
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "probedAt": "2026-12-18T08:27:26.767Z",
+        "artifact": "docs/research/r598-probe-2026-12-18.json",
+        "reason": "paid route 502 while root 200 and all three discovery files serve — outage, not dead"
+      }
+    ],
+    "sources": {
+      "probe": {
+        "path": "docs/research/r598-probe-2026-12-18.json",
+        "at": "2026-12-18T08:27:26.767Z",
+        "asOf": "2026-12-18"
+      },
+      "solana": {
+        "path": "docs/research/r598-solana-2026-12-18.json",
+        "at": "2026-12-18T08:29:25.316307+00:00",
+        "asOf": "2026-12-18"
+      },
+      "cleanPass": {
+        "path": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+        "at": "2026-12-16T10:53:28.549Z",
+        "asOf": "2026-12-16"
+      },
+      "sweep": {
+        "path": "docs/state/host-sweep-2026-12-14.json",
+        "at": "2026-12-14T14:23:47.017Z",
+        "asOf": "2026-12-14"
+      },
+      "priorSweep": {
+        "path": "docs/state/payto-sweep-method-2026-12-02.jsonl",
+        "asOf": "2026-12-02"
+      },
+      "supply": {
+        "path": "docs/state/supply/2026-12-05.json",
+        "asOf": "2026-12-05"
+      }
+    },
+    "listFile": "docs/state/census-outage-2026-12-18.json",
+    "issues": [],
+    "sentence": "Outage, measured 2026-12-18: 6 themonexus.com hosts — agentvet, basketprice, botcheck, regradar, rentcheck, terminal — are one outage on origin 187.77.71.153 and one Solana payee CVWxHvN9…; their paid routes answer 502 while nginx and all three discovery files (/llms.txt, /openapi.json, /.well-known/x402) answer 200. Last 402 on 2026-12-14 (basketprice last observed 402 on 2026-12-02; regradar last observed 402 on 2026-12-02), first 502 on 2026-12-16. They are an outage, not dead: the origin itself returns 502 on nginx — not a Cloudflare rule and not a shut-down operator.",
+    "note": "Outage is its own class, not dead and not unchecked: a paid route answering 5xx while the root and all three discovery files still serve is the app behind nginx down, not a dead seller. A re-probe of the outage class clears a host on a 402. The 12-20 read distinguishes five 5xx mechanisms in the response — cloudflare-502 (5 themonexus hosts), origin-502-nginx (terminal), app-500-vercel (k2so), app-502 (mizan-bazar) and tcp-502 (desktop whole-host) — and the recovered sevenfourone hosts' 12-16 mechanism was cloudflare-530. Payee activity: the themonexus Solana payee CVWx… has been quiet since 2026-12-14 13:33Z (5 days), while the sevenfourone Base payee received USDC on 2026-12-20 01:30Z (active). Re-probe cadence follows the mechanism: cloudflare-530 next day (≤2.4 days recovery), the 502/500 mechanisms held ≥3 days (not recovered by 5 days)."
+  },
+  "statusCounts": {
+    "0": 21,
+    "200": 60,
+    "301": 5,
+    "302": 4,
+    "303": 1,
+    "307": 6,
+    "308": 13,
+    "400": 65,
+    "401": 28,
+    "402": 4555,
+    "403": 7,
+    "404": 157,
+    "405": 16,
+    "406": 1,
+    "409": 2,
+    "410": 15,
+    "422": 6,
+    "429": 1,
+    "451": 2,
+    "500": 4,
+    "502": 8,
+    "503": 4,
+    "530": 84,
+    "none": 1529
+  },
+  "seller": {
+    "label": "sellers",
+    "count": 4022,
+    "step": "allThree",
+    "definition": "A host is a seller only when it has a price, a 402 and a payee.",
+    "sentence": "\"Seller\" is used only for the payee + 402 count: 4,022 of 6,594 hosts (price + 402 + payee) — not 6,594 sellers, not 4,790 sellers.",
+    "note": "The 4,790 who answer 402 are not all sellers; the 6,594 census hosts are not 6,594 sellers.",
+    "counts": {
+      "step": "allThree",
+      "count": 4022,
+      "maxHosts": 6594,
+      "forbidden": [
+        6594,
+        4790,
+        5709,
+        4073
+      ]
+    }
+  },
+  "statement": "6,594 census hosts → 5,709 with a price → 4,790 answering 402 (2026-12-16 clean pass, lastCheck fallback) → 4,073 with a payee (2026-12-14 sweep join) → 4,022 with all three; 1,529 have no lastCheck at all and are unchecked, not dead. A host is a seller only with a price, a 402 and a payee — 4,022 of 6,594. Price-without-402 split, measured 2026-12-18: of the 1,159 census hosts with a price and a stale lastCheck != 402, 1,037 have a documented path and 122 have no path. On the documented path: 618 at 402 (605 PAYMENT-REQUIRED header v2, 8 body-only, 5 neither), 180 404, 101 unreachable, 41 200, 35 400, 62 other. The 618 answer 402 on their documented path and are not non-402; the 122 no-path hosts have no documented path to probe.",
+  "nonEvmCohort": {
+    "label": "non-EVM cohort",
+    "title": "Non-EVM cohort inside the funnel",
+    "measuredOn": "2026-12-18",
+    "hosts": 127,
+    "ofHosts": 6594,
+    "sharePct": 1.9,
+    "chains": {
+      "solana": 126,
+      "stellar": 1
+    },
+    "steps": {
+      "priced": 127,
+      "answering402": 112,
+      "payee": 109,
+      "allThree": 103
+    },
+    "stepSharesPct": {
+      "priced": 100,
+      "answering402": 88.2,
+      "payee": 85.8,
+      "allThree": 81.1
+    },
+    "inCensus": 127,
+    "sources": {
+      "cohort": {
+        "path": "docs/state/other-chain-payees-2026-12-17.json",
+        "asOf": "2026-12-17",
+        "note": "127 hosts, 107 distinct non-EVM payees (106 Solana + 1 Stellar), from the 2026-12-16 clean pass."
+      },
+      "census": {
+        "path": "docs/state/host-census-2026-12-15.json",
+        "asOf": "2026-12-15"
+      },
+      "sweep": {
+        "path": "docs/state/host-sweep-2026-12-14.json",
+        "asOf": "2026-12-14"
+      },
+      "cleanPass": {
+        "path": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+        "asOf": "2026-12-16"
+      }
+    },
+    "cleanPass": {
+      "hosts": 127,
+      "answering402": 127,
+      "date": "2026-12-16"
+    },
+    "census402Gap": {
+      "count": 15,
+      "sentence": "The census 402 count for the cohort is 15 lower than the 2026-12-16 clean pass (112 vs 127) because the census lastCheck is an observatory-baseline field, not our newest probe; the clean pass found all 127 answering 402."
+    },
+    "payeeStep": {
+      "chainAgnostic": true,
+      "counted": 109,
+      "nonEvm": 109,
+      "evm": 0,
+      "sentence": "The funnel's payee step is chain-agnostic: it counts any non-empty sweep payTo, including a Solana or Stellar address. All 109 cohort payees in the 2026-12-14 sweep join are non-EVM addresses (0 of 109 are EVM)."
+    },
+    "payeeSharing": {
+      "solanaPayees": 106,
+      "solanaHosts": 126,
+      "singleHostPayees": 95,
+      "sharedPayees": 11,
+      "sharedHosts": 31,
+      "sharedHostsSharePct": 24.6,
+      "maxHostsPerPayee": 7,
+      "stellarHosts": 1,
+      "sentence": "The 127 hosts are not 127 sellers: 106 Solana payees serve the 126 Solana hosts — 95 payees serve one host and 11 are shared, covering 31 hosts (24.6%), max 7 hosts on one payee — and the 1 Stellar host has its own payee."
+    },
+    "evmCoverage": {
+      "measuredOn": "2026-12-18",
+      "sourceRow": 588,
+      "hosts": 126,
+      "answered402": 123,
+      "evmAlsoHosts": 70,
+      "evmAlsoSharePct": 55.6,
+      "solanaOnlyHosts": 53,
+      "solanaOnlySharePct": 42.1,
+      "evmPayees": 55,
+      "evmPayeesNewToSweepMap": 50,
+      "evmPayeesInSweepMap": 5,
+      "evmPayeesSharedWithOutside": 2,
+      "evmPayeesSharedInsideCohort": 8,
+      "hostsOnSharedInside": 25,
+      "sweepMap": {
+        "path": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+        "rows": 4529,
+        "distinct_payees": 2473,
+        "case_sensitive": true
+      },
+      "figure": "70 of 126 Solana-first hosts also advertise an EVM payee (55.6%; 53 Solana-only); 55 EVM payees, 50 not in the 2026-12-16 sweep EVM map, 2 shared with outside hosts and 8 shared inside the cohort (25 hosts).",
+      "sentence": "Each EVM accept sits behind the host's Solana first payee; the 55 payees are listed below and on the payee / wallet page.",
+      "sharedOutside": [
+        {
+          "payee": "0xc87a06DEE4c0E85912296002617120BBfd5EF990",
+          "cohortHosts": [
+            "sanctions.nsgoods.org"
+          ],
+          "sweepHosts": [
+            "payable.nsgoods.org",
+            "regime.nsgoods.org",
+            "schema.nsgoods.org",
+            "signals.nsgoods.org",
+            "solar.nsgoods.org",
+            "trust.nsgoods.org",
+            "x402.nsgoods.org"
+          ],
+          "hostCount": 7
+        },
+        {
+          "payee": "0x6B0F4651eD42893ab58139938175E4a69f175F25",
+          "cohortHosts": [
+            "api.agentfuel.eu"
+          ],
+          "sweepHosts": [
+            "presign-guard.fizzl.eu",
+            "presign-guard.onrender.com",
+            "x402-doctor.fizzl.eu",
+            "x402-doctor.onrender.com"
+          ],
+          "hostCount": 4
+        }
+      ],
+      "sharedInside": [
+        {
+          "payee": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+          "hosts": [
+            "flows.xrpl-utilities.io",
+            "ledger.xrpl-utilities.io",
+            "pulse.xrpl-utilities.io",
+            "sentinel.xrpl-utilities.io",
+            "telemetry.xrpl-utilities.io",
+            "trust.xrpl-utilities.io",
+            "vault.xrpl-utilities.io"
+          ],
+          "hostCount": 7
+        },
+        {
+          "payee": "0xa30f3C68f2F6067EE5b9d5f651426E44Ea8AdAE9",
+          "hosts": [
+            "deal-radar.falcon-sol.workers.dev",
+            "falcon-comps.falcon-sol.workers.dev",
+            "falcon-docs.falcon-sol.workers.dev",
+            "falcon-structures.falcon-sol.workers.dev",
+            "solana-wallet-intel.falcon-sol.workers.dev"
+          ],
+          "hostCount": 5
+        },
+        {
+          "payee": "0xC751344Ee09B5159160173F77D4a1169bCd386A1",
+          "hosts": [
+            "glim.sh",
+            "surf.cascade.fyi",
+            "twitter.surf.cascade.fyi"
+          ],
+          "hostCount": 3
+        },
+        {
+          "payee": "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+          "hosts": [
+            "api.traverseengine.com",
+            "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+          ],
+          "hostCount": 2
+        },
+        {
+          "payee": "0x2E0f8B55F4a224a6017626BE5D862cb8eCb74f3b",
+          "hosts": [
+            "api.bentcrypto.com",
+            "bentcrypto-x402-production.up.railway.app"
+          ],
+          "hostCount": 2
+        },
+        {
+          "payee": "0x3a4F2eA5E1a32a1af8716eDF089b74a28a68EbdA",
+          "hosts": [
+            "insider-radar-agent.insider-radar-agent.workers.dev",
+            "whodeployed.wtf"
+          ],
+          "hostCount": 2
+        },
+        {
+          "payee": "0x79e999e2f9d5417F2803f1d88602aB1EA4323881",
+          "hosts": [
+            "palmyr.ai",
+            "tiktok.palmyr.ai"
+          ],
+          "hostCount": 2
+        },
+        {
+          "payee": "0xF6c6E2e530bb311c14a49C1a07C720fc232c07c5",
+          "hosts": [
+            "api.mekler.ai",
+            "static-page-extractor.mekler.ai"
+          ],
+          "hostCount": 2
+        }
+      ],
+      "newPayees": [
+        "0x0Cf44185564F2b72E291050DC79E578429E52f83",
+        "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+        "0x22DB3A9686EE5261e7Bf3ed4f91277232E8076e6",
+        "0x25a8b697Da5c0bAF698Fd6BD9701B5e825214145",
+        "0x2E0f8B55F4a224a6017626BE5D862cb8eCb74f3b",
+        "0x30Eab9013826eD708ec072AF66AE08f4B379FE07",
+        "0x3201c49FF1B6c2Dfd3250935E7b2FCd26b7f59E5",
+        "0x34f5c44BEDF2FE6a27403C76c19Bf0E71539069b",
+        "0x3FE8F0e7026c0574fdCe0cD79E26Cf11255525aB",
+        "0x3a4F2eA5E1a32a1af8716eDF089b74a28a68EbdA",
+        "0x4022de2d36c334e73c7a108805cea11c0564f402",
+        "0x415Cd5819154DD94Fe68bC4827d5Bc1e39037d3c",
+        "0x4c96766F29d98a363A23C30Cf739E4DD1CBcA5d4",
+        "0x52C76F43aA871B407e242DCc396Ccc54a8C70aDe",
+        "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+        "0x55ae5d177cdc9493391a632794fd048e8dba4e20",
+        "0x581aB190DF2B2932175d987E787Acd28A85eAA1C",
+        "0x6a9c49765893cb4BCC1d7bDAA5d65e77c9315c67",
+        "0x7112e5768690A4a284bb33133F76f2e8afBD493a",
+        "0x79e999e2f9d5417F2803f1d88602aB1EA4323881",
+        "0x7EDDA47eBbA72189D0c26B75728DAECb72cD10fF",
+        "0x7f4ce6C23F851F13b386EFdb22fE0d09821B9d53",
+        "0x82D85F69971DFcA3bB58218228a722CEE72Db379",
+        "0x89cE01cc21C2cb1Ea6B0fe720c3422b9E080B7A6",
+        "0x8A193833B5a78dB53E70e3a4a4f9bbb5975F3FC1",
+        "0x8EdE9eD2E6ACdd9B2BaFa42ff4078d3F3263607c",
+        "0x93c3fe7f808185786fab6101f1a6e1df81755fc5",
+        "0x954c90740b8247e4b0d4a3f92201167895405555",
+        "0x979fee791f0Af23210Df6fBd50BeA949188e6Fa6",
+        "0x9FEBfE0faE405d8A150E4734bf65B02565B28D3C",
+        "0x9Ff25C4acf1DcDDf15fD2702C127A285f1dFa712",
+        "0xA1b0636e9dF93e0Acd228D13aCEB09FE928Ba2Ba",
+        "0xA853129ACF56A851f9d51CD8cb47619465260Fa9",
+        "0xB2F01909D075b467965BEF7b0f1aF4Da46934573",
+        "0xB40d2B1B0717dA534e4A98463546cA3E58206cA0",
+        "0xBedaC66CeB25dbE53Bb36cAEBc863DA0Ec4c965A",
+        "0xC751344Ee09B5159160173F77D4a1169bCd386A1",
+        "0xCD95802A4aBddD75A5750DD2d6935007eF268275",
+        "0xCEA014a5616b1A38982353b6B03b152EB6F9F751",
+        "0xCf7a926337018317F782916e82CAC1139d0dc3B5",
+        "0xDcCa11446Bba1f5dF116d953B955E0D0fa213283",
+        "0xF4A904d8326786d90157cf791C281302F11b2036",
+        "0xF6c6E2e530bb311c14a49C1a07C720fc232c07c5",
+        "0xa94634eE7702Bf9403239E7255EDdef9f63b2101",
+        "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+        "0xb6c06eB1a3f1a1EF155a2B48eA6B4F84E9C128f7",
+        "0xbE1e88C07a080078629f793013597E43183F6Dca",
+        "0xe10DE3055E997bF06e550719cED4E39CaF2436B2",
+        "0xe9834a23261cfc658322c5c560B3d2B97970C10f",
+        "0xf5F4EeD897BE89E9dAF53e417a7af9aABEf04B48"
+      ],
+      "multiPayeeHosts": [
+        "x402.ochinimus.app"
+      ],
+      "solanaOnlySharedPayees": {
+        "note": "Of the 31 hosts on the 11 shared Solana payees, 26 also advertise EVM and 5 are Solana-only.",
+        "shared_solana_hosts": 31,
+        "on_shared_also_evm": 26,
+        "on_shared_solana_only": 5,
+        "solana_only_hosts_on_shared": [
+          "canonsheet.kaneky.dev",
+          "imagemeta.kaneky.dev",
+          "loopholetape.com",
+          "replay.loopholetape.com",
+          "solsignal.cyou"
+        ]
+      },
+      "payees": [
+        {
+          "address": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+          "hosts": [
+            "flows.xrpl-utilities.io",
+            "ledger.xrpl-utilities.io",
+            "pulse.xrpl-utilities.io",
+            "sentinel.xrpl-utilities.io",
+            "telemetry.xrpl-utilities.io",
+            "trust.xrpl-utilities.io",
+            "vault.xrpl-utilities.io"
+          ],
+          "hostCount": 7,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 2,
+          "usdc7d": 0.02,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-17T20:53:35.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0xa30f3C68f2F6067EE5b9d5f651426E44Ea8AdAE9",
+          "hosts": [
+            "deal-radar.falcon-sol.workers.dev",
+            "falcon-comps.falcon-sol.workers.dev",
+            "falcon-docs.falcon-sol.workers.dev",
+            "falcon-structures.falcon-sol.workers.dev",
+            "solana-wallet-intel.falcon-sol.workers.dev"
+          ],
+          "hostCount": 5,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": true,
+          "sweepHostCount": 1,
+          "newToSweepMap": false,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": true,
+          "newToCollection": false,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": null
+        },
+        {
+          "address": "0xC751344Ee09B5159160173F77D4a1169bCd386A1",
+          "hosts": [
+            "glim.sh",
+            "surf.cascade.fyi",
+            "twitter.surf.cascade.fyi"
+          ],
+          "hostCount": 3,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 1756,
+          "usdc7d": 8.918,
+          "uniqueSenders7d": 37,
+          "lastSeen": "2026-12-18T14:19:29.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+          "hosts": [
+            "api.traverseengine.com",
+            "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+          ],
+          "hostCount": 2,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 4,
+          "usdc7d": 0.04,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-16T13:50:27.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0x2E0f8B55F4a224a6017626BE5D862cb8eCb74f3b",
+          "hosts": [
+            "api.bentcrypto.com",
+            "bentcrypto-x402-production.up.railway.app"
+          ],
+          "hostCount": 2,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": null
+        },
+        {
+          "address": "0x3a4F2eA5E1a32a1af8716eDF089b74a28a68EbdA",
+          "hosts": [
+            "insider-radar-agent.insider-radar-agent.workers.dev",
+            "whodeployed.wtf"
+          ],
+          "hostCount": 2,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 16,
+          "usdc7d": 0.22,
+          "uniqueSenders7d": 3,
+          "lastSeen": "2026-12-17T01:45:48.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0x79e999e2f9d5417F2803f1d88602aB1EA4323881",
+          "hosts": [
+            "palmyr.ai",
+            "tiktok.palmyr.ai"
+          ],
+          "hostCount": 2,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 65,
+          "usdc7d": 0.210078,
+          "uniqueSenders7d": 7,
+          "lastSeen": "2026-12-18T03:40:40.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0xF6c6E2e530bb311c14a49C1a07C720fc232c07c5",
+          "hosts": [
+            "api.mekler.ai",
+            "static-page-extractor.mekler.ai"
+          ],
+          "hostCount": 2,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": true,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 68,
+          "usdc7d": 1.450796,
+          "uniqueSenders7d": 9,
+          "lastSeen": "2026-12-18T14:22:39.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0x0Cf44185564F2b72E291050DC79E578429E52f83",
+          "hosts": [
+            "x402.ochinimus.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:5042"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x22DB3A9686EE5261e7Bf3ed4f91277232E8076e6",
+          "hosts": [
+            "x402.ochinimus.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:10",
+            "eip155:137",
+            "eip155:143",
+            "eip155:42161",
+            "eip155:43114",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 135,
+          "usdc7d": 1.109,
+          "uniqueSenders7d": 20,
+          "lastSeen": "2026-12-18T14:17:21.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 44,
+            "recordedPathUnmatchedTransfers": 91,
+            "anyAdvertisedMatchedTransfers": 135,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x25a8b697Da5c0bAF698Fd6BD9701B5e825214145",
+          "hosts": [
+            "whaletape.xyz"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:42161",
+            "eip155:4663",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 10,
+          "usdc7d": 0.38,
+          "uniqueSenders7d": 4,
+          "lastSeen": "2026-12-17T12:35:32.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 3,
+            "recordedPathUnmatchedTransfers": 7,
+            "anyAdvertisedMatchedTransfers": 3,
+            "anyAdvertisedUnmatchedTransfers": 7,
+            "unmatchedUsdc": 0.35,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x260fbe1ec46968ee02e5b972507d7bb7f09f82b0",
+          "hosts": [
+            "api.suverse.io"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": true,
+          "sweepHostCount": 1,
+          "newToSweepMap": false,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": true,
+          "newToCollection": false,
+          "active7d": true,
+          "transfers7d": 13,
+          "usdc7d": 0.41119,
+          "uniqueSenders7d": 7,
+          "lastSeen": "2026-12-17T23:57:39.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 13,
+            "anyAdvertisedMatchedTransfers": 9,
+            "anyAdvertisedUnmatchedTransfers": 4,
+            "unmatchedUsdc": 0.00619,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x30Eab9013826eD708ec072AF66AE08f4B379FE07",
+          "hosts": [
+            "astro-agent.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 4,
+          "usdc7d": 0.07,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-15T13:41:57.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 1,
+            "recordedPathUnmatchedTransfers": 3,
+            "anyAdvertisedMatchedTransfers": 1,
+            "anyAdvertisedUnmatchedTransfers": 3,
+            "unmatchedUsdc": 0.06,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x3201c49FF1B6c2Dfd3250935E7b2FCd26b7f59E5",
+          "hosts": [
+            "mystudios.fun"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:4663",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x34f5c44BEDF2FE6a27403C76c19Bf0E71539069b",
+          "hosts": [
+            "aws-bedrock.grok.me"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x3FE8F0e7026c0574fdCe0cD79E26Cf11255525aB",
+          "hosts": [
+            "x402-service-production-e242.up.railway.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x4022de2d36c334e73c7a108805cea11c0564f402",
+          "hosts": [
+            "three.ws"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 4,
+          "usdc7d": 0.008,
+          "uniqueSenders7d": 3,
+          "lastSeen": "2026-12-18T03:40:22.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 3,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 4,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x415Cd5819154DD94Fe68bC4827d5Bc1e39037d3c",
+          "hosts": [
+            "rugcheck.testbot-curt.workers.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x4c96766F29d98a363A23C30Cf739E4DD1CBcA5d4",
+          "hosts": [
+            "fmcsa-mcp-843680657471.us-central1.run.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:137",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x52C76F43aA871B407e242DCc396Ccc54a8C70aDe",
+          "hosts": [
+            "mcp.blocksize.info"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 35,
+          "usdc7d": 0.154,
+          "uniqueSenders7d": 4,
+          "lastSeen": "2026-12-18T07:18:23.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 8,
+            "recordedPathUnmatchedTransfers": 27,
+            "anyAdvertisedMatchedTransfers": 8,
+            "anyAdvertisedUnmatchedTransfers": 27,
+            "unmatchedUsdc": 0.138,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+          "hosts": [
+            "obsidianridgedefense.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 1,
+          "usdc7d": 50,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-14T17:16:58.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 1,
+            "unmatchedUsdc": 50,
+            "outlier": true
+          }
+        },
+        {
+          "address": "0x55ae5d177cdc9493391a632794fd048e8dba4e20",
+          "hosts": [
+            "toolvend.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 21,
+          "usdc7d": 0.045,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-18T05:10:36.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 20,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 20,
+            "anyAdvertisedUnmatchedTransfers": 1,
+            "unmatchedUsdc": 0.005,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x581aB190DF2B2932175d987E787Acd28A85eAA1C",
+          "hosts": [
+            "app.fortiblox.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 24,
+          "usdc7d": 0.033,
+          "uniqueSenders7d": 5,
+          "lastSeen": "2026-12-17T12:34:27.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 23,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 23,
+            "anyAdvertisedUnmatchedTransfers": 1,
+            "unmatchedUsdc": 0.01,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x6a9c49765893cb4BCC1d7bDAA5d65e77c9315c67",
+          "hosts": [
+            "app.criptonous.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:4663",
+            "eip155:56",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 1,
+          "usdc7d": 0.03,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-15T07:16:30.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 1,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x6B0F4651eD42893ab58139938175E4a69f175F25",
+          "hosts": [
+            "api.agentfuel.eu"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:4663",
+            "eip155:8453"
+          ],
+          "inSweepMap": true,
+          "sweepHostCount": 4,
+          "newToSweepMap": false,
+          "sharedWithOutside": true,
+          "sharedInsideCohort": false,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": true,
+          "newToCollection": false,
+          "active7d": true,
+          "transfers7d": 58,
+          "usdc7d": 98.9478,
+          "uniqueSenders7d": 15,
+          "lastSeen": "2026-12-17T12:24:58.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0x7112e5768690A4a284bb33133F76f2e8afBD493a",
+          "hosts": [
+            "tomoe-x402.realstreetsmartnyc.workers.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x7EDDA47eBbA72189D0c26B75728DAECb72cD10fF",
+          "hosts": [
+            "api.odilelabs.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 4,
+          "usdc7d": 0.015,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-15T03:16:54.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 2,
+            "recordedPathUnmatchedTransfers": 2,
+            "anyAdvertisedMatchedTransfers": 2,
+            "anyAdvertisedUnmatchedTransfers": 2,
+            "unmatchedUsdc": 0.013,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x7f4ce6C23F851F13b386EFdb22fE0d09821B9d53",
+          "hosts": [
+            "47620.xyz"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:137",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 17,
+          "usdc7d": 0.17,
+          "uniqueSenders7d": 3,
+          "lastSeen": "2026-12-18T07:50:53.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 17,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 17,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x82D85F69971DFcA3bB58218228a722CEE72Db379",
+          "hosts": [
+            "azimuth.day"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x89cE01cc21C2cb1Ea6B0fe720c3422b9E080B7A6",
+          "hosts": [
+            "geo-audit-x402.vojtech-digital.workers.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x8A193833B5a78dB53E70e3a4a4f9bbb5975F3FC1",
+          "hosts": [
+            "holosol.xyz"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:1",
+            "eip155:10",
+            "eip155:1329",
+            "eip155:137",
+            "eip155:143",
+            "eip155:196",
+            "eip155:42161",
+            "eip155:43114",
+            "eip155:56",
+            "eip155:8453",
+            "eip155:99901"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 1,
+          "usdc7d": 1,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-17T06:56:34.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 1,
+            "unmatchedUsdc": 1,
+            "outlier": true
+          }
+        },
+        {
+          "address": "0x8EdE9eD2E6ACdd9B2BaFa42ff4078d3F3263607c",
+          "hosts": [
+            "api.solenrich.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 14,
+          "usdc7d": 0.106,
+          "uniqueSenders7d": 3,
+          "lastSeen": "2026-12-17T09:00:39.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 14,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 14,
+            "unmatchedUsdc": 0.106,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x93c3fe7f808185786fab6101f1a6e1df81755fc5",
+          "hosts": [
+            "derivatives-pricer-production.up.railway.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 2,
+          "usdc7d": 0.02,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-15T01:20:20.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 2,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 2,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x954c90740b8247e4b0d4a3f92201167895405555",
+          "hosts": [
+            "aviationapis.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:137",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 2,
+          "usdc7d": 0.02,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-18T03:38:54.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 2,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 2,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x979fee791f0Af23210Df6fBd50BeA949188e6Fa6",
+          "hosts": [
+            "agent402-check402.agent402-ebc.workers.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x9FEBfE0faE405d8A150E4734bf65B02565B28D3C",
+          "hosts": [
+            "x402.monis.dpdns.org"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 15,
+          "usdc7d": 0.152,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-18T06:10:11.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 1,
+            "recordedPathUnmatchedTransfers": 14,
+            "anyAdvertisedMatchedTransfers": 1,
+            "anyAdvertisedUnmatchedTransfers": 14,
+            "unmatchedUsdc": 0.148,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0x9Ff25C4acf1DcDDf15fD2702C127A285f1dFa712",
+          "hosts": [
+            "cyre.dev"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 11,
+          "usdc7d": 0.034,
+          "uniqueSenders7d": 5,
+          "lastSeen": "2026-12-18T00:10:55.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 2,
+            "recordedPathUnmatchedTransfers": 9,
+            "anyAdvertisedMatchedTransfers": 2,
+            "anyAdvertisedUnmatchedTransfers": 9,
+            "unmatchedUsdc": 0.032,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xA1b0636e9dF93e0Acd228D13aCEB09FE928Ba2Ba",
+          "hosts": [
+            "mcp.visualcon.net"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xA853129ACF56A851f9d51CD8cb47619465260Fa9",
+          "hosts": [
+            "x402.ochinimus.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:5042"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xa94634eE7702Bf9403239E7255EDdef9f63b2101",
+          "hosts": [
+            "merchant.payai.network"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:1329",
+            "eip155:137",
+            "eip155:196",
+            "eip155:42161",
+            "eip155:43114",
+            "eip155:56",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 2,
+          "usdc7d": 3,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-17T03:47:37.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 1,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 1,
+            "anyAdvertisedUnmatchedTransfers": 1,
+            "unmatchedUsdc": 2,
+            "outlier": true
+          }
+        },
+        {
+          "address": "0xB2F01909D075b467965BEF7b0f1aF4Da46934573",
+          "hosts": [
+            "solana-token-check.vercel.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xB40d2B1B0717dA534e4A98463546cA3E58206cA0",
+          "hosts": [
+            "kestrova-api.onrender.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 1,
+          "usdc7d": 0.01,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-14T02:30:53.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 1,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 1,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xb6c06eB1a3f1a1EF155a2B48eA6B4F84E9C128f7",
+          "hosts": [
+            "static.169.126.216.95.clients.your-server.de"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 1,
+          "usdc7d": 0.01,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-17T14:15:18.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 1,
+            "anyAdvertisedMatchedTransfers": 1,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xbE1e88C07a080078629f793013597E43183F6Dca",
+          "hosts": [
+            "gl1tchbased.xyz"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:1329",
+            "eip155:137",
+            "eip155:42161",
+            "eip155:43114",
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 15,
+          "usdc7d": 0.086,
+          "uniqueSenders7d": 3,
+          "lastSeen": "2026-12-16T13:25:36.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 15,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 15,
+            "unmatchedUsdc": 0.086,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xBedaC66CeB25dbE53Bb36cAEBc863DA0Ec4c965A",
+          "hosts": [
+            "kronos.seshat.markets"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xc87a06DEE4c0E85912296002617120BBfd5EF990",
+          "hosts": [
+            "sanctions.nsgoods.org"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": true,
+          "sweepHostCount": 7,
+          "newToSweepMap": false,
+          "sharedWithOutside": true,
+          "sharedInsideCohort": false,
+          "shared": true,
+          "attribution": "shared",
+          "attributedToSolanaFirstHost": false,
+          "collectionMemberBefore": true,
+          "newToCollection": false,
+          "active7d": true,
+          "transfers7d": 37,
+          "usdc7d": 0.235,
+          "uniqueSenders7d": 11,
+          "lastSeen": "2026-12-18T05:06:35.000Z",
+          "priceMatch7d": null
+        },
+        {
+          "address": "0xCD95802A4aBddD75A5750DD2d6935007eF268275",
+          "hosts": [
+            "api.x402layer.cc"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xCEA014a5616b1A38982353b6B03b152EB6F9F751",
+          "hosts": [
+            "shieldquant-x402.vercel.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xCf7a926337018317F782916e82CAC1139d0dc3B5",
+          "hosts": [
+            "api.milypay.xyz"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xd46d5E0EBC17FAc1cb37e894A77F7d75A69Da944",
+          "hosts": [
+            "paper-desk-x402.vercel.app"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": true,
+          "sweepHostCount": 1,
+          "newToSweepMap": false,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": true,
+          "newToCollection": false,
+          "active7d": true,
+          "transfers7d": 3,
+          "usdc7d": 0.03,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-18T14:02:21.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 3,
+            "anyAdvertisedMatchedTransfers": 3,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xDcCa11446Bba1f5dF116d953B955E0D0fa213283",
+          "hosts": [
+            "trademypage.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 2,
+          "usdc7d": 0.1,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-18T01:30:43.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 2,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 2,
+            "unmatchedUsdc": 0.1,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xe10DE3055E997bF06e550719cED4E39CaF2436B2",
+          "hosts": [
+            "mosn-safety-api.onrender.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 6,
+          "usdc7d": 0.03,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-18T06:29:16.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 6,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 6,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xe9834a23261cfc658322c5c560B3d2B97970C10f",
+          "hosts": [
+            "api.mankatowebsolutions.com"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 6,
+          "usdc7d": 0.12,
+          "uniqueSenders7d": 1,
+          "lastSeen": "2026-12-18T04:56:31.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 6,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 6,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xF4A904d8326786d90157cf791C281302F11b2036",
+          "hosts": [
+            "scry.solanahub.de"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": true,
+          "transfers7d": 2,
+          "usdc7d": 0.038,
+          "uniqueSenders7d": 2,
+          "lastSeen": "2026-12-16T03:31:18.000Z",
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 2,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 2,
+            "unmatchedUsdc": 0.038,
+            "outlier": false
+          }
+        },
+        {
+          "address": "0xf5F4EeD897BE89E9dAF53e417a7af9aABEf04B48",
+          "hosts": [
+            "tools.solsignal.cyou"
+          ],
+          "hostCount": 1,
+          "networks": [
+            "eip155:8453"
+          ],
+          "inSweepMap": false,
+          "sweepHostCount": 0,
+          "newToSweepMap": true,
+          "sharedWithOutside": false,
+          "sharedInsideCohort": false,
+          "shared": false,
+          "attribution": "dedicated",
+          "attributedToSolanaFirstHost": true,
+          "collectionMemberBefore": false,
+          "newToCollection": true,
+          "active7d": false,
+          "transfers7d": 0,
+          "usdc7d": 0,
+          "uniqueSenders7d": 0,
+          "lastSeen": null,
+          "priceMatch7d": {
+            "recordedPathMatchedTransfers": 0,
+            "recordedPathUnmatchedTransfers": 0,
+            "anyAdvertisedMatchedTransfers": 0,
+            "anyAdvertisedUnmatchedTransfers": 0,
+            "unmatchedUsdc": 0,
+            "outlier": false
+          }
+        }
+      ],
+      "baseVolume7d": {
+        "measuredOn": "2026-12-18",
+        "sourceRow": 604,
+        "source": "docs/research/r604-base-usdc-incoming-2026-12-18.json",
+        "measured_at": "2026-12-18T14:23:13.171Z",
+        "window": {
+          "days": 7,
+          "ending": "2026-12-18T14:22Z",
+          "fromBlock": 69042941,
+          "toBlock": 72066941,
+          "chain": "Base",
+          "asset": "USDC",
+          "contract": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "method": "alchemy_getAssetTransfers"
+        },
+        "payees": 55,
+        "active": 35,
+        "inactive": 20,
+        "transfers": 2358,
+        "usdc": 167.222864,
+        "byCollection": {
+          "inCollectionBefore": {
+            "payees": 5,
+            "active": 4,
+            "transfers": 111,
+            "usdc": 99.62399
+          },
+          "newToCollection": {
+            "payees": 50,
+            "active": 31,
+            "transfers": 2247,
+            "usdc": 67.598874
+          }
+        },
+        "byAttribution": {
+          "dedicated": {
+            "payees": 45,
+            "active": 27,
+            "transfers": 352,
+            "usdc": 57.18119,
+            "attributedToSolanaFirstHost": true
+          },
+          "shared": {
+            "payees": 10,
+            "active": 8,
+            "transfers": 2006,
+            "usdc": 110.041674,
+            "attributedToSolanaFirstHost": false
+          }
+        },
+        "priceMatch7d": {
+          "sourceRow": 631,
+          "source": "docs/research/r631-dedicated-match-2026-12-19.json",
+          "measuredAt": "2026-12-19T05:22:43.591Z",
+          "scope": "45 dedicated EVM payees only; the 10 shared payees are excluded from the price match",
+          "dedicated": {
+            "payees": 45,
+            "active": 27,
+            "total": {
+              "transfers": 352,
+              "usdc": 57.18119
+            },
+            "recordedPath": {
+              "transfers": 142,
+              "usdc": 1.544,
+              "share_transfers_pct": 40.3,
+              "share_usdc_pct": 2.7
+            },
+            "anyAdvertised": {
+              "transfers": 248,
+              "usdc": 3.089,
+              "share_transfers_pct": 70.5,
+              "share_usdc_pct": 5.4
+            },
+            "unmatched": {
+              "transfers": 104,
+              "usdc": 54.09219,
+              "share_transfers_pct": 29.5,
+              "share_usdc_pct": 94.6
+            },
+            "outliers": {
+              "transfers": 3,
+              "usdc": 53,
+              "payees": [
+                {
+                  "host": "obsidianridgedefense.com",
+                  "payee": "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+                  "payee_prefix": "0x54153d62",
+                  "usdc": 50,
+                  "advertised_price": 0.01
+                },
+                {
+                  "host": "merchant.payai.network",
+                  "payee": "0xa94634ee7702bf9403239e7255eddef9f63b2101",
+                  "payee_prefix": "0xa94634ee",
+                  "usdc": 2,
+                  "advertised_price": 1
+                },
+                {
+                  "host": "holosol.xyz",
+                  "payee": "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
+                  "payee_prefix": "0x8a193833",
+                  "usdc": 1,
+                  "advertised_price": 0.0001
+                }
+              ]
+            },
+            "nonOutlierUnmatched": {
+              "transfers": 101,
+              "usdc": 1.09219
+            }
+          },
+          "rule": "57.18 USDC is Base USDC received, not x402 volume at advertised prices; the x402-at-advertised-price part is 3.089 USDC (248 transfers) at any advertised price, or 1.544 USDC (142 transfers) at the recorded path.",
+          "sentence": "Price-matched at advertised prices: 142 of 352 transfers (1.544 USDC) at the recorded path, 248 of 352 (3.089 USDC) at any advertised price, 104 unmatched (54.092 USDC) including 3 one-off outliers (53 USDC). Never quote 57.18 USDC as x402 volume."
+        },
+        "attributionRule": "The 10 shared payees are never attributed to the Solana-first host; only the 45 dedicated payees can be attributed to a host.",
+        "figure": "35 of 55 EVM payees active in the 7 days to 2026-12-18: 2,358 transfers, 167.22 USDC.",
+        "splitSentence": "Dedicated 45 (27 active, 352 transfers, 57.18 USDC) / shared 10 (8 active, 2,006 transfers, 110.04 USDC).",
+        "sharedPayees": [
+          "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+          "0x2e0f8b55f4a224a6017626be5d862cb8ecb74f3b",
+          "0x3a4f2ea5e1a32a1af8716edf089b74a28a68ebda",
+          "0x6b0f4651ed42893ab58139938175e4a69f175f25",
+          "0x79e999e2f9d5417f2803f1d88602ab1ea4323881",
+          "0xa30f3c68f2f6067ee5b9d5f651426e44ea8adae9",
+          "0xa9c371e166229aaaa4c3999fb8a203e43c7329f8",
+          "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+          "0xc87a06dee4c0e85912296002617120bbfd5ef990",
+          "0xf6c6e2e530bb311c14a49c1a07c720fc232c07c5"
+        ],
+        "dedicatedPayees": [
+          "0x0cf44185564f2b72e291050dc79e578429e52f83",
+          "0x22db3a9686ee5261e7bf3ed4f91277232e8076e6",
+          "0x25a8b697da5c0baf698fd6bd9701b5e825214145",
+          "0x260fbe1ec46968ee02e5b972507d7bb7f09f82b0",
+          "0x30eab9013826ed708ec072af66ae08f4b379fe07",
+          "0x3201c49ff1b6c2dfd3250935e7b2fcd26b7f59e5",
+          "0x34f5c44bedf2fe6a27403c76c19bf0e71539069b",
+          "0x3fe8f0e7026c0574fdce0cd79e26cf11255525ab",
+          "0x4022de2d36c334e73c7a108805cea11c0564f402",
+          "0x415cd5819154dd94fe68bc4827d5bc1e39037d3c",
+          "0x4c96766f29d98a363a23c30cf739e4dd1cbca5d4",
+          "0x52c76f43aa871b407e242dcc396ccc54a8c70ade",
+          "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+          "0x55ae5d177cdc9493391a632794fd048e8dba4e20",
+          "0x581ab190df2b2932175d987e787acd28a85eaa1c",
+          "0x6a9c49765893cb4bcc1d7bdaa5d65e77c9315c67",
+          "0x7112e5768690a4a284bb33133f76f2e8afbd493a",
+          "0x7edda47ebba72189d0c26b75728daecb72cd10ff",
+          "0x7f4ce6c23f851f13b386efdb22fe0d09821b9d53",
+          "0x82d85f69971dfca3bb58218228a722cee72db379",
+          "0x89ce01cc21c2cb1ea6b0fe720c3422b9e080b7a6",
+          "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
+          "0x8ede9ed2e6acdd9b2bafa42ff4078d3f3263607c",
+          "0x93c3fe7f808185786fab6101f1a6e1df81755fc5",
+          "0x954c90740b8247e4b0d4a3f92201167895405555",
+          "0x979fee791f0af23210df6fbd50bea949188e6fa6",
+          "0x9febfe0fae405d8a150e4734bf65b02565b28d3c",
+          "0x9ff25c4acf1dcddf15fd2702c127a285f1dfa712",
+          "0xa1b0636e9df93e0acd228d13aceb09fe928ba2ba",
+          "0xa853129acf56a851f9d51cd8cb47619465260fa9",
+          "0xa94634ee7702bf9403239e7255eddef9f63b2101",
+          "0xb2f01909d075b467965bef7b0f1af4da46934573",
+          "0xb40d2b1b0717da534e4a98463546ca3e58206ca0",
+          "0xb6c06eb1a3f1a1ef155a2b48ea6b4f84e9c128f7",
+          "0xbe1e88c07a080078629f793013597e43183f6dca",
+          "0xbedac66ceb25dbe53bb36caebc863da0ec4c965a",
+          "0xcd95802a4abddd75a5750dd2d6935007ef268275",
+          "0xcea014a5616b1a38982353b6b03b152eb6f9f751",
+          "0xcf7a926337018317f782916e82cac1139d0dc3b5",
+          "0xd46d5e0ebc17fac1cb37e894a77f7d75a69da944",
+          "0xdcca11446bba1f5df116d953b955e0d0fa213283",
+          "0xe10de3055e997bf06e550719ced4e39caf2436b2",
+          "0xe9834a23261cfc658322c5c560b3d2b97970c10f",
+          "0xf4a904d8326786d90157cf791c281302f11b2036",
+          "0xf5f4eed897be89e9daf53e417a7af9aabef04b48"
+        ],
+        "lastSeenRange": {
+          "earliest": "2026-12-14T02:30:53.000Z",
+          "latest": "2026-12-18T14:22:39.000Z"
+        }
+      }
+    },
+    "sentence": "Non-EVM cohort, measured 2026-12-18: 127 of the 6,594 census hosts — 126 Solana + 1 Stellar; 127 priced, 112 census 402, 109 payee in the 2026-12-14 sweep join, 103 all three. 70 of 126 Solana-first hosts also advertise an EVM payee (55.6%; 53 Solana-only); 55 EVM payees, 50 not in the 2026-12-16 sweep EVM map, 2 shared with outside hosts and 8 shared inside the cohort (25 hosts). Each EVM accept sits behind the host's Solana first payee."
+  },
+  "mirror": {
+    "source": "docs/state/census-funnel-2026-12-17.json (ops)",
+    "note": "A copied snapshot of the ops census-funnel artifact; CI cannot re-derive it without the ops census volume, so the guard checks its internal arithmetic and the copy rules."
+  },
+  "windowless": {
+    "nonEvmCohort.evmCoverage.baseVolume7d.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.byCollection.inCollectionBefore.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.byCollection.newToCollection.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.byAttribution.dedicated.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.byAttribution.shared.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.priceMatch7d.dedicated.total.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.priceMatch7d.dedicated.recordedPath.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.priceMatch7d.dedicated.anyAdvertised.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.priceMatch7d.dedicated.unmatched.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.priceMatch7d.dedicated.outliers.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here.",
+    "nonEvmCohort.evmCoverage.baseVolume7d.priceMatch7d.dedicated.nonOutlierUnmatched.transfers": "#1118: every one of these sits under baseVolume7d, whose own key and window block (days 7, Base USDC, fromBlock-toBlock) name the 7-day window; `transfers` is the row count inside that already-windowed block, not a bare un-windowed count. The block is a copied ops snapshot (see mirror), so the keys are not renamed here."
+  }
+}

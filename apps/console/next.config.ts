@@ -174,6 +174,7 @@ const nextConfig: NextConfig = {
         mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         boardRewrite("/", BOARD_PREFIX),
+        boardRewrite("/categories", `${BOARD_PREFIX}/categories`),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/routes", `${BOARD_PREFIX}/routes`),
         boardRewrite("/market", `${BOARD_PREFIX}/market`),
@@ -196,6 +197,7 @@ const nextConfig: NextConfig = {
         boardRewrite("/terms", `${BOARD_PREFIX}/terms`),
         boardRewrite("/privacy", `${BOARD_PREFIX}/privacy`),
         boardRewrite("/list", `${BOARD_PREFIX}/list`),
+        boardRewrite("/routes/prices", `${BOARD_PREFIX}/routes/prices`),
         boardRewrite("/sitemap.xml", `${BOARD_PREFIX}/sitemap.xml`),
         boardRewrite("/robots.txt", `${BOARD_PREFIX}/robots.txt`),
         boardRewrite("/llms.txt", `${BOARD_PREFIX}/llms.txt`),
