@@ -1,9 +1,9 @@
 ROW: #2078
-SHA: f3aea0054
+SHA: abcfd7d6e
 CHANGED: 5 file(s) — README.md (Packages section states 21 of 24 workspace packages published, names @paystage/loadgen, @paystage/siwe and @paystage/x402-blind-pack with reasons, notes session-key-contract is not an npm package), scripts/check-package-split.mjs (new check: packages/* workspace manifests == README published table + named private set + stated split counts), scripts/check-package-split.test.mjs (6 fixture tests), .github/workflows/ci.yml (runs the check on the fast and full paths and the fixtures in the full job), scripts/ci-local.mjs (runs the check and fixtures in the fast and cold passes)
 AREA: .github/workflows/ci.yml, scripts/ci-local.mjs, README.md
 TESTS: 978 pass, 0 fail (TMPDIR=/tmp npm test, 2 skipped); 6 pass, 0 fail (node --test scripts/check-package-split.test.mjs); npm run typecheck exit 0
 FAILED: none
 UNVERIFIED: none
 DONE_WHEN: README's Packages section states 21 published of 24 workspace packages and names loadgen, siwe and x402-blind-pack with reasons; check: node scripts/check-package-split.mjs -> "package-split: 24 workspace package(s) = 21 published + 3 private (@paystage/loadgen, @paystage/siwe, @paystage/x402-blind-pack); ignored non-package dir(s) with no package.json: session-key-contract" (exit 0), and node --test scripts/check-package-split.test.mjs -> 6 pass (mismatch exits 1, missing markers exits 2)
-ANOMALY: RESULT.txt was deleted in the working tree at lane start (recurring defect); restored from HEAD before work. Merged latest origin/main (103 commits behind) via rebase-before-propose with no code conflict (RESULT.txt resolved in lane's favour). git ls-remote origin shows no refs/heads/lane/2078-state-the-private-published-split-in-the-rea yet — the push identity's sweep has not pushed this branch, so lane-propose cannot succeed until it does; row left taken, not forced.
+ANOMALY: RESULT.txt was deleted in the working tree at lane start (recurring defect); restored from HEAD before work. Merged latest origin/main (4 commits behind) via rebase-before-propose with no code conflict (RESULT.txt resolved in lane's favour). git ls-remote origin shows no refs/heads/lane/2078-state-the-private-published-split-in-the-rea yet — the push identity's sweep has not pushed this branch, so lane-propose cannot succeed until it does; row left taken, not forced.
