@@ -1,5 +1,5 @@
 ROW: #1957
-SHA: 95e5affbd9cee469173aec4698f28a192a0f1e66
+SHA: cd1f72e5109b584bb3c6bb614825ca2ffcbe8c45
 CHANGED: 2 file(s) — apps/console/src/lib/route-index.ts (host filter normalises scheme/path/port input and matches public.routes full-URL origins across bare/http/https/port/path forms; route query, count and host route count share one predicate), apps/console/tests/route-index.test.ts (14 tests incl the #1957 bare-host vs full-URL regression)
 TESTS: 3311 pass, 1 skipped, 0 fail (TMPDIR=$PWD/.tmp npx vitest run in apps/console, after merging origin/main); 14 pass, 0 fail (npx vitest run tests/route-index.test.ts); root npm test 19 pass, 1 skip, 0 fail; npm run build exit 0 then npm run typecheck exit 0
 FAILED: none
