@@ -168,8 +168,8 @@ a batch stops at the first refusal instead of discovering it after three payment
 
 ## Packages
 
-Ten packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
-frameworks, a policy schema and a skill — hence ten packages and ten tools in the same breath.
+Twenty-one packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
+frameworks, a policy schema and a skill — hence twenty-one packages and ten tools in the same breath.
 
 <!-- packages:table:start -->
 | Package | Role | Links |

@@ -26,7 +26,7 @@ const { text } = await generateText({
 });
 ```
 
-## The two tools
+## The two AI SDK tools
 
 | tool | returns |
 |---|---|

@@ -773,6 +773,9 @@ const runFast = (label, command, commandArgs, cwd) => {
      directory says hostnames, the market series says hostname beside providers, and sellers is never a
      resource count. Static AST copy scan, no network. */
   runFast("test scripts/check-count-unit", "node", ["--test", "scripts/check-count-unit.test.mjs"], ROOT);
+  /* #2063: the tool-count guard's negative fixture — the manifest, OpenAPI and both READMEs must state
+     TOOL_NAMES.length; a wrong or missing count in any of the four fails. Offline. */
+  runFast("test scripts/check-count-claims", "node", ["--test", "scripts/check-count-claims.test.mjs"], ROOT);
   /* #1201: own provenance excluded, a missing instrument is `not measured` not zero, earliest hit wins, and a hit opens one incident row naming the next lane. Offline. */
   runFast("test scripts/check-external-signal", "node", ["--test", "scripts/check-external-signal.test.mjs"], ROOT);
   /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,

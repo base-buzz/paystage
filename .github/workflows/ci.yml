@@ -58,6 +58,7 @@ jobs:
         run: |
           node scripts/check-provenance-wording.mjs
           node scripts/check-count-claims.mjs
+          node --test scripts/check-count-claims.test.mjs
           node scripts/check-claims.mjs
           node scripts/check-numeric-boundary.mjs
       - name: links, examples and the queue's own invariants
@@ -253,6 +254,7 @@ jobs:
       - run: node --test scripts/check-registry-remotes.test.mjs
       - run: node scripts/mcp-registry-playback.mjs
       - run: node scripts/check-count-claims.mjs
+      - run: node --test scripts/check-count-claims.test.mjs
       - run: node scripts/check-network-claims.mjs
       # Every curated drainer entry carries its own https citation and a read date inside 180 days (#362 A3).
       - run: node scripts/check-drainer-citations.mjs
