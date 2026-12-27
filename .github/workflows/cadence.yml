@@ -148,6 +148,21 @@ jobs:
         if: steps.conformance.outputs.exit != '0'
         run: exit 1
 
+  agent-manifest:
+    name: agent manifest parity (live)
+    # #2060: the two `/.well-known/paystage.json` bodies must list exactly the same tool set and state a true
+    # `tool_count` (`tools.length` = `TOOL_NAMES.length`). The script imports only Node builtins, so this job needs no
+    # install; a drifting deploy exits non-zero and turns the daily workflow red. Same cron as every cadence job
+    # (`0 20 * * *`, 09:00 NZDT).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: The live paystage.json tool set and tool_count agree
+        run: node scripts/check-agent-discovery.mjs --live
+
   external-signal:
     name: external-signal
     permissions:
