@@ -27,7 +27,7 @@
     {
       "address": "0x57ec89a0c056163a0314e413320f9b3abe761259",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",
@@ -319,7 +319,7 @@
     {
       "address": "0x7ced75026204ac29c34bea98905d4c949f27361e",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",
@@ -433,7 +433,7 @@
     {
       "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",
@@ -547,7 +547,7 @@
     {
       "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",
@@ -750,7 +750,7 @@
     {
       "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",
@@ -864,7 +864,7 @@
     {
       "address": "0xf4377eda661e04b6dda78969796ed31658d602d4",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",
@@ -1156,7 +1156,7 @@
     {
       "address": "TFwjPScaJRCbSWVAywE1S1WgaU",
       "list": "ofac-sdn",
-      "entity": "Garantex",
+      "entity": "GARANTEX EUROPE OU",
       "sdnEntity": "Garantex",
       "entNum": "36025",
       "notificationReadDate": "2026-12-27",

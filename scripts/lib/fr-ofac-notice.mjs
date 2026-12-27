@@ -276,6 +276,21 @@ export function parseNoticeEntity(rawText, matchedToken, entityHint = null) {
   }
   const firstEntity = text.match(/\bEntity\s+(?:\d+\.\s*)?([^;]+?);/)?.[1]?.trim();
   if (firstEntity) return firstEntity;
+  // Designation notices print an "Entities" section with numbered items ("5. GARANTEX EUROPE OU ...;").
+  // Only use it when the address is inside that section, not a --From--/--To-- individual update block.
+  if (index >= 0) {
+    const entitiesAt = text.lastIndexOf("Entities", index);
+    if (entitiesAt >= 0) {
+      const section = text.slice(entitiesAt, index);
+      if (!/--From--|--To--/.test(section)) {
+        const items = [
+          ...section.matchAll(/\b\d+\.\s+([A-Z][A-Za-z0-9 ,.'’&-]{1,120}?)(?=\s*[;(]|\s*$)/g),
+        ];
+        const name = items.at(-1)?.[1]?.trim();
+        if (name) return name;
+      }
+    }
+  }
   return entityHint ?? null;
 }
 

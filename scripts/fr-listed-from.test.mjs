@@ -203,7 +203,7 @@ test("GARANTEX's 7 gains all return FR 2025-15668 / action 2025-08-14; the Tron 
     assert.equal(notice.actionDate, GARANTEX_DSN.actionDate);
     assert.equal(notice.publicationDate, GARANTEX_DSN.publicationDate);
     assert.equal(notice.citation, GARANTEX_DSN.citation);
-    assert.equal(notice.entity, "Garantex");
+    assert.equal(notice.entity, "GARANTEX EUROPE OU");
     assert.equal(notice.noticeAddresses.length, 8);
     assert.ok(
       notice.noticeCurrencyAddresses.some((token) => token.address === GARANTEX_TRON_NOTICE),
@@ -233,6 +233,7 @@ test("SIM Hyon Sop's 8 gains all return FR 2026-05114 / action 2026-03-12 by the
     assert.equal(notice.actionDate, SIM_DSN.actionDate);
     assert.equal(notice.publicationDate, SIM_DSN.publicationDate);
     assert.equal(notice.citation, SIM_DSN.citation);
+    assert.equal(notice.entity, "SIM, Hyon Sop");
     assert.equal(notice.matchedIn, "search");
     assert.equal(notice.addressMatch, "exact");
     assert.equal(terms[0], address);
