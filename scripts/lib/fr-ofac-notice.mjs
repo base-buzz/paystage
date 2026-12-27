@@ -146,9 +146,15 @@ export function findAddressInNotice(rawText, address) {
     if (near.length > 1) return null;
     return null;
   }
-  // Non-EVM forms (e.g. the XBT address in the 13-address test) are compared as printed.
+  // Non-EVM forms (e.g. the XBT address in the 13-address test) are compared as printed — and also with
+  // every whitespace run removed, because a long base58 address can wrap across lines or be split by a
+  // `[[Page …]]` marker. R967's whitespace/page-marker-tolerant scan of the 384 notice raw texts recovered 7
+  // more addresses (120 → 127 of 514) this way; a `text.includes(...)` on single-spaced text lost them.
   const text = normaliseNoticeText(rawText);
-  return text.includes(String(address).trim()) ? { match: "exact", token: String(address).trim() } : null;
+  const printed = String(address).trim();
+  if (text.includes(printed)) return { match: "exact", token: printed };
+  const compact = (value) => String(value).replace(/\s+/g, "");
+  return compact(text).includes(compact(printed)) ? { match: "exact", token: printed } : null;
 }
 
 const MONTHS = {

@@ -27,6 +27,7 @@ import {
   isOfacRemovalNotice,
   parseActionDate,
   parseIssuedDate,
+  normaliseNoticeText,
   parseNoticeEntity,
   parseNoticeEthAddresses,
   searchOfacNoticeForAddress,
@@ -124,6 +125,25 @@ test("address parsing joins line-wrapped tokens and finds all 98 unique ETH toke
   assert.equal(semenov.length, 8);
   assert.equal(tornado.includes(TORNADO_ADDRESS), true);
   assert.equal(semenov.includes(SEMENOV_ADDRESS), true);
+});
+
+test("#2141 a [[Page …]] marker inside an ETH address is stripped and the address still parses", () => {
+  const text = "Digital Currency Address--ETH 0x12d66f87a04a9e22074[[Page 13825]]3712ce6d9bb1b5616b8fc";
+  assert.equal(/\[\[Page/.test(normaliseNoticeText(text)), false, "the page marker is stripped from the normalised text");
+  const tokens = parseNoticeEthAddresses(text);
+  assert.ok(tokens.includes(TORNADO_ADDRESS), `the split ETH address must be recovered: ${JSON.stringify(tokens)}`);
+});
+
+test("#2141 a page marker or line wrap inside a base58 address is joined and found", () => {
+  const wrappedByPage = "Digital Currency Address--XBT 17a5bpKvEp1j1Trs4q[[Page 13825]]TbcNZrby53JbaS9C";
+  assert.deepEqual(findAddressInNotice(wrappedByPage, FAYZIMATOV), { match: "exact", token: FAYZIMATOV });
+  const wrappedByLine = "Digital Currency Address--XBT 17a5bpKvEp1j1Trs4q\nTbcNZrby53JbaS9C\n";
+  assert.deepEqual(findAddressInNotice(wrappedByLine, FAYZIMATOV), { match: "exact", token: FAYZIMATOV });
+  const wrappedThreeLines = "17a5bpKv\nEp1j1Trs4q\nTbcNZrby53JbaS9C";
+  assert.deepEqual(findAddressInNotice(wrappedThreeLines, FAYZIMATOV), { match: "exact", token: FAYZIMATOV });
+  // a different address with the same prefix must not match, and empty text is a miss
+  assert.equal(findAddressInNotice("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", FAYZIMATOV), null);
+  assert.equal(findAddressInNotice("", FAYZIMATOV), null);
 });
 
 test("findAddressInNotice matches exactly and records the one-nibble notice typo", () => {
