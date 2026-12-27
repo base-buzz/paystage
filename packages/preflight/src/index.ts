@@ -121,6 +121,18 @@ export {
 } from "./solana-non-payee.js";
 export type { SolanaNonPayeeEntry, SolanaNonPayeeKind } from "./solana-non-payee.js";
 export { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
+export {
+  SANCTIONED_ADDRESS_INDEX,
+  SANCTIONED_ADDRESS_INDEX_META,
+} from "./sanctioned-address-index.js";
+export type {
+  SanctionedAddressEntry,
+  SanctionedAddressIndexMeta,
+  SanctionedAddressLicence,
+  SanctionedAddressList,
+  SanctionedAddressListMeta,
+} from "./sanctioned-address-index.js";
+export { matchSanctionedAddress, normaliseListedAddress } from "./sanctioned-address-lookup.js";
 export { REGULATED_INSTRUMENTS, regulatedInstrumentFor } from "./regulated-instruments.js";
 export type { RegulatedInstrument } from "./regulated-instruments.js";
 // The verified host → payee registry, generated from `registry/services.json`. Exported because a

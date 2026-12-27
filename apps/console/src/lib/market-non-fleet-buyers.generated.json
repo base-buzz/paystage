@@ -4,6 +4,11 @@
   "subject": "R810",
   "measured_on": "2026-12-21",
   "captured_at": "2026-12-21T08:15:47.699127+00:00",
+  "windowless": {
+    "figures.transfers": "#1118: R810's `transfers` counts distinct sender→payee links across the R756 capture, not transfers in a named window; `units.transfers` states the unit (615 links vs 895 log rows).",
+    "top_payees[].transfers": "#1118: R810's per-payee `transfers` is the distinct senders from the 68 that paid that payee, not transfer log rows in a time window; `units.transfers` states this.",
+    "units.transfers": "#1118: this key is a prose note defining the unit of the `transfers` fields, not a count; it has no window to name."
+  },
   "source": {
     "subject": "R810",
     "file": "ops-run/docs/research/r810-non-fleet-buyers-payees-2026-12-21.json",
@@ -235,7 +240,7 @@
       "pay_ax1_only": 0,
       "on_grid_gt_0_8": 5,
       "off_grid": 66,
-      "transfers": 917,
+      "transfers7d": 917,
       "median_transfers": 7,
       "in_x402scan_buyer_list": 56
     },

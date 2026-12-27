@@ -116,7 +116,7 @@ export function deriveSolanaLeg(research) {
     },
     sevenDay: {
       windowLabel: WINDOW_LABEL,
-      transfers,
+      transfers7d: transfers,
       usdc,
       usdcExact: round(usdcExact, 6),
       senders,
@@ -146,7 +146,7 @@ export function deriveSolanaLeg(research) {
     },
     moonbeamOwn: {
       address: String(own.address),
-      transfers: Number(own.transfers),
+      transfers7d: Number(own.transfers),
       usdc: Number(own.usdc),
       senders: Number(own.senders),
     },
@@ -159,7 +159,7 @@ export function solanaLegClaimDocument(record) {
     wallet: record.wallet.address,
     walletShort: record.wallet.short,
     usdc: record.sevenDay.usdc,
-    transfers: record.sevenDay.transfers,
+    transfers7d: record.sevenDay.transfers7d,
     senders: record.sevenDay.senders,
     boundedReadUsdc: record.boundedRead.usdc,
     overBoundPct: record.boundedRead.overBoundPct,
@@ -179,7 +179,7 @@ export function solanaLegProblems(record) {
   if (!record.source?.window?.fromIso || !record.source?.window?.toIso) problems.push("the 7-day window is not named");
   if (record.wallet?.address !== "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn") problems.push("the Solana shared wallet address is missing or changed");
   if (record.wallet?.chain !== "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp") problems.push("the chain is not Solana mainnet");
-  if (record.sevenDay?.transfers !== 3274) problems.push(`sevenDay.transfers is ${String(record.sevenDay?.transfers)}, expected 3274`);
+  if (record.sevenDay?.transfers7d !== 3274) problems.push(`sevenDay.transfers7d is ${String(record.sevenDay?.transfers7d)}, expected 3274`);
   if (Math.abs(Number(record.sevenDay?.usdc) - 448638.39) > 0.006) problems.push(`sevenDay.usdc is ${String(record.sevenDay?.usdc)}, expected 448638.39`);
   if (record.sevenDay?.senders !== 1059) problems.push(`sevenDay.senders is ${String(record.sevenDay?.senders)}, expected 1059`);
   if (record.boundedRead?.isLowerBound !== true) problems.push("the bounded read is not labelled a lower bound");

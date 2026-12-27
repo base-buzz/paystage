@@ -4,7 +4,7 @@
     "passCap": "apps/vouchguard/public/demo/vouch-demo.pkpass",
     "passCapProvenance": "apps/vouchguard/public/demo/vouch-demo.provenance.json"
   },
-  "pricedEndpointCount": 8,
+  "pricedEndpointCount": 9,
   "pricedEndpoints": [
     {
       "path": "/v1/evaluate_mcp_payment",
@@ -61,6 +61,13 @@
       "summary": "Resolve a company name to its legal entity record",
       "priceUsd": 0.05,
       "priceText": "$0.05"
+    },
+    {
+      "path": "/v1/property/underwrite",
+      "method": "post",
+      "summary": "Cross-county property collateral underwriting",
+      "priceUsd": 0.05,
+      "priceText": "$0.05"
     }
   ],
   "cheapestTarget": 3,
@@ -96,8 +103,8 @@
     "windowSeconds": 86400,
     "sourcePath": "apps/vouchguard/public/demo/vouch-demo.pkpass",
     "provenancePath": "apps/vouchguard/public/demo/vouch-demo.provenance.json",
-    "lastChanged": "2026-12-03",
+    "lastChanged": "2026-12-26",
     "demoNote": "Demo value, not a live store record.",
-    "provenanceLine": "Not live: Demo value, not a live store record. Read from the committed demo Vouch pass (apps/vouchguard/public/demo/vouch-demo.pkpass), last changed 2026-12-03."
+    "provenanceLine": "Not live: Demo value, not a live store record. Read from the committed demo Vouch pass (apps/vouchguard/public/demo/vouch-demo.pkpass), last changed 2026-12-26."
   }
 }

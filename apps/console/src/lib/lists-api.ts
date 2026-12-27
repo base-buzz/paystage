@@ -10,7 +10,17 @@
  * derived from, so the JSON cannot include an address the evaluator does not enforce. Absence from every list means
  * unknown, not cleared; the payload says so.
  */
-import { NON_RECEIVABLE, SANCTIONED_ADDRESSES } from "@paystage/preflight";
+import {
+  NON_RECEIVABLE,
+  SANCTIONED_ADDRESSES,
+  SANCTIONED_ADDRESS_INDEX,
+  SANCTIONED_ADDRESS_INDEX_META,
+} from "@paystage/preflight";
+import type {
+  SanctionedAddressEntry,
+  SanctionedAddressIndexMeta,
+  SanctionedAddressListMeta,
+} from "@paystage/preflight";
 
 import { LISTS } from "./lists.generated";
 
@@ -40,6 +50,17 @@ export interface DenyListApiEntry {
   [key: string]: unknown;
 }
 
+export interface SanctionedAddressesPayload {
+  schema: string;
+  readDate: string;
+  note: string;
+  licenceNote: string;
+  correction: SanctionedAddressIndexMeta["correction"];
+  lists: Array<SanctionedAddressListMeta & { id: string }>;
+  un: SanctionedAddressIndexMeta["un"];
+  entries: Array<SanctionedAddressEntry & { label: string }>;
+}
+
 export interface ListsPayload {
   schema: typeof LISTS_API_SCHEMA;
   generatedAt: string;
@@ -48,6 +69,11 @@ export interface ListsPayload {
   counts: typeof LISTS.coverage;
   lists: DenyListApiEntry[];
   addresses: string[];
+  /**
+   * The labelled multi-list address screen (#2107): OFAC SDN, EU FSF and UK Sanctions List rows, each with
+   * its list and licence. Separate from `addresses`, which is still the enforced, deduplicated EVM set.
+   */
+  sanctionedAddresses: SanctionedAddressesPayload;
   verifiedPayees: typeof LISTS.verifiedPayees;
   caveat: string;
 }
@@ -159,6 +185,25 @@ export function listsPayload(): ListsPayload {
   );
   const addresses = [...new Set(enforcedEntries.map((entry) => lower(entry.address)))].sort();
 
+  const sanctionedAddresses: SanctionedAddressesPayload = {
+    schema: "paystage-sanctioned-addresses/v1",
+    readDate: SANCTIONED_ADDRESS_INDEX_META.readDate,
+    note:
+      "The labelled multi-list address screen. OFAC SDN is public domain (US gov); the EU and UK reuse terms are " +
+      "unverified. These rows are not merged into the enforced OFAC-only EVM set in `addresses`.",
+    licenceNote: SANCTIONED_ADDRESS_INDEX_META.licenceNote,
+    correction: SANCTIONED_ADDRESS_INDEX_META.correction,
+    lists: (["ofac-sdn", "eu-fsf-consolidated", "uk-sanctions-list"] as const).map((id) => ({
+      id,
+      ...SANCTIONED_ADDRESS_INDEX_META.lists[id],
+    })),
+    un: SANCTIONED_ADDRESS_INDEX_META.un,
+    entries: SANCTIONED_ADDRESS_INDEX.map((entry) => ({
+      ...entry,
+      label: SANCTIONED_ADDRESS_INDEX_META.lists[entry.list].screenLabel,
+    })),
+  };
+
   return {
     schema: LISTS_API_SCHEMA,
     generatedAt: LISTS.generatedAt,
@@ -170,6 +215,7 @@ export function listsPayload(): ListsPayload {
     counts: LISTS.coverage,
     lists,
     addresses,
+    sanctionedAddresses,
     verifiedPayees: LISTS.verifiedPayees,
     caveat:
       "These lists are exact-address checks, not screening or identity resolution. Absence from a list means unknown, not cleared. " +

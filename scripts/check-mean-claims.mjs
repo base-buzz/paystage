@@ -9,11 +9,21 @@
  * This check does not ban the word. It requires that a published figure described as an average **names itself as a mean and shows the median beside it**, because
  * a reader who sees only the mean cannot tell a typical seller from the tail that moved it.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-const ROOT = new URL("..", import.meta.url).pathname;
-const SCAN = ["apps/console/src/app", "apps/hosted/src/routes", "docs"];
+const ROOT = resolve(new URL("..", import.meta.url).pathname);
+const argv = process.argv.slice(2);
+const flag = (name) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : null;
+};
+const dirArg = flag("dir");
+const SCAN = dirArg ? [resolve(process.cwd(), dirArg)] : ["apps/console/src/app", "apps/hosted/src/routes", "docs"];
+if (dirArg && (!existsSync(SCAN[0]) || !statSync(SCAN[0]).isDirectory())) {
+  console.error(`mean-claims: scan directory is missing — ${SCAN[0]}`);
+  process.exit(2);
+}
 
 const files = [];
 const walk = (dir) => {
@@ -33,7 +43,7 @@ const walk = (dir) => {
     if (/\.(ts|tsx|md)$/.test(name)) files.push(full);
   }
 };
-for (const dir of SCAN) walk(join(ROOT, dir));
+for (const dir of SCAN) walk(dirArg ? dir : join(ROOT, dir));
 
 /**
  * The claim being guarded is a **statistic**, not the verb "to mean".
