@@ -285,6 +285,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1985: the three feature posts' numbers re-derive from their committed files (2,936 payees, $0.02,
+       1,000/day, 96 routes / 30 hosts, 230 addresses). Offline; `--live` is the optional network half. */
+    "check-x-feature-posts.mjs",
     /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
     "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
@@ -836,6 +839,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   /* #2111: the fixed per-transfer ratio and copy pass the mean-claims guard, and an unlabelled average still fails. */
   runFast("test scripts/check-mean-claims", "node", ["--test", "scripts/check-mean-claims.test.mjs"], ROOT);
+  /* #1985: the feature-post guard's fixtures — a wrong number, a >280-char post and a missing source each fail. */
+  runFast("test scripts/check-x-feature-posts", "node", ["--test", "scripts/check-x-feature-posts.test.mjs"], ROOT);
   runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
   /* #1299: the host-coverage union derivation — a source gaining a host changes its count, the outside
      count and the union; an inconsistent snapshot is refused. Fixtures only, no network. */
@@ -1292,6 +1297,8 @@ try {
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #1985: the feature-post numbers re-derive from their committed files; offline, same guard as the fast pass. */
+    "check-x-feature-posts.mjs",
     /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
     "check-numeric-boundary.mjs",
     /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
