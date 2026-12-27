@@ -51,6 +51,7 @@
           "check-coinbase-wallet-channels.test",
           "check-closure-pir.test",
           "close-shipped.test",
+          "pre-push-git-env.test",
           "check-profile-probes.test",
           "check-market-count-units",
           "check-market-count-units.test",
@@ -460,6 +461,11 @@
     {
       "id": "close-shipped.test",
       "run": "node --test bin/close-shipped.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "pre-push-git-env.test",
+      "run": "node --test scripts/pre-push-git-env.test.mjs",
       "cwd": "."
     },
     {
