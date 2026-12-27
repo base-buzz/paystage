@@ -97,7 +97,7 @@ export function collectRemovedRowsFromIndex(text) {
   const entries = JSON.parse(entriesText);
   if (!Array.isArray(entries)) throw new Error("the generated entries array is not an array");
   return entries
-    .filter((entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined)
+    .filter((entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined && !entry.correctedTo)
     .map((entry) => ({
       address: entry.address,
       list: entry.list,
@@ -313,7 +313,7 @@ export async function joinRemovedEntries({
   currentStatusAsOf = null,
 }) {
   const removed = normaliseRemovedRows(
-    (entries ?? []).filter((entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined),
+    (entries ?? []).filter((entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined && !entry.correctedTo),
   );
   if (removed.length === 0) return null;
   const records = await joinRemovedAddresses({

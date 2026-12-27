@@ -39,18 +39,45 @@ const LIST_NAMES: Record<SanctionedAddressList, string> = {
   "uk-sanctions-list": "UK Sanctions List",
 };
 
-const byAddress = new Map<string, SanctionedAddressEntry[]>();
-const byPresentAddress = new Map<string, SanctionedAddressEntry[]>();
-for (const entry of SANCTIONED_ADDRESS_INDEX) {
-  const key = normaliseListedAddress(entry.address);
-  const group = byAddress.get(key);
-  if (group) group.push(entry);
-  else byAddress.set(key, [entry]);
-  if (entry.listedUntil === null) {
-    const present = byPresentAddress.get(key);
-    if (present) present.push(entry);
-    else byPresentAddress.set(key, [entry]);
+function buildLookupMaps(entries: readonly SanctionedAddressEntry[]) {
+  const byAddress = new Map<string, SanctionedAddressEntry[]>();
+  const byPresentAddress = new Map<string, SanctionedAddressEntry[]>();
+  for (const entry of entries) {
+    const key = normaliseListedAddress(entry.address);
+    const group = byAddress.get(key);
+    if (group) group.push(entry);
+    else byAddress.set(key, [entry]);
+    // Present = on the latest read. A corrected alias or removed row is never present.
+    if (entry.listedUntil === null && !entry.correctedTo) {
+      const present = byPresentAddress.get(key);
+      if (present) present.push(entry);
+      else byPresentAddress.set(key, [entry]);
+    }
   }
+  return { byAddress, byPresentAddress };
+}
+
+const defaultLookupMaps = buildLookupMaps(SANCTIONED_ADDRESS_INDEX);
+
+/**
+ * The index a screen call reads. Defaults to the committed generated index; tests (and a fixture rebuild) can pass
+ * an index they built, so the corrected state is exercised against the same code without editing the shipped rows.
+ */
+export interface SanctionedAddressLookupIndex {
+  entries: readonly SanctionedAddressEntry[];
+  asOf: string;
+  /** OFAC SDN sourceDate of the name index used for removal current-status lookups, when an index carries them. */
+  currentStatusAsOf?: string | null;
+}
+
+const DEFAULT_LOOKUP: SanctionedAddressLookupIndex = {
+  entries: SANCTIONED_ADDRESS_INDEX,
+  asOf: SANCTIONED_ADDRESS_INDEX_META.asOf,
+  currentStatusAsOf: SANCTIONED_ADDRESS_INDEX_META.removalKinds?.currentStatusAsOf ?? null,
+};
+
+function lookupMaps(index: SanctionedAddressLookupIndex) {
+  return index.entries === SANCTIONED_ADDRESS_INDEX ? defaultLookupMaps : buildLookupMaps(index.entries);
 }
 
 /** The snapshot date every answer carries. Removed rows never answer without it. */
@@ -61,13 +88,17 @@ export function sanctionedAddressAsOf(): string {
 /**
  * Every labelled entry whose address equals `address` after normalisation, **present rows only**. A match returns
  * the list, licence, source, read date, entity and printed chains, so the caller can cite which list fired. Empty
- * means no match on the indexed lists, not a clearance. Use `screenSanctionedAddress` for the removed-address state.
+ * means no match on the indexed lists, not a clearance. Use `screenSanctionedAddress` for the removed and corrected
+ * states.
  */
-export function matchSanctionedAddress(address: string): readonly SanctionedAddressEntry[] {
-  return byPresentAddress.get(normaliseListedAddress(address)) ?? [];
+export function matchSanctionedAddress(
+  address: string,
+  index: SanctionedAddressLookupIndex = DEFAULT_LOOKUP,
+): readonly SanctionedAddressEntry[] {
+  return lookupMaps(index).byPresentAddress.get(normaliseListedAddress(address)) ?? [];
 }
 
-export type SanctionedAddressScreenState = "listed" | "listed_until" | "not_listed";
+export type SanctionedAddressScreenState = "listed" | "listed_until" | "corrected" | "not_listed";
 
 export interface SanctionedAddressRemovalDate {
   kind: "action" | "publication" | "first_seen_absent";
@@ -101,10 +132,14 @@ export interface SanctionedAddressScreen {
   /** The snapshot date of this answer; a cached answer must carry it. */
   asOf: string;
   state: SanctionedAddressScreenState;
-  /** Every stored entry for the address (present and removed). Empty for `not_listed`. */
+  /** Every stored entry for the address (present, removed and corrected aliases). Empty for `not_listed`. */
   entries: readonly SanctionedAddressEntry[];
   /** Present for `listed_until` when the removal kind is recorded; null otherwise. */
   removal: SanctionedAddressRemoval | null;
+  /** #2132: for `corrected`, the current address the old string corrected to; null in every other state. */
+  correctedTo: string | null;
+  /** #2132: for `corrected`, the read date of the rebuild that saw the correction; null otherwise. */
+  correctedOn: string | null;
   message: string;
 }
 
@@ -124,6 +159,7 @@ function removalDateLabel(
 /** Build the removal answer from the generated fields; entries without a kind yield null. */
 export function sanctionedAddressRemovalForEntry(
   entry: SanctionedAddressEntry,
+  fallbackCurrentStatusAsOf: string | null = SANCTIONED_ADDRESS_INDEX_META.removalKinds?.currentStatusAsOf ?? null,
 ): SanctionedAddressRemoval | null {
   if (!entry.removalKind) return null;
   const kind = entry.removalKind;
@@ -158,7 +194,7 @@ export function sanctionedAddressRemovalForEntry(
       label: removalDateLabel(dateKind, dateValue, documentNumber),
     },
     documentNumber,
-    currentStatusAsOf: entry.currentStatusAsOf ?? SANCTIONED_ADDRESS_INDEX_META.removalKinds?.currentStatusAsOf ?? null,
+    currentStatusAsOf: entry.currentStatusAsOf ?? fallbackCurrentStatusAsOf,
     firstSeenAbsent: kind === "removed_no_notice_found",
   };
 }
@@ -194,17 +230,23 @@ export function sanctionedAddressRemovalPhrase(removal: SanctionedAddressRemoval
 }
 
 /**
- * The third screen state (#2122):
+ * The screen states (#2122, #2132):
  *  - present rows → `listed` with the list and licence;
+ *  - only corrected alias rows → `corrected`, exactly "corrected to <new> on <date>" — never the word
+ *    "sanctioned", never "no match"/"never listed". The old string is a typo of the current address;
  *  - only removed rows → `listed_until`, exactly "listed on the OFAC SDN until <listedUntil>; not listed as of
  *    <asOf>" — never the word "sanctioned", never "no match";
  *  - no rows → `not_listed` and an explicit "not a clearance".
  * Every answer carries `asOf`. An address that is present now is `listed` even if it was also removed earlier.
  */
-export function screenSanctionedAddress(address: string): SanctionedAddressScreen {
-  const asOf = sanctionedAddressAsOf();
+export function screenSanctionedAddress(
+  address: string,
+  index: SanctionedAddressLookupIndex = DEFAULT_LOOKUP,
+): SanctionedAddressScreen {
+  const asOf = index.asOf;
+  const { byAddress } = lookupMaps(index);
   const entries = byAddress.get(normaliseListedAddress(address)) ?? [];
-  const present = entries.filter((entry) => entry.listedUntil === null);
+  const present = entries.filter((entry) => entry.listedUntil === null && !entry.correctedTo);
   if (present.length > 0) {
     const listText = [...new Set(present.map((entry) => LIST_NAMES[entry.list]))].join(" and ");
     const licences = [...new Set(present.map((entry) => entry.licence))].join("; ");
@@ -213,10 +255,30 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
       state: "listed",
       entries,
       removal: null,
+      correctedTo: null,
+      correctedOn: null,
       message: `listed on the ${listText} (read ${asOf}); licence: ${licences}`,
     };
   }
-  const removed = entries.filter((entry) => entry.listedUntil !== null);
+  const corrected = entries.filter((entry) => Boolean(entry.correctedTo));
+  if (corrected.length > 0) {
+    const row = corrected[0];
+    const correctedTo = row.correctedTo ?? null;
+    const correctedOn = row.correctedOn ?? null;
+    return {
+      asOf,
+      state: "corrected",
+      entries,
+      removal: null,
+      correctedTo,
+      correctedOn,
+      message: correctedTo
+        ? `corrected to ${correctedTo} on ${correctedOn ?? "an unrecorded date"}`
+        : "corrected to an unrecorded address",
+    };
+  }
+  // Corrected aliases are not removals; a corrected row carries no removalKind.
+  const removed = entries.filter((entry) => entry.listedUntil !== null && !entry.correctedTo);
   if (removed.length > 0) {
     const listText = [...new Set(removed.map((entry) => LIST_NAMES[entry.list]))].join(" and ");
     const listedUntil = removed
@@ -225,13 +287,17 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
       .sort()
       .at(-1);
     const removedForRemoval = removed.find((entry) => entry.removalKind) ?? null;
-    const removal = removedForRemoval ? sanctionedAddressRemovalForEntry(removedForRemoval) : null;
+    const removal = removedForRemoval
+      ? sanctionedAddressRemovalForEntry(removedForRemoval, index.currentStatusAsOf ?? null)
+      : null;
     const base = `listed on the ${listText} until ${listedUntil}; not listed as of ${asOf}`;
     return {
       asOf,
       state: "listed_until",
       entries,
       removal,
+      correctedTo: null,
+      correctedOn: null,
       message: removal ? `${base} — ${sanctionedAddressRemovalPhrase(removal)}` : base,
     };
   }
@@ -240,6 +306,8 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
     state: "not_listed",
     entries: [],
     removal: null,
+    correctedTo: null,
+    correctedOn: null,
     message: `no match on the indexed lists as of ${asOf} — not a clearance`,
   };
 }

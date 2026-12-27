@@ -85,7 +85,7 @@ export function runCli(argv = process.argv.slice(2), io = { stdout: process.stdo
   });
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, result.text);
-  const removed = result.entries.filter((entry) => entry.listedUntil !== null && entry.listedUntil !== undefined);
+  const removed = result.entries.filter((entry) => entry.listedUntil !== null && entry.listedUntil !== undefined && !entry.correctedTo);
   const counts = result.meta.removalKinds.counts;
   io.stdout.write(
     `apply-removal-kinds: ${removed.length} removed rows; ` +

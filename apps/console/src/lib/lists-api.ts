@@ -76,6 +76,22 @@ export interface SanctionedAddressRemovedRow {
   currentStatusAsOf: string | null;
 }
 
+export interface SanctionedAddressCorrectedRow {
+  list: SanctionedAddressEntry["list"];
+  /** The old typo string — the address a caller may still hold. */
+  address: string;
+  entity: string | null;
+  /** The current address the old string corrected to. */
+  correctedTo: string;
+  /** Read date of the rebuild that recorded the correction. */
+  correctedOn: string | null;
+  listedFrom: string;
+  /** Last snapshot date the old string was seen present (it is not a current listing). */
+  listedUntil: string;
+  /** #2132: the OFAC SDN ent_num(s) of the correction, when the row carries them. */
+  entNums?: readonly string[];
+}
+
 export interface SanctionedAddressesPayload {
   schema: string;
   readDate: string;
@@ -88,10 +104,14 @@ export interface SanctionedAddressesPayload {
   un: SanctionedAddressIndexMeta["un"];
   /** #2130: removal-kind counts and the name-index date the current status was looked up in. */
   removalKinds: SanctionedAddressIndexMeta["removalKinds"];
-  /** Present rows only: the 526 current listings. Removed rows are in `removed`. */
+  /** #2132: number of corrected aliases. Reported separately from `removed` and never summed with it. */
+  correctedCount: number;
+  /** Present rows only: the 526 current listings. Removed rows are in `removed`; corrected aliases in `corrected`. */
   entries: Array<SanctionedAddressEntry & { label: string }>;
   /** Rows kept after they left a list (#2122): listed until <listedUntil>, not listed as of <asOf>. */
   removed: SanctionedAddressRemovedRow[];
+  /** #2132: old typo strings corrected to a current address on the same ent_num (correctedTo/correctedOn). */
+  corrected: SanctionedAddressCorrectedRow[];
 }
 
 export interface ListsPayload {
@@ -220,7 +240,12 @@ export function listsPayload(): ListsPayload {
 
   const presentIndexEntries = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.listedUntil === null);
   const removedIndexEntries = SANCTIONED_ADDRESS_INDEX.filter(
-    (entry): entry is SanctionedAddressEntry & { listedUntil: string } => entry.listedUntil !== null,
+    (entry): entry is SanctionedAddressEntry & { listedUntil: string } =>
+      entry.listedUntil !== null && !entry.correctedTo,
+  );
+  const correctedIndexEntries = SANCTIONED_ADDRESS_INDEX.filter(
+    (entry): entry is SanctionedAddressEntry & { listedUntil: string; correctedTo: string } =>
+      Boolean(entry.correctedTo),
   );
   const sanctionedAddresses: SanctionedAddressesPayload = {
     schema: "paystage-sanctioned-addresses/v1",
@@ -233,7 +258,10 @@ export function listsPayload(): ListsPayload {
       "listed as of `asOf` (first seen absent; the SDN carries no removal date). Each removed row carries a " +
       "`removalKind` (entity_delisted, address_removed_entity_still_listed or removed_no_notice_found), the entity " +
       "name/role, its current status looked up in today's sanctions name index and the removal date when known; a " +
-      "removed address is never a current listing.",
+      "removed address is never a current listing. `corrected` are old typo strings corrected to a current address " +
+      "on the same OFAC SDN ent_num: each carries `correctedTo`/`correctedOn`, is excluded from `removed`, and is " +
+      "answered `corrected to <new> on <date>` — never `sanctioned` and never `removed`. `correctedCount` is that " +
+      "count, reported separately from `removed` and never summed with it.",
     licenceNote: SANCTIONED_ADDRESS_INDEX_META.licenceNote,
     correction: SANCTIONED_ADDRESS_INDEX_META.correction,
     lists: (["ofac-sdn", "eu-fsf-consolidated", "uk-sanctions-list"] as const).map((id) => ({
@@ -242,9 +270,20 @@ export function listsPayload(): ListsPayload {
     })),
     un: SANCTIONED_ADDRESS_INDEX_META.un,
     removalKinds: SANCTIONED_ADDRESS_INDEX_META.removalKinds,
+    correctedCount: SANCTIONED_ADDRESS_INDEX_META.corrected ?? 0,
     entries: presentIndexEntries.map((entry) => ({
       ...entry,
       label: SANCTIONED_ADDRESS_INDEX_META.lists[entry.list].screenLabel,
+    })),
+    corrected: correctedIndexEntries.map((entry) => ({
+      list: entry.list,
+      address: entry.address,
+      entity: entry.entity,
+      correctedTo: entry.correctedTo,
+      correctedOn: entry.correctedOn ?? null,
+      listedFrom: entry.listedFrom,
+      listedUntil: entry.listedUntil,
+      ...(entry.entNums?.length ? { entNums: entry.entNums } : {}),
     })),
     removed: removedIndexEntries.map((entry) => ({
       list: entry.list,

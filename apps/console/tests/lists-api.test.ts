@@ -172,6 +172,25 @@ describe("/lists JSON", () => {
     expect(page).toContain("sanctionedIndex.removalKinds?.currentStatusAsOf");
   });
 
+  it("reports corrected addresses separately from removed and shows the corrected copy (#2132)", () => {
+    const index = listsPayload().sanctionedAddresses;
+    // The 2024 baseline predates the ent_num field and LIFSHITS was corrected in 2022, so this build
+    // has 0 corrections; corrected is still its own field, never folded into removed.
+    expect(index.correctedCount).toBe(0);
+    expect(index.corrected).toEqual([]);
+    expect(index.removed).toHaveLength(13);
+    expect(index.note).toContain("corrected to <new> on <date>");
+    expect(index.note).toContain("reported separately from `removed`");
+
+    const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+    expect(page).toContain("Corrected addresses — corrected to <new> on <date>");
+    expect(page).toContain("correctedSanctionedAddresses");
+    expect(page).toContain("entry.correctedTo");
+    expect(page).toContain("entry.correctedOn");
+    // Corrected rows are excluded from the removed table.
+    expect(page).toContain("!entry.correctedTo");
+  });
+
   it("carries the per-entry citation and date on the drainer list", () => {
     const drainers = listsPayload().lists.find((list) => list.id === "drainers")!;
     for (const entry of drainers.entries) {

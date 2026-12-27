@@ -1,0 +1,5 @@
+ent_num,SDN_Name,SDN_Type,Program,Title,Call_Sign,Vessel_Type,Tonnage,GRT,Vessel_Flag,Vessel_Owner,Remarks
+"29702","LIFSHITS, Artem Mikhaylovich","individual","CYBER2] [ELECTION-EO13848","-0-","-0-","-0-","-0-","-0-","-0-","-0-","DOB 26 Dec 1992; nationality Russia; Digital Currency Address - ETH 0xa7e5d5a720f06526557c513402f2e6b5fa20b008; Secondary sanctions risk: Ukraine-/Russia-Related Sanctions Regulations, 31 CFR 589.201;"
+"31212","SOUTHFRONT","-0-","NPWMD] [CYBER2] [ELECTION-EO13848","-0-","-0-","-0-","-0-","-0-","-0-","-0-","Website southfront.org; alt. Website maps.southfront.org; Digital Currency Address - XBT 3Gbs4rjcVUtQd8p3CiFUCxPLZwRqurezRZ; Digital Currency Address - ETH 0x9f4cda013e354b8fc285bf4b9a60460cee7f7ea9; Digital Currency Address - BCH qq3vlashthktqpeppuv7trmw070e3mydgq63zq348v;"
+"41002","DIFFERENT ENTITY TWO","Entity","NPWMD","-0-","-0-","-0-","-0-","-0-","-0-","-0-","Digital Currency Address - ETH 0x1111111111111111111111111111111111111112"
+"50000","SAME ENT NON NEAR","Entity","NPWMD","-0-","-0-","-0-","-0-","-0-","-0-","-0-","Digital Currency Address - ETH 0x3333333333333333333333333333333333333333"

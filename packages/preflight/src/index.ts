@@ -149,6 +149,7 @@ export {
   screenSanctionedAddress,
 } from "./sanctioned-address-lookup.js";
 export type {
+  SanctionedAddressLookupIndex,
   SanctionedAddressRemoval,
   SanctionedAddressScreen,
   SanctionedAddressScreenState,

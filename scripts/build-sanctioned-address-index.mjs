@@ -155,6 +155,96 @@ function inferChainsFor(address) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
+/* address correction test (#2132)                                                                                   */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * The correction rule, stated once. The SDN silently fixes a typo in place (LIFSHITS, ent 29702: ETH
+ * `0xa7e5d5a720f06526557c513402f2e6b5fa20b00` in 2021-01, 39 hex after 0x, → `…b008`, 40 hex, in 2022-01 and
+ * today). A set diff calls the short form "removed" and the long form "new"; the same ent_num says it is one
+ * address corrected. Before marking an address removed, compare it with the addresses **added to the same
+ * ent_num in the same rebuild**:
+ *
+ *   1. the corrected-to string must be a valid address form (`isAddress`) — the current listing;
+ *   2. both strings normalise with `normaliseAddress` (EVM case-insensitive) and are not equal;
+ *   3. both are 0x hex forms, or both infer the same chain family (base58/bech32 are case-sensitive);
+ *   4. they are one edit apart: Levenshtein distance 1 (one inserted, deleted or substituted character).
+ *
+ * A corrected-from may be an invalid typo form (LIFSHITS's 39-hex string) or a valid address one character away.
+ * A near-match on a **different** ent_num is not a correction and the removal stands (SOUTHFRONT ent 31212's BCH
+ * `qq3vlash…` has no near-match and its entity is still listed, so it stays removed_no_notice_found). If a removed
+ * address has more than one near-match added to the same ent_num, or two removed addresses point at the same new
+ * address, the pair is ambiguous and the removal stands. The observation is entity-scoped, not proof of intent:
+ * the corrected count is reported separately from removed and never summed with it.
+ */
+export const ADDRESS_CORRECTION_RULE =
+  "Before an address is marked removed, it is compared with addresses added to the same OFAC SDN ent_num in the " +
+  "same rebuild. A pair is a correction when the corrected-to string is a valid address form (isAddress), both " +
+  "strings normalise with normaliseAddress, they are in the same chain family (both 0x hex for a length difference), " +
+  "and they are one edit apart (Levenshtein distance 1: one inserted, deleted or substituted character). The old " +
+  "string is recorded as correctedTo on the old row and the current address carries correctedFrom; the correction " +
+  "is dated by correctedOn = the read date of the rebuild that saw it. A near-match on a different ent_num, or an " +
+  "ambiguous near-match (two candidates), is not a correction. It is an entity-scoped observation, not proof of " +
+  "intent; corrected is reported separately from removed and never summed with it.";
+
+/** Compare two address forms with one insertion, deletion or substitution; false for equal strings. */
+function oneEditApart(a, b) {
+  if (a === b) return false;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    let differences = 0;
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i] !== b[i]) {
+        differences += 1;
+        if (differences > 1) return false;
+      }
+    }
+    return differences === 1;
+  }
+  const longer = a.length > b.length ? a : b;
+  const shorter = a.length > b.length ? b : a;
+  let i = 0;
+  let j = 0;
+  let skipped = 0;
+  while (i < longer.length && j < shorter.length) {
+    if (longer[i] === shorter[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      skipped += 1;
+      if (skipped > 1) return false;
+      i += 1;
+    }
+  }
+  return skipped + (longer.length - i) <= 1 && j === shorter.length;
+}
+
+/** EVM 0x strings compare case-insensitively; base58 and bech32 stay as printed. */
+function comparableAddress(value) {
+  const normalised = normaliseAddress(value);
+  return /^0x/i.test(normalised) ? normalised.toLowerCase() : normalised;
+}
+
+/**
+ * Is `newAddress` a one-character correction of `oldAddress`? The full rule is `ADDRESS_CORRECTION_RULE`.
+ * `newAddress` must be a valid address form; `oldAddress` may be an invalid typo (LIFSHITS's 39-hex) or another
+ * valid address one edit away. The same chain family is required.
+ */
+export function isNearMatch(oldAddress, newAddress) {
+  const oldValue = comparableAddress(oldAddress);
+  const newValue = comparableAddress(newAddress);
+  if (!oldValue || !newValue || oldValue === newValue) return false;
+  if (!isAddress(newValue)) return false;
+  const oldHex = /^0x[0-9a-f]+$/i.test(oldValue);
+  const newHex = /^0x[0-9a-f]+$/i.test(newValue);
+  const oldFamily = inferChain(oldValue);
+  const newFamily = inferChain(newValue);
+  const sameFamily = (oldHex && newHex) || (oldFamily !== "unknown" && oldFamily === newFamily);
+  if (!sameFamily) return false;
+  return oneEditApart(oldValue, newValue);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
 /* entity naming                                                                                                     */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
@@ -200,12 +290,15 @@ export function parseOfacAddresses(csvText) {
       entriesWithClauses.add(entNum);
       let group = groups.get(address);
       if (!group) {
-        group = { address, chains: new Set(), inferredChains: new Set(), entities: new Set() };
+        group = { address, chains: new Set(), inferredChains: new Set(), entities: new Set(), entNums: new Set() };
         groups.set(address, group);
       }
       group.chains.add(prefix);
       for (const family of inferChainsFor(address)) group.inferredChains.add(family);
       group.entities.add(name);
+      // #2132: the SDN ent_num is the entity anchor a correction is scoped to (LIFSHITS ent 29702,
+      // SOUTHFRONT ent 31212). One printed address may appear under several ent_nums; keep all.
+      group.entNums.add(entNum);
     }
   }
   const entries = [...groups.values()].map((group) => {
@@ -216,6 +309,7 @@ export function parseOfacAddresses(csvText) {
       inferredChains: uniqueSorted([...group.inferredChains]),
       entity: entities.find((name) => name === "Garantex" || name === "Grinex") ?? entities[0] ?? null,
       entities,
+      entNums: uniqueSorted([...group.entNums]),
     };
   });
   return { entries, clauses, entriesWithClauses: entriesWithClauses.size };
@@ -488,6 +582,9 @@ function withList(entries, list, source, readDate, sdnKeys) {
     chains: entry.chains ?? [],
     inferredChains: entry.inferredChains ?? inferChainsFor(entry.address),
     duplicateOfSdn: list === "ofac-sdn" ? false : sdnKeys.has(searchKey(entry.address)),
+    // #2132: the SDN ent_num is the entity anchor a correction is scoped to; kept on the generated row so
+    // the next rebuild can compare a removed address with an address added to the same ent_num.
+    ...(list === "ofac-sdn" && entry.entNums?.length ? { entNums: uniqueSorted(entry.entNums) } : {}),
   }));
 }
 
@@ -670,6 +767,10 @@ export function buildAddressIndex({
 
   const presentKeys = new Set();
   const presentAddressKeys = new Set();
+  const previouslyKnownAddressKeys = new Set([
+    ...(previous?.entries ?? []).map((entry) => `${entry.list}|${entry.address}`),
+    ...baselineEntries.map((entry) => `${entry.list}|${entry.address}`),
+  ]);
   const presentEntries = parsedPresent.map((entry) => {
     const list = entry.list;
     const previousEntry = previousByAddress.get(`${list}|${entry.address}`);
@@ -697,11 +798,28 @@ export function buildAddressIndex({
     presentAddressKeys.add(`${list}|${entry.address}`);
     return {
       ...entry,
+      // #2132: the corrected-from pointer travels with the current address across rebuilds.
+      ...(previousEntry?.correctedFrom
+        ? { correctedFrom: previousEntry.correctedFrom, correctedOn: previousEntry.correctedOn ?? readDate }
+        : {}),
       listedFrom: minDate(prefixHistory.map((row) => row.listedFrom)) ?? readDate,
       listedUntil: null,
       prefixHistory,
     };
   });
+
+  // #2132: addresses added in this rebuild (absent from the previous index and the baseline), grouped by
+  // SDN ent_num. A correction may only pair a removed address with an address added to the same ent_num.
+  const addedOfacByEntNum = new Map();
+  for (const entry of presentEntries) {
+    if (entry.list !== "ofac-sdn") continue;
+    if (previouslyKnownAddressKeys.has(`ofac-sdn|${entry.address}`)) continue;
+    for (const entNum of entry.entNums ?? []) {
+      const group = addedOfacByEntNum.get(entNum);
+      if (group) group.push(entry);
+      else addedOfacByEntNum.set(entNum, [entry]);
+    }
+  }
 
   // Any (list, address, prefix) in the previous index or the baseline that this parse no longer contains has left
   // the list. Keys are grouped by address: if one prefix of an address is still printed, the address is still listed
@@ -712,6 +830,8 @@ export function buildAddressIndex({
       if (presentKeys.has(key)) continue;
       const [list, address, prefix] = key.split("|");
       if (presentAddressKeys.has(`${list}|${address}`)) continue;
+      // A corrected alias from a previous rebuild is carried forward below, never re-tested as a removal.
+      if (previousByAddress.get(`${list}|${address}`)?.correctedTo) continue;
       const addressKey = `${list}|${address}`;
       let group = removedGroups.get(addressKey);
       if (!group) {
@@ -734,17 +854,61 @@ export function buildAddressIndex({
     }
   }
 
-  const removedEntries = [...removedGroups.values()].map((group) => {
+  // #2132: pair a removed address with a near-match added to the same ent_num. Exactly one candidate each way;
+  // an ambiguous near-match (two removed addresses pointing at one added address, or several candidates for
+  // one removed address) stays a removal rather than guessing.
+  const correctionProposals = [];
+  for (const group of removedGroups.values()) {
+    if (group.list !== "ofac-sdn") continue;
+    const previousEntry = previousByAddress.get(`${group.list}|${group.address}`);
+    const baselineEntry = baselineByAddress.get(`${group.list}|${group.address}`);
+    const entNums = uniqueSorted([
+      ...(previousEntry?.entNums ?? []),
+      ...(baselineEntry?.entNums ?? []),
+    ]);
+    if (entNums.length === 0) continue;
+    const candidates = [];
+    const seen = new Set();
+    for (const entNum of entNums) {
+      for (const added of addedOfacByEntNum.get(entNum) ?? []) {
+        if (seen.has(added.address)) continue;
+        if (isNearMatch(group.address, added.address)) {
+          seen.add(added.address);
+          candidates.push(added);
+        }
+      }
+    }
+    if (candidates.length === 1) correctionProposals.push({ group, next: candidates[0] });
+  }
+  const claimsByNew = new Map();
+  for (const proposal of correctionProposals) {
+    claimsByNew.set(proposal.next.address, (claimsByNew.get(proposal.next.address) ?? 0) + 1);
+  }
+  const corrections = correctionProposals.filter((proposal) => claimsByNew.get(proposal.next.address) === 1);
+  const correctionByOld = new Map(
+    corrections.map((proposal) => [`${proposal.group.list}|${proposal.group.address}`, proposal]),
+  );
+  const correctedFromByNew = new Map(
+    corrections.map((proposal) => [`ofac-sdn|${proposal.next.address}`, proposal.group.address]),
+  );
+
+  const removedEntries = [];
+  const correctedEntries = [];
+  for (const group of removedGroups.values()) {
     const { list, address } = group;
     const previousEntry = previousByAddress.get(`${list}|${address}`);
     const baselineEntry = baselineByAddress.get(`${list}|${address}`);
+    const entNums = uniqueSorted([
+      ...(previousEntry?.entNums ?? []),
+      ...(baselineEntry?.entNums ?? []),
+    ]);
     const prefixHistory = [...group.prefixes.values()].sort((a, b) => compareText(a.prefix, b.prefix));
     const listedFrom = minDate(prefixHistory.map((row) => row.listedFrom)) ?? readDate;
     const listedUntil = maxDate(prefixHistory.map((row) => row.listedUntil)) ?? previousReadDate ?? readDate;
     const entity = previousEntry?.entity ?? baselineEntry?.entity ?? null;
     const notice = previousEntry?.notice ?? (entity ? baseline?.removalNotices?.[entity] ?? null : null);
     const chains = prefixHistory.map((row) => row.prefix);
-    return {
+    const baseRow = {
       address,
       list,
       licence: LISTS[list].licence,
@@ -761,14 +925,43 @@ export function buildAddressIndex({
       duplicateOfSdn: list === "ofac-sdn" ? false : sdnKeys.has(searchKey(address)),
       listedFrom,
       listedUntil,
-      removedAsOf: previousEntry?.removedAsOf ?? readDate,
       prefixHistory,
+      ...(entNums.length ? { entNums } : {}),
+    };
+    const correction = correctionByOld.get(`${list}|${address}`);
+    if (correction) {
+      // The old typo string is a corrected alias, not a removal: no removedAsOf, notice or removal kind.
+      correctedEntries.push({
+        ...baseRow,
+        correctedTo: correction.next.address,
+        correctedOn: readDate,
+      });
+      continue;
+    }
+    removedEntries.push({
+      ...baseRow,
+      removedAsOf: previousEntry?.removedAsOf ?? readDate,
       notice: notice ?? null,
       removedWithoutNotice: !notice,
-    };
+    });
+  }
+
+  // Corrected aliases from earlier rebuilds are carried forward unchanged. If the old string returns to the
+  // list it is a present row instead (the alias is dropped, not duplicated).
+  for (const entry of previous?.entries ?? []) {
+    if (!entry.correctedTo) continue;
+    if (presentAddressKeys.has(`${entry.list}|${entry.address}`)) continue;
+    correctedEntries.push({ ...entry });
+  }
+
+  // A correction points at the current address from the old row; the current row names what it replaced.
+  const presentEntriesWithCorrections = presentEntries.map((entry) => {
+    const oldAddress = entry.list === "ofac-sdn" ? correctedFromByNew.get(`ofac-sdn|${entry.address}`) : null;
+    if (!oldAddress) return entry;
+    return { ...entry, correctedFrom: oldAddress, correctedOn: readDate };
   });
 
-  const entries = [...presentEntries, ...removedEntries].sort(
+  const entries = [...presentEntriesWithCorrections, ...removedEntries, ...correctedEntries].sort(
     (a, b) =>
       LIST_ORDER.indexOf(a.list) - LIST_ORDER.indexOf(b.list) ||
       compareText(a.address.toLowerCase(), b.address.toLowerCase()) ||
@@ -793,6 +986,10 @@ export function buildAddressIndex({
     removedSince: baseline?.date ?? (removedEntries.length ? minDate(removedEntries.map((entry) => entry.listedUntil)) : null),
     removedWithNotice: removedEntries.filter((entry) => entry.notice).length,
     removedWithoutNotice: removedEntries.filter((entry) => !entry.notice).length,
+    /** #2132: old typo strings corrected to a current address on the same ent_num. Never added to `removed`. */
+    corrected: correctedEntries.length,
+    /** #2132: the correction rule, stated for every reader of the generated data. */
+    correctionRule: ADDRESS_CORRECTION_RULE,
     history: {
       rule: REMOVAL_DATE_RULE,
       baseline: baseline
@@ -925,6 +1122,7 @@ ${sourceHeader(meta)}
  *   ${eu.newVsSdn} of ${eu.addresses} EU-only (not in SDN); UK ${uk.addresses} addresses (all ${uk.duplicatesOfSdn} duplicates of SDN, ${uk.newVsSdn} new); UN ${meta.un.addresses} addresses.
  *   Present rows: ${meta.totals.addresses}; removed rows kept in the index: ${meta.removed}
  *   (with notice ${meta.removedWithNotice}, without notice ${meta.removedWithoutNotice}, since ${meta.removedSince ?? "n/a"}).
+ *   Corrected addresses (old typo strings, reported separately and never summed with removed): ${meta.corrected ?? 0}.
  *
  * LICENCE: OFAC SDN is public domain (US gov). EU reuse terms — unverified; UK OGL — unverified.
  * A commercial screen using the EU or UK addresses needs those terms read first. Do not describe an
@@ -947,6 +1145,15 @@ ${sourceHeader(meta)}
  *   ofac-sdn:44718); \`removed_no_notice_found\` = no matching notice, dated first_seen_absent (removedAsOf),
  *   never an invented FR date. currentStatus comes from ${meta.removalKinds?.currentStatusSource ?? "docs/state/sanctions/index.json"}
  *   @ ${meta.removalKinds?.currentStatusAsOf ?? "n/a"}. A removed address is never reported as sanctioned.
+ *
+ * CORRECTIONS (#2132): before an address is marked removed it is compared with addresses added to the same OFAC SDN
+ *   ent_num in the same rebuild. A correction is a near-match: both strings normalise, the corrected-to is a valid
+ *   address form (isAddress), they are in the same chain family, and they are one edit apart (Levenshtein distance 1
+ *   — e.g. LIFSHITS ent 29702's 0x + 39 hex typo corrected to 0x + 40 hex). The old row gets correctedTo/correctedOn
+ *   and is excluded from removed; the current row carries correctedFrom. A near-match on a different ent_num is not
+ *   a correction, and an ambiguous near-match (two candidates) is left as a removal. The screen answers the old
+ *   string "corrected to <new> on <date>" — never "sanctioned", never "never listed". corrected and removed are
+ *   reported separately and never summed. It is an entity-scoped observation, not proof of intent.
  *
 ${baselineLines} *
  * R951 claimed 10 EU addresses on 2 entities and 7 EU-only. The fetched XML has 9 addresses
@@ -1038,6 +1245,14 @@ export interface SanctionedAddressEntry {
   removalDate?: SanctionedAddressRemovalDate | null;
   /** #2130: OFAC SDN sourceDate of the name index the current status was looked up in. */
   currentStatusAsOf?: string | null;
+  /** #2132: OFAC SDN ent_num(s) this address is printed under; corrections are scoped to the same ent_num. */
+  entNums?: readonly string[];
+  /** #2132: on a present row, the old typo string this current address replaced. */
+  correctedFrom?: string | null;
+  /** #2132: on a corrected alias row, the current address the old string corrected to. */
+  correctedTo?: string | null;
+  /** #2132: read date of the rebuild that recorded the correction. */
+  correctedOn?: string | null;
 }
 
 export interface SanctionedAddressListMeta {
@@ -1066,6 +1281,10 @@ export interface SanctionedAddressIndexMeta {
   removedSince: string | null;
   removedWithNotice: number;
   removedWithoutNotice: number;
+  /** #2132: old typo strings corrected to a current address on the same ent_num; never added to removed. */
+  corrected: number;
+  /** #2132: the correction rule, stated once. */
+  correctionRule: string;
   /** #2130: removal-kind counts and the date/source of the current-status lookup. */
   removalKinds: {
     currentStatusSource: string;
@@ -1293,8 +1512,9 @@ async function main() {
     noticeMetaByAddress,
   });
   // #2127: a rebuild that marks removals can join them to the Federal Register notice.
+  // #2132: corrected aliases are not removals and must not be searched for a Federal Register notice.
   const removedEntries = (result.entries ?? []).filter(
-    (entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined,
+    (entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined && !entry.correctedTo,
   );
   let notices = null;
   if (joinFr) {
@@ -1340,7 +1560,8 @@ async function main() {
   );
   console.log(
     `  present ${result.meta.totals.addresses}; removed ${result.meta.removed} since ${result.meta.removedSince ?? "n/a"} ` +
-      `(with notice ${result.meta.removedWithNotice}, without notice ${result.meta.removedWithoutNotice})`,
+      `(with notice ${result.meta.removedWithNotice}, without notice ${result.meta.removedWithoutNotice}); ` +
+      `corrected ${result.meta.corrected ?? 0} (reported separately, not added to removed)`,
   );
   if (result.meta.removalKinds) {
     const counts = result.meta.removalKinds.counts;

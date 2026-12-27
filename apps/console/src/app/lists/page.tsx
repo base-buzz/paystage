@@ -163,7 +163,12 @@ export default function ListsPage() {
   );
   // Rows that were on a list in an earlier snapshot and are not on it as of this read (#2122). They answer
   // "listed until <date>, not listed as of <snapshot>" and are never shown as a current listing.
-  const removedSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.listedUntil !== null);
+  const removedSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter(
+    (entry) => entry.listedUntil !== null && !entry.correctedTo,
+  );
+  // #2132: old typo strings corrected to a current address on the same ent_num. They are a corrected alias,
+  // not a listing and not a removal, and are shown separately from the removed table.
+  const correctedSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter((entry) => Boolean(entry.correctedTo));
   const euList = sanctionedIndex.lists["eu-fsf-consolidated"];
   const ukList = sanctionedIndex.lists["uk-sanctions-list"];
   const unList = sanctionedIndex.un;
@@ -492,6 +497,55 @@ export default function ListsPage() {
             ))}
           </tbody>
         </table>
+
+        <h3>{"Corrected addresses — corrected to <new> on <date>"}</h3>
+        <p>
+          {correctedSanctionedAddresses.length} address(es) in this index are an old typo string corrected to another
+          address on the same OFAC SDN ent_num: before marking an address removed, each rebuild compares it with the
+          addresses added to the same entity and records a near-match (edit distance 1) as a correction, not a
+          removal. <strong>Each one is a corrected alias, not a listing and not a removal:</strong> the screen answers
+          the old string <em>corrected to &lt;new&gt; on &lt;date&gt;</em> — never &ldquo;sanctioned&rdquo; and never
+          &ldquo;never listed&rdquo;. The current address stays listed. The date is the read date of the rebuild that
+          saw the correction. Corrected is reported separately from removed and never summed with it; it is an
+          entity-scoped observation, not proof of intent.
+        </p>
+        {correctedSanctionedAddresses.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Old address</th>
+                <th>Entity</th>
+                <th>Corrected to</th>
+                <th>Corrected on</th>
+                <th>List</th>
+                <th>Listed from</th>
+                <th>Last verified present</th>
+              </tr>
+            </thead>
+            <tbody>
+              {correctedSanctionedAddresses.map((entry) => (
+                <tr key={`${entry.list}-corrected-${entry.address}`}>
+                  <td>
+                    <code>{entry.address}</code>
+                  </td>
+                  <td>{entry.entity ?? "—"}</td>
+                  <td>
+                    <code>{entry.correctedTo}</code>
+                  </td>
+                  <td>{entry.correctedOn ?? "—"}</td>
+                  <td>{sanctionedIndex.lists[entry.list].screenLabel}</td>
+                  <td>{entry.listedFrom}</td>
+                  <td>{entry.listedUntil}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="lp-list-caption">
+            No corrected addresses in this snapshot (read {sanctionedIndex.asOf}); the correction rule is checked on
+            every rebuild and corrected is counted separately from removed.
+          </p>
+        )}
 
         <h3>EU and UK lists — separate, labelled, licence unverified</h3>
         <p>

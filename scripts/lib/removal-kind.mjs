@@ -185,7 +185,9 @@ export function classifyRemoval({
   currentStatusAsOf = null,
 }) {
   const facts = readNotice(notice, address, removedRow);
-  const record = facts.present
+  // Current status is a fact about today's name index, not about whether a notice was found: SOUTHFRONT's
+  // BCH address was removed with no notice while SOUTHFRONT is still listed (#2132).
+  const record = facts.entityName
     ? findCurrentNameRecord(facts.entityName, currentNameRecords, removedRow?.list ?? "ofac-sdn")
     : null;
 
@@ -282,6 +284,8 @@ export function removalKindCounts(entries) {
   };
   for (const entry of entries ?? []) {
     if (entry?.listedUntil === null || entry?.listedUntil === undefined) continue;
+    // #2132: a corrected old typo string is not a removal and carries no removal kind.
+    if (entry.correctedTo) continue;
     if (entry.removalKind in counts) counts[entry.removalKind] += 1;
   }
   return counts;
@@ -304,6 +308,8 @@ export function applyRemovalKindsToIndex({
 }) {
   const enrichedEntries = (entries ?? []).map((entry) => {
     if (!entry || entry.listedUntil === null || entry.listedUntil === undefined) return entry;
+    // #2132: corrected aliases are not removals; leave them without removalKind/notice fields.
+    if (entry.correctedTo) return entry;
     const extra = noticeMetaByAddress
       ? noticeMetaByAddress[addressKey(entry.address)] ?? noticeMetaByAddress[entry.address] ?? null
       : null;

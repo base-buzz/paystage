@@ -78,6 +78,33 @@ notice's own address list is 98 unique `Digital Currency Address--ETH` tokens (9
 them a malformed 39-hex token for the revoked `0x03893a7c7463…` address, plus 8 SEMENOV addresses), not
 the 35 a plain regex finds — see `scripts/fixtures/fr-ofac-notice/README.md`.
 
+## Address corrections (#2132)
+
+An SDN address can silently change in place instead of being delisted. R958 found LIFSHITS, Artem
+Mikhaylovich (ent 29702): the 2021-01 SDN prints ETH `0xa7e5d5a720f06526557c513402f2e6b5fa20b00`
+(0x + 39 hex — not a valid EVM address), 2022-01 and today print `…b008` (0x + 40 hex) on the same
+ent_num. Before the rebuild marks an address removed, it compares that address with the addresses
+**added to the same OFAC SDN ent_num in the same rebuild**; a near-match is a correction, not a
+removal. The rule is `ADDRESS_CORRECTION_RULE` in `scripts/build-sanctioned-address-index.mjs`:
+the corrected-to string must pass `isAddress`, both strings normalise with `normaliseAddress`,
+they are in the same chain family, and they are one edit apart (Levenshtein distance 1 — one
+inserted, deleted or substituted character). A near-match on a different ent_num is not a
+correction, and an ambiguous near-match (two candidates) is left as a removal.
+
+A correction keeps the current address as a present listing (`correctedFrom` on that row) and keeps
+the old string as a corrected alias with `correctedTo`/`correctedOn` (the read date of the rebuild
+that saw it). **It is excluded from `removed`**: the index meta reports `corrected: N` separately
+from `removed: N`, the builder prints both, and the `/lists` payload has `correctedCount` and a
+`corrected` array. The screen answers the old string `corrected to <new> on <date>` — never
+"sanctioned" and never "never listed". This is an entity-scoped observation, not proof of intent.
+
+The committed baseline starts at 2024-01-01 (after the LIFSHITS fix), and the 13 rows removed since
+then have no ent_num in the baseline snapshot, so today's rebuild reports `corrected: 0`. SOUTHFRONT
+(ent 31212) is the contrast: its BCH `qq3vlash…` was removed by 2023-01 with no near-match added and
+no Federal Register notice found, while SOUTHFRONT is still listed, so it stays
+`removed_no_notice_found` (not a correction). The correction rule is exercised on the SDN excerpts in
+`scripts/fixtures/sanctioned-address-correction/` and `scripts/address-correction.test.mjs`.
+
 ## Rebuild
 
 ```sh

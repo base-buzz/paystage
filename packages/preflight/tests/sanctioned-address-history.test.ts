@@ -53,6 +53,9 @@ describe("listing history and the removed state (#2122)", () => {
     expect(SANCTIONED_ADDRESS_INDEX_META.removedSince).toBe(BASELINE);
     expect(SANCTIONED_ADDRESS_INDEX_META.removedWithNotice).toBe(12);
     expect(SANCTIONED_ADDRESS_INDEX_META.removedWithoutNotice).toBe(1);
+    // #2132: the 2024 baseline predates the ent_num field and the LIFSHITS correction happened in 2022,
+    // so this rebuild reports no corrections; corrected is still counted separately from removed.
+    expect(SANCTIONED_ADDRESS_INDEX_META.corrected).toBe(0);
   });
 
   it("flags all 13 removed addresses as removed and the 12 Tornado ones carry the FR notice", () => {
@@ -253,6 +256,54 @@ describe("listing history and the removed state (#2122)", () => {
     expect(matchSanctionedAddress(PRESENT_SDN).length).toBeGreaterThan(0);
     expect(matchSanctionedAddress(REMOVED_TORNADO[0])).toEqual([]);
     expect(matchSanctionedAddress(REMOVED_XBT)).toEqual([]);
+  });
+
+  it("answers a corrected old string with 'corrected to <new> on <date>' and never 'never listed' (#2132)", () => {
+    const OLD = "0xa7e5d5a720f06526557c513402f2e6b5fa20b00";
+    const NEW = "0xa7e5d5a720f06526557c513402f2e6b5fa20b008";
+    const template = SANCTIONED_ADDRESS_INDEX.find((entry) => entry.address === NEW);
+    expect(template).toBeDefined();
+    if (!template) return;
+    // LIFSHITS ent 29702: the 2021 0x+39-hex typo corrected to today's 0x+40-hex address.
+    const oldRow: SanctionedAddressEntry = {
+      ...template,
+      address: OLD,
+      date: "2021-01-01",
+      listedFrom: "2021-01-01",
+      listedUntil: "2021-01-01",
+      correctedTo: NEW,
+      correctedOn: "2022-01-01",
+      correctedFrom: null,
+      entNums: ["29702"],
+      prefixHistory: [{ prefix: "ETH", listedFrom: "2021-01-01", listedUntil: "2021-01-01" }],
+    };
+    const newRow: SanctionedAddressEntry = {
+      ...template,
+      correctedFrom: OLD,
+      correctedOn: "2022-01-01",
+      entNums: ["29702"],
+    };
+    const index = { entries: [oldRow, newRow], asOf: "2022-01-01", currentStatusAsOf: "2026-12-08" };
+
+    const oldAnswer = screenSanctionedAddress(OLD, index);
+    expect(oldAnswer.state).toBe("corrected");
+    expect(oldAnswer.asOf).toBe("2022-01-01");
+    expect(oldAnswer.correctedTo).toBe(NEW);
+    expect(oldAnswer.correctedOn).toBe("2022-01-01");
+    expect(oldAnswer.removal).toBeNull();
+    expect(oldAnswer.message).toBe(`corrected to ${NEW} on 2022-01-01`);
+    expect(oldAnswer.message).not.toMatch(/sanctioned/i);
+    expect(oldAnswer.message).not.toMatch(/never listed|no match|not a clearance/i);
+    expect(oldAnswer.entries).toHaveLength(1);
+
+    const currentAnswer = screenSanctionedAddress(NEW, index);
+    expect(currentAnswer.state).toBe("listed");
+    expect(currentAnswer.correctedTo).toBeNull();
+    expect(currentAnswer.message).toContain("listed on the OFAC SDN");
+
+    // Present-only matching still excludes the old string and includes the current address.
+    expect(matchSanctionedAddress(OLD, index)).toEqual([]);
+    expect(matchSanctionedAddress(NEW, index)).toHaveLength(1);
   });
 
   it("states the snapshot URL, date, hash and the 13 removed in the generated header", async () => {
