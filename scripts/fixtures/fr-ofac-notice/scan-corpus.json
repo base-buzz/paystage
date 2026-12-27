@@ -1,0 +1,23 @@
+{
+  "_fixture": {
+    "generator": "#2142 lane, read 2026-12-27",
+    "note": "Offline corpus for scripts/join-address-notices-fr.mjs. Contains one plural listing notice (2022-25808) and one singular listing notice (2025-15668); tests run offline and never call the Federal Register API."
+  },
+  "readDate": "2026-12-27",
+  "documents": [
+    {
+      "documentNumber": "2022-25808",
+      "title": "Notice of OFAC Sanctions Actions",
+      "publicationDate": "2022-11-28",
+      "htmlUrl": "https://www.federalregister.gov/documents/2022/11/28/2022-25808/notice-of-ofac-sanctions-actions",
+      "textFile": "2022-25808.txt"
+    },
+    {
+      "documentNumber": "2025-15668",
+      "title": "Notice of OFAC Sanctions Action",
+      "publicationDate": "2025-08-18",
+      "htmlUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "textFile": "2025-15668.txt"
+    }
+  ]
+}

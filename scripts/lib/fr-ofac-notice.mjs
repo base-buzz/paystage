@@ -1,6 +1,10 @@
 /**
  * Join a removed sanctioned address to its Federal Register OFAC notice (#2127).
  *
+ * #2142 adds the plural title form ("Notice of OFAC Sanctions Actions", designation notices)
+ * alongside the singular one, page-marker/whitespace-tolerant address matching for both
+ * corpora, and the plural body action-date parse ("On <date>, OFAC determined ...").
+ *
  * The SDN file carries no removal date: an address simply disappears. The Federal Register
  * publishes a "Notice of OFAC Sanctions Action" for most removals, and the FR API finds the
  * notice by the address string. For each removed address this module:
@@ -42,9 +46,32 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export const FR_API_BASE = "https://www.federalregister.gov/api/v1";
 export const FR_FIXTURE_DIR = join(ROOT, "scripts", "fixtures", "fr-ofac-notice");
-/** The date the committed #2127 fixtures were read from the Federal Register API. */
+/** The date the committed #2127/#2142 fixtures were read from the Federal Register API. */
 export const FR_FIXTURE_READ_DATE = "2026-12-27";
 export const FR_SEARCH_URL_PREFIX = `${FR_API_BASE}/documents.json`;
+
+/** Both OFAC notice title forms (#2142): singular removals/updates and plural designations. */
+export const OFAC_NOTICE_TITLE_SINGULAR = "Notice of OFAC Sanctions Action";
+export const OFAC_NOTICE_TITLE_PLURAL = "Notice of OFAC Sanctions Actions";
+export const OFAC_NOTICE_TITLE_PLURAL_VARIANT = "Notice of OFAC Sanctions Actions.";
+
+/**
+ * Which OFAC notice corpus a title belongs to: "singular", "plural", "plural-variant"
+ * (the 7 trailing-period notices R969 found), or null for any other title. Exact titles
+ * only: the FR API list query also returns non-sanctions OFAC documents.
+ */
+export function ofacNoticeTitleKind(title) {
+  const value = String(title ?? "").replace(/\s+/g, " ").trim();
+  if (value === OFAC_NOTICE_TITLE_SINGULAR) return "singular";
+  if (value === OFAC_NOTICE_TITLE_PLURAL) return "plural";
+  if (value === OFAC_NOTICE_TITLE_PLURAL_VARIANT) return "plural-variant";
+  return null;
+}
+
+/** True for both the singular and plural OFAC Sanctions Action title forms. */
+export function isOfacNoticeTitle(title) {
+  return ofacNoticeTitleKind(title) !== null;
+}
 
 /** The two boolean states of the join. */
 export const REMOVED_WITH_NOTICE = false;
@@ -81,6 +108,32 @@ export function normaliseNoticeText(rawText) {
     .replace(/&#39;/gi, "'")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * The whitespace/page-marker-tolerant form used for address matching (#2142): normalised
+ * text with every space removed, so an address split by a line wrap or `[[Page N]]` marker
+ * is one contiguous token. Case is preserved (base58 is case-sensitive).
+ */
+export function compactNoticeText(rawText) {
+  return normaliseNoticeText(rawText).replace(/\s+/g, "");
+}
+
+/**
+ * Case-insensitive EVM lookup with hex boundaries over already-lowercased compact text, so
+ * a 40-hex address inside a longer hex run is not a match.
+ */
+function compactIncludesEth(lowerCompact, target) {
+  const lower = lowerCompact;
+  let from = 0;
+  for (;;) {
+    const index = lower.indexOf(target, from);
+    if (index < 0) return false;
+    const before = lower[index - 1] ?? "";
+    const after = lower[index + target.length] ?? "";
+    if (!/[0-9a-f]/.test(before) && !/[0-9a-f]/.test(after)) return true;
+    from = index + 1;
+  }
 }
 
 /**
@@ -132,23 +185,45 @@ function isOneHexNibbleOmitted(longer, shorter) {
 }
 
 /**
+ * Exact address lookup in already-compact notice text (normaliseNoticeText → no whitespace).
+ * The corpus scan calls this once per document/address so the text is normalised once.
+ * EVM addresses are case-insensitive and guarded by hex boundaries; base58/bech32 forms
+ * compare as printed, case-sensitively.
+ */
+export function findAddressInCompactNotice(compactText, address, compactLower = null) {
+  const target = addressKey(address);
+  if (!target) return null;
+  const compact = String(compactText ?? "");
+  if (target.startsWith("0x")) {
+    const lower = compactLower ?? compact.toLowerCase();
+    return compactIncludesEth(lower, target) ? { match: "exact", token: target } : null;
+  }
+  return compact.includes(String(address).trim())
+    ? { match: "exact", token: String(address).trim() }
+    : null;
+}
+
+/**
  * Find the address in the notice text. Returns `{ match, token }` where `match` is
  * "exact" or "one-hex-nibble-omitted-in-notice", or null when the text does not carry it.
+ *
+ * Matching uses the whitespace/page-marker-stripped text (#2142): an address split by a
+ * line wrap or a `[[Page N]]` marker is still found. The one-nibble omission in the
+ * 2025-05096 singular notice is still found only through the guarded token path below,
+ * never by the compact lookup.
  */
 export function findAddressInNotice(rawText, address) {
   const target = addressKey(address);
   if (!target) return null;
-  if (target.startsWith("0x")) {
-    const tokens = parseNoticeEthAddresses(rawText);
-    if (tokens.includes(target)) return { match: "exact", token: target };
-    const near = tokens.filter((token) => isOneHexNibbleOmitted(target, token));
-    if (near.length === 1) return { match: "one-hex-nibble-omitted-in-notice", token: near[0] };
-    if (near.length > 1) return null;
-    return null;
-  }
-  // Non-EVM forms (e.g. the XBT address in the 13-address test) are compared as printed.
-  const text = normaliseNoticeText(rawText);
-  return text.includes(String(address).trim()) ? { match: "exact", token: String(address).trim() } : null;
+  const compact = compactNoticeText(rawText);
+  const exact = findAddressInCompactNotice(compact, address);
+  if (exact) return exact;
+  if (!target.startsWith("0x")) return null;
+  const tokens = parseNoticeEthAddresses(rawText);
+  if (tokens.includes(target)) return { match: "exact", token: target };
+  const near = tokens.filter((token) => isOneHexNibbleOmitted(target, token));
+  if (near.length === 1) return { match: "one-hex-nibble-omitted-in-notice", token: near[0] };
+  return null;
 }
 
 const MONTHS = {
@@ -179,9 +254,30 @@ export function parseIssuedDate(text) {
 }
 
 /**
+ * Plural OFAC Sanctions Actions notices print the action date in the body, not in DATES:
+ * "On November 9, 2022, OFAC determined that ..." (2022-25808), "On October 20, 2023 OFAC
+ * determined ...", "On September 25, 2023, the Director of OFAC determined ..." or
+ * "On September 14, 2023, pursuant to ... , OFAC blocked ..." (OFAC later in the sentence).
+ * This finds the action sentence and converts it to an ISO date; null when the notice does
+ * not carry one. The OFAC word must be in the same sentence as the date, so a historical
+ * "On May 28, 2003, ... was added to the SDN List" sentence is not mistaken for the action.
+ */
+export function parseOnOfacActionDate(text) {
+  const value = normaliseNoticeText(text);
+  const direct = value.match(
+    /\bOn\s+([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4}),?\s+(?:the\s+)?(?:Director\s+of\s+)?OFAC\b/i,
+  );
+  if (direct) return isoFromMonthName(direct[1], Number(direct[2]), Number(direct[3]));
+  const sentence = value.match(/\bOn\s+([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4}),\s+([^.]{0,300}?)\bOFAC\b/i);
+  return sentence ? isoFromMonthName(sentence[1], Number(sentence[2]), Number(sentence[3])) : null;
+}
+
+/**
  * Parse the action date from the FR document JSON or the notice text. The FR API has no
- * action_date field: its `dates` field prints "This action was issued on March 21, 2025."
- * If a future document JSON exposes action_date (ISO or the same sentence), that is used too.
+ * action_date field. Singular notices print "This action was issued on March 21, 2025." in
+ * the `dates` field; plural notices print "On November 9, 2022, OFAC determined ..." in the
+ * body. If a future document JSON exposes action_date (ISO or the same sentence), that is
+ * used too.
  */
 export function parseActionDate(documentJson, rawText) {
   const actionDate = documentJson?.action_date;
@@ -192,7 +288,8 @@ export function parseActionDate(documentJson, rawText) {
   }
   const fromDates = parseIssuedDate(documentJson?.dates);
   if (fromDates) return fromDates;
-  return parseIssuedDate(normaliseNoticeText(rawText));
+  const text = normaliseNoticeText(rawText);
+  return parseIssuedDate(text) ?? parseOnOfacActionDate(text);
 }
 
 /**
@@ -233,6 +330,7 @@ export function parseNoticeEntity(rawText, matchedToken, entityHint = null) {
 export function isOfacRemovalNotice({ title = "", abstract = "", text = "" }) {
   const titleText = String(title ?? "");
   const ofacAction =
+    isOfacNoticeTitle(titleText) ||
     /notice of ofac sanctions action/i.test(titleText) ||
     (/ofac/i.test(titleText) && /sanctions action/i.test(titleText));
   if (!ofacAction) return false;

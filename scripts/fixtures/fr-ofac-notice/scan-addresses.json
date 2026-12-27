@@ -1,0 +1,23 @@
+[
+  {
+    "address": "129zKFLoVad9JtxSmDKeJoLCsjhGR7b3vr",
+    "list": "ofac-sdn",
+    "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+    "prefix": "XBT",
+    "listedFrom": "2024-01-01"
+  },
+  {
+    "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM",
+    "list": "ofac-sdn",
+    "entity": "Grinex",
+    "prefix": "TRX",
+    "listedFrom": "2026-12-26"
+  },
+  {
+    "address": "0x1111111111111111111111111111111111111111",
+    "list": "ofac-sdn",
+    "entity": "UNCOVERED TEST ADDRESS",
+    "prefix": "ETH",
+    "listedFrom": "2026-12-26"
+  }
+]
