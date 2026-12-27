@@ -4,7 +4,7 @@
   "chain": "Base",
   "priceUnit": "per call",
   "capWindow": "24h",
-  "capProvenance": "Cap source: the committed demo Vouch pass apps/vouchguard/public/demo/vouch-demo.pkpass (last changed 2026-12-03), which renders mandate scope.per_payment = $2.00 (ceiling for one payment, inclusive) and scope.window_amount = $20.00 per 24h. This is a demo value, not a live store record.",
+  "capProvenance": "Cap source: the committed demo Vouch pass apps/vouchguard/public/demo/vouch-demo.pkpass (last changed 2026-12-26), which renders mandate scope.per_payment = $2.00 (ceiling for one payment, inclusive) and scope.window_amount = $20.00 per 24h. This is a demo value, not a live store record.",
   "sources": {
     "prices": {
       "file": "apps/hosted/src/routes/openapi.ts",
@@ -14,7 +14,7 @@
     "cap": {
       "file": "apps/vouchguard/public/demo/vouch-demo.pkpass",
       "provenance": "apps/vouchguard/public/demo/vouch-demo.provenance.json",
-      "lastChanged": "2026-12-03",
+      "lastChanged": "2026-12-26",
       "perPaymentText": "$2.00",
       "windowAmountText": "$20.00",
       "windowLabel": "24h",

@@ -157,6 +157,26 @@ function stringValues(node: unknown, out: string[] = []): string[] {
 
 const sha1 = (bytes: Uint8Array) => createHash("sha1").update(bytes).digest("hex");
 
+const ASSET_NAMES = [
+  "icon.png",
+  "icon@2x.png",
+  "icon@3x.png",
+  "logo.png",
+  "logo@2x.png",
+  "strip.png",
+  "strip@2x.png",
+  "background.png",
+  "background@2x.png",
+  "background@3x.png",
+];
+
+/** Back fields for both style keys, keyed by style then field key. */
+function backs(pass: Record<string, any>) {
+  const read = (style: string) =>
+    Object.fromEntries((pass[style]?.backFields ?? []).map((f: { key: string; value: string; label: string }) => [f.key, f]));
+  return { posterGeneric: read("posterGeneric"), storeCard: read("storeCard") };
+}
+
 let fixture: Awaited<ReturnType<typeof makeP12>>;
 
 beforeAll(async () => {
@@ -168,7 +188,7 @@ afterAll(async () => {
 });
 
 describe("@paystage/pass — the Apple archive", () => {
-  it("builds the eight-file ZIP in order, with a manifest that hashes every other file", async () => {
+  it("builds the vault ZIP in order, with a manifest that hashes every other file", async () => {
     const { mandate } = await signedMandate();
     const artifact = await buildApplePass(mandate, {
       certificatePath: fixture.path,
@@ -180,24 +200,13 @@ describe("@paystage/pass — the Apple archive", () => {
     const entries = listZip(artifact.buffer);
     expect(entries.map((entry) => entry.name)).toEqual([
       "pass.json",
-      "icon.png",
-      "icon@2x.png",
-      "icon@3x.png",
-      "logo.png",
-      "strip.png",
+      ...ASSET_NAMES,
       "manifest.json",
       "signature",
     ]);
 
     const manifest = JSON.parse(readZipEntry(artifact.buffer, "manifest.json").toString("utf8"));
-    expect(Object.keys(manifest)).toEqual([
-      "pass.json",
-      "icon.png",
-      "icon@2x.png",
-      "icon@3x.png",
-      "logo.png",
-      "strip.png",
-    ]);
+    expect(Object.keys(manifest)).toEqual(["pass.json", ...ASSET_NAMES]);
     for (const [name, hash] of Object.entries(manifest)) {
       expect(hash).toBe(sha1(readZipEntry(artifact.buffer, name)));
     }
@@ -231,7 +240,7 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(result.signatureVerified).toBe(true);
   });
 
-  it("carries the principal, scope, expiry, serial and QR verification URL from the mandate", async () => {
+  it("emits both Apple styles from one face, with the vault palette and the accepted field map", async () => {
     const { mandate } = await signedMandate();
     const artifact = await buildApplePass(mandate, {
       certificatePath: fixture.path,
@@ -239,52 +248,65 @@ describe("@paystage/pass — the Apple archive", () => {
       now: NOW,
     });
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
-    const back = Object.fromEntries(pass.storeCard.backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
 
     expect(pass.serialNumber).toBe(mandate.serial);
-    // #1036: a pass carries exactly one style key, and it is storeCard.
+    // #1521: posterGeneric is the primary face and storeCard is the fallback; no legacy generic key.
+    expect(pass.posterGeneric).toBeDefined();
     expect(pass.storeCard).toBeDefined();
     expect(pass.generic).toBeUndefined();
-    expect(pass.posterGeneric).toBeUndefined();
+    expect(pass.logoText).toBeUndefined();
     expect(pass.expirationDate).toBe(EXPIRES);
     expect(pass.passTypeIdentifier).toBe("pass.xyz.paystage.vouch");
     expect(pass.teamIdentifier).toBe("TEAM12345");
-    /**
-     * The mock's field map (#pass-mock, 2026-12-03): the **agent** is the hero, the limit is subordinate, and each of per-purchase, window and
-     * expiry gets its own lane. The certificate face's `UP TO` primary and `REMAINING TODAY` auxiliary are gone with it — the honest way to bring
-     * remaining back is the live pass, not a dash.
-     */
-    // StoreCard allows one primary field: the limit leads.
-    expect(pass.storeCard.primaryFields).toEqual([
-      expect.objectContaining({ key: "limit", label: "UP TO", value: "$2.00" }),
+    expect(pass.passTypeIdentifier).not.toBe("pass.app.vouchguard.vault");
+    expect(pass.teamIdentifier).not.toBe("TEAMID0000");
+    // No `logoText` on either style, and the exact vault colour triple.
+    expect(pass.foregroundColor).toBe("rgb(246, 238, 222)");
+    expect(pass.backgroundColor).toBe("rgb(8, 10, 14)");
+    expect(pass.labelColor).toBe("rgb(201, 169, 110)");
+
+    // posterGeneric: header agent; primary daily ceiling + per-payment; footer expiry + status.
+    expect(pass.posterGeneric.headerFields).toEqual([
+      expect.objectContaining({ key: "agent", label: "AGENT", value: "SHOPPING-AGENT-7" }),
     ]);
-    /*
-     * 2026-12-15 phone review: the strip is plain (Wallet paints the primary over it), so PER PURCHASE must not repeat
-     * the primary, and the VERIFY/PASS short codes left the face because they did not resolve. The header logo
-     * carries the wordmark, so logoText is off.
-     */
-    expect(pass.logoText).toBeUndefined();
-    expect(pass.storeCard.secondaryFields).toEqual([
-      expect.objectContaining({ key: "dailycap", label: "DAILY CAP", value: "$20.00" }),
+    expect(pass.posterGeneric.primaryFields).toEqual([
+      expect.objectContaining({ key: "remaining", label: "DAILY CEILING (SNAPSHOT)", value: "$20.00" }),
+      expect.objectContaining({ key: "per_payment", label: "PER PURCHASE", value: "$2.00" }),
+    ]);
+    expect(pass.posterGeneric.footerFields).toEqual([
       expect.objectContaining({ key: "expires", label: "EXPIRES", value: "1 Dec 2026" }),
-      expect.objectContaining({ key: "actingfor", label: "ACTING FOR", value: "Northwind Ltd" }),
+      expect.objectContaining({ key: "status", label: "STATUS", value: "SNAPSHOT" }),
+    ]);
+
+    // storeCard fallback: header agent; primary ceiling; secondary per-payment/status/expires; auxiliary principal.
+    expect(pass.storeCard.headerFields).toEqual(pass.posterGeneric.headerFields);
+    expect(pass.storeCard.primaryFields).toEqual([
+      expect.objectContaining({ key: "remaining", label: "DAILY CEILING (SNAPSHOT)", value: "$20.00" }),
+    ]);
+    expect(pass.storeCard.secondaryFields).toEqual([
+      expect.objectContaining({ key: "per_payment", label: "PER PURCHASE", value: "$2.00" }),
+      expect.objectContaining({ key: "status", label: "STATUS", value: "SNAPSHOT" }),
+      expect.objectContaining({ key: "expires", label: "EXPIRES", value: "1 Dec 2026" }),
     ]);
     expect(pass.storeCard.auxiliaryFields).toEqual([
-      expect.objectContaining({ key: "issuedby", label: "ISSUED BY", value: "PayStage" }),
-      expect.objectContaining({ key: "fundedby", label: "FUNDED BY" }),
+      expect.objectContaining({ key: "acting_for", label: "PRINCIPAL", value: "Northwind Ltd" }),
     ]);
-    const auxiliary = Object.fromEntries(
-      pass.storeCard.auxiliaryFields.map((f: { key: string; value: string }) => [f.key, f.value]),
-    );
-    // #937: the visible copy names the real principal and the funded-from default is account credits.
-    expect(auxiliary.fundedby).toBe("account credits");
-    expect(back.chain).toContain(`${mandate.principal} authorises the agent`);
-    const backLabels = pass.storeCard.backFields.map((f: { label: string }) => f.label);
-    expect(backLabels).toContain("LIMITS");
-    expect(backLabels).toContain("CAN BUY / CANNOT");
-    expect(backLabels).toContain("WHO IS ACCOUNTABLE");
-    expect(backLabels).toContain("HOW TO CHECK IT");
-    expect(backLabels).toContain("WHAT IS COMING");
+
+    // Both backs carry payees/about/verify plus the current liveness/revocation/limits; posterGeneric adds the principal.
+    for (const style of ["posterGeneric", "storeCard"]) {
+      const backLabels = pass[style].backFields.map((f: { label: string }) => f.label);
+      for (const label of ["PAYEES", "WHAT THIS IS", "VERIFY & MANAGE", "LIMITS", "REVOCATION", "CAN BUY / CANNOT", "WHO IS ACCOUNTABLE", "HOW TO CHECK IT", "WHAT IS COMING"]) {
+        expect(backLabels, `${style} back misses ${label}`).toContain(label);
+      }
+      expect(backLabels).not.toContain("UP TO");
+    }
+    // #937: the visible copy names the real principal.
+    const back = backs(pass).storeCard;
+    expect(back.chain.value).toContain(`${mandate.principal} authorises the agent`);
+    expect(pass.posterGeneric.backFields.map((f: { label: string }) => f.label)).toContain("PRINCIPAL");
+    expect(backs(pass).posterGeneric.verify.value).toBe(verificationUrl(mandate.serial));
+    expect(backs(pass).storeCard.verify.value).toBe(verificationUrl(mandate.serial));
+    expect(backs(pass).storeCard.payees.label).toBe("PAYEES");
     expect(pass.barcodes).toEqual([
       expect.objectContaining({
         format: "PKBarcodeFormatQR",
@@ -292,8 +314,6 @@ describe("@paystage/pass — the Apple archive", () => {
         altText: mandate.serial,
       }),
     ]);
-    expect(back.verify).toBe(verificationUrl(mandate.serial));
-    expect(back.mandate).toBe(mandate.serial);
 
     // The visible copy is a spending pass: no "card" and no "credit" anywhere a holder can read.
     expect(stringValues(artifact.pass).join(" ")).not.toMatch(/\b(?:card|credit)\b/i);
@@ -347,33 +367,49 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(back.chain).not.toContain("Northwind");
   });
 
-  it("keeps the pass images at Apple's sizes and keeps the PayStage mark off the pass", async () => {
-    const consoleDir = new URL("../../../../apps/console/public/pass/", import.meta.url);
-    const logo = await readFile(new URL("../assets/logo.png", import.meta.url));
-    // PNG IHDR: width and height are big-endian at bytes 16..23.
-    expect(logo.readUInt32BE(16)).toBe(160);
-    expect(logo.readUInt32BE(20)).toBe(50);
-
-    if (!existsSync(new URL("icon.png", consoleDir))) return;
-    for (const name of ["icon.png", "icon@2x.png", "icon@3x.png", "strip.png"]) {
+  it("ships every vault asset at Apple's sizes, byte-equal to the console master, and a wordmark-free mark logo", async () => {
+    const consoleDir = new URL("../../../apps/console/public/pass/", import.meta.url);
+    const sizes: Record<string, [number, number]> = {
+      "icon.png": [29, 29],
+      "icon@2x.png": [58, 58],
+      "icon@3x.png": [87, 87],
+      "logo.png": [160, 50],
+      "logo@2x.png": [320, 100],
+      "strip.png": [375, 123],
+      "strip@2x.png": [750, 246],
+      "background.png": [375, 520],
+      "background@2x.png": [750, 1040],
+      "background@3x.png": [1125, 1560],
+    };
+    for (const name of ASSET_NAMES) {
       const packaged = await readFile(new URL(`../assets/${name}`, import.meta.url));
+      expect([packaged.readUInt32BE(16), packaged.readUInt32BE(20)], name).toEqual(sizes[name]);
       const rendered = await readFile(new URL(name, consoleDir));
-      expect(packaged.equals(rendered), `${name} drifted from apps/console/public/pass`).toBe(true);
+      expect(packaged.equals(rendered), `${name} drifted from the console master`).toBe(true);
     }
-    // The pass is the Vouch sibling brand: its logo is not the PayStage site wordmark.
-    expect(logo.equals(await readFile(new URL("logo.png", consoleDir)))).toBe(false);
-    // ...and the package's logo is the deep-ink wordmark for the white Wallet header, not the paper variant.
-    const { sharp } = (await import("sharp")) as typeof import("sharp");
+
+    // The strip is flat vault body #080A0E, not the retired teal band or a 375x144 art strip.
+    const sharp = (await import("sharp")).default;
+    const strip = await sharp(await readFile(new URL("../assets/strip.png", import.meta.url))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 0; i < strip.data.length; i += strip.info.channels) {
+      expect([strip.data[i], strip.data[i + 1], strip.data[i + 2], strip.data[i + 3]]).toEqual([8, 10, 14, 255]);
+    }
+
+    // The logo is the mark alone in #C8D0D8 on transparent — no wordmark, no filled block.
+    const logo = await readFile(new URL("../assets/logo.png", import.meta.url));
     const { data: logoPixels, info: logoInfo } = await sharp(logo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    let dark = 0;
+    const counts = new Map<string, number>();
     let opaque = 0;
     for (let i = 0; i < logoPixels.length; i += logoInfo.channels) {
       if (logoPixels[i + 3] < 128) continue;
       opaque += 1;
-      if (logoPixels[i] + logoPixels[i + 1] + logoPixels[i + 2] < 3 * 128) dark += 1;
+      const hex = `#${[logoPixels[i], logoPixels[i + 1], logoPixels[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+      counts.set(hex, (counts.get(hex) ?? 0) + 1);
     }
-    expect(opaque).toBeGreaterThan(200);
-    expect(dark / opaque, "the Wallet logo must be dark ink on the white header").toBeGreaterThan(0.5);
+    const dominant = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    expect(dominant).toBe("#c8d0d8");
+    expect(opaque / (logoInfo.width * logoInfo.height)).toBeLessThan(0.35);
+    expect(logoPixels[3]).toBe(0);
   });
 });
 
@@ -470,6 +506,7 @@ describe("@paystage/pass — the Google object carries the same mandate", () => 
     expect(google.object).toMatchObject({
       classId: google.classId,
       state: "ACTIVE",
+      hexBackgroundColor: "#080A0E",
       barcode: {
         type: "QR_CODE",
         value: `https://paystage.xyz/m/${mandate.serial}`,
@@ -477,10 +514,13 @@ describe("@paystage/pass — the Google object carries the same mandate", () => 
       },
     });
     expect(modules).toMatchObject({
+      agent: "SHOPPING-AGENT-7",
       principal: "Northwind Ltd",
       per_payment: "$2.00",
-      window: "$20.00 per 24h",
+      daily_ceiling: "$20.00",
+      status: "SNAPSHOT",
       expires: "1 Dec 2026",
+      payees: "not listed",
       serial: mandate.serial,
       mandate: mandate.serial,
     });
@@ -532,13 +572,14 @@ describe("the card's liveness limit is stated, not implied", () => {
       now: NOW,
     });
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
-    const back = Object.fromEntries(pass.storeCard.backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
-    const entry = pass.storeCard.backFields.find((f: { key: string }) => f.key === "liveness");
-
-    expect(back.liveness, "no liveness field on the back").toBeTruthy();
-    expect(String(entry?.label).toLowerCase()).toContain("does not update");
-    expect(back.liveness.toLowerCase()).toContain("snapshot");
-    expect(back.liveness.toLowerCase()).toContain("live answer");
+    for (const style of ["posterGeneric", "storeCard"]) {
+      const back = Object.fromEntries(pass[style].backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
+      const entry = pass[style].backFields.find((f: { key: string }) => f.key === "liveness");
+      expect(back.liveness, `no liveness field on ${style} back`).toBeTruthy();
+      expect(String(entry?.label).toLowerCase()).toContain("does not update");
+      expect(back.liveness.toLowerCase()).toContain("snapshot");
+      expect(back.liveness.toLowerCase()).toContain("live answer");
+    }
   });
 });
 
@@ -561,8 +602,9 @@ describe("the printed reference resolves", () => {
     expect(pass.barcodes).toHaveLength(1);
     expect(pass.barcodes[0].altText).toBe(mandate.serial);
     expect(pass.barcodes[0].message).toContain(encodeURIComponent(mandate.serial));
-    // The unusable SHORT CODE field is gone from the style key.
+    // The unusable SHORT CODE field is gone from both style keys.
     expect(pass.storeCard.backFields.map((f: { key: string }) => f.key)).not.toContain("code");
+    expect(pass.posterGeneric.backFields.map((f: { key: string }) => f.key)).not.toContain("code");
   });
 });
 
@@ -586,10 +628,12 @@ describe("the live pass carries its web-service keys", () => {
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
     expect(pass.webServiceURL).toBe("https://api.paystage.xyz");
     expect(pass.authenticationToken).toBe("derived-token-for-this-serial");
-    // The back no longer claims a live pass cannot update.
-    const liveness = pass.storeCard.backFields.find((field: { key: string }) => field.key === "liveness");
-    expect(String(liveness?.label).toLowerCase()).toContain("updates");
-    expect(JSON.stringify(pass.storeCard.backFields).toLowerCase()).not.toContain("does not update");
+    // The backs no longer claim a live pass cannot update.
+    for (const style of ["posterGeneric", "storeCard"]) {
+      const liveness = pass[style].backFields.find((field: { key: string }) => field.key === "liveness");
+      expect(String(liveness?.label).toLowerCase()).toContain("updates");
+      expect(JSON.stringify(pass[style].backFields).toLowerCase()).not.toContain("does not update");
+    }
   });
 
   it("omits both keys when the web service is not configured, and keeps the snapshot caveat", async () => {
@@ -602,8 +646,10 @@ describe("the live pass carries its web-service keys", () => {
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
     expect(pass.webServiceURL).toBeUndefined();
     expect(pass.authenticationToken).toBeUndefined();
-    const liveness = pass.storeCard.backFields.find((field: { key: string }) => field.key === "liveness");
-    expect(String(liveness?.label).toLowerCase()).toContain("does not update");
+    for (const style of ["posterGeneric", "storeCard"]) {
+      const liveness = pass[style].backFields.find((field: { key: string }) => field.key === "liveness");
+      expect(String(liveness?.label).toLowerCase()).toContain("does not update");
+    }
   });
 
   it("omits both keys when only one half is supplied", async () => {
@@ -664,9 +710,10 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     windowSeconds: 86_400,
     issuedAt: "2026-12-13T00:00:00.000Z",
     expiresAt: "2027-01-12T00:00:00.000Z",
+    payees: ["api.vendor-a.example", "api.vendor-b.example", "api.vendor-c.example"],
   };
 
-  it("carries the stored limits, the serial QR and an expirationDate", async () => {
+  it("carries the stored limits, the fallback agent label, payees, serial QR and an expirationDate", async () => {
     const artifact = await buildStoredApplePass(record, {
       certificatePath: fixture.path,
       certificatePassword: fixture.password,
@@ -674,6 +721,7 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     });
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
     expect(pass.storeCard).toBeDefined();
+    expect(pass.posterGeneric).toBeDefined();
     expect(pass.serialNumber).toBe(record.serial);
     expect(pass.expirationDate).toBe(record.expiresAt);
     expect(pass.voided).toBeUndefined();
@@ -683,11 +731,21 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
         altText: record.serial,
       }),
     );
-    expect(pass.storeCard.secondaryFields).toEqual([
-      expect.objectContaining({ key: "dailycap", value: "$5.00" }),
-      expect.objectContaining({ key: "expires", value: "12 Jan 2027" }),
-      expect.objectContaining({ key: "actingfor", value: "this account" }),
+    expect(pass.posterGeneric.headerFields).toEqual([
+      expect.objectContaining({ key: "agent", label: "AGENT", value: "YOUR AGENT" }),
     ]);
+    expect(pass.storeCard.primaryFields).toEqual([
+      expect.objectContaining({ key: "remaining", label: "DAILY CEILING (SNAPSHOT)", value: "$5.00" }),
+    ]);
+    expect(pass.storeCard.secondaryFields).toEqual([
+      expect.objectContaining({ key: "per_payment", label: "PER PURCHASE", value: "$0.50" }),
+      expect.objectContaining({ key: "status", label: "STATUS", value: "SNAPSHOT" }),
+      expect.objectContaining({ key: "expires", label: "EXPIRES", value: "12 Jan 2027" }),
+    ]);
+    expect(pass.storeCard.auxiliaryFields).toEqual([
+      expect.objectContaining({ key: "acting_for", label: "PRINCIPAL", value: "this account" }),
+    ]);
+    expect(backs(pass).storeCard.payees.value).toBe("api.vendor-a.example +2");
     // The copy must not claim a signature the row does not have.
     expect(JSON.stringify(pass).toLowerCase()).not.toContain("signed mandate");
   });
@@ -709,14 +767,15 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     const back = Object.fromEntries(
       pass.storeCard.backFields.map((field: { key: string; value: string }) => [field.key, field.value]),
     );
-    expect(pass.storeCard.headerFields).toEqual([
-      expect.objectContaining({ key: "networks", label: "NETWORKS", value: "Base" }),
-    ]);
     expect(pass.storeCard.secondaryFields).toEqual([
-      expect.objectContaining({ key: "dailycap", value: "$5.00" }),
-      expect.objectContaining({ key: "totalcap", label: "LIFETIME CAP", value: "$50.00 per 30d" }),
+      expect.objectContaining({ key: "per_payment", value: "$0.50" }),
+      expect.objectContaining({ key: "status", value: "SNAPSHOT" }),
       expect.objectContaining({ key: "expires", value: "12 Jan 2027" }),
-      expect.objectContaining({ key: "actingfor", value: "this account" }),
+      expect.objectContaining({ key: "networks", label: "NETWORKS", value: "Base" }),
+      expect.objectContaining({ key: "totalcap", label: "LIFETIME CAP", value: "$50.00 per 30d" }),
+    ]);
+    expect(pass.storeCard.auxiliaryFields).toEqual([
+      expect.objectContaining({ key: "acting_for", value: "this account" }),
     ]);
     expect(back.limits).toContain("$50.00 per 30d");
     expect(back.payees).toContain("0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae");
@@ -743,9 +802,11 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
       now: NOW,
     });
     expect(artifact.face.networkLine).toBe("Base");
-    expect(JSON.parse(artifact.passJson.toString("utf8")).storeCard.headerFields).toEqual([
-      { key: "networks", label: "NETWORKS", value: "Base" },
-    ]);
+    expect(JSON.parse(artifact.passJson.toString("utf8")).storeCard.secondaryFields).toContainEqual({
+      key: "networks",
+      label: "NETWORKS",
+      value: "Base",
+    });
 
     const { mandate } = await signedMandate();
     expect(mandate.scope.allowed_networks).toBeUndefined();
@@ -756,8 +817,25 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     });
     expect(plain.face.networkLine).toBeNull();
     const plainPass = JSON.parse(plain.passJson.toString("utf8"));
-    expect(plainPass.storeCard.headerFields).toEqual([]);
+    expect(plainPass.storeCard.secondaryFields.some((field: { key: string }) => field.key === "networks")).toBe(false);
     expect(JSON.stringify(plainPass)).not.toContain("NETWORKS");
+  });
+
+  it("reads agent_label for a stored pass and falls back to YOUR AGENT only when absent", async () => {
+    const labelled = await buildStoredApplePass({ ...record, agentLabel: "research-bot-01" }, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(labelled.passJson.toString("utf8"));
+    expect(pass.posterGeneric.headerFields[0].value).toBe("RESEARCH-BOT-01");
+    expect(pass.storeCard.headerFields[0].value).toBe("RESEARCH-BOT-01");
+    const snake = await buildStoredApplePass({ ...record, agent_label: "ops-agent" }, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    expect(JSON.parse(snake.passJson.toString("utf8")).storeCard.headerFields[0].value).toBe("OPS-AGENT");
   });
 
   it("marks a revoked stored pass voided instead of refusing or looking fresh", async () => {

@@ -322,3 +322,39 @@ test("a form-issued row keeps the row id and is honestly marked as having no man
   assert.equal(owned.mandateSerial, null);
   assert.equal(storedPassToRecord(owned).serial, "row-uuid");
 });
+
+test("a stored pass reads agent_label with YOUR AGENT as the fallback and keeps its payees", () => {
+  const base = {
+    id: "11111111-1111-4111-8111-111111111111",
+    maxPerCallUsdc: "0.50",
+    maxPerDayUsdc: "5.00",
+    expiresAt: "2027-01-01T00:00:00.000Z",
+    payees: ["api.vendor-a.example", "api.vendor-b.example", "api.vendor-c.example"],
+    createdAt: "2026-12-11T00:00:00.000Z",
+    revokedAt: null,
+    status: "active",
+  };
+  const unlabelled = storedPassToRecord(base);
+  assert.equal(unlabelled.agentLabel, "YOUR AGENT");
+  assert.equal(unlabelled.agent, "YOUR AGENT");
+  assert.deepEqual(unlabelled.payees, base.payees);
+
+  const labelled = storedPassToRecord({ ...base, agentLabel: "research-bot-01" });
+  assert.equal(labelled.agentLabel, "research-bot-01");
+  assert.equal(labelled.agent, "research-bot-01");
+});
+
+test("the Worker bundles every vault pass asset, not just the old five", async () => {
+  const { PASS_ASSETS_BASE64 } = await import("../src/lib/pass-assets.generated.ts");
+  const expected = [
+    "icon", "icon2x", "icon3x",
+    "logo", "logo2x",
+    "strip", "strip2x",
+    "background", "background2x", "background3x",
+  ];
+  for (const key of expected) {
+    assert.equal(typeof PASS_ASSETS_BASE64[key], "string", `missing generated asset ${key}`);
+    assert.ok(PASS_ASSETS_BASE64[key].length > 20, `${key} is too short to be a PNG`);
+    assert.equal(Buffer.from(PASS_ASSETS_BASE64[key], "base64").subarray(0, 4).toString("hex"), "89504e47");
+  }
+});

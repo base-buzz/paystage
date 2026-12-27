@@ -112,12 +112,13 @@ Each entry answers an x402 v2 challenge in the \`Payment-Required\` header, and 
 - POST ${BASE}/v1/paid/evaluate_mcp_payment — $0.002 — the same evaluation at a path that always answers 402
 - POST ${BASE}/v1/evaluate_outstanding_auths — $0.002 — outstanding ERC-20 / Permit2 / EIP-3009 authorisations
 - GET ${BASE}/v1/gleif/entity?name=… — $0.05 — resolve a legal name to its LEI and ultimate parent
+- POST ${BASE}/v1/property/underwrite — $0.05 — cross-county property assessment trajectory, 311 distress index and owner litigation flags
 - POST ${BASE}/v1/intel402/seller?host=… — $0.02 — one seller's liveness, price and category
 - POST ${BASE}/v1/intel402/category?c=… — $0.03 — one category's price distribution
 - POST ${BASE}/v1/intel402/cost?host=…&calls=… — $0.01 — the cost of N calls versus the category median
 - POST ${BASE}/v1/intel402/wallet?address=… — $0.02 — stored payee-category observations for one EVM address at a pinned Base block height
 
-Free public routes include \`/mcp\` (Streamable HTTP), \`/mcp/chatgpt\`, \`/v1/screen\`, \`/health\`, and the read-only status and record routes listed in \`/openapi.json\`.
+Free public routes include \`/mcp\` (Streamable HTTP), \`/mcp/chatgpt\`, \`/v1/screen\`, \`/v1/screen/entity\`, \`/health\`, and the read-only status and record routes listed in \`/openapi.json\`.
 
 ## Verify a receipt
 
@@ -315,6 +316,27 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
         },
       },
       price_paid: { type: "object" },
+    },
+  },
+  "property-underwrite": {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "Cross-county property collateral underwriting",
+    type: "object",
+    required: ["ok", "properties", "trajectory", "asOf"],
+    properties: {
+      ok: { type: "boolean" },
+      query: { type: "object", description: "The normalised address, parcel and owner keys the query resolved to." },
+      properties: { type: "array", items: { type: "object" }, description: "Joined normalised records, strongest match band first, each with provenance." },
+      searched: { type: "object", description: "Per-source counts of records searched, so a zero is not confused with an unread source." },
+      truncated: { type: "boolean" },
+      trajectory: { type: "object", description: "Assessment points by year with deltas, gaps, CAGR and provenance." },
+      distress: { type: ["object", "null"], description: "NYC 311 distress index with counts, categories, window, provenance and caveat." },
+      litigation: { type: ["object", "null"], description: "Owner litigation flags with case name, number, court, role and provenance." },
+      refusals: { type: "array", items: { type: "object" }, description: "Sources the deployment could not read; never an empty list." },
+      caveats: { type: "array", items: { type: "string" } },
+      asOf: { type: "string", description: "The instant the answer was computed at." },
+      snapshot: { type: "string", description: "The dated capture the serving records came from." },
+      access: { type: "object", description: "Price paid, network, and the free-tier state when the call was free." },
     },
   },
   "gleif-entity": {

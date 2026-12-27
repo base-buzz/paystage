@@ -182,6 +182,10 @@ describe("the four products are the plan's own data", () => {
     expect(byId("opensanctions-sanctions")?.status).toBe("excluded");
     expect(byId("opensanctions-sanctions")?.licence).toContain("CC BY-NC 4.0");
     expect(byId("courtlistener-citations")?.licence).toContain("Public Domain Mark 1.0");
+    // #2054: the archive.org item's own metadata names Public Domain Mark 1.0, not CC0; the
+    // endpoint's "CC0 dockets only" rule emits no docket count until a CC0 source exists.
+    expect(byId("federal-court-dockets")?.licence).toContain("Public Domain Mark 1.0");
+    expect(byId("federal-court-dockets")?.licence).not.toContain("CC0-1.0");
     expect(byId("ais-archive-2016-to-2020")?.licence).toContain("AISHub terms");
     expect(byId("ofac-sdn")?.licence).toContain("terms not yet read");
     expect(byId("ofac-sdn")?.status).toBe("on-disk");
