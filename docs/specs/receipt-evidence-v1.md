@@ -88,6 +88,12 @@ transfer log `37` (`0x25`): 1000 atomic USDC to `0x00000000000000000000000000000
 `status: rejected`. The Base Sepolia RPC receipt read on 2026-12-27 has status `0x1` with two logs:
 log 36 (authorization) and log 37 (transfer, amount data `0x3e8` = 1000).
 
+## External reference example
+
+An independent, read-only example adapter is maintained outside this repository by BIU:
+[biubrave/x402-settlement-verifier](https://github.com/biubrave/x402-settlement-verifier). It is
+optional — not part of PayStage's verifier, and not a required dependency or an endorsement.
+
 ## What this does not change
 
 `receipt.v1.json`, its schema (`packages/receipt-verify/receipt.v1.schema.json`) and
