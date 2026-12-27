@@ -38,17 +38,17 @@ It never changes the signed verdict, and nothing in it is covered by the receipt
 | Field | Meaning |
 |---|---|
 | `schema`, `v` | this format |
-| `checkedAt` | ISO-8601 UTC time the evidence check ran |
+| `checkedAt` | ISO-8601 UTC time the evidence check ran. An offline replay records its replay time, not a fresh chain read |
 | `status` | `settled` · `rejected` · `pending` |
 | `reason` | one sentence: why the status is what it is |
-| `network` | CAIP-2 chain id of the transfer |
-| `txHash` | lowercase `0x` + 64 hex of the transaction |
-| `logIndex` | integer index of the transfer log in that transaction's receipt |
-| `blockNumber` | integer block that includes that log |
-| `boundBy` | the mechanism the check matched (for example `authorization`); a mechanism name, not a payer or seller identity |
-| `evidenceKey` | `network + ":" + normalized txHash + ":" + logIndex`; the lookup key for the same evidence |
+| `network` | CAIP-2 chain id of the transfer; `null` when `pending` with no transaction reference |
+| `txHash` | lowercase `0x` + 64 hex of the transaction; `null` when `pending` with no transaction reference |
+| `logIndex` | the transaction receipt's own `logIndex` of the transfer log (the filter-free receipt index, e.g. `37` = `0x25`), not the position in a filtered list and not another log's index; `null` when `pending` with no transaction reference |
+| `blockNumber` | integer block that includes that log; `null` when `pending` with no transaction reference |
+| `boundBy` | the mechanism the check matched (for example `authorization`); a mechanism name, not a payer or seller identity; `null` when `pending` with no transaction reference |
+| `evidenceKey` | `network + ":" + normalized txHash + ":" + logIndex`; the lookup key for the same evidence; `null` when `pending` with no transaction reference |
 | `orderBinding` | `unbound` unless a caller-side link exists; the sidecar holds no order, buyer or delivery state |
-| `scope` | the honest limits of the record |
+| `scope` | the honest limits of the record; `proves` is empty when `pending` with no transaction reference |
 
 ### Statuses
 
@@ -57,6 +57,13 @@ It never changes the signed verdict, and nothing in it is covered by the receipt
 - **`rejected`** — it exists but does not match the expected payment; `reason` says how.
 - **`pending`** — the check could not produce an answer (RPC unavailable, receipt not indexed,
   expired fixture). `pending` is not a failed payment and never triggers a retry or a new payment.
+
+### Pending with no reference
+
+When the check cannot name a transaction at all — for example a fixture that carries no `txHash` —
+the sidecar is `status: pending` with `network`, `txHash`, `logIndex`, `blockNumber`, `boundBy`
+and `evidenceKey` all **`null`** (never zero, never a placeholder hash), a `reason` such as
+`missing_tx_hash`, `orderBinding: unbound`, and an empty `scope.proves`.
 
 ## Rules
 
