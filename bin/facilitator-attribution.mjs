@@ -492,7 +492,7 @@ const output = {
   readOn,
   method: {
     attribution:
-      "A transfer is attributed to a facilitator only when its transaction sender (`tx.from`, the EIP-3009 submitter) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The USDC Transfer `from` is the buyer/authoriser, not the facilitator: a transfer whose tx.from equals the Transfer `from` is `self-settled`, and every other transfer whose sender is not on the map is `unattributed`. The payTo identifies the seller and is not used to infer a facilitator.",
+      "Every transfer's transaction sender (`tx.from`, the EIP-3009 submitter) is classified before any facilitator share is computed: `payee` when tx.from equals the USDC Transfer `to` (the payee relayed its own inflow; never facilitator-settled), `buyer` when tx.from equals the Transfer `from` (direct buyer send), `settler:<operator>` when tx.from is a sourced settler address whose recorded chain includes eip155:8453 in data/exclusions/facilitator-addresses.json, and `other` otherwise (unknown relayer or unresolved sender). The payTo identifies the seller and is not used to infer a facilitator.",
     fetch:
       `One eth_getLogs filter per block chunk over USDC on Base, topics = [Transfer, null, OR-list of the committed seller payTo addresses]. No per-address requests, no paid indexer, no key. Chunks are at most 50,000 blocks; a failed chunk is retried, halved, and then recorded as uncovered with its reason. Every unique transfer transaction hash is then joined to its transaction sender with batched eth_getTransactionByHash (up to ${TX_BATCH_SIZE} per JSON-RPC batch); a hash that cannot be resolved is recorded as unresolved and counted unattributed, never guessed from the buyer.`,
     sellerSet: {
@@ -529,13 +529,17 @@ const output = {
     entries: map.entries.map((entry) => ({
       operator: entry.operator,
       address: entry.address,
+      chain: entry.chain,
       source: entry.source,
+      ...(entry.sourceOrigin ? { sourceOrigin: entry.sourceOrigin } : {}),
       readOn: entry.readOn,
     })),
   },
   totals: summary.totals,
   split: summary.split,
+  roleSplit: summary.roleSplit,
   selfSettled: summary.selfSettled,
+  payee: summary.payee,
   unattributed: summary.unattributed,
   coverage: {
     ...summary.coverage,
@@ -565,8 +569,7 @@ console.log(`  rpc ${stats.endpoint ?? "none"} · ${stats.chunks} chunks · ${st
 console.log(`  tx senders ${senders.size}/${uniqueTransactions.length} resolved · ${unresolvedTransactions.length} unresolved · ${txStats.batches} batches`);
 console.log(`  scanned ${summary.totals.transfers7d} transfers ($${summary.totals.usdc.toFixed(2)})`);
 for (const row of summary.split) console.log(`  ${row.operator}: ${row.transfers7d} transfers, $${row.usdc.toFixed(2)}`);
-console.log(`  self-settled: ${summary.selfSettled.transfers7d} transfers, $${summary.selfSettled.usdc.toFixed(2)}`);
-console.log(`  unattributed: ${summary.unattributed.transfers7d} transfers, $${summary.unattributed.usdc.toFixed(2)}`);
+for (const row of summary.roleSplit) console.log(`  role ${row.role}: ${row.transfers7d} transfers, $${row.usdc.toFixed(2)}`);
 
 if (summary.totals.transfers7d === 0) process.exit(10);
 process.exit(0);

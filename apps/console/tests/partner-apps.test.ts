@@ -85,7 +85,9 @@ describe("the AX1 Console cohort counts once", () => {
     expect(clash?.partnerApp?.payers).toBe(478);
     const ordinary = market.rows.find((row) => row.host !== "x402.clashofcoins.com" && row.host !== "console.ax1.vc" && row.host !== "ax1-new.vercel.app");
     expect(ordinary?.partnerApp ?? null).toBeNull();
-    const expected = countSellerCohorts(sellers.map((seller) => seller.host));
+    /* The exclusion map can drop a facilitator settlement payee from the ranked rows (#671/#1780), so the
+       cohort count is over the rows the board actually ranks. */
+    const expected = countSellerCohorts(market.rows.map((row) => row.host));
     expect(market.summary.sellerCohorts).toEqual(expected);
     expect(market.summary.sellerCohorts?.collapsed).toBeGreaterThanOrEqual(2);
   });

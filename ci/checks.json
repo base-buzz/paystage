@@ -22,7 +22,8 @@
           "check-strikes",
           "check-social-claims",
           "check-seller-index-no-probe",
-          "check-seller-index.test"
+          "check-seller-index.test",
+          "check-facilitator-settler-map"
         ],
         "ci-build": [
           "root-build"
@@ -1229,6 +1230,11 @@
       "id": "hosted-test",
       "run": "npx vitest run",
       "cwd": "apps/hosted"
+    },
+    {
+      "id": "check-facilitator-settler-map",
+      "run": "node scripts/check-facilitator-settler-map.mjs",
+      "cwd": "."
     }
   ]
 }
