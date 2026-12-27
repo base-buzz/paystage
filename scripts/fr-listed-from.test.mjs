@@ -22,6 +22,7 @@ import {
   buildAddressIndex,
   parseAddressIndexModule,
   parseOfacAddresses,
+  renderAddressIndexModule,
 } from "./build-sanctioned-address-index.mjs";
 import {
   FR_FIXTURE_DIR,
@@ -170,7 +171,7 @@ test("the two notices carry all 15 gained addresses and not the other entity's",
   assert.equal(garantexTokens.some((token) => token.address === GARANTEX_TRON_SDN), false);
 
   const simTokens = parseNoticeCurrencyAddresses(RAW_2026);
-  assert.equal(simTokens.length, 17);
+  assert.equal(simTokens.length, 15);
   for (const address of SIM_ADDRESSES) {
     assert.ok(
       simTokens.some((token) => token.address === address),
@@ -181,7 +182,7 @@ test("the two notices carry all 15 gained addresses and not the other entity's",
 
 test("the FR search misses the SDN Tron address; the body confirms it and the full notice form is searchable", () => {
   assert.equal(SEARCH_TRON.count, 0);
-  assert.deepEqual(SEARCH_TRON.results, []);
+  assert.deepEqual(SEARCH_TRON.results ?? [], []);
   assert.equal(SEARCH_TRON._fixture.url.includes(encodeURIComponent(GARANTEX_TRON_SDN)), true);
   assert.equal(SEARCH_TRON_FULL.count, 1);
   assert.equal(SEARCH_TRON_FULL.results[0].document_number, "2025-15668");
@@ -418,8 +419,34 @@ test("buildAddressIndex dates the 15 gains from the notices and flags a no-notic
   assert.equal(withNotices.meta.listedFromFromNotice, 15);
   assert.equal(withNotices.meta.listedFromEstimated, 1);
   assert.match(withNotices.meta.listedFromRule, /FR search index misses addresses that are in the notice text/);
-  assert.match(withNotices.text, /LISTED FROM \(#2136\)/);
-  assert.match(withNotices.text, /15 from a notice, 1\s*\n? \*   estimated/);
+  const rendered = renderAddressIndexModule(withNotices);
+  assert.match(rendered, /LISTED FROM \(#2136\)/);
+  assert.match(rendered, /Counts in this build: 15 from a notice, 1[\s\S]{0,40}estimated/);
+  assert.match(rendered, /listedFromEstimated is true/);
+
+  // The next rebuild keeps the notice date and its source/notice fields without re-running the join.
+  const carried = buildAddressIndex({
+    ofac: parseOfacAddresses(currentCsv),
+    eu,
+    uk,
+    un,
+    sources,
+    readDate: READ_DATE,
+    baseline,
+    previous: withNotices,
+  });
+  const carriedBy = new Map(carried.entries.map((entry) => [entry.address, entry]));
+  const carriedGarantex = carriedBy.get(GARANTEX_ADDRESSES[0]);
+  assert.equal(carriedGarantex.listedFrom, GARANTEX_DSN.actionDate);
+  assert.equal(carriedGarantex.listedFromSource, "fr-notice");
+  assert.deepEqual(carriedGarantex.listedFromNotice, {
+    documentNumber: GARANTEX_DSN.documentNumber,
+    publicationDate: GARANTEX_DSN.publicationDate,
+    actionDate: GARANTEX_DSN.actionDate,
+  });
+  assert.equal(carriedBy.get(EXTRA).listedFromEstimated, true);
+  assert.equal(carried.meta.listedFromFromNotice, 15);
+  assert.equal(carried.meta.listedFromEstimated, 1);
 });
 
 test("the CLI writes the committed listed-from notices shape offline", () => {

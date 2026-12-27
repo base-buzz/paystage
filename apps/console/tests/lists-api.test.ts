@@ -191,6 +191,47 @@ describe("/lists JSON", () => {
     expect(page).toContain("!entry.correctedTo");
   });
 
+  it("exposes the FR notice dates for the GARANTEX and SIM gains and the estimated/source fields (#2136)", () => {
+    const index = listsPayload().sanctionedAddresses;
+    expect(index.listedFromFromNotice).toBe(15);
+    expect(index.listedFromEstimated).toBe(0);
+    expect(index.note).toContain("listedFromNotice");
+    expect(index.note).toContain("listedFromEstimated");
+    const garantex = index.entries.find(
+      (entry) => entry.address === "0x57ec89a0c056163a0314e413320f9b3abe761259",
+    );
+    expect(garantex).toMatchObject({
+      listedFrom: "2025-08-14",
+      listedFromSource: "fr-notice",
+      listedFromNotice: {
+        documentNumber: "2025-15668",
+        publicationDate: "2025-08-18",
+        actionDate: "2025-08-14",
+      },
+    });
+    const tron = index.entries.find((entry) => entry.address === "TFwjPScaJRCbSWVAywE1S1WgaU");
+    expect(tron?.listedFromNotice?.documentNumber).toBe("2025-15668");
+    const sim = index.entries.find(
+      (entry) => entry.address === "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+    );
+    expect(sim).toMatchObject({
+      listedFrom: "2026-03-12",
+      listedFromSource: "fr-notice",
+      listedFromNotice: {
+        documentNumber: "2026-05114",
+        publicationDate: "2026-03-17",
+        actionDate: "2026-03-12",
+      },
+    });
+    // A new-entity designation is not notice-dated by this join and keeps its snapshot first-seen.
+    const amnokgang = index.entries.find(
+      (entry) => entry.address === "0x0330070fd38ec3bb94f58fa55d40368271e9e54a",
+    );
+    expect(amnokgang?.listedFrom).toBe("2026-12-26");
+    expect(amnokgang?.listedFromNotice).toBeUndefined();
+    expect(amnokgang?.listedFromEstimated).toBeUndefined();
+  });
+
   it("carries the per-entry citation and date on the drainer list", () => {
     const drainers = listsPayload().lists.find((list) => list.id === "drainers")!;
     for (const entry of drainers.entries) {

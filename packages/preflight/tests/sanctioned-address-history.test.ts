@@ -306,6 +306,79 @@ describe("listing history and the removed state (#2122)", () => {
     expect(matchSanctionedAddress(NEW, index)).toHaveLength(1);
   });
 
+  it("dates GARANTEX's 7 gains and SIM Hyon Sop's 8 gains from the FR notices (#2136)", () => {
+    const GARANTEX_GAINS = [
+      "0x57ec89a0c056163a0314e413320f9b3abe761259",
+      "0x7ced75026204ac29c34bea98905d4c949f27361e",
+      "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+      "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+      "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+      "0xf4377eda661e04b6dda78969796ed31658d602d4",
+      "TFwjPScaJRCbSWVAywE1S1WgaU",
+    ];
+    const SIM_GAINS = [
+      "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+      "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+      "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+      "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+      "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff",
+      "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF",
+      "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1",
+      "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu",
+    ];
+    for (const address of GARANTEX_GAINS) {
+      const entry = SANCTIONED_ADDRESS_INDEX.find((row) => row.address === address);
+      expect(entry).toMatchObject({
+        list: "ofac-sdn",
+        listedFrom: "2025-08-14",
+        listedFromSource: "fr-notice",
+        listedFromNotice: {
+          documentNumber: "2025-15668",
+          publicationDate: "2025-08-18",
+          actionDate: "2025-08-14",
+        },
+        listedUntil: null,
+      });
+      expect(entry?.listedFromEstimated).toBeUndefined();
+      expect(entry?.prefixHistory).toEqual([
+        {
+          prefix: address.startsWith("0x") ? "ETH" : "TRX",
+          listedFrom: "2025-08-14",
+          listedUntil: null,
+        },
+      ]);
+    }
+    for (const address of SIM_GAINS) {
+      const entry = SANCTIONED_ADDRESS_INDEX.find((row) => row.address === address);
+      expect(entry).toMatchObject({
+        list: "ofac-sdn",
+        listedFrom: "2026-03-12",
+        listedFromSource: "fr-notice",
+        listedFromNotice: {
+          documentNumber: "2026-05114",
+          publicationDate: "2026-03-17",
+          actionDate: "2026-03-12",
+        },
+        listedUntil: null,
+      });
+      expect(entry?.listedFromEstimated).toBeUndefined();
+      expect(entry?.prefixHistory.every((row) => row.listedFrom === "2026-03-12")).toBe(true);
+    }
+    // The SDN prints the Tron gain truncated; the notice body carries the full address.
+    const tron = SANCTIONED_ADDRESS_INDEX.find((row) => row.address === "TFwjPScaJRCbSWVAywE1S1WgaU");
+    expect(tron?.listedFromNotice?.documentNumber).toBe("2025-15668");
+    expect(SANCTIONED_ADDRESS_INDEX_META.listedFromFromNotice).toBe(15);
+    expect(SANCTIONED_ADDRESS_INDEX_META.listedFromEstimated).toBe(0);
+    expect(SANCTIONED_ADDRESS_INDEX_META.listedFromRule).toMatch(/notice body/);
+    // A new-entity designation keeps its snapshot first-seen and is not notice-dated by this join.
+    const amnokgang = SANCTIONED_ADDRESS_INDEX.find(
+      (row) => row.address === "0x0330070fd38ec3bb94f58fa55d40368271e9e54a",
+    );
+    expect(amnokgang).toMatchObject({ listedFrom: "2026-12-26", listedUntil: null });
+    expect(amnokgang?.listedFromNotice).toBeUndefined();
+    expect(amnokgang?.listedFromEstimated).toBeUndefined();
+  });
+
   it("states the snapshot URL, date, hash and the 13 removed in the generated header", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
@@ -322,5 +395,8 @@ describe("listing history and the removed state (#2122)", () => {
     expect(source).toContain("257 addresses / 265 clauses");
     expect(source).toContain("removed rows kept in the index: 13");
     expect(source).toContain("with notice 12, without notice 1");
+    expect(source).toContain("LISTED FROM (#2136)");
+    expect(source).toContain("Counts in this build: 15 from a notice, 0");
+    expect(source).toContain("listedFromEstimated");
   });
 });

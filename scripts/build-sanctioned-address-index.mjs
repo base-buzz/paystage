@@ -820,6 +820,10 @@ export function buildAddressIndex({
       ...(previousEntry?.correctedFrom
         ? { correctedFrom: previousEntry.correctedFrom, correctedOn: previousEntry.correctedOn ?? readDate }
         : {}),
+      // #2136: a notice date / estimate already attached to this address travels across rebuilds.
+      ...(previousEntry?.listedFromSource ? { listedFromSource: previousEntry.listedFromSource } : {}),
+      ...(previousEntry?.listedFromNotice ? { listedFromNotice: previousEntry.listedFromNotice } : {}),
+      ...(previousEntry?.listedFromEstimated ? { listedFromEstimated: true } : {}),
       listedFrom: minDate(prefixHistory.map((row) => row.listedFrom)) ?? readDate,
       listedUntil: null,
       prefixHistory,
@@ -945,6 +949,10 @@ export function buildAddressIndex({
       listedUntil,
       prefixHistory,
       ...(entNums.length ? { entNums } : {}),
+      // #2136: keep the notice/estimate source attached to the date if the address left the list later.
+      ...(previousEntry?.listedFromSource ? { listedFromSource: previousEntry.listedFromSource } : {}),
+      ...(previousEntry?.listedFromNotice ? { listedFromNotice: previousEntry.listedFromNotice } : {}),
+      ...(previousEntry?.listedFromEstimated ? { listedFromEstimated: true } : {}),
     };
     const correction = correctionByOld.get(`${list}|${address}`);
     if (correction) {

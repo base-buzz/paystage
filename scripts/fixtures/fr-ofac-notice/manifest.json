@@ -31,5 +31,239 @@
     "semenovEthTokens": 8,
     "uniqueEthTokensInNotice": 98,
     "note": "The notice prints 90 TORNADO CASH Digital Currency Address--ETH tokens (89 valid 40-hex addresses plus the malformed 39-hex token for 0x03893a7c7463ae47d46bc7f091665f1893656003) and 8 SEMENOV, Roman addresses, printed twice (--From-- and --To--) and counted once here, so 98 unique tokens. R955's '35' is what a plain regex over the raw text finds, because most prefix/address pairs wrap across lines and page breaks; it is not the notice's address count."
+  },
+  "listedFrom": {
+    "note": "#2136 fixtures: the two Federal Register notices that announce the 15 address gains on already-listed OFAC SDN entities (GARANTEX ent 36025 +7 in FR 2025-15668, action 2025-08-14, published 2025-08-18; SIM, Hyon Sop ent 42498 +8 in FR 2026-05114, action 2026-03-12, published 2026-03-17) plus the FR search responses used to exercise the address search and the entity-search fallback.",
+    "documents": [
+      {
+        "documentNumber": "2025-15668",
+        "url": "https://www.federalregister.gov/api/v1/documents/2025-15668.json",
+        "publicationDate": "2025-08-18",
+        "actionDate": "2025-08-14",
+        "citation": "90 FR 40146",
+        "file": "2025-15668.json",
+        "sha256": "7239a34fe2bd47fb0959599893aa1f76fb9856e2350435d1d3938e789fba74d4",
+        "rawTextUrl": "https://www.federalregister.gov/documents/full_text/text/2025/08/18/2025-15668.txt",
+        "rawTextFile": "2025-15668.txt",
+        "rawTextSha256": "c206dc54f8662aa0e320fd89661014877708bc1182cc0034a36b8f4c757f4177"
+      },
+      {
+        "documentNumber": "2026-05114",
+        "url": "https://www.federalregister.gov/api/v1/documents/2026-05114.json",
+        "publicationDate": "2026-03-17",
+        "actionDate": "2026-03-12",
+        "citation": "91 FR 12904",
+        "file": "2026-05114.json",
+        "sha256": "a4980f1188514a0a5ff084e5e6e0ed912261d318404f5f5aebe365cca2fb0e28",
+        "rawTextUrl": "https://www.federalregister.gov/documents/full_text/text/2026/03/17/2026-05114.txt",
+        "rawTextFile": "2026-05114.txt",
+        "rawTextSha256": "3c51aad162df113de0b59fc4f281cff9648cf4d11bf6cd677670d582bf4267cd"
+      }
+    ],
+    "searches": [
+      {
+        "term": "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "file": "search-0x57ec89a0c056163a0314e413320f9b3abe761259.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "c6a3bfffe39e26b3605c6a6a4094a0065f51fcdd9e219f742e02a81637caa598"
+      },
+      {
+        "term": "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "file": "search-0x7ced75026204ac29c34bea98905d4c949f27361e.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "9a83ba1cf76e07311bae9dc560a3e404d93abda2d0093188b2b66b135690079c"
+      },
+      {
+        "term": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "file": "search-0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "fdca117fbb58ebd2ba90a2ca42770143490df4ea29184c4e00209ba8026f45b6"
+      },
+      {
+        "term": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "file": "search-0xb338962b92cd818d6aef0a32a9ecd01212a71f33.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "744e7d94e244dc22fecb27ea22322c77ca4094519f3fb7cdf7d7bc526609a9e5"
+      },
+      {
+        "term": "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "file": "search-0xd8500c631dc32fa18645b7436344a99e4825e10e.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "3c8fafb634845bf32581b1d3a7910248d0ea1101fe2a0971ae5a72d439da58b8"
+      },
+      {
+        "term": "0xf4377eda661e04b6dda78969796ed31658d602d4",
+        "file": "search-0xf4377eda661e04b6dda78969796ed31658d602d4.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xf4377eda661e04b6dda78969796ed31658d602d4",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "4a582e264847ce54f7a0f25fe7ac635d29fe5dd69dda1114344419281f2d98f2"
+      },
+      {
+        "term": "TFwjPScaJRCbSWVAywE1S1WgaU",
+        "file": "search-TFwjPScaJRCbSWVAywE1S1WgaU.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TFwjPScaJRCbSWVAywE1S1WgaU",
+        "count": 0,
+        "documents": [],
+        "sha256": "3e34fc5efa58208ea07312df0d7dff992744e1ef4a31c1865fbc9523fd6852c0"
+      },
+      {
+        "term": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "file": "search-0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "669f4d2b1981354f56b61eb854c24dcc641e54466da7ea8029584fc3fc8c0dc3"
+      },
+      {
+        "term": "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "file": "search-0x76ea76ca4eb727f18956ab93445a94c5280412b9.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "31a630fbdd9e7064e42010c5f411782f8b945e535968d0b44f8f56ccf07ee561"
+      },
+      {
+        "term": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "file": "search-0xd04e33461fea8302c5e1e13895b60cee8aefda7f.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "9f493d0dcd20711c9320aa2433e663676292378cb3a1080d9af970e5ebecac9b"
+      },
+      {
+        "term": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "file": "search-0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "53d88aedd59af209acd33565201e8ff8569d3b50f9ed51b75e4fe8757fd8b46b"
+      },
+      {
+        "term": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff",
+        "file": "search-0xfda1ec4a6178d4916b001a065422d31ebe5f62ff.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xfda1ec4a6178d4916b001a065422d31ebe5f62ff",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "eb8959a5ac08b66557d0e57c2aa55c63e44f1dbe19c62c5a7259d75f02b160aa"
+      },
+      {
+        "term": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF",
+        "file": "search-TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "2c0d25a0975b7bd7abd88d722a4e5f8287318aafc78a1936f3448012777dbdf4"
+      },
+      {
+        "term": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1",
+        "file": "search-TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "570c35a6b28ab189630711eed3ae41af94d97943b75cafb9008f8e83a3c74ed1"
+      },
+      {
+        "term": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu",
+        "file": "search-TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu",
+        "count": 1,
+        "documents": [
+          "2026-05114"
+        ],
+        "sha256": "758d4f48ea4c23f39e8ddba2f02084a758411c1afc972f702dd35ca2c21b73bd"
+      },
+      {
+        "term": "Garantex",
+        "file": "search-Garantex.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=Garantex",
+        "count": 11,
+        "documents": [
+          "2026-22962",
+          "2025-15668",
+          "2026-20371",
+          "2024-21796",
+          "2024-23430",
+          "2024-26229",
+          "2024-17804",
+          "2026-06963",
+          "2025-19571",
+          "2025-07837",
+          "2022-07616"
+        ],
+        "sha256": "ea9f7fcb44781454b715cf69953792bd0ec7dc3253211452e05fb818b740e27f"
+      },
+      {
+        "term": "SIM, Hyon Sop",
+        "file": "search-SIM, Hyon Sop.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=SIM%2C%20Hyon%20Sop",
+        "count": 3,
+        "documents": [
+          "2026-05114",
+          "2026-22962",
+          "2023-08944"
+        ],
+        "sha256": "6cb72831b1c53e5c3909fd505e8f99a84bff8654f42c06bc223ed8fae84b4e13"
+      },
+      {
+        "term": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD",
+        "file": "search-TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD.json",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD",
+        "count": 1,
+        "documents": [
+          "2025-15668"
+        ],
+        "sha256": "b3faed977cd19ada9db86758e521a49cfb7ef45823b0c973d116fc25d1587054"
+      }
+    ],
+    "verified": {
+      "garantexGains": 7,
+      "simGains": 8,
+      "garantexNotice": "2025-15668",
+      "garantexActionDate": "2025-08-14",
+      "simNotice": "2026-05114",
+      "simActionDate": "2026-03-12",
+      "tronSdnAddress": "TFwjPScaJRCbSWVAywE1S1WgaU",
+      "tronSdnAddressSearchCount": 0,
+      "tronNoticeAddress": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD",
+      "tronNoticeAddressSearchCount": 1,
+      "note": "The R961 shorthand 'the Tron address returns 0' is true for the SDN-printed 26-char form the join searches. The notice body prints the full 34-char address; an FR search for the full form returned 1 (2025-15668) on 2026-12-27. The body read is still required because the join's address is the SDN string. Searches for the 14 EVM gains return 1 (their notice); the SDN Tron address returns 0 and the entity search + body read is what confirms it."
+    }
   }
 }
