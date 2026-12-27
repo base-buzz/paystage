@@ -271,6 +271,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], ROOT);
   /* #2109: the fixture proving a transient external failure cannot fail the gate and a deterministic failure blocks. */
   runFast("test scripts/pre-push-gate", "node", ["--test", "scripts/pre-push-gate.test.mjs"], ROOT);
+  /* #1914: the enriched/curated label guard is offline and sub-second, so its negative fixture runs in the fast pass. */
+  runFast("test scripts/check-agentic-market-enriched", "node", ["--test", "scripts/check-agentic-market-enriched.test.mjs"], ROOT);
   for (const cheap of [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
@@ -285,6 +287,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1914: Agentic Market's `enriched` flag is its own admission decision, not the Bazaar curated list. The
+       committed 2026-12-23 capture and the rendered disclaimer must agree with R825; offline and sub-second. */
+    "check-agentic-market-enriched.mjs",
     /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
     "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not

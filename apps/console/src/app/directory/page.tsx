@@ -12,6 +12,7 @@ import {
 } from "@/lib/directory";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { DirectoryTable } from "@/components/DirectoryTable";
+import { AgenticMarketEnrichedPanel } from "@/components/AgenticMarketEnrichedPanel";
 
 /**
  * `/directory` — the public census of x402 merchants (#497).
@@ -90,6 +91,8 @@ export default function DirectoryPage() {
           ? ` ${view.withheld} row${view.withheld === 1 ? " is" : "s are"} withheld because it has no verified date or source.`
           : ""}
       </p>
+
+      <AgenticMarketEnrichedPanel />
 
       <h2>Categories</h2>
       <ul className="directory-taxonomy">

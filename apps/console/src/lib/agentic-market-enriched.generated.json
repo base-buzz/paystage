@@ -1,0 +1,73 @@
+{
+  "schema": "paystage-agentic-market-enriched/1",
+  "capturedOn": "2026-12-23",
+  "source": {
+    "name": "Agentic Market API",
+    "url": "https://api.agentic.market/v1/services",
+    "field": "enriched",
+    "kind": "per-service bool",
+    "readOn": "2026-12-23",
+    "study": "R825",
+    "method": "GET /v1/services (50/page, each service carrying an enriched boolean), then searched the 14 Bazaar curated hosts and the 8 uncurated requesters",
+    "note": "Snapshot of the Agentic Market API's per-service `enriched` boolean, read 2026-12-23 (R825). Not a live walk and not the Bazaar curated list. The API reported 5,436 services and 73 enriched at the read."
+  },
+  "counts": {
+    "servicesAtRead": 5436,
+    "enrichedAtRead": 73,
+    "curatedHosts": 14,
+    "curatedEnriched": 8,
+    "curatedNotEnriched": 6,
+    "marketOnlyEnriched": 4,
+    "requestersPresent": 5,
+    "requestersNotFound": 3
+  },
+  "curatedHosts": [
+    { "host": "api.exa.ai", "curated": true, "enriched": true },
+    { "host": "api.nansen.ai", "curated": true, "enriched": true },
+    { "host": "api.messari.io", "curated": true, "enriched": true },
+    { "host": "api.zerion.io", "curated": true, "enriched": true, "agenticMarketHost": "developers.zerion.io" },
+    { "host": "blockrun.ai", "curated": true, "enriched": true },
+    { "host": "pro-api.coingecko.com", "curated": true, "enriched": true },
+    { "host": "pro-api.coinmarketcap.com", "curated": true, "enriched": true, "agenticMarketHost": "coinmarketcap.com" },
+    { "host": "stableupload.dev", "curated": true, "enriched": true },
+    { "host": "stableenrich.dev", "curated": true, "enriched": false },
+    { "host": "stablefinance.dev", "curated": true, "enriched": false },
+    { "host": "stableflare.dev", "curated": true, "enriched": false },
+    { "host": "stabletravel.dev", "curated": true, "enriched": false },
+    { "host": "rentcast.x402.paysponge.com", "curated": true, "enriched": false },
+    { "host": "wolframalpha.x402.paysponge.com", "curated": true, "enriched": false }
+  ],
+  "marketOnlyEnriched": [
+    {
+      "host": "paysponge.com",
+      "curated": false,
+      "enriched": true,
+      "note": "The gateway; 356 endpoints at the R825 read."
+    },
+    { "host": "developers.rentcast.io", "curated": false, "enriched": true },
+    { "host": "products.wolframalpha.com", "curated": false, "enriched": true },
+    {
+      "host": "coinmarketcap.com",
+      "curated": false,
+      "enriched": true,
+      "note": "Agentic Market host for the curated pro-api.coinmarketcap.com row: counted in the 8 of 14, not an extra enriched service."
+    }
+  ],
+  "requesters": [
+    { "name": "checkpoint402", "host": "api.checkpoint402.com", "curated": false, "enriched": false },
+    { "name": "lrsinteractive", "host": "api.lrsinteractive.co", "curated": false, "enriched": false },
+    { "name": "paystage", "host": "api.paystage.xyz", "curated": false, "enriched": false },
+    { "name": "cryptyx", "host": "cryptyx.ai", "curated": false, "enriched": false },
+    { "name": "rent.slyd.ai", "host": "rent.slyd.ai", "curated": false, "enriched": false }
+  ],
+  "requestersNotFound": [
+    { "name": "agents-trust", "host": "api.agents-trust.com" },
+    { "name": "linkrra", "host": "pool.linkrra.com" },
+    { "name": "inference.ai.exchange", "host": "router.inference.ai.exchange" }
+  ],
+  "notes": [
+    "Read 2026-12-23 in R825 from GET https://api.agentic.market/v1/services: 5,436 services, 50 per page, each carrying an `enriched` boolean; 73 services were enriched at the read. The flag is per service and this is a snapshot, not a live walk.",
+    "R880's full walk on 2026-12-24 read 5,489 services and counted 73 enriched, with the same 8 of 14 curated hosts enriched and 6 not; it names paysponge.com, developers.rentcast.io and products.wolframalpha.com as enriched outside the curated set.",
+    "coinmarketcap.com is the Agentic Market host for the curated pro-api.coinmarketcap.com row. R825 lists it among the hosts enriched outside the curated host strings; it is counted in the 8 of 14, not as an extra enriched service."
+  ]
+}

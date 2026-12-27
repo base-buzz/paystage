@@ -17,12 +17,14 @@
           "check-provenance-wording",
           "check-count-claims",
           "check-claims",
+          "check-agentic-market-enriched",
           "check-numeric-boundary",
           "check-examples",
           "check-strikes",
           "check-social-claims",
           "check-seller-index-no-probe",
-          "check-seller-index.test"
+          "check-seller-index.test",
+          "check-agentic-market-enriched.test"
         ],
         "ci-build": [
           "root-build"
@@ -314,6 +316,16 @@
     {
       "id": "check-claims",
       "run": "node scripts/check-claims.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agentic-market-enriched",
+      "run": "node scripts/check-agentic-market-enriched.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agentic-market-enriched.test",
+      "run": "node --test scripts/check-agentic-market-enriched.test.mjs",
       "cwd": "."
     },
     {
