@@ -13,7 +13,7 @@ import {
   topInflowRows,
   topInflowSentence,
 } from "@/lib/market-inflow";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { MARKET_OVER_CAP_DATE, MARKET_OVER_CAP_HEADLINE, marketOverCapSentence } from "@/lib/market-over-cap";
 
@@ -62,6 +62,9 @@ export function InflowBandPanel() {
       {/* #1854 / R822: the price band's over-cap rule. The quote is the price signed; the guard warns and never clamps. */}
       <p className="board-note" data-over-cap-rule data-over-cap-date={MARKET_OVER_CAP_DATE}>
         <strong>{MARKET_OVER_CAP_HEADLINE}.</strong> {marketOverCapSentence()}
+      </p>
+      <p className="board-note" data-transfers-definition>
+        <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
       </p>
 
       <div className="board-table-wrap">

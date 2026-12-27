@@ -20,7 +20,7 @@
  */
 import { DIRECTORY, type DirectoryRow } from "@/lib/directory";
 import { PAYEE_MARKET, type PayeeMarketRow } from "@/lib/market-payees";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 import {
   ONE_SHOT_PAYEE_LABEL,
@@ -211,7 +211,7 @@ function settlementResult(address: string, row: PayeeMarketRow): ScanResult {
     externalHref: null,
     source: payeeSource(),
     facts: [
-      { label: TRANSFERS_INDEX_LABEL, value: count.format(row.transfers7d), note: "the observatory's reported 7-day count, not settled value" },
+      { label: TRANSFERS_INDEX_LABEL, value: count.format(row.transfers7d), note: `the observatory's reported 7-day count, not settled value. ${TRANSFERS_DEFINITION_CORE}` },
       { label: "7-day income", value: money(row.incomeUsd), note: "the observatory's relative index, not settled value" },
       { label: "host listings", value: count.format(row.hosts) },
       { label: "rank by transfers", value: rank === null ? "not ranked" : `#${count.format(rank)} of ${count.format(PAYEE_MARKET.totals.payees)}` },
@@ -396,7 +396,7 @@ function providerResult(record: ProviderResourceRecord, kind: "provider" | "pric
     },
     facts: [
       { label: "quoted price", value: record.priceUsdText },
-      { label: TRANSFERS_INDEX_LABEL, value: record.transfers7d === null ? "not known" : count.format(record.transfers7d), note: "the observatory's reported 7-day count, not settled value" },
+      { label: TRANSFERS_INDEX_LABEL, value: record.transfers7d === null ? "not known" : count.format(record.transfers7d), note: `the observatory's reported 7-day count, not settled value. ${TRANSFERS_DEFINITION_CORE}` },
       { label: "7-day income", value: record.income7dUsd === null ? "not known" : money(record.income7dUsd), note: "reported by the observatory, not settled value" },
       { label: "payer wallets", value: payerCount === null ? "not known" : count.format(payerCount) },
       { label: "per transfer", value: perTransfer === null ? "not known" : money(perTransfer) },

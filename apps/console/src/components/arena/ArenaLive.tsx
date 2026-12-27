@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { nzClock } from "@/lib/arena-time";
 import { changedKeys, frameValues, newIds, type FlashValues } from "@/lib/arena-flash";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import {
   captureSummary,
   degradeLine,
@@ -127,6 +127,9 @@ export function ArenaLiveView({ mode, block, rows, flashBlock, flashIds, summary
             <span>
               {TRANSFERS_INDEX_LABEL} <b>{summary.reportedTransfers7d.toLocaleString("en-US")}</b>
             </span>
+          </p>
+          <p className="arena-live-degraded-line" data-transfers-definition>
+            {TRANSFERS_DEFINITION_CORE}
           </p>
         </div>
       ) : mode === "connecting" ? (

@@ -13,7 +13,7 @@ import {
 import { TableFilter } from "@/components/admin/TableFilter";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_CAVEAT, INFLOW_LABEL, money as inflowMoney, perTransferIncome } from "@/lib/market-inflow";
-import { transfersIndexCount } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, transfersIndexCount } from "@/lib/transfers-index";
 
 /**
  * The sellers page — the first Sift page (#668).
@@ -118,6 +118,9 @@ export default async function ProspectsPage() {
           </p>
           <p className="lp-note" data-inflow-caveat style={{ marginBottom: 10 }}>
             <strong>USDC inflow, not x402 revenue.</strong> {INFLOW_CAVEAT}.
+          </p>
+          <p className="lp-note" data-transfers-definition style={{ marginBottom: 10 }}>
+            <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
           </p>
           <TableFilter head={["Host", "Category", "Price", "x402scan demand", `${INFLOW_LABEL} 7d`, "Score", "Verified"]}>
           <table className="admin-table" style={{ width: "100%", fontSize: 13 }}>

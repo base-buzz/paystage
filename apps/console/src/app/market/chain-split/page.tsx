@@ -43,7 +43,7 @@ import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { SolanaSharedLegPanel } from "@/components/SolanaSharedLegPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
-import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
@@ -743,7 +743,8 @@ export default function ChainSplitPage() {
             <span className="chain-split-code">{week.capture.used.sha256}</span>, {week.capture.used.rows.toLocaleString("en-US")}{" "}
             rows).
             <br />
-            <strong>What <span className="chain-split-code">transfers7d</span> is:</strong> {TRANSFERS_INDEX_NOTE}
+            <strong>What <span className="chain-split-code">transfers7d</span> is:</strong> {TRANSFERS_INDEX_NOTE}{" "}
+            {TRANSFERS_DEFINITION_CORE}
             <br />
             <strong>Market denominator and outlier:</strong>{" "}
             <span className="chain-split-code">income7dCounted</span>, <span className="chain-split-code">providers</span>,{" "}

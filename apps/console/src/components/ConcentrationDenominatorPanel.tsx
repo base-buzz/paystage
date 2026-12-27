@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import {
   MARKET_CONCENTRATION,
   ORGANIC_SELLER_TREND,
@@ -147,6 +147,9 @@ export function ConcentrationDenominatorPanel() {
             capture — the unit is provider host records, not wallets, and this is not settled income or an x402 call
             count. Source: <code style={{ fontSize: 11 }}>{own.sourceFile}</code> row {own.at} (
             <a href={own.source} rel="noreferrer">logicnodes observatory</a>).
+          </p>
+          <p style={SMALL_STYLE} data-transfers-definition>
+            {TRANSFERS_DEFINITION_CORE}
           </p>
         </div>
 

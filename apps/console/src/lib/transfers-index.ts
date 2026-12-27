@@ -21,6 +21,19 @@ export const TRANSFERS_INDEX_UNIT = "the x402 Observatory's reported USDC transf
 /** The range, stated so a reader cannot mistake it for a bounded score. */
 export const TRANSFERS_INDEX_RANGE = "a whole number of 0 or more with no upper bound, not a 0–1 score";
 
+/**
+ * #1944: the sourced definition from #1042, carried into the console beside every 7-day transfer
+ * figure. The source documents its *income* number on Base over 7 days; the event and chain of
+ * `transfers7d` are documented nowhere (R256, read 2026-12-12). The URL and the read date travel
+ * with the sentence (rule 28), and this is the one copy every surface imports.
+ */
+export const TRANSFERS_DEFINITION_SOURCE = "https://logicnodes.io/observatory";
+export const TRANSFERS_DEFINITION_READ_AT = "2026-12-12";
+export const TRANSFERS_DEFINITION_CORE =
+  "USDC received by the payout address on Base over 7 days — the source's own income definition, " +
+  `${TRANSFERS_DEFINITION_SOURCE}, read ${TRANSFERS_DEFINITION_READ_AT}; the event and chain of ` +
+  "transfers7d are not documented by the source; not an x402 call count";
+
 /** The full definition, for a note printed once per page rather than beside every cell. */
 export const TRANSFERS_INDEX_NOTE =
   `The transfer figure is a relative index — ${TRANSFERS_INDEX_LABEL}: ${TRANSFERS_INDEX_UNIT}, ${TRANSFERS_INDEX_RANGE}. ` +

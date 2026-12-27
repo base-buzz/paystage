@@ -30,6 +30,7 @@
 import OBSERVATORY from "@/lib/market-observatory.generated.json";
 import SHARE from "@/lib/x402-share.generated.json";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
+import { TRANSFERS_DEFINITION_CORE } from "@/lib/transfers-index";
 
 /** The source's own sentence for its 7-day income figure (read 2026-12-12, R256 / R452). */
 export const OBSERVATORY_INCOME_SOURCE_SENTENCE =
@@ -53,7 +54,8 @@ export const OBSERVATORY_TRANSFERS7D_NOTE =
   `A 2026-12-17 read of Arbitrum, Polygon and Optimism found 4 of the 681 tail payees the field reports at 0 with a USDC receipt ` +
   `on Arbitrum or Optimism; the unread chains are ${OBSERVATORY_UNREAD_CHAINS_LABEL}. ` +
   `For a host with a multi-chain payee set the count is across the shared payee set, not Base: bitrefill's report is ` +
-  `1,644 transfers / $146,430.61 against 138 transfers / $16,988.42 measured on Base for the same set (R730, 2026-12-21).`;
+  `1,644 transfers / $146,430.61 against 138 transfers / $16,988.42 measured on Base for the same set (R730, 2026-12-21). ` +
+  TRANSFERS_DEFINITION_CORE;
 
 export type CoverageKind = "base-only" | "multi-chain" | "source-reported" | "unstated";
 

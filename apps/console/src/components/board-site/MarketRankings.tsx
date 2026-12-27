@@ -6,6 +6,7 @@ import {
   transfersRankingCaption,
 } from "@/lib/market-rankings";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
+import { TRANSFERS_DEFINITION_CORE } from "@/lib/transfers-index";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_BY_HOST, INFLOW_CAVEAT, INFLOW_LABEL, bandFor, money as inflowMoney } from "@/lib/market-inflow";
@@ -64,6 +65,9 @@ export function TransfersRanking() {
         <h2 id="transfers-ranking-heading">Ranked by transfers (7-day)</h2>
         <span className="board-section-sub">host listings · capture {RANKING_CAPTURE_DATE}</span>
       </div>
+      <p className="board-note" data-transfers-definition>
+        <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
+      </p>
       <div className="board-table-wrap">
         <table className="board-table" data-ranking-table="transfers">
           <caption className="board-caption" data-ranking-caption>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
+import { TRANSFERS_DEFINITION_CORE } from "@/lib/transfers-index";
 import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
 import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
@@ -115,6 +116,9 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
             <PayeeFigure key={figure.id} figure={figure} />
           ))}
         </dl>
+        <p className="bs-prose" data-transfers-definition>
+          <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
+        </p>
       </section>
 
       <section className="bs-section" aria-labelledby="hosts-heading">

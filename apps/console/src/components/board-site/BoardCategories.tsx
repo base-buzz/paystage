@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import {
   BOARD_CATEGORY_LIST,
   CATEGORY_CAPTURE,
@@ -236,7 +236,10 @@ export function BoardCategories() {
             dated by the capture above. <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}. The transfer
             figure is a relative index — {TRANSFERS_INDEX_LABEL} — not a chain-verifiable transaction count or settled
             value. {INCOME_REPEAT_WARNING} A shared payout address reports the same USDC inflow
-            on each host that advertises it; the category total is the sum of those per-host rows.
+            on each host that advertises it; the category total is the sum of those per-host rows.{" "}
+            <span data-transfers-definition>
+              <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
+            </span>
           </p>
         </section>
       ))}

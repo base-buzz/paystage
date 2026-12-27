@@ -49,6 +49,7 @@ import {
 } from "@/lib/arena";
 import { nzClock, nzStamp, nzZone } from "@/lib/arena-time";
 import { BASESCAN_TX, shortAddress } from "@/lib/board-model";
+import { TRANSFERS_DEFINITION_CORE } from "@/lib/transfers-index";
 
 
 /** The three avatar tints are decorative only; the figure beside them is the fact. */
@@ -311,6 +312,9 @@ export function CoinsPanel({
           Source: board query →
         </a>{" "}
         {CARD_COUNT_PROVENANCE} {CARD_SPLIT_PROVENANCE}
+      </p>
+      <p className="arena-panel-note" data-transfers-definition>
+        {TRANSFERS_DEFINITION_CORE}
       </p>
       <p className="arena-panel-note" data-season-points-rule>
         {SEASON_POINTS_NOTE}

@@ -3,7 +3,7 @@ import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_CAPTURE_DATE, INFLOW_CAVEAT, INFLOW_LABEL, topInflowSentence } from "@/lib/market-inflow";
-import { transfersIndexCount } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { X402StatsParityPanel } from "@/components/X402StatsParityPanel";
@@ -438,6 +438,10 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-income-repeat-sentence>
         <strong>USDC inflow is per payee.</strong> {INCOME_REPEAT_WARNING}
+      </p>
+
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-transfers-definition>
+        <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
       </p>
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-network-coverage="observatory.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>

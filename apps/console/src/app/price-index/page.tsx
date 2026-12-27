@@ -52,7 +52,7 @@ import {
 import { productClass } from "@/lib/product-names";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
-import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
@@ -281,6 +281,9 @@ export default function PriceIndexPage() {
         </p>
         <p className="mt-2 text-xs leading-relaxed text-ink/50" data-transfers-index-note>
           {TRANSFERS_INDEX_NOTE}
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50" data-transfers-definition>
+          {TRANSFERS_DEFINITION_CORE}
         </p>
         {/*
           #810: the series publishes attributed income, so the population it includes belongs beside it. The

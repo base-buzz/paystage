@@ -10,7 +10,7 @@ import {
   incomeScopeSentence,
   payeeSetChains,
 } from "@/lib/market-income-scope";
-import { transfersIndexCount } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, transfersIndexCount } from "@/lib/transfers-index";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 
@@ -136,6 +136,9 @@ export function IncomeScopePanel() {
         Provider report ({INFLOW_LABEL}): {transfersIndexCount(record.providerReport.transfers7d)} /{" "}
         {formatScopeUsd(record.providerReport.income7dUsd)} across the set ({record.providerReport.windowNote}) ·{" "}
         {record.payeeSetSource}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-ink/50" data-transfers-definition>
+        <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
       </p>
       <p className="mt-2 text-xs leading-relaxed text-ink/50" data-income-repeat-sentence>
         <strong>Income is per payee.</strong> The provider report figure is the payee&apos;s income, repeated on

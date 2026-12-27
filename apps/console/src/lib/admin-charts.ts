@@ -13,6 +13,7 @@ import { ADMIN_DAILY_READERS, type AdminDailyData, type DailySeries } from "@/li
 import { TABS, type TabId } from "@/lib/tabs";
 import { formatDay, formatInteger, formatPercent, formatSpendUsd, formatUsdc } from "@/lib/admin-format";
 import { PROVENANCE_LABELS, type ProvenanceLabel } from "@/lib/provenance";
+import { TRANSFERS_DEFINITION_CORE } from "@/lib/transfers-index";
 
 /**
  * The `/charts` page's series model.
@@ -1437,7 +1438,7 @@ export function marketCharts(data: MarketData): TabCharts {
       label: "Transfers · 7d",
       value: latest?.transfers7d !== null && latest?.transfers7d !== undefined ? formatInteger(latest.transfers7d) : "not measured",
       raw: latest?.transfers7d ?? null,
-      note: "observatory-reported USDC transfers · 7d",
+      note: `observatory-reported USDC transfers · 7d — ${TRANSFERS_DEFINITION_CORE}`,
       unavailable: hasHistory ? null : "no committed capture series",
       asOf: latest?.at ?? data.readAt,
       window,
@@ -1544,6 +1545,7 @@ export function marketCharts(data: MarketData): TabCharts {
     latest?.transfers7d !== null && latest?.transfers7d !== undefined ? formatInteger(latest.transfers7d) : "—",
     latest?.transfers7d ?? null,
     "market-observatory.generated.json · history",
+    TRANSFERS_DEFINITION_CORE,
   );
 
   if (!hasHistory || countedSeries.every((value) => value === null)) {

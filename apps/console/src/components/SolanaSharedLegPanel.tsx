@@ -9,6 +9,7 @@ import {
   solanaLegMoonbeamOwnSentence,
   type SolanaLegRecord,
 } from "@/lib/market-solana-leg";
+import { TRANSFERS_DEFINITION_CORE } from "@/lib/transfers-index";
 
 const wrap = { overflowWrap: "break-word" } as const;
 
@@ -79,6 +80,9 @@ export function SolanaSharedLegPanel({ record = SOLANA_LEG }: { record?: SolanaL
       </p>
       <p className="mt-3 max-w-4xl break-words text-sm leading-relaxed text-ink/70" data-solana-shared-leg-hosts style={wrap}>
         {solanaLegHostsSentence(record)}
+      </p>
+      <p className="mt-3 max-w-4xl break-words text-sm leading-relaxed text-ink/70" data-transfers-definition style={wrap}>
+        <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
       </p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {record.sharedSet.hostRecords.map((row) => (

@@ -45,7 +45,7 @@ import {
   splitZeroFieldSentence,
 } from "@/lib/market-payee-split";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
-import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
 import {
   CLUSTER_LIMITS,
   PAYEE_CLUSTERS,
@@ -135,6 +135,9 @@ export default function PayeeMarketPage() {
           <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.transfers7d">{formatCount(market.totals.transfers7d)}</p>
           <p className="mt-1 text-xs text-ink/55">
             de-duplicated per payee, 7-day observatory window · {TRANSFERS_INDEX_RANGE}; {TRANSFERS_INDEX_UNIT}
+          </p>
+          <p className="mt-1 text-xs text-ink/55" data-transfers-definition>
+            {TRANSFERS_DEFINITION_CORE}
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">

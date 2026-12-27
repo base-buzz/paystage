@@ -2,7 +2,7 @@ import { BASESCAN_ADDRESS, BASESCAN_TX, formatUtc } from "@/lib/board-model";
 import type { PayeeHeld } from "@/lib/scan";
 import { money, shortPayee } from "@/lib/scan";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
   BUYER_CLASS,
@@ -61,6 +61,7 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
             <dd>
               {count.format(market.transfers7d)}
               <span className="scan-fact-note">{TRANSFERS_INDEX_LABEL}: the observatory&apos;s reported 7-day count, not settled value</span>
+              <span className="scan-fact-note" data-transfers-definition>{TRANSFERS_DEFINITION_CORE}</span>
             </dd>
           </div>
           <div>

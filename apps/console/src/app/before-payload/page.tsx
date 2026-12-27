@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "../landing.css";
 import "./before-payload.css";
-import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import {
   BEFORE_PAYLOAD,
   beforePayloadProblems,
@@ -222,6 +222,9 @@ export default function BeforePayloadPage() {
               <dd data-observatory-payers={observatory.payerAddresses7d}>{count(observatory.payerAddresses7d)}</dd>
             </div>
           </dl>
+          <p className="before-payload-rows-note" data-transfers-definition>
+            <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
+          </p>
           <table
             className="before-payload-rows"
             data-observatory-rows={`${observatory.at}:${previous?.at ?? ""}`}

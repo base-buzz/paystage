@@ -8,7 +8,7 @@ import {
   type MarketView,
 } from "@/lib/board-model";
 import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
-import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { TRANSFERS_DEFINITION_CORE, TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { MARKET, MARKET_NOTE, marketCounts, marketSources } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
@@ -409,6 +409,9 @@ export function MarketTable({
           apps count in their Console&apos;s cohort once, not as a second independent seller. {partnerAppRelationSentence()}
         </p>
       ) : null}
+      <p className="board-note" data-transfers-definition>
+        <strong>What the 7-day transfer figure is.</strong> {TRANSFERS_DEFINITION_CORE}
+      </p>
     </section>
   );
 }
