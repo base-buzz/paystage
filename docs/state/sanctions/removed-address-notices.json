@@ -14,10 +14,19 @@
     "path": "scripts/fixtures/fr-ofac-notice/removed-13.json",
     "count": 13
   },
+  "currentStatus": {
+    "source": "docs/state/sanctions/index.json",
+    "sourceDate": "2026-12-08"
+  },
   "counts": {
     "removed": 13,
     "withNotice": 12,
-    "withoutNotice": 1
+    "withoutNotice": 1,
+    "byRemovalKind": {
+      "entity_delisted": 12,
+      "address_removed_entity_still_listed": 0,
+      "removed_no_notice_found": 1
+    }
   },
   "addresses": [
     {
@@ -136,7 +145,18 @@
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
       ],
-      "noticeAddressAsPrinted": "0x03893a7c463ae47d46bc7f091665f1893656003"
+      "noticeAddressAsPrinted": "0x03893a7c463ae47d46bc7f091665f1893656003",
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x07687e702b410fa43f4cb4af7fa097918ffd2730",
@@ -253,7 +273,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc",
@@ -370,7 +401,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x22aaa7720ddd5388a3c0a3333430953c68f1849b",
@@ -487,7 +529,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x23773e65ed146a459791799d01336db287f25334",
@@ -604,7 +657,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x2717c5e28cf931547b621a5dddb772ab6a35b701",
@@ -721,7 +785,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x47ce0c6ed5b0ce3d3a51fdb1c52dc66a7c3c2936",
@@ -838,7 +913,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0x910cbd523d972eb0a6f4cae4618ad62622b39dbf",
@@ -955,7 +1041,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0xa160cdab225685da1d56aa342ad8841c3b53f291",
@@ -1072,7 +1169,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0xd21be7248e0197ee08e0c20d4a96debdac3d20af",
@@ -1189,7 +1297,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0xd4b88df4d29f5cedd6857912842cff3b20c8cfa3",
@@ -1306,7 +1425,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
@@ -1423,7 +1553,18 @@
         "0xf67721a2d8f736e75a49fdd7fad2e31d8676542a",
         "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
         "0xffbac21a641dcfe4552920138d90f3638b3c9fba"
-      ]
+      ],
+      "removalKind": "entity_delisted",
+      "entityName": "TORNADO CASH",
+      "entityRole": "entity",
+      "currentStatus": "delisted",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "action",
+        "value": "2025-03-21"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": "entity_removed"
     },
     {
       "address": "17a5bpKvEp1j1Trs4qTbcNZrby53JbaS9C",
@@ -1439,7 +1580,18 @@
       "removedAsOf": "2026-12-27",
       "firstSeenAbsent": true,
       "firstSeenAbsentDate": "2026-12-27",
-      "reason": "no OFAC notice found for this address (FR API search 2026-12-27)"
+      "reason": "no OFAC notice found for this address (FR API search 2026-12-27)",
+      "removalKind": "removed_no_notice_found",
+      "entityName": "FAYZIMATOV, Farrukh Furkatovitch",
+      "entityRole": "individual",
+      "currentStatus": "not_found",
+      "currentRecordId": null,
+      "removalDate": {
+        "kind": "first_seen_absent",
+        "value": "2026-12-27"
+      },
+      "currentStatusAsOf": "2026-12-08",
+      "removalScope": null
     }
   ]
 }

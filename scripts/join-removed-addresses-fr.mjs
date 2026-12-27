@@ -43,11 +43,14 @@ import {
   createOfflineFetch,
   searchOfacNoticeForAddress,
 } from "./lib/fr-ofac-notice.mjs";
+import { classifyRemoval } from "./lib/removal-kind.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_INDEX = join(ROOT, "packages", "preflight", "src", "sanctioned-address-index.ts");
 export const DEFAULT_OUT = join(ROOT, "docs", "state", "sanctions", "removed-address-notices.json");
 export const DEFAULT_OFFLINE_DIR = FR_FIXTURE_DIR;
+export const DEFAULT_NAME_INDEX = join(ROOT, "docs", "state", "sanctions", "index.json");
+export const NAME_INDEX_SOURCE = "docs/state/sanctions/index.json";
 
 export const GENERATOR = "scripts/join-removed-addresses-fr.mjs";
 export const FR_SEARCH_API = "https://www.federalregister.gov/api/v1/documents.json?conditions[term]=<address>";
@@ -127,10 +130,36 @@ export function normaliseRemovedRows(rows) {
 }
 
 /**
- * Join the removed rows to their FR notice. Returns per-address records; a fetch error
- * rejects (the CLI then writes nothing).
+ * Load today's sanctions name index (`docs/state/sanctions/index.json`) for the #2130 current-status
+ * lookup. The OFAC SDN source date is the status as-of, not the removal date.
  */
-export async function joinRemovedAddresses({ removed, fetch, readDate }) {
+export function loadCurrentNameIndex(path = DEFAULT_NAME_INDEX) {
+  if (!existsSync(path)) throw new Error(`name index not found: ${path}`);
+  let data;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new Error(`name index is not readable JSON: ${path} (${error?.message ?? error})`);
+  }
+  if (!Array.isArray(data?.records)) throw new Error(`name index has no records array: ${path}`);
+  return {
+    records: data.records,
+    sourceDate: data.lists?.["ofac-sdn"]?.sourceDate ?? null,
+  };
+}
+
+/**
+ * Join the removed rows to their FR notice. Returns per-address records; a fetch error
+ * rejects (the CLI then writes nothing). `currentNameRecords` is today's sanctions name
+ * index; the #2130 classifier uses it to say whether the entity is still listed.
+ */
+export async function joinRemovedAddresses({
+  removed,
+  fetch,
+  readDate,
+  currentNameRecords = [],
+  currentStatusAsOf = null,
+}) {
   const records = [];
   for (const row of removed) {
     const notice = await searchOfacNoticeForAddress(row.address, {
@@ -158,32 +187,92 @@ export async function joinRemovedAddresses({ removed, fetch, readDate }) {
         noticeAddresses: notice.noticeAddresses,
       };
       if (notice.noticeAddressAsPrinted) record.noticeAddressAsPrinted = notice.noticeAddressAsPrinted;
-      records.push(record);
+      records.push(withRemovalKind(record, row, notice, currentNameRecords, currentStatusAsOf));
     } else {
-      records.push({
-        address: row.address,
-        list: row.list,
-        prefix: row.prefix ?? null,
-        entity: row.entity ?? null,
-        sdnEntity: row.entity ?? null,
-        documentNumber: null,
-        actionDate: null,
-        publicationDate: null,
-        notificationReadDate: readDate,
-        listedUntil: row.listedUntil ?? null,
-        removedAsOf: row.removedAsOf ?? null,
-        firstSeenAbsent: true,
-        firstSeenAbsentDate: row.removedAsOf ?? row.listedUntil ?? null,
-        reason: `no OFAC notice found for this address (FR API search ${readDate})`,
-      });
+      records.push(
+        withRemovalKind(
+          {
+            address: row.address,
+            list: row.list,
+            prefix: row.prefix ?? null,
+            entity: row.entity ?? null,
+            sdnEntity: row.entity ?? null,
+            documentNumber: null,
+            actionDate: null,
+            publicationDate: null,
+            notificationReadDate: readDate,
+            listedUntil: row.listedUntil ?? null,
+            removedAsOf: row.removedAsOf ?? null,
+            firstSeenAbsent: true,
+            firstSeenAbsentDate: row.removedAsOf ?? row.listedUntil ?? null,
+            reason: `no OFAC notice found for this address (FR API search ${readDate})`,
+          },
+          row,
+          null,
+          currentNameRecords,
+          currentStatusAsOf,
+        ),
+      );
     }
   }
   return records;
 }
 
+/**
+ * Add the #2130 fields to one joined record: removalKind, entityName, entityRole, currentStatus,
+ * currentRecordId, removalDate { kind, value } and the date of the name index the status came from.
+ * The notice wording (entity removed vs individual entry updated) is preserved as removalScope.
+ */
+function withRemovalKind(record, row, notice, currentNameRecords, currentStatusAsOf) {
+  const classification = classifyRemoval({
+    address: row.address,
+    notice: notice
+      ? {
+          documentNumber: notice.documentNumber,
+          actionDate: notice.actionDate,
+          publicationDate: notice.publicationDate,
+          entity: notice.entity,
+          entityRole: notice.entityRole,
+          removalScope: notice.removalScope,
+          text: notice.noticeText ?? null,
+        }
+      : null,
+    currentNameRecords,
+    removedRow: row,
+    currentStatusAsOf,
+  });
+  return {
+    ...record,
+    removalKind: classification.removalKind,
+    entityName: classification.entity.name,
+    entityRole: classification.entity.role,
+    currentStatus: classification.entity.currentStatus,
+    currentRecordId: classification.entity.recordId,
+    removalDate: { kind: classification.date.kind, value: classification.date.value },
+    currentStatusAsOf: classification.currentStatusAsOf,
+    removalScope: notice?.removalScope ?? classification.noticeScope ?? null,
+  };
+}
+
 /** The committed JSON object: metadata, counts and the per-address records. */
-export function renderJoinOutput({ records, readDate, mode, offlineDir = null, input = null }) {
+export function renderJoinOutput({
+  records,
+  readDate,
+  mode,
+  offlineDir = null,
+  input = null,
+  currentStatusSource = NAME_INDEX_SOURCE,
+  currentStatusAsOf = null,
+}) {
   const withNotice = records.filter((record) => record.firstSeenAbsent === false).length;
+  const byRemovalKind = {
+    entity_delisted: 0,
+    address_removed_entity_still_listed: 0,
+    removed_no_notice_found: 0,
+  };
+  for (const record of records) {
+    if (record.removalKind in byRemovalKind) byRemovalKind[record.removalKind] += 1;
+  }
   return {
     schemaVersion: 1,
     generator: GENERATOR,
@@ -196,10 +285,15 @@ export function renderJoinOutput({ records, readDate, mode, offlineDir = null, i
       offlineDir: offlineDir ? displayPath(offlineDir) : null,
     },
     input,
+    currentStatus: {
+      source: currentStatusSource,
+      sourceDate: currentStatusAsOf ?? null,
+    },
     counts: {
       removed: records.length,
       withNotice,
       withoutNotice: records.length - withNotice,
+      byRemovalKind,
     },
     addresses: records,
   };
@@ -209,13 +303,34 @@ export function renderJoinOutput({ records, readDate, mode, offlineDir = null, i
  * The hook the rebuild can call when it has removed rows (e.g. #2122's entries). Present rows
  * (listedUntil null/undefined) are ignored, so a build with no removals does nothing.
  */
-export async function joinRemovedEntries({ entries, fetch, readDate, mode = "live", offlineDir = null }) {
+export async function joinRemovedEntries({
+  entries,
+  fetch,
+  readDate,
+  mode = "live",
+  offlineDir = null,
+  currentNameRecords = [],
+  currentStatusAsOf = null,
+}) {
   const removed = normaliseRemovedRows(
     (entries ?? []).filter((entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined),
   );
   if (removed.length === 0) return null;
-  const records = await joinRemovedAddresses({ removed, fetch, readDate });
-  return renderJoinOutput({ records, readDate, mode, offlineDir, input: { kind: "entries" } });
+  const records = await joinRemovedAddresses({
+    removed,
+    fetch,
+    readDate,
+    currentNameRecords,
+    currentStatusAsOf,
+  });
+  return renderJoinOutput({
+    records,
+    readDate,
+    mode,
+    offlineDir,
+    input: { kind: "entries" },
+    currentStatusAsOf,
+  });
 }
 
 /** The only fetch that reaches the Federal Register API. Used by --live and the rebuild hook. */
@@ -233,6 +348,7 @@ export async function runCli(argv = process.argv.slice(2), io = { stdout: proces
   const removedPath = option(argv, "--removed");
   const indexPathOption = option(argv, "--index");
   const offlineDirOption = option(argv, "--offline-dir");
+  const nameIndexOption = option(argv, "--name-index");
   const outPath = resolve(option(argv, "--out") ?? DEFAULT_OUT);
   const readDateOption = option(argv, "--read-date");
   const live = hasFlag(argv, "--live");
@@ -282,14 +398,31 @@ export async function runCli(argv = process.argv.slice(2), io = { stdout: proces
     readDate = readDate ?? offline.readDate;
   }
 
-  const records = await joinRemovedAddresses({ removed, fetch: fetchImpl, readDate });
-  const output = renderJoinOutput({ records, readDate, mode, offlineDir, input });
+  const nameIndex = loadCurrentNameIndex(nameIndexOption ? resolve(nameIndexOption) : DEFAULT_NAME_INDEX);
+  const records = await joinRemovedAddresses({
+    removed,
+    fetch: fetchImpl,
+    readDate,
+    currentNameRecords: nameIndex.records,
+    currentStatusAsOf: nameIndex.sourceDate,
+  });
+  const output = renderJoinOutput({
+    records,
+    readDate,
+    mode,
+    offlineDir,
+    input,
+    currentStatusSource: NAME_INDEX_SOURCE,
+    currentStatusAsOf: nameIndex.sourceDate,
+  });
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, `${JSON.stringify(output, null, 2)}\n`);
 
-  const { withNotice, withoutNotice } = output.counts;
+  const { withNotice, withoutNotice, byRemovalKind } = output.counts;
   io.stdout.write(
-    `join-removed-addresses-fr: ${records.length} removed addresses; ${withNotice} with notice, ${withoutNotice} first-seen-absent; wrote ${displayPath(outPath)}\n`,
+    `join-removed-addresses-fr: ${records.length} removed addresses; ${withNotice} with notice, ${withoutNotice} first-seen-absent; ` +
+      `${byRemovalKind.entity_delisted} entity_delisted, ${byRemovalKind.address_removed_entity_still_listed} address_removed_entity_still_listed, ` +
+      `${byRemovalKind.removed_no_notice_found} removed_no_notice_found; wrote ${displayPath(outPath)}\n`,
   );
   if (offline && offline.fallbacks.length) {
     io.stdout.write(

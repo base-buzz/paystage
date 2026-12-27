@@ -56,6 +56,16 @@ const citationLabel = (source: string): string => {
   }
 };
 
+/** #2130: the three removal kinds in plain words. The raw kind is shown beside them for machine parity. */
+const REMOVAL_KIND_LABELS: Record<string, string> = {
+  entity_delisted: "Entity delisted",
+  address_removed_entity_still_listed: "Address removed, entity still listed",
+  removed_no_notice_found: "Removed, no notice found",
+};
+
+const removalKindLabel = (kind: string | null | undefined): string =>
+  kind ? (REMOVAL_KIND_LABELS[kind] ?? kind) : "—";
+
 /** One card's generated inputs. Nothing below is typed into JSX. */
 interface ListCard {
   id: string;
@@ -424,17 +434,26 @@ export default function ListsPage() {
           <em>listed on the OFAC SDN until &lt;date&gt;; not listed as of {sanctionedIndex.asOf}</em> — not a current
           listing, not a clearance, and not deleted from the index, so a buyer can see why the address was refused.
           The removal date is first seen absent: the SDN file carries no removal date. Where a Federal Register notice
-          exists it is shown; a removal with no notice found is dated the same way and marked as such.
+          exists it is shown; a removal with no notice found is dated the same way and marked as such. Each row also
+          carries a removal kind: <strong>entity delisted</strong> (the notice removed the entity from the SDN, e.g.
+          TORNADO CASH), <strong>address removed, entity still listed</strong> (the notice updates an entry and the
+          person remains listed, e.g. SEMENOV, Roman), or <strong>removed, no notice found</strong> (FAYZIMATOV,
+          Farrukh Furkatovitch). The entity's current status is looked up in today's sanctions name index (OFAC SDN
+          source date {sanctionedIndex.removalKinds?.currentStatusAsOf ?? "not recorded"}); a removed address is
+          never a current listing.
         </p>
         <table>
           <thead>
             <tr>
               <th>Address</th>
               <th>Entity</th>
+              <th>Removal kind</th>
+              <th>Entity status</th>
               <th>List</th>
               <th>State</th>
               <th>Listed from</th>
               <th>First seen absent</th>
+              <th>Removal date</th>
               <th>Notice</th>
             </tr>
           </thead>
@@ -444,13 +463,26 @@ export default function ListsPage() {
                 <td>
                   <code>{entry.address}</code>
                 </td>
-                <td>{entry.entity ?? "—"}</td>
+                <td>{entry.entityName ?? entry.entity ?? "—"}</td>
+                <td>
+                  {removalKindLabel(entry.removalKind)}
+                  {entry.removalKind ? <span className="lp-list-caption"> {entry.removalKind}</span> : null}
+                </td>
+                <td>
+                  {entry.currentStatus ?? "—"}
+                  {entry.currentRecordId ? ` (${entry.currentRecordId})` : ""}
+                </td>
                 <td>{sanctionedIndex.lists[entry.list].screenLabel}</td>
                 <td>
                   listed on the OFAC SDN until {entry.listedUntil}; not listed as of {sanctionedIndex.asOf}
                 </td>
                 <td>{entry.listedFrom}</td>
                 <td>{entry.removedAsOf ?? "—"}</td>
+                <td>
+                  {entry.removalDate
+                    ? `${entry.removalDate.value ?? "—"} (${entry.removalDate.kind})`
+                    : "—"}
+                </td>
                 <td>
                   {entry.notice
                     ? `${entry.notice.documentNumber} (action ${entry.notice.actionDate}, published ${entry.notice.publicationDate})`

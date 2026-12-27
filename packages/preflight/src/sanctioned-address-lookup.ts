@@ -13,8 +13,11 @@
 import {
   SANCTIONED_ADDRESS_INDEX,
   SANCTIONED_ADDRESS_INDEX_META,
+  type SanctionedAddressCurrentStatus,
   type SanctionedAddressEntry,
+  type SanctionedAddressEntityRole,
   type SanctionedAddressList,
+  type SanctionedAddressRemovalKind,
 } from "./sanctioned-address-index.js";
 
 /**
@@ -66,13 +69,128 @@ export function matchSanctionedAddress(address: string): readonly SanctionedAddr
 
 export type SanctionedAddressScreenState = "listed" | "listed_until" | "not_listed";
 
+export interface SanctionedAddressRemovalDate {
+  kind: "action" | "publication" | "first_seen_absent";
+  value: string | null;
+  label: string;
+}
+
+/**
+ * The removal kind (#2130) and who the removed address belonged to. It is an answer about the
+ * removal record, never a risk score: a removed address is not reported as sanctioned.
+ */
+export interface SanctionedAddressRemoval {
+  kind: SanctionedAddressRemovalKind;
+  entity: {
+    name: string | null;
+    role: SanctionedAddressEntityRole | null;
+    currentStatus: SanctionedAddressCurrentStatus;
+    recordId: string | null;
+  };
+  /** Same as entity.currentStatus, kept flat for callers that only read the removal object. */
+  currentStatus: SanctionedAddressCurrentStatus;
+  date: SanctionedAddressRemovalDate;
+  /** FR document number when a notice exists; null for `removed_no_notice_found`. */
+  documentNumber: string | null;
+  /** OFAC SDN sourceDate of the name index the current status was looked up in. */
+  currentStatusAsOf: string | null;
+  firstSeenAbsent: boolean;
+}
+
 export interface SanctionedAddressScreen {
   /** The snapshot date of this answer; a cached answer must carry it. */
   asOf: string;
   state: SanctionedAddressScreenState;
   /** Every stored entry for the address (present and removed). Empty for `not_listed`. */
   entries: readonly SanctionedAddressEntry[];
+  /** Present for `listed_until` when the removal kind is recorded; null otherwise. */
+  removal: SanctionedAddressRemoval | null;
   message: string;
+}
+
+function removalDateLabel(
+  kind: SanctionedAddressRemovalDate["kind"],
+  value: string | null,
+  documentNumber: string | null,
+): string {
+  if (kind === "first_seen_absent") {
+    return value ? `first seen absent ${value}` : "first seen absent (no date recorded)";
+  }
+  const base = kind === "publication" ? "FR publication date" : "OFAC action date";
+  const withDoc = documentNumber ? ` (FR ${documentNumber})` : "";
+  return value ? `${base}${withDoc}` : `${base}${withDoc} (not stated)`;
+}
+
+/** Build the removal answer from the generated fields; entries without a kind yield null. */
+export function sanctionedAddressRemovalForEntry(
+  entry: SanctionedAddressEntry,
+): SanctionedAddressRemoval | null {
+  if (!entry.removalKind) return null;
+  const kind = entry.removalKind;
+  const currentStatus: SanctionedAddressCurrentStatus =
+    entry.currentStatus ??
+    (kind === "entity_delisted"
+      ? "delisted"
+      : kind === "address_removed_entity_still_listed"
+        ? "listed"
+        : "not_found");
+  const defaultDateKind: SanctionedAddressRemovalDate["kind"] =
+    kind === "removed_no_notice_found" ? "first_seen_absent" : "action";
+  const dateKind = entry.removalDate?.kind ?? defaultDateKind;
+  const dateValue =
+    entry.removalDate?.value ??
+    (dateKind === "first_seen_absent"
+      ? (entry.removedAsOf ?? null)
+      : (entry.notice?.actionDate ?? entry.notice?.publicationDate ?? null));
+  const documentNumber = entry.notice?.documentNumber ?? null;
+  return {
+    kind,
+    entity: {
+      name: entry.entityName ?? entry.entity ?? null,
+      role: entry.entityRole ?? null,
+      currentStatus,
+      recordId: entry.currentRecordId ?? null,
+    },
+    currentStatus,
+    date: {
+      kind: dateKind,
+      value: dateValue,
+      label: removalDateLabel(dateKind, dateValue, documentNumber),
+    },
+    documentNumber,
+    currentStatusAsOf: entry.currentStatusAsOf ?? SANCTIONED_ADDRESS_INDEX_META.removalKinds?.currentStatusAsOf ?? null,
+    firstSeenAbsent: kind === "removed_no_notice_found",
+  };
+}
+
+/** The sentence appended after "not listed as of <asOf>". It never says "sanctioned". */
+export function sanctionedAddressRemovalPhrase(removal: SanctionedAddressRemoval): string {
+  const name = removal.entity.name ?? "entity";
+  const doc = removal.documentNumber;
+  const date = removal.date;
+  const dateClause =
+    date.value === null
+      ? ""
+      : date.kind === "publication"
+        ? `, published ${date.value}`
+        : date.kind === "action"
+          ? `, action ${date.value}`
+          : "";
+  switch (removal.kind) {
+    case "entity_delisted":
+      return `entity delisted (${name})${doc ? `, FR ${doc}` : ""}${dateClause}`;
+    case "address_removed_entity_still_listed":
+      return `address removed, ${name} still listed${removal.entity.recordId ? ` (${removal.entity.recordId})` : ""}${doc ? `, FR ${doc}` : ""}${dateClause}`;
+    case "removed_no_notice_found": {
+      const status =
+        removal.currentStatus === "not_found"
+          ? "not found on the SDN"
+          : removal.currentStatus === "listed"
+            ? "entity still listed"
+            : "entity delisted";
+      return `no OFAC notice found (${name}), first seen absent${date.value ? ` ${date.value}` : ""}, ${status}`;
+    }
+  }
 }
 
 /**
@@ -94,6 +212,7 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
       asOf,
       state: "listed",
       entries,
+      removal: null,
       message: `listed on the ${listText} (read ${asOf}); licence: ${licences}`,
     };
   }
@@ -105,17 +224,22 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
       .filter((value): value is string => typeof value === "string")
       .sort()
       .at(-1);
+    const removedForRemoval = removed.find((entry) => entry.removalKind) ?? null;
+    const removal = removedForRemoval ? sanctionedAddressRemovalForEntry(removedForRemoval) : null;
+    const base = `listed on the ${listText} until ${listedUntil}; not listed as of ${asOf}`;
     return {
       asOf,
       state: "listed_until",
       entries,
-      message: `listed on the ${listText} until ${listedUntil}; not listed as of ${asOf}`,
+      removal,
+      message: removal ? `${base} — ${sanctionedAddressRemovalPhrase(removal)}` : base,
     };
   }
   return {
     asOf,
     state: "not_listed",
     entries: [],
+    removal: null,
     message: `no match on the indexed lists as of ${asOf} — not a clearance`,
   };
 }

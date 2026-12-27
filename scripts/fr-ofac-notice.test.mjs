@@ -329,16 +329,16 @@ test("a fetch error rejects the join and writes nothing", async () => {
   );
 });
 
-test("collectRemovedRowsFromIndex selects rows with listedUntil set and ignores main's present rows", () => {
+test("collectRemovedRowsFromIndex selects rows with listedUntil set and ignores present rows", () => {
+  const committedRemoved = collectRemovedRowsFromIndex(
+    readFileSync(join(ROOT, "packages/preflight/src/sanctioned-address-index.ts"), "utf8"),
+  );
+  assert.equal(committedRemoved.length, 13);
+  assert.equal(committedRemoved.some((row) => row.address === TORNADO_ADDRESS), true);
   const generated = (entries) =>
     `export const SANCTIONED_ADDRESS_INDEX: readonly SanctionedAddressEntry[] = [\n` +
     entries.map((entry) => `  ${JSON.stringify(entry)},`).join("\n") +
     `\n];\n\nexport const SANCTIONED_ADDRESS_INDEX_META: SanctionedAddressIndexMeta = {};\n`;
-  assert.deepEqual(collectRemovedRowsFromIndex(generated([
-    { address: "0xpresent", list: "ofac-sdn", chains: ["ETH"], listedUntil: null, entity: "PRESENT" },
-  ])), [], "a present-only index has no removed rows");
-  // The committed index has carried the 13 removed rows since #2122 landed.
-  assert.equal(collectRemovedRowsFromIndex(readFileSync(join(ROOT, "packages/preflight/src/sanctioned-address-index.ts"), "utf8")).length, 13);
   const rows = collectRemovedRowsFromIndex(
     generated([
       { address: "0xpresent", list: "ofac-sdn", chains: ["ETH"], listedUntil: null, entity: "PRESENT" },
@@ -366,7 +366,16 @@ test("joinRemovedEntries ignores present rows and joins removed entries (the reb
   ];
   const output = await joinRemovedEntries({ entries, fetch, readDate: READ_DATE, mode: "offline" });
   assert.ok(output);
-  assert.deepEqual(output.counts, { removed: 2, withNotice: 1, withoutNotice: 1 });
+  assert.deepEqual(output.counts, {
+    removed: 2,
+    withNotice: 1,
+    withoutNotice: 1,
+    byRemovalKind: {
+      entity_delisted: 1,
+      address_removed_entity_still_listed: 0,
+      removed_no_notice_found: 1,
+    },
+  });
   assert.equal(output.addresses.some((record) => record.address === TORNADO_ADDRESS), false);
   assert.equal(output.addresses.find((record) => record.address === NEAR_ADDRESS).documentNumber, NOTICE_DOCUMENT_NUMBER);
   assert.equal(output.addresses.find((record) => record.address === FAYZIMATOV).firstSeenAbsent, true);
@@ -406,7 +415,16 @@ test("the CLI writes the committed JSON shape offline and it matches the committ
     assert.equal(written.schemaVersion, 1);
     assert.equal(written.generator, "scripts/join-removed-addresses-fr.mjs");
     assert.equal(written.readDate, READ_DATE);
-    assert.deepEqual(written.counts, { removed: 13, withNotice: 12, withoutNotice: 1 });
+    assert.deepEqual(written.counts, {
+      removed: 13,
+      withNotice: 12,
+      withoutNotice: 1,
+      byRemovalKind: {
+        entity_delisted: 12,
+        address_removed_entity_still_listed: 0,
+        removed_no_notice_found: 1,
+      },
+    });
     assert.equal(written.addresses.length, 13);
     assert.equal(written.source.mode, "offline");
     assert.match(written.source.search, /federalregister\.gov\/api\/v1\/documents\.json\?conditions\[term\]=<address>/);
@@ -422,14 +440,18 @@ test("the CLI writes the committed JSON shape offline and it matches the committ
 test("the CLI is a no-op when the index has no removed rows", () => {
   const dir = tempDir();
   const out = join(dir, "removed-address-notices.json");
+  const noRemovedIndex = join(dir, "sanctioned-address-index.ts");
   try {
-    const emptyIndex = join(dir, "empty-index.ts");
-    writeFileSync(emptyIndex, "export const SANCTIONED_ADDRESS_INDEX: readonly SanctionedAddressEntry[] = [\n" +
-      "  {\"address\":\"0xpresent\",\"list\":\"ofac-sdn\",\"chains\":[\"ETH\"],\"listedUntil\":null,\"entity\":\"PRESENT\"},\n];\n" +
-      "export const SANCTIONED_ADDRESS_INDEX_META: SanctionedAddressIndexMeta = {};\n");
+    // The committed index carries #2122's 13 removed rows; this fixture carries only a present row.
+    writeFileSync(
+      noRemovedIndex,
+      `export const SANCTIONED_ADDRESS_INDEX: readonly SanctionedAddressEntry[] = [\n` +
+        `  ${JSON.stringify({ address: TORNADO_ADDRESS, list: "ofac-sdn", chains: ["ETH"], listedUntil: null, entity: "PRESENT" })},\n` +
+        `];\n\nexport const SANCTIONED_ADDRESS_INDEX_META: SanctionedAddressIndexMeta = {};\n`,
+    );
     const result = runCli([
       "--index",
-      emptyIndex,
+      noRemovedIndex,
       "--offline-dir",
       "scripts/fixtures/fr-ofac-notice",
       "--out",

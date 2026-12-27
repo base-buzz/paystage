@@ -126,6 +126,12 @@ export {
   SANCTIONED_ADDRESS_INDEX_META,
 } from "./sanctioned-address-index.js";
 export type {
+  SanctionedAddressCurrentStatus,
+  SanctionedAddressEntityRole,
+  SanctionedAddressRemovalDate,
+  SanctionedAddressRemovalKind,
+} from "./sanctioned-address-index.js";
+export type {
   SanctionedAddressEntry,
   SanctionedAddressIndexMeta,
   SanctionedAddressLicence,
@@ -138,9 +144,12 @@ export {
   matchSanctionedAddress,
   normaliseListedAddress,
   sanctionedAddressAsOf,
+  sanctionedAddressRemovalForEntry,
+  sanctionedAddressRemovalPhrase,
   screenSanctionedAddress,
 } from "./sanctioned-address-lookup.js";
 export type {
+  SanctionedAddressRemoval,
   SanctionedAddressScreen,
   SanctionedAddressScreenState,
 } from "./sanctioned-address-lookup.js";

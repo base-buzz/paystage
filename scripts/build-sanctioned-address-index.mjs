@@ -37,10 +37,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parseCsv, parseUkDate } from "./build-sanctions-index.mjs";
 import {
+  DEFAULT_NAME_INDEX,
   DEFAULT_OUT as DEFAULT_NOTICES_OUT,
   createLiveFetch,
   joinRemovedEntries,
+  loadCurrentNameIndex,
 } from "./join-removed-addresses-fr.mjs";
+import { applyRemovalKindsToIndex } from "./lib/removal-kind.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_OUT = join(ROOT, "packages", "preflight", "src", "sanctioned-address-index.ts");
@@ -572,6 +575,28 @@ export function loadHistoryBaseline(path = HISTORY_BASELINE_PATH) {
 }
 
 /**
+ * Read the #2127 join output (`docs/state/sanctions/removed-address-notices.json`) as a map keyed by
+ * address, so the #2130 classifier can use the notice wording and entity role recorded there. A
+ * missing file is not an error: the classifier then falls back to the notice fields the index has.
+ */
+export function loadRemovedNoticeMeta(path = DEFAULT_NOTICES_OUT) {
+  if (!existsSync(path)) return null;
+  let data;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new Error(`removed-address-notices is not readable JSON: ${path} (${error?.message ?? error})`);
+  }
+  const map = {};
+  for (const record of Array.isArray(data?.addresses) ? data.addresses : []) {
+    if (!record || typeof record.address !== "string") continue;
+    map[searchKey(record.address)] = record;
+    map[record.address] = record;
+  }
+  return map;
+}
+
+/**
  * Combine the parsed lists into the labelled index and its manifest. The SDN set is the OFAC CSV address
  * set (514 distinct on 2026-12-27); EU/UK entries are flagged duplicates of it, never merged into it.
  * With `previous`/`baseline`, history (#2122) is carried forward and rows that left a list are kept, marked removed:
@@ -588,6 +613,12 @@ export function buildAddressIndex({
   previous = null,
   /** The committed historical baseline (2024-01-01 SDN): seeds listedFrom and the first removals. */
   baseline = null,
+  /** Today's sanctions name records (`docs/state/sanctions/index.json`) for the #2130 current status. */
+  currentNameRecords = [],
+  /** The OFAC SDN sourceDate of the name index the status was looked up in. */
+  currentStatusAsOf = null,
+  /** #2127 join records keyed by address; supplies the notice wording/entity role when present. */
+  noticeMetaByAddress = null,
 }) {
   if (ofac.entries.length === 0) throw new Error("OFAC SDN CSV parsed zero Digital Currency Address clauses");
   if (eu.entries.length === 0) throw new Error("EU FSF XML parsed zero wallet addresses");
@@ -845,7 +876,14 @@ export function buildAddressIndex({
       text: R951_CORRECTION,
     },
   };
-  return { entries, meta };
+  const enriched = applyRemovalKindsToIndex({
+    entries,
+    meta,
+    currentNameRecords,
+    currentStatusAsOf,
+    noticeMetaByAddress,
+  });
+  return { entries: enriched.entries, meta: enriched.meta };
 }
 
 function sourceHeader(meta) {
@@ -901,6 +939,15 @@ ${sourceHeader(meta)}
  *   Removals are dated by removedAsOf = first seen absent (the rebuild that noticed it); the SDN carries no
  *   removal date. Where a Federal Register notice exists it is recorded in notice; where none was found,
  *   notice is null and removedWithoutNotice is true. An address that returns clears listedUntil, keeps listedFrom.
+ *
+ * REMOVAL KIND (#2130): removed rows also carry removalKind, entityName, entityRole, currentStatus,
+ *   currentRecordId, removalDate { kind, value } and currentStatusAsOf. \`entity_delisted\` = the FR notice
+ *   removed the entity and it is absent from today's name records (TORNADO CASH, action 2025-03-21);
+ *   \`address_removed_entity_still_listed\` = the entity is still in today's name records (SEMENOV, Roman,
+ *   ofac-sdn:44718); \`removed_no_notice_found\` = no matching notice, dated first_seen_absent (removedAsOf),
+ *   never an invented FR date. currentStatus comes from ${meta.removalKinds?.currentStatusSource ?? "docs/state/sanctions/index.json"}
+ *   @ ${meta.removalKinds?.currentStatusAsOf ?? "n/a"}. A removed address is never reported as sanctioned.
+ *
 ${baselineLines} *
  * R951 claimed 10 EU addresses on 2 entities and 7 EU-only. The fetched XML has 9 addresses
  * (Garantex 6, Grinex 3) and 6 EU-only (3 in the SDN); R951's own list names six Garantex
@@ -933,6 +980,24 @@ export interface SanctionedAddressNotice {
   citation?: string;
   source?: string;
   note?: string;
+  /** #2130: the notice block's entity role, when the join recorded it. */
+  entityRole?: "entity" | "individual" | null;
+  /** #2130: "entity_removed" (part a) or "entry_updated" (part b), when the join recorded it. */
+  removalScope?: "entity_removed" | "entry_updated" | null;
+}
+
+export type SanctionedAddressRemovalKind =
+  | "entity_delisted"
+  | "address_removed_entity_still_listed"
+  | "removed_no_notice_found";
+
+export type SanctionedAddressEntityRole = "entity" | "individual";
+
+export type SanctionedAddressCurrentStatus = "listed" | "delisted" | "not_found";
+
+export interface SanctionedAddressRemovalDate {
+  kind: "action" | "publication" | "first_seen_absent";
+  value: string | null;
 }
 
 export interface SanctionedAddressEntry {
@@ -959,6 +1024,20 @@ export interface SanctionedAddressEntry {
   notice?: SanctionedAddressNotice | null;
   /** True only for a removed row with no Federal Register notice: the removal is dated by first-seen-absent. */
   removedWithoutNotice?: boolean;
+  /** #2130: how the address left the SDN. Null/absent on present rows. */
+  removalKind?: SanctionedAddressRemovalKind | null;
+  /** #2130: the entity named by the notice/removed row. */
+  entityName?: string | null;
+  /** #2130: entity or individual, from the notice block or the current name record. */
+  entityRole?: SanctionedAddressEntityRole | null;
+  /** #2130: whether that entity is in today's name index (listed/delisted/not_found). */
+  currentStatus?: SanctionedAddressCurrentStatus | null;
+  /** #2130: the current name record id when listed (e.g. ofac-sdn:44718). */
+  currentRecordId?: string | null;
+  /** #2130: action/publication date when a notice exists; first_seen_absent (removedAsOf) otherwise. */
+  removalDate?: SanctionedAddressRemovalDate | null;
+  /** #2130: OFAC SDN sourceDate of the name index the current status was looked up in. */
+  currentStatusAsOf?: string | null;
 }
 
 export interface SanctionedAddressListMeta {
@@ -987,6 +1066,12 @@ export interface SanctionedAddressIndexMeta {
   removedSince: string | null;
   removedWithNotice: number;
   removedWithoutNotice: number;
+  /** #2130: removal-kind counts and the date/source of the current-status lookup. */
+  removalKinds: {
+    currentStatusSource: string;
+    currentStatusAsOf: string | null;
+    counts: Record<SanctionedAddressRemovalKind, number>;
+  };
   history: {
     rule: string;
     baseline: {
@@ -1086,6 +1171,9 @@ export async function buildFromSources({
   readDate = new Date().toISOString().slice(0, 10),
   previous = null,
   baseline = null,
+  currentNameRecords = [],
+  currentStatusAsOf = null,
+  noticeMetaByAddress = null,
 } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(readDate)) throw new Error(`invalid --read-date ${readDate}`);
 
@@ -1153,6 +1241,9 @@ export async function buildFromSources({
     readDate,
     previous,
     baseline,
+    currentNameRecords,
+    currentStatusAsOf,
+    noticeMetaByAddress,
   });
   const text = renderAddressIndexModule(built);
   return { ...built, text, sources, ofac, eu, uk, un: { addresses: unAddresses } };
@@ -1185,7 +1276,22 @@ async function main() {
       ? resolve(option(args, "--baseline"))
       : HISTORY_BASELINE_PATH;
   const baseline = baselinePath && existsSync(baselinePath) ? loadHistoryBaseline(baselinePath) : null;
-  const result = await buildFromSources({ offlineDir, readDate, previous, baseline });
+  // #2130: status lookup in today's name index; the removal kind is attached to every removed row.
+  const nameIndex = loadCurrentNameIndex(
+    option(args, "--name-index") ? resolve(option(args, "--name-index")) : DEFAULT_NAME_INDEX,
+  );
+  const noticeMetaByAddress = loadRemovedNoticeMeta(
+    option(args, "--notices") ? resolve(option(args, "--notices")) : DEFAULT_NOTICES_OUT,
+  );
+  const result = await buildFromSources({
+    offlineDir,
+    readDate,
+    previous,
+    baseline,
+    currentNameRecords: nameIndex.records,
+    currentStatusAsOf: nameIndex.sourceDate,
+    noticeMetaByAddress,
+  });
   // #2127: a rebuild that marks removals can join them to the Federal Register notice.
   const removedEntries = (result.entries ?? []).filter(
     (entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined,
@@ -1195,7 +1301,33 @@ async function main() {
     if (removedEntries.length === 0) {
       console.log("sanctioned-address-index: --join-fr: no removed rows; skipped the Federal Register join");
     } else {
-      notices = await joinRemovedEntries({ entries: removedEntries, fetch: createLiveFetch(), readDate, mode: "live" });
+      notices = await joinRemovedEntries({
+        entries: removedEntries,
+        fetch: createLiveFetch(),
+        readDate,
+        mode: "live",
+        currentNameRecords: nameIndex.records,
+        currentStatusAsOf: nameIndex.sourceDate,
+      });
+      if (notices) {
+        // Re-classify with the freshly joined notice facts before rendering the module.
+        const liveMetaByAddress = {};
+        for (const record of notices.addresses ?? []) {
+          if (!record || typeof record.address !== "string") continue;
+          liveMetaByAddress[searchKey(record.address)] = record;
+          liveMetaByAddress[record.address] = record;
+        }
+        const reclassified = applyRemovalKindsToIndex({
+          entries: result.entries,
+          meta: result.meta,
+          currentNameRecords: nameIndex.records,
+          currentStatusAsOf: nameIndex.sourceDate,
+          noticeMetaByAddress: liveMetaByAddress,
+        });
+        result.entries = reclassified.entries;
+        result.meta = reclassified.meta;
+        result.text = renderAddressIndexModule({ entries: result.entries, meta: result.meta });
+      }
     }
   }
   mkdirSync(dirname(out), { recursive: true });
@@ -1210,6 +1342,14 @@ async function main() {
     `  present ${result.meta.totals.addresses}; removed ${result.meta.removed} since ${result.meta.removedSince ?? "n/a"} ` +
       `(with notice ${result.meta.removedWithNotice}, without notice ${result.meta.removedWithoutNotice})`,
   );
+  if (result.meta.removalKinds) {
+    const counts = result.meta.removalKinds.counts;
+    console.log(
+      `  removal kinds: ${counts.entity_delisted} entity_delisted, ` +
+        `${counts.address_removed_entity_still_listed} address_removed_entity_still_listed, ` +
+        `${counts.removed_no_notice_found} removed_no_notice_found (status from ${result.meta.removalKinds.currentStatusSource} @ ${result.meta.removalKinds.currentStatusAsOf ?? "n/a"})`,
+    );
+  }
   console.log(`  wrote ${out}`);
   if (notices) {
     mkdirSync(dirname(DEFAULT_NOTICES_OUT), { recursive: true });

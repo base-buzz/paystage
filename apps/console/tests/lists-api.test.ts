@@ -125,12 +125,51 @@ describe("/lists JSON", () => {
     expect(index.removed.filter((row) => row.entity === "TORNADO CASH")).toHaveLength(12);
     expect(index.removed.filter((row) => row.entity === "FAYZIMATOV, Farrukh Furkatovitch")).toHaveLength(1);
 
+    // #2130: each removed row carries the removal kind, entity role/status and removal date.
+    expect(tornado).toMatchObject({
+      removalKind: "entity_delisted",
+      entityName: "TORNADO CASH",
+      entityRole: "entity",
+      currentStatus: "delisted",
+      currentRecordId: null,
+      removalDate: { kind: "action", value: "2025-03-21" },
+      currentStatusAsOf: "2026-12-08",
+    });
+    expect(fayzimatov).toMatchObject({
+      removalKind: "removed_no_notice_found",
+      entityName: "FAYZIMATOV, Farrukh Furkatovitch",
+      entityRole: "individual",
+      currentStatus: "not_found",
+      currentRecordId: null,
+      removalDate: { kind: "first_seen_absent", value: "2026-12-27" },
+      currentStatusAsOf: "2026-12-08",
+    });
+    expect(index.removalKinds).toEqual({
+      currentStatusSource: "docs/state/sanctions/index.json",
+      currentStatusAsOf: "2026-12-08",
+      counts: {
+        entity_delisted: 12,
+        address_removed_entity_still_listed: 0,
+        removed_no_notice_found: 1,
+      },
+    });
+
     const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
     expect(page).toContain("Removed from the OFAC SDN");
     expect(page).toContain("listed on the OFAC SDN until");
     expect(page).toContain("not listed as of");
     expect(page).toContain("listed until, not listed as of");
     expect(page).toContain("no notice found — first seen absent");
+    expect(page).toContain("<th>Removal kind</th>");
+    expect(page).toContain("<th>Entity status</th>");
+    expect(page).toContain("<th>Removal date</th>");
+    expect(page).toContain("entity_delisted: \"Entity delisted\"");
+    expect(page).toContain("address_removed_entity_still_listed: \"Address removed, entity still listed\"");
+    expect(page).toContain("removed_no_notice_found: \"Removed, no notice found\"");
+    expect(page).toContain("entry.removalKind");
+    expect(page).toContain("entry.currentStatus");
+    expect(page).toContain("entry.removalDate");
+    expect(page).toContain("sanctionedIndex.removalKinds?.currentStatusAsOf");
   });
 
   it("carries the per-entry citation and date on the drainer list", () => {

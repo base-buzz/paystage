@@ -226,6 +226,51 @@ export function parseNoticeEntity(rawText, matchedToken, entityHint = null) {
 }
 
 /**
+ * Whether the block that carries this address is an `Entity` block or an `Individual` block
+ * (#2130). The headings are capitalised; the SUMMARY's lowercase prose must not decide.
+ */
+export function parseNoticeEntityRole(rawText, matchedToken) {
+  const text = normaliseNoticeText(rawText);
+  const needle = String(matchedToken ?? "").toLowerCase();
+  const index = needle ? text.toLowerCase().indexOf(needle) : -1;
+  if (index < 0) return null;
+  const individualAt = text.lastIndexOf("Individual", index);
+  const entityAt = text.lastIndexOf("Entity", index);
+  if (individualAt >= 0 && individualAt > entityAt) return "individual";
+  if (entityAt >= 0) return "entity";
+  return null;
+}
+
+/**
+ * What the notice says it did, for the block that carries this address (#2130):
+ *  - "entity_removed"  — part (a): "OFAC removed from the SDN List the entity listed below" (the
+ *    entity is delisted; the addresses under it belong to the delisted entity);
+ *  - "entry_updated"   — part (b): "OFAC amended/updating one individual's entry on the SDN List"
+ *    (the individual remains listed; the notice updates the entry without removing the person);
+ *  - null              — the address is not in a part this parser understands, or the text does
+ *    not say either. Callers must not assume a removal from a designation notice.
+ */
+export function parseNoticeScope(rawText, matchedToken) {
+  const role = parseNoticeEntityRole(rawText, matchedToken);
+  const text = normaliseNoticeText(rawText);
+  if (role === "individual") {
+    if (
+      /(?:updating|amended|amends?|updates?)\s+(?:one\s+|the\s+|a\s+)?(?:following\s+)?individual(?:'s|’s)?\s+entry\s+on\s+the\s+SDN List/i.test(text) ||
+      /individual(?:'s|’s)?\s+entry\s+on\s+the\s+SDN List\s+is\s+(?:updated|amended)/i.test(text)
+    ) {
+      return "entry_updated";
+    }
+    return null;
+  }
+  if (role === "entity") {
+    if (/removed from the SDN List the entity/i.test(text)) return "entity_removed";
+    if (/removed from (?:the\s+)?SDN List/i.test(text)) return "entity_removed";
+    return null;
+  }
+  return null;
+}
+
+/**
  * Does this document look like a removal/update OFAC Sanctions Action? Designation notices also
  * say "Notice of OFAC Sanctions Action" and mention the same Tornado Cash addresses, so the
  * removal language is what separates 2025-05096 from the 2022 designation notices.
@@ -369,7 +414,9 @@ export function createOfflineFetch(dir = FR_FIXTURE_DIR) {
  * @param {{ fetch: Function, entity?: string|null, listedUntil?: string|null }} options
  * @returns {Promise<null | {
  *   documentNumber: string, title: string, publicationDate: string, actionDate: string|null,
- *   entity: string|null, noticeAddresses: string[], documentUrl: string|null, citation: string|null,
+ *   entity: string|null, entityRole: "entity"|"individual"|null,
+ *   removalScope: "entity_removed"|"entry_updated"|null, noticeAddresses: string[],
+ *   documentUrl: string|null, citation: string|null,
  *   addressMatch: "exact" | "one-hex-nibble-omitted-in-notice", noticeAddressAsPrinted?: string
  * }>}
  */
@@ -433,6 +480,8 @@ export async function searchOfacNoticeForAddress(address, options = {}) {
         publicationDate: document?.publication_date ?? candidate.publication_date ?? null,
         actionDate: parseActionDate(document, rawText),
         entity,
+        entityRole: parseNoticeEntityRole(rawText, found.token),
+        removalScope: parseNoticeScope(rawText, found.token),
         noticeAddresses,
         documentUrl: document?.html_url ?? candidate.html_url ?? null,
         citation: document?.citation ?? null,

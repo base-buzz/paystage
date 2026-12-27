@@ -3,7 +3,10 @@ import {
   SANCTIONED_ADDRESS_INDEX,
   SANCTIONED_ADDRESS_INDEX_META,
   matchSanctionedAddress,
+  sanctionedAddressRemovalForEntry,
+  sanctionedAddressRemovalPhrase,
   screenSanctionedAddress,
+  type SanctionedAddressEntry,
 } from "../src/index.js";
 
 /**
@@ -130,7 +133,7 @@ describe("listing history and the removed state (#2122)", () => {
     expect(answer.state).toBe("listed_until");
     expect(answer.asOf).toBe(AS_OF);
     expect(answer.message).toBe(
-      "listed on the OFAC SDN until 2024-01-01; not listed as of 2026-12-27",
+      "listed on the OFAC SDN until 2024-01-01; not listed as of 2026-12-27 — entity delisted (TORNADO CASH), FR 2025-05096, action 2025-03-21",
     );
     expect(answer.message).not.toMatch(/sanctioned/i);
     expect(answer.message).not.toMatch(/no match/i);
@@ -140,11 +143,97 @@ describe("listing history and the removed state (#2122)", () => {
       listedUntil: BASELINE,
       removedAsOf: AS_OF,
     });
+    expect(answer.removal).toEqual({
+      kind: "entity_delisted",
+      entity: {
+        name: "TORNADO CASH",
+        role: "entity",
+        currentStatus: "delisted",
+        recordId: null,
+      },
+      currentStatus: "delisted",
+      date: { kind: "action", value: "2025-03-21", label: "OFAC action date (FR 2025-05096)" },
+      documentNumber: "2025-05096",
+      currentStatusAsOf: "2026-12-08",
+      firstSeenAbsent: false,
+    });
 
     const xbt = screenSanctionedAddress(REMOVED_XBT);
     expect(xbt.state).toBe("listed_until");
-    expect(xbt.message).toBe("listed on the OFAC SDN until 2024-01-01; not listed as of 2026-12-27");
+    expect(xbt.message).toBe(
+      "listed on the OFAC SDN until 2024-01-01; not listed as of 2026-12-27 — no OFAC notice found (FAYZIMATOV, Farrukh Furkatovitch), first seen absent 2026-12-27, not found on the SDN",
+    );
     expect(xbt.entries[0]).toMatchObject({ notice: null, removedWithoutNotice: true });
+    expect(xbt.removal).toMatchObject({
+      kind: "removed_no_notice_found",
+      entity: {
+        name: "FAYZIMATOV, Farrukh Furkatovitch",
+        role: "individual",
+        currentStatus: "not_found",
+        recordId: null,
+      },
+      currentStatus: "not_found",
+      date: { kind: "first_seen_absent", value: "2026-12-27" },
+      documentNumber: null,
+      firstSeenAbsent: true,
+    });
+    expect(xbt.removal?.date.label).toBe("first seen absent 2026-12-27");
+  });
+
+  it("does not call any removed address sanctioned", () => {
+    const removed = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.listedUntil !== null);
+    expect(removed).toHaveLength(13);
+    for (const entry of removed) {
+      const answer = screenSanctionedAddress(entry.address);
+      expect(answer.state, entry.address).toBe("listed_until");
+      expect(answer.message, entry.address).not.toMatch(/sanctioned/i);
+      expect(answer.removal, entry.address).not.toBeNull();
+      expect(answer.removal?.entity.name, entry.address).toBe(entry.entityName ?? entry.entity);
+    }
+  });
+
+  it("builds the still-listed removal for SEMENOV, Roman (ofac-sdn:44718) from the entry fields", () => {
+    // SEMENOV's address is in FR 2025-05096's Individual --From--/--To-- block and is NOT one of the 13
+    // removed rows (the notice updates his entry; he remains listed). The synthetic entry exercises the
+    // same screen builder with that row's fields.
+    const template = SANCTIONED_ADDRESS_INDEX.find((entry) => entry.address === REMOVED_TORNADO[0]);
+    expect(template).toBeDefined();
+    const semenov: SanctionedAddressEntry = {
+      ...(template as SanctionedAddressEntry),
+      address: "0xdcbeffbecce100cce9e4b153c4e15cb885643193",
+      entity: "SEMENOV, Roman",
+      entityName: "SEMENOV, Roman",
+      entityRole: "individual",
+      removalKind: "address_removed_entity_still_listed",
+      currentStatus: "listed",
+      currentRecordId: "ofac-sdn:44718",
+      currentStatusAsOf: "2026-12-08",
+      removalDate: { kind: "action", value: "2025-03-21" },
+      notice: {
+        documentNumber: "2025-05096",
+        actionDate: "2025-03-21",
+        publicationDate: "2025-03-26",
+      },
+    };
+    const removal = sanctionedAddressRemovalForEntry(semenov);
+    expect(removal).toEqual({
+      kind: "address_removed_entity_still_listed",
+      entity: {
+        name: "SEMENOV, Roman",
+        role: "individual",
+        currentStatus: "listed",
+        recordId: "ofac-sdn:44718",
+      },
+      currentStatus: "listed",
+      date: { kind: "action", value: "2025-03-21", label: "OFAC action date (FR 2025-05096)" },
+      documentNumber: "2025-05096",
+      currentStatusAsOf: "2026-12-08",
+      firstSeenAbsent: false,
+    });
+    expect(sanctionedAddressRemovalPhrase(removal!)).toBe(
+      "address removed, SEMENOV, Roman still listed (ofac-sdn:44718), FR 2025-05096, action 2025-03-21",
+    );
+    expect(sanctionedAddressRemovalPhrase(removal!)).not.toMatch(/sanctioned/i);
   });
 
   it("says no match on the indexed lists and that it is not a clearance, with asOf", () => {
