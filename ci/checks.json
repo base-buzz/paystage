@@ -196,7 +196,8 @@
           "check-deps-budget",
           "check-pypi-package",
           "check-ci-parity",
-          "test-check-ci-parity"
+          "test-check-ci-parity",
+          "fr-ofac-notice.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1217,6 +1218,11 @@
     {
       "id": "check-console-sourcemap-budget",
       "run": "node scripts/check-console-sourcemap-budget.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "fr-ofac-notice.test",
+      "run": "node --test scripts/fr-ofac-notice.test.mjs",
       "cwd": "."
     },
     {
