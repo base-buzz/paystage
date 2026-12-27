@@ -4,7 +4,7 @@
     "passCap": "apps/vouchguard/public/demo/vouch-demo.pkpass",
     "passCapProvenance": "apps/vouchguard/public/demo/vouch-demo.provenance.json"
   },
-  "pricedEndpointCount": 8,
+  "pricedEndpointCount": 9,
   "pricedEndpoints": [
     {
       "path": "/v1/evaluate_mcp_payment",
@@ -59,6 +59,13 @@
       "path": "/v1/gleif/entity",
       "method": "get",
       "summary": "Resolve a company name to its legal entity record",
+      "priceUsd": 0.05,
+      "priceText": "$0.05"
+    },
+    {
+      "path": "/v1/property/underwrite",
+      "method": "post",
+      "summary": "Cross-county property collateral underwriting",
       "priceUsd": 0.05,
       "priceText": "$0.05"
     }

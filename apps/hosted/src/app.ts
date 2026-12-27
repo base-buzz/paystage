@@ -106,6 +106,12 @@ import {
 } from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
 import { createIntel402AskRoutes } from "./routes/intel402-ask.js";
+import {
+  createPropertyRoutes,
+  propertyReadinessMiddleware,
+  type PropertySource,
+  type PropertyVariables,
+} from "./routes/property.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
 import { createPassCreateRoutes } from "./routes/pass-create.js";
 import { supabaseIssuerKeyStore, type IssuerKeyStore } from "./pass-issuers.js";
@@ -201,7 +207,8 @@ export interface AppEnv {
 
 /** Context variables set by middleware and read further down the stack. */
 type Variables = NzEntityVariables &
-  GleifVariables & {
+  GleifVariables &
+  PropertyVariables & {
     paystageFree: boolean;
     bundleStore: BundleStore | undefined;
     /** Listing channel for this request (#326); null is unknown, never "direct". */
@@ -274,6 +281,14 @@ export interface CreateAppOptions {
    * both bindings are set; `null` means "not configured" and the route answers 503 before payment.
    */
   nzEntityStore?: NzEntityStore | null;
+  /**
+   * Test/deployment seam for the property underwriting dataset. `undefined`/`null` means no serving
+   * store is loaded on this deployment, and the route answers 503 before payment rather than an empty
+   * join. Tests inject fixtures here.
+   */
+  propertySource?: PropertySource | null;
+  /** The instant property answers are dated at; defaults to the wall clock and a test pins it. */
+  propertyNow?: () => string;
   /**
    * #719 test/deployment seams for the pass web service. The store defaults to Supabase; the secret
    * to `PASS_AUTH_SECRET`; the artifact source is the issue path's signer output and is unset until
@@ -385,6 +400,9 @@ export function toolFromPath(path: string): string | null {
     // it out of telemetry would make the one endpoint the thesis is built on invisible.
     case "/v1/nz/entity":
       return "nz_entity";
+    // The cross-county property underwriting product: a paid or free answer is part of the funnel.
+    case "/v1/property/underwrite":
+      return "property_underwrite";
     // #1162: a drip is a real call by a real client, and its `x-paystage-client` header is the attribution
     // the faucet asks for. Before this the path was skipped by telemetry, so the header the MCP tool already
     // sends was dropped on arrival.
@@ -1042,6 +1060,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    */
   app.use("/v1/gleif/entity", gleifResolveMiddleware(gleifResolver));
 
+  /**
+   * The property underwriting readiness gate. A deployment with no normalised property records
+   * refuses a body that names a lookup key with 503 before the free tier and the payment gate, so
+   * nobody is charged for a dataset that is not loaded. A bare probe still reaches the 402 challenge
+   * (every advertised paid resource must answer one); a configured store continues to the normal
+   * free-tier/x402 path.
+   */
+  app.use("/v1/property/underwrite", propertyReadinessMiddleware(opts.propertySource));
+
   const protect = opts.protect ?? true;
   if (protect) {
     // Fail fast, never hang. The x402 middleware performs facilitator discovery on
@@ -1171,6 +1198,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     app.use("*", (c, next) =>
       c.get("paystageFree") === true ||
         c.get("nzEntityFree") === true ||
+        c.get("propertyFree") === true ||
         c.get("intel402Pass") !== undefined
         ? next()
         : payMw(c, next),
@@ -1199,6 +1227,19 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       priceAtomic: "50000",
       network: cfg.network,
       freeTierLimit: GLEIF_FREE_DAILY_LIMIT,
+    }),
+  );
+  // Cross-county property underwriting. The readiness gate above answers 503 before payment when no
+  // serving store is loaded; with a configured store this is a $0.05 x402 route with a 25-call/day
+  // free allowance. The price matches the plan's $0.02–$0.10 hypothesis band and the OH competitor's
+  // $0.03 while selling the cross-county join the competitor does not have.
+  app.route(
+    "/",
+    createPropertyRoutes({
+      source: opts.propertySource ?? null,
+      priceAtomic: "50000",
+      network: cfg.network,
+      ...(opts.propertyNow === undefined ? {} : { now: opts.propertyNow }),
     }),
   );
 

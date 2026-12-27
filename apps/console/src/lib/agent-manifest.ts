@@ -372,6 +372,8 @@ export const PAYSTAGE_MANIFEST = {
     // find is an endpoint that does not exist for it.
     gleif_entity:
       "GET /v1/gleif/entity?name=<legal name> — one GLEIF Global LEI Index record ($0.05 per resolved entity); 404 not_found, 409 ambiguous with candidates and 503 upstream_unavailable answer before payment",
+    property_underwrite:
+      "POST /v1/property/underwrite — one cross-county collateral answer from OH parcels, NY assessment rolls, Cook assessor values, EBRP tax roll and NYC 311 normalised onto one schema: assessment trajectory, 311 distress index and owner litigation flags with provenance; $0.05 per call, 25 calls/day free; 503 property_store_not_configured before payment when no store is loaded",
     openapi: "/openapi.json",
     screen:
       "POST /v1/screen — screen a name against the committed OFAC SDN, EU Consolidated and UK Sanctions index; a hit carries the list, list version, source URL and SHA-256, index build timestamp and record id, a clean name carries the versions checked, and 503 screen_index_unavailable is not a no-match",
