@@ -198,7 +198,8 @@
           "check-pypi-package",
           "check-ci-parity",
           "test-check-ci-parity",
-          "fr-ofac-notice.test"
+          "fr-ofac-notice.test",
+          "fr-plural-notices.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1224,6 +1225,11 @@
     {
       "id": "fr-ofac-notice.test",
       "run": "node --test scripts/fr-ofac-notice.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "fr-plural-notices.test",
+      "run": "node --test scripts/fr-plural-notices.test.mjs",
       "cwd": "."
     },
     {

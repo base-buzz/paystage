@@ -1,6 +1,6 @@
 {
   "_fixture": {
-    "generator": "#2127 lane, read 2026-12-27",
+    "generator": "#2127/#2142 lanes, read 2026-12-27",
     "note": "Offline fixtures for scripts/lib/fr-ofac-notice.mjs. The live FR API must not be called by tests; only the optional --live mode calls it."
   },
   "readDate": "2026-12-27",
@@ -19,6 +19,26 @@
       "url": "https://www.federalregister.gov/documents/full_text/text/2025/03/26/2025-05096.txt",
       "file": "2025-05096.txt",
       "sha256": "a6a158f83fc32269f98a382586a3468bfa103d917853359d58119dee34453c48"
+    },
+    "pluralDocument": {
+      "url": "https://www.federalregister.gov/api/v1/documents/2022-25808.json",
+      "file": "2022-25808.json",
+      "sha256": "4b99ee598fed26d5d7d155f4cbb925b5be9844d616e047a578c8ee902cf2e059"
+    },
+    "pluralRawText": {
+      "url": "https://www.federalregister.gov/documents/full_text/text/2022/11/28/2022-25808.txt",
+      "file": "2022-25808.txt",
+      "sha256": "2d7cb416816bf255f73e1fec8526b190026119120ca61eeeb669c71e00b07516"
+    },
+    "singularListingDocument": {
+      "url": "https://www.federalregister.gov/api/v1/documents/2025-15668.json",
+      "file": "2025-15668.json",
+      "sha256": "12cd8a30f7fc033e7f1ea55f6d0fecea24c5285d553cbd6472a08f97a27b5247"
+    },
+    "singularListingRawText": {
+      "url": "https://www.federalregister.gov/documents/full_text/text/2025/08/18/2025-15668.txt",
+      "file": "2025-15668.txt",
+      "sha256": "c206dc54f8662aa0e320fd89661014877708bc1182cc0034a36b8f4c757f4177"
     }
   },
   "removedInput": {
@@ -30,6 +50,19 @@
     "tornadoEthTokens": 90,
     "semenovEthTokens": 8,
     "uniqueEthTokensInNotice": 98,
-    "note": "The notice prints 90 TORNADO CASH Digital Currency Address--ETH tokens (89 valid 40-hex addresses plus the malformed 39-hex token for 0x03893a7c7463ae47d46bc7f091665f1893656003) and 8 SEMENOV, Roman addresses, printed twice (--From-- and --To--) and counted once here, so 98 unique tokens. R955's '35' is what a plain regex over the raw text finds, because most prefix/address pairs wrap across lines and page breaks; it is not the notice's address count."
+    "pluralAddressesOf514": 23,
+    "singularListingAddressesOf514": 19,
+    "note": "The notice prints 90 TORNADO CASH Digital Currency Address--ETH tokens (89 valid 40-hex addresses plus the malformed 39-hex token for 0x03893a7c7463ae47d46bc7f091665f1893656003) and 8 SEMENOV, Roman addresses, printed twice (--From-- and --To--) and counted once here, so 98 unique tokens. R955's '35' is what a plain regex over the raw text finds, because most prefix/address pairs wrap across lines and page breaks; it is not the notice's address count. #2142: 2022-25808 carries 23 of the 514 present SDN addresses (all XBT); 2025-15668 carries 19 (line-wrapped/case-tolerant scan)."
+  },
+  "scanCorpus": {
+    "manifest": "scan-corpus.json",
+    "sha256": "7218d9d396d93240c77a1408c233026dbd90e517ddd22a2e5f5b079984568eb0",
+    "addresses": "scan-addresses.json",
+    "addressesSha256": "4f679bb32f57a973b42028dfe52b7409fcdc38271caaf397d14e4721dc1750a9",
+    "documents": [
+      "2022-25808",
+      "2025-15668"
+    ],
+    "note": "Offline corpus for scripts/join-address-notices-fr.mjs (#2142): one plural listing notice and one singular listing notice, plus three target addresses (one plural match, one singular match, one uncovered snapshot fallback)."
   }
 }
