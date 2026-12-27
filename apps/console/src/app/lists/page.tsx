@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import "../landing.css";
 import Link from "next/link";
 import { LISTS } from "@/lib/lists.generated";
-import { SANCTIONED_ADDRESS_INDEX, SANCTIONED_ADDRESS_INDEX_META } from "@paystage/preflight";
+import {
+  SANCTIONED_ADDRESS_INDEX,
+  SANCTIONED_ADDRESS_INDEX_META,
+  SANCTIONED_ADDRESS_NOTICE_COVERAGE_META,
+  sanctionedAddressNoticeCoverage,
+} from "@paystage/preflight";
+import { listedFromCoverageSentence } from "@/lib/sanctioned-address-coverage";
 import { CheckedSellersPanel } from "@/components/CheckedSellersPanel";
 import { UncensoredInferenceSegmentPanel } from "@/components/UncensoredInferenceSegmentPanel";
 import { DENY_LIST_RATE_LIMIT } from "../../../../hosted/src/deny-list";
@@ -151,6 +157,12 @@ export default function ListsPage() {
   const multiListSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter(
     (entry) => entry.list !== "ofac-sdn" && entry.listedUntil === null,
   );
+  // #2143: the 514 present OFAC SDN addresses the Federal Register notice scan covers. Every row carries where
+  // its listed-from date came from: notice-dated (document number + action date) or snapshot first-seen (estimated).
+  const presentSdnAddresses = SANCTIONED_ADDRESS_INDEX.filter(
+    (entry) => entry.list === "ofac-sdn" && entry.listedUntil === null,
+  );
+  const noticeCoverage = SANCTIONED_ADDRESS_NOTICE_COVERAGE_META;
   // Rows that were on a list in an earlier snapshot and are not on it as of this read (#2122). They answer
   // "listed until <date>, not listed as of <snapshot>" and are never shown as a current listing.
   const removedSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.listedUntil !== null);
@@ -415,6 +427,67 @@ export default function ListsPage() {
             </tr>
           </tbody>
         </table>
+
+        <h3>Where each OFAC SDN listing date comes from — notice-dated vs snapshot first-seen</h3>
+        <p>
+          <strong>{listedFromCoverageSentence()}.</strong>{" "}
+          The split is measured against the {noticeCoverage.covered.of} present OFAC SDN addresses in the committed
+          coverage scan (R969, read {noticeCoverage.readDate}). A <em>notice-dated</em> address is carried by a
+          Federal Register OFAC notice: the row names the document number, the notice&apos;s action date and its
+          publication date. A <em>snapshot first-seen</em> address has no Federal Register notice in the scanned
+          corpus — the {noticeCoverage.uncovered} are SDN-only or press-release listings — so its date is the first
+          snapshot it was seen in, flagged <code>listedFromEstimated: true</code>. No notice date is invented for
+          the snapshot rows; an estimated date is labelled estimated. The notice join reads both Federal Register
+          title forms (singular and plural) plus the trailing-period plural variants, and the corpus read is
+          recorded on {noticeCoverage.readDate}.
+        </p>
+        <details className="lp-prose">
+          <summary>
+            Every present OFAC SDN address ({presentSdnAddresses.length}), with its date source
+          </summary>
+          <table>
+            <thead>
+              <tr>
+                <th>Address</th>
+                <th>Date source</th>
+                <th>Notice document</th>
+                <th>Action date</th>
+                <th>Publication date</th>
+                <th>Snapshot first-seen (estimated)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {presentSdnAddresses.map((entry) => {
+                const coverage = sanctionedAddressNoticeCoverage(entry.address);
+                const notice =
+                  coverage?.listedFromSource === "notice" ? coverage.listedFromNotice : null;
+                return (
+                  <tr key={`${entry.list}-notice-source-${entry.address}`}>
+                    <td>
+                      <code>{entry.address}</code>
+                    </td>
+                    <td>
+                      {notice
+                        ? "notice-dated"
+                        : "snapshot first-seen (estimated)"}{" "}
+                      <code>listedFromSource: {notice ? "notice" : "snapshot"}</code>
+                      {notice ? null : (
+                        <>
+                          {" · "}
+                          <code>listedFromEstimated: true</code>
+                        </>
+                      )}
+                    </td>
+                    <td>{notice ? notice.documentNumber : "—"}</td>
+                    <td>{notice ? notice.actionDate : "—"}</td>
+                    <td>{notice ? notice.publicationDate : "—"}</td>
+                    <td>{notice ? "—" : coverage?.listedFrom ?? entry.listedFrom}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </details>
 
         <h3>Removed from the OFAC SDN — listed until, not listed as of {sanctionedIndex.asOf}</h3>
         <p>

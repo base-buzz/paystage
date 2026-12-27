@@ -110,8 +110,15 @@ notice (the DATES action date: "This action was issued on …" for singular noti
 OFAC determined …" for plural ones), plus `title`, `noticeCorpus`, `documentUrl` and
 `listedFromSource: "notice"`. Each uncovered address is a `snapshotFallbacks` record with
 `listedFrom` from the index, `listedFromSource: "snapshot"`, `listedFromEstimated: true` and
-null notice fields — no invented notice date. The split the address screen must state (#2143)
+null notice fields — no invented notice date. The split the address screen states (#2143)
 is therefore **notice-dated 212 vs snapshot first-seen 302 (`listed_from_estimated: true`)**.
+
+The screen reads this scan through the generated module
+`packages/preflight/src/sanctioned-address-notice-coverage.ts` (`scripts/build-sanctioned-address-notice-coverage.mjs`;
+`--check` fails when it drifts from this JSON). `sanctionedAddressNoticeCoverage()` returns the per-address record, and
+`screenSanctionedAddress()` plus the `/lists` `sanctionedAddresses` payload carry `listedFromSource`
+(`"notice"` | `"snapshot"`), `listedFromNotice` (`documentNumber`, `actionDate`, `publicationDate`; null on a snapshot
+row) and `listedFromEstimated`. The `/lists` page prints the coverage sentence and a per-address date-source table.
 
 Matching uses the notice text with HTML, `[[Page N]]` markers and all whitespace removed
 (`compactNoticeText` / `findAddressInCompactNotice`), so a wrapped or page-marker-split

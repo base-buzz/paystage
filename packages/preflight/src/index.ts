@@ -138,12 +138,24 @@ export {
   matchSanctionedAddress,
   normaliseListedAddress,
   sanctionedAddressAsOf,
+  sanctionedAddressNoticeCoverage,
   screenSanctionedAddress,
 } from "./sanctioned-address-lookup.js";
 export type {
   SanctionedAddressScreen,
   SanctionedAddressScreenState,
 } from "./sanctioned-address-lookup.js";
+export {
+  SANCTIONED_ADDRESS_NOTICE_COVERAGE,
+  SANCTIONED_ADDRESS_NOTICE_COVERAGE_META,
+} from "./sanctioned-address-notice-coverage.js";
+export type {
+  SanctionedAddressListedFromNotice,
+  SanctionedAddressListedFromSource,
+  SanctionedAddressNoticeCorpus,
+  SanctionedAddressNoticeCoverageMeta,
+  SanctionedAddressNoticeCoverageRecord,
+} from "./sanctioned-address-notice-coverage.js";
 export { REGULATED_INSTRUMENTS, regulatedInstrumentFor } from "./regulated-instruments.js";
 export type { RegulatedInstrument } from "./regulated-instruments.js";
 // The verified host → payee registry, generated from `registry/services.json`. Exported because a

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GET } from "@/app/lists.json/route";
 import { listsPayload } from "@/lib/lists-api";
 import { acceptsListsJson, wantsListsJson } from "@/lib/lists-negotiation";
+import { listedFromCoverageSentence } from "@/lib/sanctioned-address-coverage";
 import { LISTS } from "@/lib/lists.generated";
 
 /**
@@ -131,6 +132,91 @@ describe("/lists JSON", () => {
     expect(page).toContain("not listed as of");
     expect(page).toContain("listed until, not listed as of");
     expect(page).toContain("no notice found — first seen absent");
+  });
+
+  it("carries the per-address notice/snapshot source and the 212/514 coverage (#2143)", () => {
+    const coverage = JSON.parse(
+      readFileSync(join(import.meta.dirname, "../../../docs/state/sanctions/notice-address-coverage.json"), "utf8"),
+    );
+    const payload = listsPayload().sanctionedAddresses;
+    expect(payload.coverage.readDate).toBe(coverage.readDate);
+    expect(payload.coverage.covered).toEqual({
+      singular: coverage.covered.singular,
+      pluralNew: coverage.covered.pluralNew,
+      total: coverage.covered.total,
+      of: coverage.covered.of,
+      percent: Math.round((coverage.covered.total / coverage.covered.of) * 1000) / 10,
+    });
+    expect(payload.coverage.uncovered).toBe(coverage.uncovered);
+    // Pinned against the committed scan: 212 of 514 (41.2%) notice-dated; 302 snapshot first-seen.
+    expect(payload.coverage.covered.total).toBe(212);
+    expect(payload.coverage.covered.of).toBe(514);
+    expect(payload.coverage.covered.percent.toFixed(1)).toBe("41.2");
+    expect(payload.coverage.uncovered).toBe(302);
+
+    const sdn = payload.entries.filter((entry) => entry.list === "ofac-sdn");
+    expect(sdn).toHaveLength(514);
+    expect(sdn.filter((entry) => entry.listedFromSource === "notice")).toHaveLength(coverage.covered.total);
+    expect(sdn.filter((entry) => entry.listedFromSource === "snapshot")).toHaveLength(coverage.uncovered);
+    // The 514 OFAC SDN rows are the whole notice-join coverage; EU/UK rows are outside it.
+    expect(payload.entries.filter((entry) => entry.listedFromSource === "notice")).toHaveLength(coverage.covered.total);
+    expect(payload.entries.filter((entry) => entry.listedFromSource === "snapshot")).toHaveLength(coverage.uncovered);
+    const euOnly = payload.entries.find(
+      (entry) => entry.address === "0x002471b8a185f9980708d0eaec5b289714f56f8d",
+    );
+    expect(euOnly).toMatchObject({
+      list: "eu-fsf-consolidated",
+      listedFromSource: null,
+      listedFromNotice: null,
+      listedFromEstimated: false,
+    });
+
+    const notice = sdn.find((entry) => entry.address === "0x038989cbb1710c72b9920dc4fa529158f463e72c");
+    expect(notice).toMatchObject({
+      listedFromSource: "notice",
+      listedFromEstimated: false,
+      listedFromNotice: {
+        documentNumber: "2026-10518",
+        actionDate: "2026-05-20",
+        publicationDate: "2026-05-27",
+      },
+    });
+    const snapshot = sdn.find((entry) => entry.address === "0x0330070fd38ec3bb94f58fa55d40368271e9e54a");
+    expect(snapshot).toMatchObject({
+      listedFromSource: "snapshot",
+      listedFromEstimated: true,
+      listedFromNotice: null,
+      listedFrom: "2026-12-26",
+    });
+
+    // Every OFAC SDN entry agrees with its coverage record: notice rows carry the notice, snapshot rows none.
+    for (const match of coverage.matches) {
+      const row = sdn.find((entry) => entry.address === match.address);
+      expect(row?.listedFromSource, match.address).toBe("notice");
+      expect(row?.listedFromEstimated, match.address).toBe(false);
+      expect(row?.listedFromNotice, match.address).toEqual({
+        documentNumber: match.documentNumber,
+        actionDate: match.actionDate,
+        publicationDate: match.publicationDate,
+      });
+    }
+    for (const fallback of coverage.snapshotFallbacks) {
+      const row = sdn.find((entry) => entry.address === fallback.address);
+      expect(row?.listedFromSource, fallback.address).toBe("snapshot");
+      expect(row?.listedFromEstimated, fallback.address).toBe(true);
+      expect(row?.listedFromNotice, fallback.address).toBeNull();
+    }
+
+    // The sentence is derived from the generated coverage metadata (no hand-typed count) and the page prints it.
+    expect(listedFromCoverageSentence()).toBe(
+      "212 of 514 addresses notice-dated (41.2%); 302 snapshot first-seen (estimated)",
+    );
+    const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+    expect(page).toContain("listedFromCoverageSentence");
+    expect(page).toContain("notice-dated");
+    expect(page).toContain("snapshot first-seen (estimated)");
+    expect(page).toContain("sanctionedAddressNoticeCoverage");
+    expect(page).toContain("listedFromEstimated: true");
   });
 
   it("carries the per-entry citation and date on the drainer list", () => {

@@ -9,6 +9,12 @@
  * `removedAsOf`), so the screen can answer "listed on the OFAC SDN until <date>; not listed as of <snapshot>"
  * instead of "sanctioned" or "no match". Every answer carries `asOf` (the index snapshot date); a cached answer
  * without it is the failure this prevents. "No match" is not a clearance.
+ *
+ * #2143 adds where the listed-from date comes from. The 514 present OFAC SDN addresses are either notice-dated
+ * (212: a Federal Register OFAC notice carries the address; `listedFromSource: "notice"` with the notice's
+ * documentNumber/actionDate/publicationDate) or snapshot first-seen (302: no notice; `listedFromSource: "snapshot"`,
+ * `listedFromEstimated: true`, no invented notice date). The numbers come from the committed
+ * docs/state/sanctions/notice-address-coverage.json via the generated notice-coverage module; nothing is hand-typed.
  */
 import {
   SANCTIONED_ADDRESS_INDEX,
@@ -16,6 +22,12 @@ import {
   type SanctionedAddressEntry,
   type SanctionedAddressList,
 } from "./sanctioned-address-index.js";
+import {
+  SANCTIONED_ADDRESS_NOTICE_COVERAGE,
+  type SanctionedAddressListedFromNotice,
+  type SanctionedAddressListedFromSource,
+  type SanctionedAddressNoticeCoverageRecord,
+} from "./sanctioned-address-notice-coverage.js";
 
 /**
  * Normalise one address for matching. EVM `0x…` values are lowercased; a 34-character Tron address printed with
@@ -35,6 +47,22 @@ const LIST_NAMES: Record<SanctionedAddressList, string> = {
   "eu-fsf-consolidated": "EU FSF consolidated list",
   "uk-sanctions-list": "UK Sanctions List",
 };
+
+const noticeCoverageByAddress = new Map<string, SanctionedAddressNoticeCoverageRecord>();
+for (const record of SANCTIONED_ADDRESS_NOTICE_COVERAGE) {
+  noticeCoverageByAddress.set(normaliseListedAddress(record.address), record);
+}
+
+/**
+ * #2143: the Federal Register notice coverage record for one of the 514 present OFAC SDN addresses, or null when
+ * the address is not in the coverage scan (a removed row, an EU/UK-only row, or an unknown address). A null record
+ * is not a clearance and is never converted into an invented notice date.
+ */
+export function sanctionedAddressNoticeCoverage(
+  address: string,
+): SanctionedAddressNoticeCoverageRecord | null {
+  return noticeCoverageByAddress.get(normaliseListedAddress(address)) ?? null;
+}
 
 const byAddress = new Map<string, SanctionedAddressEntry[]>();
 const byPresentAddress = new Map<string, SanctionedAddressEntry[]>();
@@ -72,6 +100,17 @@ export interface SanctionedAddressScreen {
   state: SanctionedAddressScreenState;
   /** Every stored entry for the address (present and removed). Empty for `not_listed`. */
   entries: readonly SanctionedAddressEntry[];
+  /**
+   * #2142/#2143: where the listed-from date comes from. "notice" when a Federal Register OFAC notice carries the
+   * address (see `listedFromNotice`); "snapshot" when the date is the snapshot first-seen (`listedFromEstimated`
+   * true). Null when the address is outside the 514 present OFAC SDN coverage (removed rows, EU/UK-only rows, no
+   * match): the notice join did not measure those and does not assign them a source.
+   */
+  listedFromSource: SanctionedAddressListedFromSource | null;
+  /** The notice that carries a notice-dated address; null for a snapshot row or an uncovered answer. */
+  listedFromNotice: SanctionedAddressListedFromNotice | null;
+  /** True when the date is the snapshot first-seen estimate with no Federal Register notice behind it. */
+  listedFromEstimated: boolean;
   message: string;
 }
 
@@ -90,10 +129,18 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
   if (present.length > 0) {
     const listText = [...new Set(present.map((entry) => LIST_NAMES[entry.list]))].join(" and ");
     const licences = [...new Set(present.map((entry) => entry.licence))].join("; ");
+    const coverage = noticeCoverageByAddress.get(normaliseListedAddress(address));
+    const listedFromNotice =
+      coverage?.listedFromSource === "notice" ? coverage.listedFromNotice : null;
+    const noticeDated = listedFromNotice !== null;
+    const covered = coverage !== undefined;
     return {
       asOf,
       state: "listed",
       entries,
+      listedFromSource: covered ? (noticeDated ? "notice" : "snapshot") : null,
+      listedFromNotice: noticeDated ? listedFromNotice : null,
+      listedFromEstimated: covered && !noticeDated,
       message: `listed on the ${listText} (read ${asOf}); licence: ${licences}`,
     };
   }
@@ -109,6 +156,9 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
       asOf,
       state: "listed_until",
       entries,
+      listedFromSource: null,
+      listedFromNotice: null,
+      listedFromEstimated: false,
       message: `listed on the ${listText} until ${listedUntil}; not listed as of ${asOf}`,
     };
   }
@@ -116,6 +166,9 @@ export function screenSanctionedAddress(address: string): SanctionedAddressScree
     asOf,
     state: "not_listed",
     entries: [],
+    listedFromSource: null,
+    listedFromNotice: null,
+    listedFromEstimated: false,
     message: `no match on the indexed lists as of ${asOf} — not a clearance`,
   };
 }

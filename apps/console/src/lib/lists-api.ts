@@ -15,10 +15,14 @@ import {
   SANCTIONED_ADDRESSES,
   SANCTIONED_ADDRESS_INDEX,
   SANCTIONED_ADDRESS_INDEX_META,
+  SANCTIONED_ADDRESS_NOTICE_COVERAGE_META,
+  sanctionedAddressNoticeCoverage,
 } from "@paystage/preflight";
 import type {
   SanctionedAddressEntry,
   SanctionedAddressIndexMeta,
+  SanctionedAddressListedFromNotice,
+  SanctionedAddressListedFromSource,
   SanctionedAddressListMeta,
 } from "@paystage/preflight";
 
@@ -63,6 +67,19 @@ export interface SanctionedAddressRemovedRow {
   removedWithoutNotice: boolean;
 }
 
+/** #2143: where a present row's listed-from date comes from. */
+export interface SanctionedAddressDateSourceFields {
+  /**
+   * "notice" (Federal Register notice; see listedFromNotice) or "snapshot" (snapshot first-seen, estimated) for
+   * one of the 514 present OFAC SDN addresses; null for an EU/UK row outside the notice-join coverage.
+   */
+  listedFromSource: SanctionedAddressListedFromSource | null;
+  /** The notice that carries a notice-dated address; null for a snapshot row or an uncovered row. */
+  listedFromNotice: SanctionedAddressListedFromNotice | null;
+  /** True when the date is the snapshot first-seen with no notice behind it; false for notice/uncovered rows. */
+  listedFromEstimated: boolean;
+}
+
 export interface SanctionedAddressesPayload {
   schema: string;
   readDate: string;
@@ -74,9 +91,15 @@ export interface SanctionedAddressesPayload {
   lists: Array<SanctionedAddressListMeta & { id: string }>;
   un: SanctionedAddressIndexMeta["un"];
   /** Present rows only: the 526 current listings. Removed rows are in `removed`. */
-  entries: Array<SanctionedAddressEntry & { label: string }>;
+  entries: Array<SanctionedAddressEntry & SanctionedAddressDateSourceFields & { label: string }>;
   /** Rows kept after they left a list (#2122): listed until <listedUntil>, not listed as of <asOf>. */
   removed: SanctionedAddressRemovedRow[];
+  /**
+   * #2143: measured Federal Register notice coverage of the 514 present OFAC SDN addresses, from the committed
+   * scan (R969 read 2026-12-27): 212 notice-dated (41.2%) and 302 snapshot first-seen (estimated). The numbers are
+   * generated from docs/state/sanctions/notice-address-coverage.json; they are not hand-typed.
+   */
+  coverage: typeof SANCTIONED_ADDRESS_NOTICE_COVERAGE_META;
 }
 
 export interface ListsPayload {
@@ -204,6 +227,7 @@ export function listsPayload(): ListsPayload {
   const addresses = [...new Set(enforcedEntries.map((entry) => lower(entry.address)))].sort();
 
   const presentIndexEntries = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.listedUntil === null);
+  const noticeCoverage = SANCTIONED_ADDRESS_NOTICE_COVERAGE_META;
   const removedIndexEntries = SANCTIONED_ADDRESS_INDEX.filter(
     (entry): entry is SanctionedAddressEntry & { listedUntil: string } => entry.listedUntil !== null,
   );
@@ -215,7 +239,13 @@ export function listsPayload(): ListsPayload {
       "The labelled multi-list address screen. OFAC SDN is public domain (US gov); the EU and UK reuse terms are " +
       "unverified. These rows are not merged into the enforced OFAC-only EVM set in `addresses`. " +
       "`entries` are the current listings; `removed` are addresses that were listed until `listedUntil` and are not " +
-      "listed as of `asOf` (first seen absent; the SDN carries no removal date).",
+      "listed as of `asOf` (first seen absent; the SDN carries no removal date). Each present row carries " +
+      "`listedFromSource`: \"notice\" when a Federal Register OFAC notice carries the address (documentNumber, " +
+      "actionDate and publicationDate in `listedFromNotice`), or \"snapshot\" when no notice was found " +
+      "(`listedFromEstimated: true`; the date is the snapshot first-seen). The present OFAC SDN rows carry a " +
+      "source; the EU/UK rows are outside the OFAC notice join and carry null. `coverage` reports the measured " +
+      `split of the ${noticeCoverage.covered.of} present OFAC SDN addresses: ${noticeCoverage.covered.total} ` +
+      `notice-dated and ${noticeCoverage.uncovered} snapshot first-seen (R969, read ${noticeCoverage.readDate}).`,
     licenceNote: SANCTIONED_ADDRESS_INDEX_META.licenceNote,
     correction: SANCTIONED_ADDRESS_INDEX_META.correction,
     lists: (["ofac-sdn", "eu-fsf-consolidated", "uk-sanctions-list"] as const).map((id) => ({
@@ -223,10 +253,22 @@ export function listsPayload(): ListsPayload {
       ...SANCTIONED_ADDRESS_INDEX_META.lists[id],
     })),
     un: SANCTIONED_ADDRESS_INDEX_META.un,
-    entries: presentIndexEntries.map((entry) => ({
-      ...entry,
-      label: SANCTIONED_ADDRESS_INDEX_META.lists[entry.list].screenLabel,
-    })),
+    entries: presentIndexEntries.map((entry) => {
+      // The scan covers exactly the 514 present OFAC SDN addresses. EU/UK rows are outside that coverage, so they
+      // carry null rather than borrowing an OFAC notice (or claiming to be one of the 302 uncovered SDN rows).
+      const record =
+        entry.list === "ofac-sdn" ? sanctionedAddressNoticeCoverage(entry.address) : null;
+      const notice = record?.listedFromSource === "notice" ? record.listedFromNotice : null;
+      const covered = record !== null;
+      return {
+        ...entry,
+        label: SANCTIONED_ADDRESS_INDEX_META.lists[entry.list].screenLabel,
+        listedFromSource: covered ? (notice ? "notice" : "snapshot") : null,
+        listedFromNotice: notice,
+        listedFromEstimated: covered && notice === null,
+      };
+    }),
+    coverage: SANCTIONED_ADDRESS_NOTICE_COVERAGE_META,
     removed: removedIndexEntries.map((entry) => ({
       list: entry.list,
       address: entry.address,
