@@ -153,7 +153,9 @@ test("buildFromSources reads the four offline files and records the UK duplicate
     writeFileSync(join(dir, "uk.csv"), UK_CSV);
     writeFileSync(join(dir, "un.xml"), UN_XML);
     writeFileSync(join(dir, "sources.json"), JSON.stringify({ "ofac-sdn": { file: "sdn.csv", sourceDate: "2026-12-18" } }));
-    const built = await buildFromSources({ offlineDir: dir, readDate: "2026-12-26" });
+    // These fixtures are a miniature list, not the live 526-address index; a fresh build (no
+    // baseline) skips the #2117 count-drop check so the parser/metadata assertions stay valid.
+    const built = await buildFromSources({ offlineDir: dir, readDate: "2026-12-26", baseline: null });
     assert.equal(built.meta.lists["eu-fsf-consolidated"].addresses, 9);
     assert.equal(built.meta.lists["eu-fsf-consolidated"].newVsSdn, 6);
     assert.equal(built.meta.lists["eu-fsf-consolidated"].duplicatesOfSdn, 3);

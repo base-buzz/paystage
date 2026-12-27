@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export generationDate="2026-12-16T17:36:34.526+01:00">
+  <sanctionEntity logicalId="172907">
+    <subjectType code="enterprise"/>
+    <nameAlias wholeName="Garantex"><remark>Known blockchain wallet addresses:
+ETH: 0x002471b8A185f9980708d0eAEC5B289714F56f8d
+BTC: bc1qwtz3zv95x2flu4w26kgfepf529z50r2sqc5zml

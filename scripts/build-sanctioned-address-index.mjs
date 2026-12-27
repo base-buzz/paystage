@@ -30,9 +30,75 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parseCsv, parseUkDate } from "./build-sanctions-index.mjs";
+import {
+  dedupeAddressRows,
+  evaluateAddressRebuild,
+  KNOWN_PREFIXES,
+} from "./lib/sanctioned-address-rebuild-guard.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_OUT = join(ROOT, "packages", "preflight", "src", "sanctioned-address-index.ts");
+
+/** A rebuild that the guard refused: the caller prints every line and exits 3, keeping the live index (#2117). */
+export class AddressRebuildRefusal extends Error {
+  constructor(refusals) {
+    const lines = refusals.map((refusal) => refusal.message);
+    super(`sanctioned-address-index: rebuild refused; live index kept\n${lines.map((line) => `  - ${line}`).join("\n")}`);
+    this.name = "AddressRebuildRefusal";
+    this.refusals = refusals;
+  }
+}
+
+/** Find the end of the JSON object starting at `start` (brace matching that respects JSON strings). */
+function findJsonObjectEnd(source, start) {
+  if (source[start] !== "{") return -1;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Read `SANCTIONED_ADDRESS_INDEX_META` out of the generated TypeScript without executing it: find
+ * the `SANCTIONED_ADDRESS_INDEX_META ... = ` marker and JSON.parse the object up to its closing
+ * brace (the statement's `;` follows). Returns the meta object, or null when the marker is absent.
+ */
+export function parseIndexBaseline(source) {
+  const marker = /SANCTIONED_ADDRESS_INDEX_META\b[^=]*=/.exec(source);
+  if (!marker) return null;
+  const start = marker.index + marker[0].length;
+  let brace = start;
+  while (brace < source.length && /\s/.test(source[brace])) brace += 1;
+  if (source[brace] !== "{") return null;
+  const end = findJsonObjectEnd(source, brace);
+  if (end < 0) throw new Error("SANCTIONED_ADDRESS_INDEX_META object is not closed");
+  return JSON.parse(source.slice(brace, end + 1));
+}
+
+/**
+ * The committed index's meta, read before a rebuild starts. A missing file returns null so a fresh
+ * build skips the count-drop and list-date checks (and says so in its meta); a corrupt marker or JSON
+ * is an error, not a silent skip.
+ */
+export function readIndexBaseline({ indexPath = DEFAULT_OUT } = {}) {
+  if (!existsSync(indexPath)) return null;
+  return parseIndexBaseline(readFileSync(indexPath, "utf8"));
+}
 
 export const SDN_CSV_URL =
   "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV";
@@ -691,6 +757,23 @@ export interface SanctionedAddressIndexMeta {
   };
   licenceNote: string;
   correction: { claim: string; verified: string; text: string };
+  rebuildGuard?: {
+    dedupeKey: string;
+    rows: number;
+    removed: number;
+    counts: {
+      total: number;
+      distinctAddresses: number;
+      byList: {
+        [list: string]: { rows: number; distinctAddresses: number; prefixes: readonly string[] };
+      };
+    };
+    dates: { [list: string]: string | null };
+    prefixes: readonly string[];
+    newPrefixes: readonly string[];
+    baseline: { readDate: string | null } | null;
+    notes: readonly string[];
+  };
 }
 
 export const SANCTIONED_ADDRESS_INDEX: readonly SanctionedAddressEntry[] = [
@@ -710,17 +793,40 @@ function option(args, name) {
   return index >= 0 ? args[index + 1] : null;
 }
 
+/**
+ * Fetch one list without throwing: the guard needs the status, the byte length and the error so it
+ * can refuse with a line that names the list (R953's failed/truncated-fetch check, #2117).
+ */
 async function fetchBytes(url) {
-  const response = await fetch(url, {
-    redirect: "follow",
-    headers: { "user-agent": "paystage-sanctioned-address-index/1.0 (+https://paystage.xyz)" },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
-  return {
-    bytes: Buffer.from(await response.arrayBuffer()),
-    lastModified: response.headers.get("last-modified"),
-  };
+  try {
+    const response = await fetch(url, {
+      redirect: "follow",
+      headers: { "user-agent": "paystage-sanctioned-address-index/1.0 (+https://paystage.xyz)" },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return {
+        status: response.status,
+        bytes: null,
+        lastModified: null,
+        error: `HTTP ${response.status}`,
+      };
+    }
+    return {
+      status: response.status,
+      bytes: Buffer.from(await response.arrayBuffer()),
+      lastModified: response.headers.get("last-modified"),
+      error: null,
+    };
+  } catch (error) {
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return {
+      status: null,
+      bytes: null,
+      lastModified: null,
+      error: timedOut ? "timed out" : String(error?.message ?? error),
+    };
+  }
 }
 
 function sourceRecord({ id, url, readDate, raw, sourceDate }) {
@@ -740,74 +846,250 @@ function sourceRecord({ id, url, readDate, raw, sourceDate }) {
  * Read the four lists (live fetch or an offline directory) and render the module. Exported for tests; the CLI
  * below is the only writer.
  */
-export async function buildFromSources({ offlineDir = null, readDate = new Date().toISOString().slice(0, 10) } = {}) {
+export async function buildFromSources({
+  offlineDir = null,
+  readDate = new Date().toISOString().slice(0, 10),
+  indexPath = DEFAULT_OUT,
+  baseline = undefined,
+} = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(readDate)) throw new Error(`invalid --read-date ${readDate}`);
+
+  // #2117: read the committed baseline BEFORE any source is fetched. A missing index is a fresh
+  // build: the count-drop and list-date checks are skipped, and the meta says so.
+  const indexBaseline = baseline === undefined ? readIndexBaseline({ indexPath }) : baseline;
 
   const offlineConfig = offlineDir && existsSync(join(offlineDir, "sources.json"))
     ? JSON.parse(readFileSync(join(offlineDir, "sources.json"), "utf8"))
     : {};
   const readOffline = (id, defaultFile) => {
     const config = offlineConfig[id] ?? {};
-    const file = join(offlineDir, config.file ?? defaultFile);
-    if (!existsSync(file)) throw new Error(`missing offline source ${file}`);
-    return readFileSync(file);
+    const name = config.file ?? defaultFile;
+    const file = join(offlineDir, name);
+    if (!existsSync(file)) {
+      return { status: null, bytes: null, lastModified: null, error: `missing offline source ${name}` };
+    }
+    let bytes;
+    try {
+      bytes = readFileSync(file);
+    } catch {
+      return { status: null, bytes: null, lastModified: null, error: `unreadable offline source ${name}` };
+    }
+    if (bytes.length === 0) {
+      return { status: 200, bytes, lastModified: null, error: `empty offline source ${name}` };
+    }
+    return { status: 200, bytes, lastModified: null, error: null };
   };
   const offlineDate = (id) => offlineConfig[id]?.sourceDate ?? null;
 
-  let sdnBytes;
-  let sdnLastModified = null;
-  let euBytes;
-  let ukBytes;
-  let unBytes;
-  if (offlineDir) {
-    sdnBytes = readOffline("ofac-sdn", "sdn.csv");
-    euBytes = readOffline("eu-fsf-consolidated", "eu-fsf.xml");
-    ukBytes = readOffline("uk-sanctions-list", "uk.csv");
-    unBytes = readOffline("un-consolidated", "un.xml");
-  } else {
-    [ { bytes: sdnBytes, lastModified: sdnLastModified }, { bytes: euBytes }, { bytes: ukBytes }, { bytes: unBytes } ] =
-      await Promise.all([
-        fetchBytes(SDN_CSV_URL),
-        fetchBytes(EU_XML_URL),
-        fetchBytes(UK_CSV_URL),
-        fetchBytes(UN_XML_URL),
-      ]);
+  const sourceResults = offlineDir
+    ? {
+        "ofac-sdn": readOffline("ofac-sdn", "sdn.csv"),
+        "eu-fsf-consolidated": readOffline("eu-fsf-consolidated", "eu-fsf.xml"),
+        "uk-sanctions-list": readOffline("uk-sanctions-list", "uk.csv"),
+        "un-consolidated": readOffline("un-consolidated", "un.xml"),
+      }
+    : Object.fromEntries(
+        await Promise.all([
+          fetchBytes(SDN_CSV_URL).then((result) => ["ofac-sdn", result]),
+          fetchBytes(EU_XML_URL).then((result) => ["eu-fsf-consolidated", result]),
+          fetchBytes(UK_CSV_URL).then((result) => ["uk-sanctions-list", result]),
+          fetchBytes(UN_XML_URL).then((result) => ["un-consolidated", result]),
+        ]),
+      );
+
+  const sourceOk = (id) => sourceResults[id]?.error == null && sourceResults[id]?.bytes != null;
+  const textFor = (id) => (sourceOk(id) ? sourceResults[id].bytes.toString("utf8") : null);
+  const sdnText = textFor("ofac-sdn");
+  const euText = textFor("eu-fsf-consolidated");
+  const ukText = textFor("uk-sanctions-list");
+  const unText = textFor("un-consolidated");
+
+  // Each parser is wrapped so a format failure becomes an incomplete-file refusal named for the
+  // list instead of a generic crash. The guard sees the parser error.
+  const parseErrors = {};
+  let ofac = { entries: [], clauses: 0, entriesWithClauses: 0 };
+  let eu = { entries: [] };
+  let uk = { entries: [] };
+  let unAddresses = [];
+  if (sdnText != null) {
+    try {
+      ofac = parseOfacAddresses(sdnText);
+    } catch (error) {
+      parseErrors["ofac-sdn"] = String(error?.message ?? error);
+    }
+  }
+  if (euText != null) {
+    try {
+      eu = parseEuAddresses(euText);
+    } catch (error) {
+      parseErrors["eu-fsf-consolidated"] = String(error?.message ?? error);
+    }
+  }
+  if (ukText != null) {
+    try {
+      uk = parseUkAddresses(ukText);
+    } catch (error) {
+      parseErrors["uk-sanctions-list"] = String(error?.message ?? error);
+    }
+  }
+  if (unText != null) {
+    try {
+      unAddresses = parseUnAddresses(unText);
+    } catch (error) {
+      parseErrors["un-consolidated"] = String(error?.message ?? error);
+    }
   }
 
-  const sdnText = sdnBytes.toString("utf8");
-  const euText = euBytes.toString("utf8");
-  const ukText = ukBytes.toString("utf8");
-  const unText = unBytes.toString("utf8");
+  const sdnDate = sourceOk("ofac-sdn")
+    ? offlineDate("ofac-sdn") ??
+      (sourceResults["ofac-sdn"].lastModified
+        ? new Date(sourceResults["ofac-sdn"].lastModified).toISOString().slice(0, 10)
+        : null)
+    : offlineDate("ofac-sdn") ?? null;
+  const euDate = sourceOk("eu-fsf-consolidated")
+    ? offlineDate("eu-fsf-consolidated") ?? parseEuGenerationDate(euText)
+    : offlineDate("eu-fsf-consolidated") ?? null;
+  const ukDate = sourceOk("uk-sanctions-list")
+    ? offlineDate("uk-sanctions-list") ?? parseUkReportDate(ukText)
+    : offlineDate("uk-sanctions-list") ?? null;
+  const unDate = sourceOk("un-consolidated")
+    ? offlineDate("un-consolidated") ?? parseUnDate(unText)
+    : offlineDate("un-consolidated") ?? null;
 
-  const ofac = parseOfacAddresses(sdnText);
-  const eu = parseEuAddresses(euText);
-  const uk = parseUkAddresses(ukText);
-  const unAddresses = parseUnAddresses(unText);
-  const sdnDate =
-    offlineDate("ofac-sdn") ??
-    (sdnLastModified ? new Date(sdnLastModified).toISOString().slice(0, 10) : null);
-  if (!sdnDate) throw new Error("could not read the OFAC SDN Last-Modified date and no offline sourceDate was given");
-  const euDate = offlineDate("eu-fsf-consolidated") ?? parseEuGenerationDate(euText);
-  const ukDate = offlineDate("uk-sanctions-list") ?? parseUkReportDate(ukText);
-  const unDate = offlineDate("un-consolidated") ?? parseUnDate(unText);
+  const rowsFor = (id, entries) =>
+    entries.flatMap((entry) => {
+      const prefixes = Array.isArray(entry.chains) && entry.chains.length > 0 ? entry.chains : [""];
+      return prefixes.map((prefix) => ({ list: id, address: entry.address, prefix }));
+    });
+  const sdnRows = rowsFor("ofac-sdn", ofac.entries);
+  const euRows = rowsFor("eu-fsf-consolidated", eu.entries);
+  const ukRows = rowsFor("uk-sanctions-list", uk.entries);
+  const unRows = unAddresses.map((address) => ({ list: "un-consolidated", address, prefix: "" }));
 
-  const sources = {
-    "ofac-sdn": sourceRecord({ id: "ofac-sdn", url: SDN_CSV_URL, readDate, raw: sdnBytes, sourceDate: sdnDate }),
-    "eu-fsf-consolidated": sourceRecord({ id: "eu-fsf-consolidated", url: EU_XML_URL, readDate, raw: euBytes, sourceDate: euDate }),
-    "uk-sanctions-list": sourceRecord({ id: "uk-sanctions-list", url: UK_CSV_URL, readDate, raw: ukBytes, sourceDate: ukDate }),
-    "un-consolidated": sourceRecord({ id: "un-consolidated", url: UN_XML_URL, readDate, raw: unBytes, sourceDate: unDate }),
+  // The guard baseline is the committed meta, with the UN source added under the same lists shape.
+  const guardBaseline = indexBaseline
+    ? {
+        ...indexBaseline,
+        lists: {
+          ...(indexBaseline.lists ?? {}),
+          ...(indexBaseline.un
+            ? {
+                "un-consolidated": {
+                  addresses: indexBaseline.un.addresses ?? null,
+                  sourceDate: indexBaseline.un.sourceDate ?? null,
+                  bytes: indexBaseline.un.bytes ?? null,
+                },
+              }
+            : {}),
+        },
+      }
+    : null;
+
+  const guardList = ({ id, text, parsed, sourceDate, rows }) => {
+    const result = sourceResults[id];
+    return {
+      id,
+      fetched: result?.error == null && result?.bytes != null,
+      status: result?.status ?? null,
+      fetchError: result?.error ?? null,
+      bytes: result?.bytes?.length ?? 0,
+      expectedBytes: guardBaseline?.lists?.[id]?.bytes ?? null,
+      text,
+      parsed,
+      sourceDate,
+      rows,
+      parseError: parseErrors[id] ?? null,
+    };
   };
+  const guardLists = [
+    guardList({
+      id: "ofac-sdn",
+      text: sdnText,
+      parsed: { addresses: ofac.entries.length, clauses: ofac.clauses, entries: ofac.entriesWithClauses },
+      sourceDate: sdnDate,
+      rows: sdnRows,
+    }),
+    guardList({
+      id: "eu-fsf-consolidated",
+      text: euText,
+      parsed: { addresses: eu.entries.length },
+      sourceDate: euDate,
+      rows: euRows,
+    }),
+    guardList({
+      id: "uk-sanctions-list",
+      text: ukText,
+      parsed: { addresses: uk.entries.length },
+      sourceDate: ukDate,
+      rows: ukRows,
+    }),
+    guardList({
+      id: "un-consolidated",
+      text: unText,
+      parsed: { addresses: unAddresses.length },
+      sourceDate: unDate,
+      rows: unRows,
+    }),
+  ];
+
+  // #2117: refuse before buildAddressIndex and before main() can write the live index.
+  const evaluation = evaluateAddressRebuild({ lists: guardLists, baseline: guardBaseline });
+  if (!evaluation.ok) throw new AddressRebuildRefusal(evaluation.refusals);
+
+  if (!sdnDate) throw new Error("could not read the OFAC SDN Last-Modified date and no offline sourceDate was given");
+  const sources = {
+    "ofac-sdn": sourceRecord({ id: "ofac-sdn", url: SDN_CSV_URL, readDate, raw: sourceResults["ofac-sdn"].bytes, sourceDate: sdnDate }),
+    "eu-fsf-consolidated": sourceRecord({ id: "eu-fsf-consolidated", url: EU_XML_URL, readDate, raw: sourceResults["eu-fsf-consolidated"].bytes, sourceDate: euDate }),
+    "uk-sanctions-list": sourceRecord({ id: "uk-sanctions-list", url: UK_CSV_URL, readDate, raw: sourceResults["uk-sanctions-list"].bytes, sourceDate: ukDate }),
+    "un-consolidated": sourceRecord({ id: "un-consolidated", url: UN_XML_URL, readDate, raw: sourceResults["un-consolidated"].bytes, sourceDate: unDate }),
+  };
+
+  // Dedupe on (list, normaliseAddress(address), prefix). Per-list provenance is preserved.
+  const dedupe = dedupeAddressRows([...sdnRows, ...euRows, ...ukRows]);
+  const newPrefixes = dedupe.prefixes.filter((prefix) => prefix && !KNOWN_PREFIXES.includes(prefix));
+  const notes = [];
+  if (!indexBaseline) {
+    notes.push("no committed index baseline: count-drop and list-date checks skipped (fresh build)");
+  }
 
   const built = buildAddressIndex({
     ofac,
     eu,
     uk,
-    un: { addresses: unAddresses, note: unWalletNote(unText) },
+    un: { addresses: unAddresses, note: unWalletNote(unText ?? "") },
     sources,
     readDate,
   });
+  const rebuildGuard = {
+    dedupeKey: "(list, address, prefix)",
+    rows: dedupe.rows.length,
+    removed: dedupe.removed,
+    counts: dedupe.counts,
+    dates: {
+      "ofac-sdn": sdnDate,
+      "eu-fsf-consolidated": euDate,
+      "uk-sanctions-list": ukDate,
+      "un-consolidated": unDate,
+    },
+    prefixes: dedupe.prefixes,
+    newPrefixes,
+    baseline: indexBaseline ? { readDate: indexBaseline.readDate ?? null } : null,
+    notes,
+  };
+  built.meta.rebuildGuard = rebuildGuard;
   const text = renderAddressIndexModule(built);
-  return { ...built, text, sources, ofac, eu, uk, un: { addresses: unAddresses } };
+  return {
+    ...built,
+    text,
+    sources,
+    ofac,
+    eu,
+    uk,
+    un: { addresses: unAddresses },
+    dedupe,
+    rebuildGuard,
+    guard: evaluation,
+  };
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -833,6 +1115,10 @@ async function main() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   main().catch((error) => {
+    if (error instanceof AddressRebuildRefusal || error?.name === "AddressRebuildRefusal") {
+      console.error(error.message);
+      process.exit(3);
+    }
     console.error(`sanctioned-address-index: ${error?.stack ?? error}`);
     process.exit(2);
   });

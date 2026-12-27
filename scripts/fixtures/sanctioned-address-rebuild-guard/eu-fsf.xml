@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export generationDate="2026-12-16T17:36:34.526+01:00">
+  <sanctionEntity logicalId="172907">
+    <subjectType code="enterprise"/>
+    <nameAlias wholeName="Garantex"><remark>Place of registration: Moscow, Russian Federation
+Known Garantex blockchain wallet addresses:
+ETH: 0x002471b8A185f9980708d0eAEC5B289714F56f8d
+BTC: bc1qwtz3zv95x2flu4w26kgfepf529z50r2sqc5zml
+bc1qwxqxd25yk2dtw2ml04vxj9atq3huv4rdytf6vt
+3My1ffQr5qQzmq4aBFgRqwRYqfB5zPAt8t
+BSC: 0x3051Ca7cB7f6C599fA2f27385AD75010cf0f2bbF
+TRX: TA1hsikRfsgGiW9nEBpT4tEXEySTNYLr2d</remark></nameAlias>
+  </sanctionEntity>
+  <sanctionEntity logicalId="179375">
+    <subjectType code="enterprise"/>
+    <nameAlias wholeName="Grinex">
+      <remark>Known blockchain wallet addresses
+TNZxGWCwvsHr6JxQxzoeDXV5 97Yf7Zb7nV</remark>
+      <remark>Known blockchain wallet . addresses:
+TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD</remark>
+      <remark>Known blockchain wallet addresses:
+TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38;</remark>
+    </nameAlias>
+  </sanctionEntity>
+  <sanctionEntity logicalId="999001">
+    <subjectType code="individual"/>
+    <nameAlias wholeName="Wallet Sidi"><remark>Name of mother is Rhiachatou Wallet Sidi.</remark></nameAlias>
+  </sanctionEntity>
+</export>
