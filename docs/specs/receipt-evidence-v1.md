@@ -45,8 +45,8 @@ It never changes the signed verdict, and nothing in it is covered by the receipt
 | `txHash` | lowercase `0x` + 64 hex of the transaction; `null` when `pending` with no transaction reference |
 | `logIndex` | the transaction receipt's own `logIndex` of the transfer log (the filter-free receipt index, e.g. `37` = `0x25`), not the position in a filtered list and not another log's index; `null` when `pending` with no transaction reference |
 | `blockNumber` | integer block that includes that log; `null` when `pending` with no transaction reference |
-| `boundBy` | the mechanism the check matched (for example `authorization`); a mechanism name, not a payer or seller identity; `null` when `pending` with no transaction reference |
-| `evidenceKey` | `network + ":" + normalized txHash + ":" + logIndex`; the lookup key for the same evidence; `null` when `pending` with no transaction reference |
+| `boundBy` | the mechanism the check matched — `authorization` when an authorization nonce is matched, `amount-only` when only the amount, payee and token match; a mechanism name, not a payer or seller identity; `null` when `pending` with no transaction reference |
+| `evidenceKey` | `network + ":" + normalized txHash + ":" + logIndex`; the lookup key for the same evidence; `null` when `pending` with no transaction reference, or when the evidence does not identify a log index |
 | `orderBinding` | `unbound` unless a caller-side link exists; the sidecar holds no order, buyer or delivery state |
 | `scope` | the honest limits of the record; `proves` is empty when `pending` with no transaction reference |
 
@@ -63,7 +63,8 @@ It never changes the signed verdict, and nothing in it is covered by the receipt
 When the check cannot name a transaction at all — for example a fixture that carries no `txHash` —
 the sidecar is `status: pending` with `network`, `txHash`, `logIndex`, `blockNumber`, `boundBy`
 and `evidenceKey` all **`null`** (never zero, never a placeholder hash), a `reason` such as
-`missing_tx_hash`, `orderBinding: unbound`, and an empty `scope.proves`.
+`missing_tx_hash`, `orderBinding: unbound`, and an empty `scope.proves`. No network call is made
+when the transaction reference is missing.
 
 ## Rules
 
