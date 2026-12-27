@@ -285,6 +285,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1927: the Agentic Commerce register keeps api.paystage.xyz as the one product, refuses a
+       property split without its own x402 endpoint host, and fails a listing whose endpoint 404s.
+       Offline; the network half is `--live` and never runs in this pass. */
+    "check-agentic-commerce-products.mjs",
     /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
     "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
@@ -818,6 +822,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], ROOT);
   /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
   runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
+  /* #1927: the Agentic Commerce product register — one product on api.paystage.xyz, a property
+     needs its own x402 endpoint host, and a listed product whose endpoint 404s fails. Offline fixtures. */
+  runFast("test scripts/check-agentic-commerce-products", "node", ["--test", "scripts/check-agentic-commerce-products.test.mjs"], ROOT);
   /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
   runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
   /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */

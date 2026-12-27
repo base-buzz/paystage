@@ -17,6 +17,8 @@
           "check-provenance-wording",
           "check-count-claims",
           "check-claims",
+          "check-agentic-commerce-products",
+          "check-agentic-commerce-products.test",
           "check-numeric-boundary",
           "check-examples",
           "check-strikes",
@@ -314,6 +316,16 @@
     {
       "id": "check-claims",
       "run": "node scripts/check-claims.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agentic-commerce-products",
+      "run": "node scripts/check-agentic-commerce-products.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agentic-commerce-products.test",
+      "run": "node --test scripts/check-agentic-commerce-products.test.mjs",
       "cwd": "."
     },
     {

@@ -1,0 +1,45 @@
+{
+  "schema": "agentic-commerce-products/1",
+  "updatedAt": "2026-12-27",
+  "policyNote": "docs/research/agentic-commerce-product-identity.md",
+  "policySection": "Policy (row 1927)",
+  "registeredEndpointHost": "api.paystage.xyz",
+  "products": [
+    {
+      "productId": null,
+      "listingStatus": "pending listing",
+      "name": "PayStage Agentic Commerce API",
+      "endpointUrl": "https://api.paystage.xyz",
+      "quoteSigningKey": null,
+      "iss": "https://api.paystage.xyz",
+      "properties": [
+        "paystage"
+      ],
+      "notes": "The only Agentic Commerce product. No AWS seller account exists, so there is no listing payload, product ID or quote-signing key yet; the listing and its identity are pending. One endpoint URL per API delivery option covers every paid route under this host, including /v1/intel402/*."
+    }
+  ],
+  "candidates": [
+    {
+      "property": "intel402.xyz",
+      "aliases": [
+        "api.intel402.xyz"
+      ],
+      "status": "candidate",
+      "ownEndpointHost": false,
+      "endpointHost": null,
+      "paidRoutesBase": "https://api.paystage.xyz/v1/intel402",
+      "notes": "Cloudflare Pages lander. Its paid routes are inside the one api.paystage.xyz product, not a second product. Probed 2026-12-27: / returns 200 and /.well-known/x402 returns 200, but every resource it names is on api.paystage.xyz; api.intel402.xyz does not resolve. It becomes a second product only once its paid routes resolve on its own endpoint host, with its own product ID, quote-signing key, iss and listing fee."
+    },
+    {
+      "property": "vouchguard.app",
+      "aliases": [
+        "api.vouchguard.app"
+      ],
+      "status": "not-an-x402-endpoint-host",
+      "ownEndpointHost": false,
+      "endpointHost": null,
+      "notes": "Next.js app on its own Worker; /api/keys answers 405 to GET and it publishes /.well-known/vouchguard.json, not an x402 manifest. Probed 2026-12-27: / returns 200, /.well-known/x402 returns 404, api.vouchguard.app does not resolve. Not a candidate for an Agentic Commerce product today."
+    }
+  ],
+  "propertiesWithoutEndpointHost": []
+}
