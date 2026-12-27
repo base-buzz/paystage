@@ -1,0 +1,108 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents/2025-05096.json",
+    "readDate": "2026-12-27",
+    "note": "Federal Register document JSON for FR Doc 2025-05096. The API has no action_date field; the action date is in the dates field: \"This action was issued on March 21, 2025. See Supplementary Information section.\" publication_date is 2025-03-26; raw_text_url points at the notice text."
+  },
+  "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the name of an entity whose property and interests in property have been unblocked and who has been removed from OFAC's Specially Designated Nationals and Blocked Persons List (\"SDN List\"). OFAC is also updating one individual's entry on the SDN List. All property and interests in property subject to U.S. jurisdiction of this individual remain blocked, and U.S. persons are generally prohibited from engaging in transactions with this individual.",
+  "action": "Notice.",
+  "agencies": [
+    {
+      "raw_name": "DEPARTMENT OF THE TREASURY",
+      "name": "Treasury Department",
+      "id": 497,
+      "url": "https://www.federalregister.gov/agencies/treasury-department",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+      "parent_id": null,
+      "slug": "treasury-department"
+    },
+    {
+      "raw_name": "Office of Foreign Assets Control",
+      "name": "Foreign Assets Control Office",
+      "id": 203,
+      "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+      "parent_id": 497,
+      "slug": "foreign-assets-control-office"
+    }
+  ],
+  "body_html_url": "https://www.federalregister.gov/documents/full_text/html/2025/03/26/2025-05096.html",
+  "cfr_references": [],
+  "citation": "90 FR 13823",
+  "comment_url": null,
+  "comments_close_on": null,
+  "correction_of": null,
+  "corrections": [],
+  "dates": "This action was issued on March 21, 2025. See Supplementary Information section.",
+  "disposition_notes": null,
+  "docket_ids": [],
+  "dockets": [
+    {
+      "supporting_documents": [],
+      "agency_name": "OFAC",
+      "documents": [
+        {
+          "comment_count": 0,
+          "comment_start_date": "2025-03-26",
+          "updated_at": "2025-03-26T08:59:15.446-04:00",
+          "comment_url": "https://www.regulations.gov/commenton/OFAC_FRDOC_0001-2059",
+          "allow_late_comments": false,
+          "id": "OFAC_FRDOC_0001-2059",
+          "comment_end_date": null,
+          "regulations_dot_gov_open_for_comment": false
+        }
+      ],
+      "supporting_documents_count": 0,
+      "id": "OFAC_FRDOC_0001",
+      "title": "Recently Posted OFAC Rules and Notices."
+    }
+  ],
+  "document_number": "2025-05096",
+  "effective_on": null,
+  "end_page": 13825,
+  "executive_order_notes": null,
+  "executive_order_number": null,
+  "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2025/03/26/2025-05096.xml",
+  "html_url": "https://www.federalregister.gov/documents/2025/03/26/2025-05096/notice-of-ofac-sanctions-action",
+  "images": {},
+  "images_metadata": {},
+  "json_url": "https://www.federalregister.gov/api/v1/documents/2025-05096?publication_date=2025-03-26",
+  "mods_url": "https://www.govinfo.gov/metadata/granule/FR-2025-03-26/2025-05096/mods.xml",
+  "not_received_for_publication": null,
+  "page_length": 3,
+  "page_views": {
+    "count": 475,
+    "last_updated": "2026-12-27 02:15:05 -0500"
+  },
+  "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-03-26/pdf/2025-05096.pdf",
+  "presidential_document_number": null,
+  "proclamation_number": null,
+  "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-05096.pdf?1742906717",
+  "publication_date": "2025-03-26",
+  "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2025/03/26/2025-05096.txt",
+  "regulation_id_number_info": {},
+  "regulation_id_numbers": [],
+  "regulations_dot_gov_info": {
+    "supporting_documents": [],
+    "comments_count": 0,
+    "agency_id": "OFAC",
+    "comments_url": "https://www.regulations.gov/docketBrowser?rpp=50&so=DESC&sb=postedDate&po=0&dct=PS&D=OFAC_FRDOC_0001",
+    "supporting_documents_count": 0,
+    "docket_id": "OFAC_FRDOC_0001",
+    "document_id": "OFAC_FRDOC_0001-2059",
+    "regulation_id_number": null,
+    "title": "Recently Posted OFAC Rules and Notices.",
+    "checked_regulationsdotgov_at": "2025-03-27T11:55:04Z"
+  },
+  "regulations_dot_gov_url": null,
+  "significant": null,
+  "signing_date": null,
+  "start_page": 13823,
+  "subtype": null,
+  "title": "Notice of OFAC Sanctions Action",
+  "toc_doc": "Sanctions Action",
+  "toc_subject": null,
+  "topics": [],
+  "type": "Notice",
+  "volume": 90
+}

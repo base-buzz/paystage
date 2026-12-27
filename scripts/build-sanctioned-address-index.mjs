@@ -19,6 +19,12 @@
  *   node scripts/build-sanctioned-address-index.mjs
  *   node scripts/build-sanctioned-address-index.mjs --offline-dir <dir> --read-date 2026-12-26 \
  *     --out packages/preflight/src/sanctioned-address-index.ts
+ *   node scripts/build-sanctioned-address-index.mjs --join-fr
+ *
+ * `--join-fr` (#2127) only runs when the built index carries removed rows (listedUntil set), which
+ * main does not: it is the refresh hook for #2122's history rows. It then joins those rows to their
+ * Federal Register OFAC notice and writes docs/state/sanctions/removed-address-notices.json. It is
+ * a no-op on a present-only build and is refused with --offline-dir (it needs the live FR API).
  *
  * Offline mode reads sdn.csv, eu-fsf.xml, uk.csv and un.xml from <dir>; a sources.json there may
  * carry `{ "ofac-sdn": { "file": "...", "sourceDate": "2026-12-18" } }`. Dates are derived from
@@ -30,6 +36,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parseCsv, parseUkDate } from "./build-sanctions-index.mjs";
+import {
+  DEFAULT_OUT as DEFAULT_NOTICES_OUT,
+  createLiveFetch,
+  joinRemovedEntries,
+} from "./join-removed-addresses-fr.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_OUT = join(ROOT, "packages", "preflight", "src", "sanctioned-address-index.ts");
@@ -1156,6 +1167,8 @@ async function main() {
   const offlineDir = option(args, "--offline-dir") ? resolve(option(args, "--offline-dir")) : null;
   const out = option(args, "--out") ? resolve(option(args, "--out")) : DEFAULT_OUT;
   const readDate = option(args, "--read-date") ?? new Date().toISOString().slice(0, 10);
+  const joinFr = args.includes("--join-fr");
+  if (joinFr && offlineDir) throw new Error("--join-fr needs the live Federal Register API and cannot be combined with --offline-dir");
   // A rebuild diffs against the index it replaces (by default the file it is about to overwrite), so a removed
   // address is marked and kept rather than silently dropped.
   const previousPath = args.includes("--no-previous")
@@ -1173,6 +1186,18 @@ async function main() {
       : HISTORY_BASELINE_PATH;
   const baseline = baselinePath && existsSync(baselinePath) ? loadHistoryBaseline(baselinePath) : null;
   const result = await buildFromSources({ offlineDir, readDate, previous, baseline });
+  // #2127: a rebuild that marks removals can join them to the Federal Register notice.
+  const removedEntries = (result.entries ?? []).filter(
+    (entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined,
+  );
+  let notices = null;
+  if (joinFr) {
+    if (removedEntries.length === 0) {
+      console.log("sanctioned-address-index: --join-fr: no removed rows; skipped the Federal Register join");
+    } else {
+      notices = await joinRemovedEntries({ entries: removedEntries, fetch: createLiveFetch(), readDate, mode: "live" });
+    }
+  }
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, result.text);
   const eu = result.meta.lists["eu-fsf-consolidated"];
@@ -1186,6 +1211,13 @@ async function main() {
       `(with notice ${result.meta.removedWithNotice}, without notice ${result.meta.removedWithoutNotice})`,
   );
   console.log(`  wrote ${out}`);
+  if (notices) {
+    mkdirSync(dirname(DEFAULT_NOTICES_OUT), { recursive: true });
+    writeFileSync(DEFAULT_NOTICES_OUT, `${JSON.stringify(notices, null, 2)}\n`);
+    console.log(
+      `  wrote ${DEFAULT_NOTICES_OUT} (${notices.counts.withNotice} with notice, ${notices.counts.withoutNotice} first-seen-absent)`,
+    );
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

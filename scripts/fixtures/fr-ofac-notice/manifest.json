@@ -1,0 +1,35 @@
+{
+  "_fixture": {
+    "generator": "#2127 lane, read 2026-12-27",
+    "note": "Offline fixtures for scripts/lib/fr-ofac-notice.mjs. The live FR API must not be called by tests; only the optional --live mode calls it."
+  },
+  "readDate": "2026-12-27",
+  "sources": {
+    "search": {
+      "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc",
+      "file": "tornado-search-0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc.json",
+      "sha256": "168f8b118033e14b60d6eeb46119654e365ab640279a77bcfbba7aa695e1d4d8"
+    },
+    "document": {
+      "url": "https://www.federalregister.gov/api/v1/documents/2025-05096.json",
+      "file": "2025-05096.json",
+      "sha256": "8b5c9a7f4a45cdd08e8d4207f416b693df510766cb4bbe8e8b4d9fff93034d2d"
+    },
+    "rawText": {
+      "url": "https://www.federalregister.gov/documents/full_text/text/2025/03/26/2025-05096.txt",
+      "file": "2025-05096.txt",
+      "sha256": "a6a158f83fc32269f98a382586a3468bfa103d917853359d58119dee34453c48"
+    }
+  },
+  "removedInput": {
+    "file": "removed-13.json",
+    "count": 13,
+    "source": "origin/lane/2122-address-history packages/preflight/src/sanctioned-address-index.ts (13 rows with listedUntil set; 12 TORNADO CASH ETH + 1 FAYZIMATOV XBT). Not on main; this fixture is the --removed input for the offline join test."
+  },
+  "verifiedCounts": {
+    "tornadoEthTokens": 90,
+    "semenovEthTokens": 8,
+    "uniqueEthTokensInNotice": 98,
+    "note": "The notice prints 90 TORNADO CASH Digital Currency Address--ETH tokens (89 valid 40-hex addresses plus the malformed 39-hex token for 0x03893a7c7463ae47d46bc7f091665f1893656003) and 8 SEMENOV, Roman addresses, printed twice (--From-- and --To--) and counted once here, so 98 unique tokens. R955's '35' is what a plain regex over the raw text finds, because most prefix/address pairs wrap across lines and page breaks; it is not the notice's address count."
+  }
+}
