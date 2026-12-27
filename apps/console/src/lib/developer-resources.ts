@@ -644,6 +644,18 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     curl: `curl -s -X POST ${API}/v1/screen \\\n  -H 'content-type: application/json' \\\n  -d '{"name":"Vladimir Putin"}'`,
   }),
   api({
+    id: "sanctions-entity-screen",
+    method: "POST",
+    path: "/v1/screen/entity",
+    title: "Screen an entity for sanctions, dockets and offshore links",
+    description:
+      "Entity screen against the committed OFAC SDN, EU Consolidated and UK Sanctions index, with exact identifier matches separate from name matches (each with a confidence), offshore-registry search links, provenance URLs and caveats. No numeric risk score. UN is listed as not checked (its terms restrict redistribution); the active-docket count is a declared gap (count null) because no CC0-licensed docket index is loaded.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated",
+    category: "evaluate",
+    curl: `curl -s -X POST ${API}/v1/screen/entity \\\n  -H 'content-type: application/json' \\\n  -d '{"name":"Acme Holdings Ltd","identifiers":[{"type":"ofac-sdn-number","value":"12345"}],"jurisdiction":"GB"}'`,
+  }),
+  api({
     id: "openapi",
     method: "GET",
     path: "/openapi.json",

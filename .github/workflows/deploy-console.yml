@@ -1,4 +1,4 @@
-# Deploy paystage.xyz (the console/site Worker) from CI.
+# Deploy paystage.xyz (the console/site Worker) and api.paystage.xyz from CI.
 #
 # Replaces the previous "Dave deploys from the Mac" rule for this Worker. The
 # Cloudflare token lives in GitHub secrets, never in the agent's container — so
@@ -11,7 +11,12 @@
 # What it does NOT deploy:
 #   apps/hosted (api.paystage.xyz, sepolia.api.paystage.xyz). Those embed the
 #   preflight known-drainer list and the CDP facilitator wiring; they stay a
-#   deliberate, separate action. Add them here once that is reviewed.
+#   deliberate, separate action.
+#
+# #2098: the check steps come from ci/checks.json through scripts/run-ci-checks.mjs, the
+# same machine-readable list ci-local reads. The OpenNext build and sourcemap budget
+# steps stay literal because the wiring guard asserts their order relative to `Deploy Worker`;
+# the shared list still declares them as literal checks.
 
 name: deploy-console
 
@@ -67,59 +72,29 @@ jobs:
 
       - name: Build workspace packages
         working-directory: .
-        run: npm run build
+        run: node scripts/run-ci-checks.mjs --workflow deploy-console.yml --set build
 
       - name: Install console dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npx tsc --noEmit
+      - name: Shared checks (typecheck, tests, manifest-key guard)
+        working-directory: .
+        run: node scripts/run-ci-checks.mjs --workflow deploy-console.yml --set precheck
 
-      - name: Test
-        run: npm test
-
-      # Same gate as console-ci.yml: the agent-facing routes are generated from
-      # one manifest, and a broken generator still compiles.
+      # Before the build, because the route imports a generated module; the Worker cannot read the environment that built it.
       - name: Bake the build stamp
-        # Before the build, because the route imports a generated module; the Worker cannot read the environment that built it.
         run: node ../../scripts/gen-build-info.mjs
 
-      - name: Build
-        run: npm run build
-
-      # #1339: fail before anything touches the Worker if the MANIFEST_KEY step has regressed to a shape
-      # that cannot survive the latest version not being deployed (a bare `secret put` before the deploy, a
-      # `versions secret put` whose version is never deployed, a hex-parsed uuid). The guard reads this
-      # workflow file itself, and CI runs it too, so a bad edit is red before it can wedge a deploy.
-      - name: Check the manifest-key step is deploy-safe
+      - name: Shared checks (console build and machine-readable surfaces)
         working-directory: .
-        run: node scripts/check-manifest-key-step.mjs
+        run: node scripts/run-ci-checks.mjs --workflow deploy-console.yml --set build-console
 
-      - name: Verify machine-readable surfaces
-        run: |
-          set -euo pipefail
-          npx next start -p 3007 &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
-
-          for attempt in $(seq 1 30); do
-            if curl -fsS -o /dev/null http://localhost:3007/; then break; fi
-            sleep 1
-          done
-
-          for path in / /console /llms.txt /llms-full.txt /.well-known/paystage.json /api/build; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3007${path}")
-            [ "$code" = "200" ] || { echo "FAIL ${path} -> ${code}"; exit 1; }
-            echo "ok   ${path}"
-          done
-
+      # Build Worker bundle (OpenNext) — literal so the wiring guard can assert the sourcemap step runs after it.
       - name: Build Worker bundle (OpenNext)
         run: npx opennextjs-cloudflare build
 
       # #1991: fail here, with the measured size, instead of at Cloudflare with `10021 total
-      # sourcemap size is too large ... received 61453 KiB`. It runs a wrangler dry-run WITH
-      # sourcemaps on purpose, so a future `upload_source_maps = true` is a red budget check rather
-      # than a red deploy. After the build, because it measures the real bundle.
+      # sourcemap size is too large ... received 61453 KiB`. After the OpenNext build because it measures the real bundle.
       - name: Check the encoded sourcemap budget
         working-directory: .
         run: node scripts/check-console-sourcemap-budget.mjs
@@ -270,17 +245,14 @@ jobs:
         run: npm ci
       - name: Build workspace packages
         working-directory: .
-        run: npm run build
+        run: node scripts/run-ci-checks.mjs --workflow deploy-console.yml --set build
       - name: Install hosted dependencies
         run: npm ci
-      # #987: apps/hosted was never typechecked anywhere. The root `npm run typecheck` names `paystage-hosted`, but the root
-      # `workspaces` field is `packages/*` only, so that name matches no workspace and npm silently runs nothing for it.
-      # This is the job that actually ships apps/hosted, so the scoped typecheck belongs here, after the workspace packages
-      # it imports are built. It is the app's own `tsc --noEmit`, not the whole tree.
-      - name: Typecheck hosted app (scoped)
-        run: npm run typecheck
-      - name: Test
-        run: npx vitest run
+      # #1104: apps/hosted was never typechecked anywhere. The scoped typecheck runs
+      # after the workspace packages it imports are built.
+      - name: Shared checks (hosted typecheck and tests)
+        working-directory: .
+        run: node scripts/run-ci-checks.mjs --workflow deploy-console.yml --set hosted
       # Push the receipt signing key before deploying, so receipts are signed from
       # the first request after a deploy. The value comes from a repository secret
       # and is piped into wrangler's stdin — it is never echoed, and never touches

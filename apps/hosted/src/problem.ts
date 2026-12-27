@@ -795,6 +795,32 @@ export const PROBLEMS = {
       fix: "Send `name` as a non-empty string of at most 200 characters. The same input will fail the same way.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * #2054: `/v1/screen/entity` has a different request body from `/v1/screen`; it names its own
+   * errors so a client can tell "no name to screen" from "a field in the entity query is wrong".
+   */
+  entityNameRequired: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "entity_name_required",
+      title: "A name to screen is required",
+      detail: "The body has no non-empty string `name`, so there is no entity to screen.",
+      retriable: false,
+      field: "name",
+      fix: "Send `{ \"name\": \"<the entity name>\" }` with at least one letter or digit. `identifiers`, `jurisdiction` and `include` are optional.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  entityQueryInvalid: (reason: string, field: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "entity_query_invalid",
+      title: "The entity query is not valid",
+      detail: reason,
+      retriable: false,
+      field,
+      fix: "Send `name` (1–200 characters with a letter or digit), optional `identifiers` as `{type,value}` objects, optional `jurisdiction` of at most 64 characters, and `include` as a non-empty subset of `sanctions`, `dockets`, `offshore`. The same input will fail the same way.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   screenIndexUnavailable: (reason: string, instance?: string) =>
     problem({
       status: 503,
