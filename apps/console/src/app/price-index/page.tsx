@@ -255,7 +255,7 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-xs leading-relaxed text-ink/50" data-income-per-transfer>
           <strong>Per-transfer average: not measured.</strong> The series capture publishes no 7-day transfer count for
           the market total, so this page does not divide one by it. The per-host band on the market tab shows the
-          measured average beside the host&apos;s own advertised price.
+          measured per-transfer figure beside the host&apos;s own advertised price.
         </p>
         <p
           className="mt-3 text-xs leading-relaxed text-ink/70"

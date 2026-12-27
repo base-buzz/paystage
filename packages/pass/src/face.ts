@@ -24,8 +24,11 @@ export {
 export const VERIFICATION_BASE = "https://paystage.xyz/m/";
 
 /** The sibling brand. PayStage appears only in the "vouched by" line. */
-export const PASS_BRAND = "Vouch";
+export const PASS_BRAND = "VouchGuard";
 export const VOUCHED_BY = "vouched by PayStage";
+
+/** Every pass is a snapshot; the face says so instead of inventing a live remaining figure. */
+export const PASS_STATUS = "SNAPSHOT";
 
 export type MandateState = "active" | "revoked" | "expired" | "not-yet-active";
 
@@ -171,6 +174,23 @@ export interface PassFace {
   expiresAt: string;
   expiryLabel: string;
   verificationUrl: string;
+  /** `SNAPSHOT` — a pass is a record at issue, not a live ledger. */
+  status: string;
+}
+
+/**
+ * Format a payee list for the pass face: the first payee plus a count when there are more (preview:
+ * `openai.com +2`). An absent list is stated as "not listed", never as an unlimited allowance.
+ */
+export function formatPayees(payees: readonly string[] | string | null | undefined): string {
+  if (typeof payees === "string") {
+    const text = payees.trim();
+    return text !== "" ? text : "not listed";
+  }
+  if (!Array.isArray(payees)) return "not listed";
+  const clean = payees.map((entry) => String(entry ?? "").trim()).filter(Boolean);
+  if (clean.length === 0) return "not listed";
+  return clean.length > 1 ? `${clean[0]} +${clean.length - 1}` : clean[0];
 }
 
 /**
@@ -184,7 +204,12 @@ export interface PassFace {
 export interface PassRecord {
   serial: string;
   principal: string;
-  agent: string;
+  /** Legacy display name; stored passes prefer `agentLabel` / `agent_label`. */
+  agent?: string;
+  /** The label a stored pass row carries (`agent_label`); absent falls back to `YOUR AGENT`. */
+  agentLabel?: string | null;
+  /** Snake-case alias for a raw stored row passed straight to the face. */
+  agent_label?: string | null;
   perPayment: string;
   windowAmount: string;
   windowSeconds: number;
@@ -206,6 +231,8 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
   const rawTotalCap = record.totalCap;
   const totalCap = typeof rawTotalCap === "string" && rawTotalCap.trim() !== "" ? formatUsd(rawTotalCap) : null;
   const totalWindowDays = record.totalWindowDays ?? 30;
+  const storedLabel = record.agentLabel ?? record.agent_label;
+  const rawAgent = storedLabel != null && String(storedLabel).trim() !== "" ? String(storedLabel) : record.agent;
   return {
     brand: PASS_BRAND,
     vouchedBy: VOUCHED_BY,
@@ -215,8 +242,8 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
     perPayment: formatUsd(record.perPayment),
     windowAmount: formatUsd(record.windowAmount),
     remainingToday: null,
-    agent: String(record.agent ?? "").toUpperCase() || "AGENT",
-    agentVia: `via ${record.agent || "an agent"}`,
+    agent: String(rawAgent ?? "").trim().toUpperCase() || "YOUR AGENT",
+    agentVia: `via ${String(rawAgent ?? "your agent").trim() || "your agent"}`,
     fundedFrom: record.fundedFrom ?? "account credits",
     totalCap,
     totalCapLabel: totalCap === null ? null : `${totalCap} per ${totalWindowDays}d`,
@@ -227,6 +254,7 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
     expiresAt: record.expiresAt,
     expiryLabel: formatExpiry(record.expiresAt),
     verificationUrl: verificationUrl(record.serial),
+    status: PASS_STATUS,
   };
 }
 

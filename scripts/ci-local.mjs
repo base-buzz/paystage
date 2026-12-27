@@ -18,10 +18,18 @@
  * forces it.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node:fs";
+import { accessSync, constants, mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  EXTERNAL_LEDGER_REL,
+  formatExternalSummary,
+  partitionChecks,
+  runExternalCheck,
+  summarizeExternalOutcomes,
+} from "./lib/pre-push-gate.mjs";
+import { commandSignature, readManifest, selectChecksForPaths, spawnCheck } from "./lib/ci-checks.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -34,26 +42,150 @@ function git(argv, cwd = ROOT) {
 }
 
 /**
- * Runs a check that depends on a third party and never fails the pass.
- *
- * `scripts/check-facilitator-gas.mjs` needs Base's RPC. A red gate on someone else's endpoint is the
- * failure mode we keep deleting: on 2026-11-27 a shields.io 504 failed a cold run for a change that
- * could not have caused it, and a gate that blocks on an outage gets bypassed with `--no-verify` and
- * then protects nothing. So both "below the floor" (exit 10) and "RPC unreadable" (exit 2) are
- * printed here as facts; the operator decision is a refill, not a red build. The script still
- * separates the two exit codes for anyone who runs it directly.
+ * #2098: the shared machine-readable check list. `ci/checks.json` is read here and by the three
+ * push/PR workflows (through `scripts/run-ci-checks.mjs`). The selector below picks the workflow sets
+ * whose trigger paths match the changed files; when the paths cannot be read (or `--full` is passed)
+ * it falls back to the full set, never to a smaller one.
  */
-function runAdvisory(label, command, commandArgs, cwd) {
-  const started = Date.now();
+const sharedManifest = readManifest(ROOT);
+
+function changedPaths() {
   try {
-    const out = execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 120_000 });
-    console.log(`  advisory ${label} — exit 0 (${((Date.now() - started) / 1000).toFixed(0)}s)`);
-    for (const line of out.trim().split("\n")) console.log(`        ${line}`);
-  } catch (error) {
-    const output = `${error.stdout ?? ""}${error.stderr ?? ""}`.trim();
-    console.log(`  advisory ${label} — exit ${error.status ?? "?"}, not a gate`);
-    for (const line of output.split("\n").filter(Boolean).slice(-4)) console.log(`        ${line}`);
+    const committed = git(["diff", "--name-only", `${base}...HEAD`]).split("\n").filter(Boolean);
+    const working = git(["diff", "--name-only"]).split("\n").filter(Boolean);
+    const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n").filter(Boolean);
+    return [...new Set([...committed, ...working, ...untracked])];
+  } catch {
+    return null;
   }
+}
+const sharedChanged = changedPaths();
+
+function relativeCwd(cwd, baseRoot) {
+  const rel = relative(baseRoot, cwd);
+  return rel ? rel.split(sep).join("/") : ".";
+}
+
+/**
+ * Only the expensive build/test commands are deduped between the legacy local checks and the shared
+ * list: the list still executes every cheap guard after the build so a pre-build skip cannot hide it.
+ */
+const dedupedSignatures = new Set();
+function recordDedupSignature(command, commandArgs, cwd, baseRoot) {
+  const sig = commandSignature(relativeCwd(cwd, baseRoot), command, commandArgs);
+  if (sig === ".|npm run build" || sig === "apps/console|npx vitest run" || sig === "apps/hosted|npx vitest run") {
+    dedupedSignatures.add(sig);
+  }
+}
+
+/**
+ * Execute the shared-list checks selected for this change, reporting through `onFail`.
+ *
+ * #2098 + #2113: every shared-list check is a check a push-triggered workflow requires, so it must
+ * block when it fails. `partitionChecks` still routes any live-only entry through `runExternal`
+ * (retried, recorded, advisory) if the shared list ever names one; deterministic shared checks fail
+ * the pass.
+ */
+async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
+  const selection = selectChecksForPaths(sharedManifest, sharedChanged, { full });
+  let ran = 0;
+  let skipped = 0;
+  console.log(`ci-local: shared check list — ${selection.reason}`);
+  for (const check of selection.checks) {
+    const sig = commandSignature(check.cwd, check.run);
+    if (dedupedSignatures.has(sig)) {
+      skipped += 1;
+      continue;
+    }
+    dedupedSignatures.add(sig);
+    const { external } = partitionChecks([check.run], { root: baseRoot });
+    if (external.length > 0) {
+      await runExternal(`[shared] ${check.id}`, "sh", ["-c", check.run], resolve(baseRoot, check.cwd), externalOutcomes);
+      ran += 1;
+      continue;
+    }
+    const started = Date.now();
+    const result = spawnCheck(baseRoot, check);
+    const allowed = result.status === 0 || check.allowFailure || (check.allowExit2 && result.status === 2);
+    if (allowed) {
+      const note = result.status === 0 ? "" : ` — exit ${result.status} allowed`;
+      console.log(`  ok    [shared] ${check.id} (${((Date.now() - started) / 1000).toFixed(0)}s)${note}`);
+    } else {
+      console.error(`  FAIL  [shared] ${check.id} (${check.run})`);
+      for (const line of String(result.output ?? "").split("\n").slice(-12)) console.error(`        ${line}`);
+      onFail(check, result);
+    }
+    ran += 1;
+  }
+  console.log(`ci-local: shared check list — ${ran} ran, ${skipped} already covered by local build/test steps`);
+}
+
+/**
+ * The pre-push gate rule lives in `scripts/lib/pre-push-gate.mjs` (#2109, #2113):
+ *
+ *   Every check a GitHub push-triggered workflow requires MUST block the local gate when it fails,
+ *   even if it talks to the network. Only a live-only probe that no push-triggered workflow runs may
+ *   be advisory — retried a bounded number of times from a separate monitoring phase and recorded in
+ *   a ledger, never silently counted as a pass.
+ *
+ * #2109 split external calls out so an RPC 502 or a host deploy would not fail an unrelated commit.
+ * #2113 restored blocking for everything GitHub requires (`check-copy.mjs --network`,
+ * `check-published-links.mjs`, `check-private-published.mjs`, `bin/check-seller-index.mjs`) and made
+ * `partitionChecks` derive the required set from `.github/workflows/*.yml` so local and GitHub agree.
+ */
+/**
+ * The monitoring ledger lives in the checkout that owns this tree, not inside a throwaway clean-checkout
+ * worktree (which is deleted at the end of the run), matching the push-gate ledger convention.
+ */
+function ledgerOwnerRoot() {
+  try {
+    const common = execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"], {
+      encoding: "utf8",
+    }).trim();
+    return dirname(common);
+  } catch {
+    return ROOT;
+  }
+}
+const LEDGER_OWNER = (() => {
+  const owner = ledgerOwnerRoot();
+  if (owner === ROOT) return ROOT;
+  try {
+    accessSync(owner, constants.W_OK);
+    return owner;
+  } catch {
+    return ROOT;
+  }
+})();
+const EXTERNAL_LEDGER = join(LEDGER_OWNER, EXTERNAL_LEDGER_REL);
+const EXTERNAL_LEDGER_LOCAL = join(ROOT, EXTERNAL_LEDGER_REL);
+const EXTERNAL_LEDGER_DISPLAY = (() => {
+  const rel = relative(LEDGER_OWNER, EXTERNAL_LEDGER);
+  return rel && !rel.startsWith("..") ? rel : EXTERNAL_LEDGER;
+})();
+
+function headSha(cwd = ROOT) {
+  try {
+    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd, encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Run one external-service check with bounded retries, printing every outcome and recording it. */
+async function runExternal(label, command, commandArgs, cwd, outcomes) {
+  const outcome = await runExternalCheck({
+    label,
+    command,
+    args: commandArgs,
+    cwd,
+    ledgerPath: EXTERNAL_LEDGER,
+    fallbackLedgerPath: EXTERNAL_LEDGER_LOCAL,
+    sha: headSha(cwd),
+    log: (line) => console.log(line),
+  });
+  if (outcomes) outcomes.push(outcome);
+  return outcome;
 }
 
 /**
@@ -95,11 +227,13 @@ const reason = needsColdRun();
 if (reason === null) {
   console.log("ci-local: no clean-install trigger — running the fast pass (build + tests)");
   let failedFast = false;
+  const externalOutcomes = [];
   /** Set once `npm run build` has run in this process (#571). */
 let built = false;
 
 const runFast = (label, command, commandArgs, cwd) => {
     const started = Date.now();
+    recordDedupSignature(command, commandArgs, cwd, ROOT);
     try {
       execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
       console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
@@ -138,7 +272,11 @@ const runFast = (label, command, commandArgs, cwd) => {
       runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir);
     }
   }
-  for (const cheap of [
+  /* #2016: the env-vars scanner reads code, not text (the seller-pay snippet), and a real read still fails. */
+  runFast("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], ROOT);
+  /* #2109: the fixture proving a transient external failure cannot fail the gate and a deterministic failure blocks. */
+  runFast("test scripts/pre-push-gate", "node", ["--test", "scripts/pre-push-gate.test.mjs"], ROOT);
+  const fastCheckEntries = [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
     /* #955: the install config a reader copies is generated from packages/mcp/package.json and rendered on
@@ -624,7 +762,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
     "check-x402-list.mjs",
-  ]) {
+  ];
+  const { deterministic: fastDeterministicChecks, external: fastLiveChecks } = partitionChecks(fastCheckEntries, { root: ROOT });
+  for (const cheap of fastDeterministicChecks) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
      * Checks that read built HTML are told whether a build was supposed to have happened (#571). `ci-local` builds before the cheap pass, so a
@@ -640,6 +780,14 @@ const runFast = (label, command, commandArgs, cwd) => {
     if (script === "check-structured-data.mjs") process.env.EXPECT_BUILT_HTML = built === true ? "1" : "0";
     if (!existsSync(join(ROOT, "scripts", script))) continue;
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
+  }
+  if (fastLiveChecks.length > 0) {
+    console.log("ci-local: live-only probes (monitoring, advisory — not part of the deterministic gate)");
+    for (const check of fastLiveChecks) {
+      const [script, ...scriptArgs] = check.split(" ");
+      if (!existsSync(join(ROOT, "scripts", script))) continue;
+      await runExternal(check, "node", [join("scripts", script), ...scriptArgs], ROOT, externalOutcomes);
+    }
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
   /* #1136: the three market denominators and the share guard — a 5,113-denominator seller share fails
@@ -700,6 +848,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/atlas-route-prices", "node", ["--test", "scripts/atlas-route-prices.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
+  /* #2111: the fixed per-transfer ratio and copy pass the mean-claims guard, and an unlabelled average still fails. */
+  runFast("test scripts/check-mean-claims", "node", ["--test", "scripts/check-mean-claims.test.mjs"], ROOT);
   runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
   /* #1299: the host-coverage union derivation — a source gaining a host changes its count, the outside
      count and the union; an inconsistent snapshot is refused. Fixtures only, no network. */
@@ -924,26 +1074,44 @@ const runFast = (label, command, commandArgs, cwd) => {
      the live 402 probe is the merge gate in the cold pass and in CI. */
   runFast("check seller index (schema + freshness)", "node", ["bin/check-seller-index.mjs", "--no-probe"], ROOT);
   runFast("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], ROOT);
-  // Advisory: the gas wallet's balance needs Base's RPC. See runAdvisory for why it cannot gate.
+  // External-service check: the gas wallet's balance needs Base's RPC; retried then advisory (#2109).
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
-    runAdvisory("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT);
+    await runExternal("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT, externalOutcomes);
+  }
+  /* #2098: run every check from the shared list that applies to this change (including the root,
+     hosted and console typechecks, console build, OpenNext and sourcemap budget checks missing before). */
+  process.env.EXPECT_BUILT_DIST = "1";
+  process.env.EXPECT_BUILT_HTML = "1";
+  await runSharedChecks(ROOT, (_check, result) => {
+    failedFast = true;
+    if (result.signal === "SIGKILL") console.error("        the process was SIGKILLed — likely memory pressure, not a code failure");
+  }, externalOutcomes);
+  if (externalOutcomes.length > 0) {
+    console.log(`\n${formatExternalSummary(externalOutcomes, EXTERNAL_LEDGER_DISPLAY)}`);
   }
   if (failedFast) {
     console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
     process.exit(1);
   }
-  console.log("\nci-local: build and tests pass.");
+  const fastAdvisories = summarizeExternalOutcomes(externalOutcomes).advisory;
+  if (fastAdvisories > 0) {
+    console.log(`\nci-local: deterministic build and tests pass; ${fastAdvisories} external-service check(s) advisory (not gated) — see ${EXTERNAL_LEDGER_DISPLAY}.`);
+  } else {
+    console.log("\nci-local: build and tests pass.");
+  }
   process.exit(0);
 }
 console.log(`ci-local: cold run (${reason})`);
 
 const worktree = mkdtempSync(join(tmpdir(), "ci-local-"));
 let failed = false;
+const externalOutcomes = [];
 /** Set when the failure was a SIGKILL rather than a red check — the summary must say which. */
 let killed = false;
 
 function run(label, command, commandArgs, cwd) {
   const started = Date.now();
+  recordDedupSignature(command, commandArgs, cwd, worktree);
   try {
     execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
     console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
@@ -1038,7 +1206,8 @@ try {
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
   }
-  // #1356: the seller index's merge gate — the live 402 probe over every profile, plus the offline fixtures.
+  // #1356/#2113: the seller index is required by push CI (`ci.yml` runs the live 402 probe), so it
+  // blocks the local gate — including its schema/freshness half and its probe — with no advisory path.
   run("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], worktree);
   run("check seller index", "node", ["bin/check-seller-index.mjs"], worktree);
 
@@ -1122,15 +1291,19 @@ try {
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
   // #2043: the surface check's negative fixture — a dropped file, a broken parity claim or a 200 on a guessed path is red.
   run("test scripts/check-discovery-surface", "node", ["--test", "scripts/check-discovery-surface.test.mjs"], worktree);
+  // #2109: the fixture proving a transient external failure cannot fail the gate and a deterministic failure still blocks.
+  run("test scripts/pre-push-gate", "node", ["--test", "scripts/pre-push-gate.test.mjs"], worktree);
   // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
   // #1958: the social-claim negative fixture — dropping the account, last-post date or caveat must be red.
   run("test scripts/check-social-claims", "node", ["--test", "scripts/check-social-claims.test.mjs"], worktree);
+  // #2016: the env-vars scanner's text-vs-code fixtures, in the clean checkout too.
+  run("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
-  for (const check of [
+  const coldCheckEntries = [
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
@@ -1512,19 +1685,41 @@ try {
     /* #1339: deploy-console's MANIFEST_KEY step must survive the latest version not being deployed
        (versions secret put, then deploy that version), or the next deploy wedges like 2026-12-15. */
     "check-manifest-key-step.mjs",
-  ]) {
+  ];
+  const { deterministic: coldDeterministicChecks, external: coldLiveChecks } = partitionChecks(coldCheckEntries, { root: worktree });
+  for (const check of coldDeterministicChecks) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;
     run(check, "node", [join("scripts", script), ...scriptArgs], worktree);
   }
+  if (coldLiveChecks.length > 0) {
+    console.log("ci-local: live-only probes (monitoring, advisory — not part of the deterministic gate)");
+    for (const check of coldLiveChecks) {
+      const [script, ...scriptArgs] = check.split(" ");
+      if (!existsSync(join(worktree, "scripts", script))) continue;
+      await runExternal(check, "node", [join("scripts", script), ...scriptArgs], worktree, externalOutcomes);
+    }
+  }
 
-  // Advisory: needs Base's RPC, so it reports but never sets `failed`. See runAdvisory.
+  /* #2098: every check from the shared machine-readable list that applies to this change, in the
+     clean checkout as well — including root/hosted/console typechecks, console build, OpenNext and
+     sourcemap budget. Legacy build/test steps above are deduped by signature so nothing expensive runs twice. */
+  process.env.EXPECT_BUILT_DIST = "1";
+  process.env.EXPECT_BUILT_HTML = "1";
+  await runSharedChecks(worktree, (_check, result) => {
+    failed = true;
+    if (result.signal === "SIGKILL") killed = true;
+  }, externalOutcomes);
+
+  // Live-only probe: needs Base's RPC; retried then advisory, never sets `failed`.
+
   if (existsSync(join(worktree, "scripts/check-facilitator-gas.mjs"))) {
-    runAdvisory(
+    await runExternal(
       "check-facilitator-gas",
       "node",
       [join(worktree, "scripts", "check-facilitator-gas.mjs")],
       worktree,
+      externalOutcomes,
     );
   }
 } catch (error) {
@@ -1538,9 +1733,17 @@ try {
   }
 }
 
+if (externalOutcomes.length > 0) {
+  console.log(`\n${formatExternalSummary(externalOutcomes, EXTERNAL_LEDGER_DISPLAY)}`);
+}
 if (failed) {
   console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
   process.exit(1);
 }
-console.log("\nci-local: clean install, build, tests and checks all pass — CI should go green.");
+const coldAdvisories = summarizeExternalOutcomes(externalOutcomes).advisory;
+if (coldAdvisories > 0) {
+  console.log(`\nci-local: deterministic clean install, build, tests and checks all pass; ${coldAdvisories} external-service check(s) advisory (not gated) — see ${EXTERNAL_LEDGER_DISPLAY}.`);
+} else {
+  console.log("\nci-local: clean install, build, tests and checks all pass — CI should go green.");
+}
 process.exit(0);
