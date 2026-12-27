@@ -1,0 +1,362 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=Garantex",
+    "readDate": "2026-12-27",
+    "note": "Federal Register API search response, fetched once for #2136 on 2026-12-27. conditions[term]=Garantex."
+  },
+  "description": "Documents matching 'Garantex'",
+  "count": 11,
+  "total_pages": 1,
+  "results": [
+    {
+      "title": "Imposition of Special Measure Prohibiting the Transmittal of Funds Involving MEXC Global",
+      "type": "Rule",
+      "abstract": "FinCEN is issuing notice of an order, pursuant to section 9714(a) of the Combating Russian Money Laundering Act (Pub. L. 116- 283), as amended by section 6106(b) of the National Defense Authorization Act for Fiscal Year 2022 (Pub. L. 117-81), finding that MEXC Global--including any of its subsidiaries, branches, and offices, as well as any successor entities, operating in any jurisdiction outside of the United States--is a financial institution operating outside of the United States of primary money laundering concern in connection with Russian illicit finance and prohibiting certain transmittals of funds involving MEXC Global.",
+      "document_number": "2026-22962",
+      "html_url": "https://www.federalregister.gov/documents/2026/11/10/2026-22962/imposition-of-special-measure-prohibiting-the-transmittal-of-funds-involving-mexc-global",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-10/pdf/2026-22962.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2026-22962.pdf?1794231920",
+      "publication_date": "2026-11-10",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Financial Crimes Enforcement Network",
+          "name": "Financial Crimes Enforcement Network",
+          "id": 194,
+          "url": "https://www.federalregister.gov/agencies/financial-crimes-enforcement-network",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/194",
+          "parent_id": 497,
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "excerpts": "Russia-backed CVC exchangers <span class=\"match\">Garantex</span> and Grinex. Between 2019 and 2025, <span class=\"match\">Garantex</span> facilitated the movement of over USD 100 million for ransomware actors and other cybercriminals.\n 25 \n \n <span class=\"match\">Garantex's</span> successor entity, Grinex, is itself a vehicle for sanctions evasion, as it was created by <span class=\"match\">Garantex</span> employees to move funds after <span class=\"match\">Garantex</span> was designated by OFAC for operating in Russia's financial services sector.\n 26 \n \n Following these public designations, MEXC Global directly facilitated approximately USD 129 million in activity with <span class=\"match\">Garantex</span> and USD 4.1 million"
+    },
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the names of one or more persons that have been placed on OFAC's Specially Designated Nationals and Blocked Persons List (SDN List) based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of these persons are blocked, and U.S. persons are generally prohibited from engaging in transactions with them.",
+      "document_number": "2025-15668",
+      "html_url": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-08-18/pdf/2025-15668.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-15668.pdf?1755261921",
+      "publication_date": "2025-08-18",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "being owned or controlled by, or having acted or purported to act for or on behalf of, directly or indirectly, MENDELEEV, Sergey, a person whose property and interests in property are blocked pursuant to E.O. 13694, as further amended. \n \n 5. <span class=\"match\">GARANTEX</span> EUROPE OU (Latin: <span class=\"match\">GARANTEX</span> EUROPE OÜ) (a.k.a. <span class=\"match\">GARANTEX</span>), Harju maakond, Kesklinna linnaosa, J., Poska tn 51a/1-3, Tallinn 10150, Estonia; Harju maakond, Lasnamae linnaosa, Peterburi tee 47, Tallinn 11415, Estonia; Moscow, Russia; St. Petersburg, Russia; 12, Presnenskaya Embankment, Floor 14, Federation"
+    },
+    {
+      "title": "Proposal of Special Measure Prohibiting the Transmittal of Funds Regarding Transactions Involving the A7 Network's Sub-Agents",
+      "type": "Proposed Rule",
+      "abstract": "FinCEN is issuing a finding and notice of proposed rulemaking, pursuant to section 9714(a) of the Combating Russian Money Laundering Act (Public Law 116-283), as amended by section 6106(b) of the National Defense Authorization Act for Fiscal Year 2022 (Public Law 117-81), finding transactions involving any company operating outside of the United States that is controlled by the A7 Network, a sanctions evasion and money laundering service with ties to Russia, leveraged by a wide range of illicit actors, including Iran and its terrorist proxies, to be a class of transactions of primary money laundering concern in connection with Russian illicit finance and proposing the imposition of a prohibition on certain transmittals of funds, by any covered financial institution, involving that class of transactions.",
+      "document_number": "2026-20371",
+      "html_url": "https://www.federalregister.gov/documents/2026/10/05/2026-20371/proposal-of-special-measure-prohibiting-the-transmittal-of-funds-regarding-transactions-involving",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-10-05/pdf/2026-20371.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2026-20371.pdf?1790945120",
+      "publication_date": "2026-10-05",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Financial Crimes Enforcement Network",
+          "name": "Financial Crimes Enforcement Network",
+          "id": 194,
+          "url": "https://www.federalregister.gov/agencies/financial-crimes-enforcement-network",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/194",
+          "parent_id": 497,
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "excerpts": "and through several Russia- and Kyrgyz Republic-based persons, including businesses and digital asset exchanges subject to sanctions imposed by OFAC and the UK (as well as, in most cases, the EU), including Old Vector LLC, <span class=\"match\">Garantex</span>, Grinex, Independent Decentralized Finance Smartbank and Ecosystem (InDeFi Bank), ExVed, and <span class=\"match\">Garantex</span> co-founder Sergey Mendeleev (Mendeleev).\n 15 \n \n Collectively, these entities leverage companies transacting in both fiat currency and digital assets in complex trade-based money laundering schemes to enable illicit actors"
+    },
+    {
+      "title": "Publication of Russian Harmful Foreign Activities Sanctions Regulations Web General Licenses 25E, 25F, 108, and 109",
+      "type": "Rule",
+      "abstract": "The Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing four general licenses (GLs) issued pursuant to the Russian Harmful Foreign Activities Sanctions Regulations: GLs 25E, 25F, 108, and 109, each of which was previously made available on OFAC's website.",
+      "document_number": "2024-21796",
+      "html_url": "https://www.federalregister.gov/documents/2024/09/25/2024-21796/publication-of-russian-harmful-foreign-activities-sanctions-regulations-web-general-licenses-25e-25f",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-09-25/pdf/2024-21796.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2024-21796.pdf?1727181916",
+      "publication_date": "2024-09-25",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "prohibited by E.O. 14066 or E.O. 14068; or \n \n (4) Any transactions involving Joint Stock Company Channel One Russia, Joint Stock Company NTV Broadcasting \n \n Company, Television Station Russia-1, Limited Liability Company Algoritm, New Eastern Outlook, Oriental Review, <span class=\"match\">Garantex</span> Europe OU, Autonomous Non-Profit Organization Dialog, or Autonomous Non-Profit Organization Dialog Regions, unless separately authorized.\n \n (e) Effective September 4, 2024, General License No. 25D, dated June 12, 2024, is replaced and superseded in its entirety by this"
+    },
+    {
+      "title": "Imposition of Special Measure Prohibiting the Transmittal of Funds Involving PM2BTC",
+      "type": "Rule",
+      "abstract": "FinCEN is issuing notice of an order, pursuant to the Combating Russian Money Laundering Act, as amended by the National Defense Authorization Act for Fiscal Year 2022, to prohibit certain transmittals of funds by any covered financial institution involving PM2BTC, a financial institution operating outside of the United States determined to be of a primary money laundering concern in connection with Russian illicit finance.",
+      "document_number": "2024-23430",
+      "html_url": "https://www.federalregister.gov/documents/2024/10/11/2024-23430/imposition-of-special-measure-prohibiting-the-transmittal-of-funds-involving-pm2btc",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-10-11/pdf/2024-23430.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2024-23430.pdf?1728564323",
+      "publication_date": "2024-10-11",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Financial Crimes Enforcement Network",
+          "name": "Financial Crimes Enforcement Network",
+          "id": 194,
+          "url": "https://www.federalregister.gov/agencies/financial-crimes-enforcement-network",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/194",
+          "parent_id": 497,
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "excerpts": "\n 31 \n \n In addition, since 2020, PM2BTC has conducted an increasing volume of transactional activity with <span class=\"match\">Garantex</span>, a Russian-affiliated VASP that was sanctioned by the United States in April 2022.\n 32 \n \n Between November 11, 2020, and September 20, 2023, PM2BTC engaged in CVC transactions with a value of nearly $300,000 involving <span class=\"match\">Garantex</span>, and notably, the bulk of those transactions occurred only after sanctions were imposed on <span class=\"match\">Garantex</span>. During largely the same period, PM2BTC also engaged in a sizable volume of transactions with Bitzlato Limited"
+    },
+    {
+      "title": "Publication of Russian Harmful Foreign Activities Sanctions Regulations Web General Licenses 8K, 25G, 110, 111, and 112",
+      "type": "Rule",
+      "abstract": "The Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing five general licenses (GLs) issued pursuant to the Russian Harmful Foreign Activities Sanctions Regulations: GLs 8K, 25G, 110, 111, and 112, each of which was previously made available on OFAC's website.",
+      "document_number": "2024-26229",
+      "html_url": "https://www.federalregister.gov/documents/2024/11/14/2024-26229/publication-of-russian-harmful-foreign-activities-sanctions-regulations-web-general-licenses-8k-25g",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-11-14/pdf/2024-26229.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2024-26229.pdf?1731505517",
+      "publication_date": "2024-11-14",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "entities, unless separately authorized: \n (i) Joint Stock Company Channel One Russia; \n (ii) Joint Stock Company NTV Broadcasting Company; \n (iii) Television Station Russia-1; \n (iv) Limited Liability Company Algoritm; \n (v) New Eastern Outlook; \n (vi) Oriental Review; \n (vii) <span class=\"match\">Garantex</span> Europe OU; \n (viii) Autonomous Non-Profit Organization Dialog; \n (ix) Autonomous Non-Profit Organization Dialog Regions; \n (x) Federal State Unitary Enterprise International Information Agency Rossiya Segodnya; \n (xi) Autonomous Non Profit Organization TV Novosti; \n (xii)"
+    },
+    {
+      "title": "Publication of Russian Harmful Foreign Activities Sanctions Regulations Web General Licenses 6D, 8J, 25D, 98, 99, and 100",
+      "type": "Rule",
+      "abstract": "The Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing six general licenses (GLs) issued pursuant to the Russian Harmful Foreign Activities Sanctions Regulations: GLs 6D, 8J, 25D, 98, 99, and 100, each of which were previously made available on OFAC's website.",
+      "document_number": "2024-17804",
+      "html_url": "https://www.federalregister.gov/documents/2024/08/14/2024-17804/publication-of-russian-harmful-foreign-activities-sanctions-regulations-web-general-licenses-6d-8j",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-08-14/pdf/2024-17804.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2024-17804.pdf?1723553115",
+      "publication_date": "2024-08-14",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "transactions prohibited by E.O. 14066 or E.O. 14068; or \n (4) Any transactions involving Joint Stock Company Channel One Russia, Joint Stock Company NTV Broadcasting Company, Television Station Russia-1, Limited Liability Company Algoritm, New Eastern Outlook, Oriental Review, or <span class=\"match\">Garantex</span> Europe OU, unless separately authorized. \n (e) Effective June 12, 2024, General License No. 25C, dated July 14, 2022, is replaced and superseded in its entirety by this General License No. 25D. \n \n Note to General License No. 25D. \n Nothing in this general license relieves"
+    },
+    {
+      "title": "Permitted Payment Stablecoin Issuer Anti-Money Laundering/Countering the Financing of Terrorism Program and Sanctions Compliance Program Requirements",
+      "type": "Proposed Rule",
+      "abstract": "The Department of the Treasury's Financial Crimes Enforcement Network (FinCEN) and Office of Foreign Assets Control (OFAC) are jointly issuing this proposed rule to implement provisions of the Guiding and Establishing National Innovation for U.S. Stablecoins Act (GENIUS Act). Specifically, it implements the GENIUS Act's directive to treat permitted payment stablecoin issuers (PPSIs) as financial institutions for purposes of the Bank Secrecy Act, proposes anti-money laundering obligations for PPSIs, and proposes certain specific obligations required by the GENIUS Act for PPSIs. It also implements the GENIUS Act's directive to require PPSIs to maintain effective sanctions compliance programs.",
+      "document_number": "2026-06963",
+      "html_url": "https://www.federalregister.gov/documents/2026/04/10/2026-06963/permitted-payment-stablecoin-issuer-anti-money-launderingcountering-the-financing-of-terrorism",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-04-10/pdf/2026-06963.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2026-06963.pdf?1775738715",
+      "publication_date": "2026-04-10",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        },
+        {
+          "raw_name": "Financial Crimes Enforcement Network",
+          "name": "Financial Crimes Enforcement Network",
+          "id": 194,
+          "url": "https://www.federalregister.gov/agencies/financial-crimes-enforcement-network",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/194",
+          "parent_id": 497,
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "excerpts": "gov/news/press-releases/jy2735. \n \n \n \n Additionally, in August 2025, OFAC redesignated as an SDN <span class=\"match\">Garantex</span> Europe OU (<span class=\"match\">Garantex</span>), a virtual currency exchange that directly facilitated notorious ransomware actors and other cybercriminals by processing over $100 million in transactions linked to illicit activities since 2019.\n 76 \n \n <span class=\"match\">Garantex</span> was originally designated as an SDN in April 2022.\n 77 \n \n According to an indictment against two <span class=\"match\">Garantex</span> operators, <span class=\"match\">Garantex</span>, beginning in and around early 2023, maintained at least some of its operational accounts"
+    },
+    {
+      "title": "Imposition of Special Measure Regarding Huione Group, as a Foreign Financial Institution of Primary Money Laundering Concern",
+      "type": "Rule",
+      "abstract": "FinCEN is issuing this final rule to prohibit covered U.S. financial institutions from opening or maintaining a correspondent account for, or on behalf of Huione Group, a foreign financial institution based in Cambodia found to be of primary money laundering concern pursuant to section 311 of the USA PATRIOT Act. The rule further requires covered financial institutions to apply special due diligence to their foreign correspondent accounts that is reasonably designed to guard against the use of such accounts to process transactions involving Huione Group.",
+      "document_number": "2025-19571",
+      "html_url": "https://www.federalregister.gov/documents/2025/10/16/2025-19571/imposition-of-special-measure-regarding-huione-group-as-a-foreign-financial-institution-of-primary",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-10-16/pdf/2025-19571.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-19571.pdf?1760532307",
+      "publication_date": "2025-10-16",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Financial Crimes Enforcement Network",
+          "name": "Financial Crimes Enforcement Network",
+          "id": 194,
+          "url": "https://www.federalregister.gov/agencies/financial-crimes-enforcement-network",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/194",
+          "parent_id": 497,
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "excerpts": "example, Haowang Guarantee has many similar characteristics to the darknet market described here \n See \n Department of the Treasury, Press Release, \n Treasury Sanctions Russia-Based Hydra, World's Largest Darknet Market, and Ransomware-Enabling Virtual Currency Exchange <span class=\"match\">Garantex</span> \n (Apr. 5, 2022), \n https://home.treasury.gov/news/press-releases/jy0701. \n \n \n \n Chainalysis, a separate blockchain analytics company, found similar results. In its 2024 Crypto Crime Mid-Year Update Report, it determined that Haowang Guarantee operates as a peer-to-peer"
+    },
+    {
+      "title": "Special Measure Regarding Huione Group, as a Foreign Financial Institution of Primary Money Laundering Concern",
+      "type": "Proposed Rule",
+      "abstract": "FinCEN is issuing a notice of proposed rulemaking (NPRM), pursuant to section 311 of the USA PATRIOT Act, that proposes prohibiting the opening or maintaining of a correspondent account in the United States for, or on behalf of, Huione Group, a foreign financial institution based in Cambodia found to be of primary money laundering concern. The NPRM also would require covered financial institutions to apply special due diligence to their foreign correspondent accounts that is reasonably designed to guard against their use to process transactions involving Huione Group.",
+      "document_number": "2025-07837",
+      "html_url": "https://www.federalregister.gov/documents/2025/05/05/2025-07837/special-measure-regarding-huione-group-as-a-foreign-financial-institution-of-primary-money",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-05-05/pdf/2025-07837.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-07837.pdf?1746189943",
+      "publication_date": "2025-05-05",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Financial Crimes Enforcement Network",
+          "name": "Financial Crimes Enforcement Network",
+          "id": 194,
+          "url": "https://www.federalregister.gov/agencies/financial-crimes-enforcement-network",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/194",
+          "parent_id": 497,
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "excerpts": "2024, updated Mar. 27, 2025), \n https://www.elliptic.co/blog/cyber-scam-marketplace. \n \n \n \n \n 35 \n  \n See \n Department of the Treasury, Press Release, \n Treasury Sanctions Russia-Based Hydra, World's Largest Darknet Market, and Ransomware-Enabling Virtual Currency Exchange <span class=\"match\">Garantex</span> \n (Apr. 5, 2022), \n https://home.treasury.gov/news/press-releases/jy0701. \n \n \n \n Chainalysis, a separate blockchain analytics company, found similar results. In its 2024 Crypto Crime Mid-year Update Report, it determined that Haowang Guarantee operates as a peer-to-peer"
+    },
+    {
+      "title": "Notice of OFAC Sanctions Actions",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the names of one or more entities that have been placed on OFAC's Specially Designated Nationals and Blocked Persons List based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of these entities are blocked, and U.S. persons are generally prohibited from engaging in transactions with them.",
+      "document_number": "2022-07616",
+      "html_url": "https://www.federalregister.gov/documents/2022/04/11/2022-07616/notice-of-ofac-sanctions-actions",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2022-04-11/pdf/2022-07616.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2022-07616.pdf?1649421920",
+      "publication_date": "2022-04-11",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "gov/ofac \n ).\n \n Notice of OFAC Actions \n On April 5, 2022, OFAC determined that the property and interests in property subject to U.S. jurisdiction of the following entities are blocked under the relevant sanctions authorities listed below. \n Entity \n \n \n 1. <span class=\"match\">GARANTEX</span> EUROPE OU (Latin: <span class=\"match\">GARANTEX</span> EUROPE OÜ), Harju maakond, Kesklinna linnaosa, J., Poska tn 51a/1-3, Tallinn 10150, Estonia; Harju maakond, Lasnamae linnaosa, Peterburi tee 47, Tallinn 11415, Estonia; Moscow, Russia; St. Petersburg, Russia; website \n garantex.io \n ; Digital Currency Address—XBT"
+    }
+  ]
+}

@@ -137,6 +137,7 @@ export type {
   SanctionedAddressLicence,
   SanctionedAddressList,
   SanctionedAddressListMeta,
+  SanctionedAddressListedFromNotice,
   SanctionedAddressNotice,
   SanctionedAddressPrefixHistory,
 } from "./sanctioned-address-index.js";

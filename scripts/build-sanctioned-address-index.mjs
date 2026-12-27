@@ -21,10 +21,14 @@
  *     --out packages/preflight/src/sanctioned-address-index.ts
  *   node scripts/build-sanctioned-address-index.mjs --join-fr
  *
- * `--join-fr` (#2127) only runs when the built index carries removed rows (listedUntil set), which
- * main does not: it is the refresh hook for #2122's history rows. It then joins those rows to their
- * Federal Register OFAC notice and writes docs/state/sanctions/removed-address-notices.json. It is
- * a no-op on a present-only build and is refused with --offline-dir (it needs the live FR API).
+ * `--join-fr` (#2127, #2136) refreshes the two Federal Register joins. It joins removed rows
+ * (listedUntil set) to the notice that removed them, writing
+ * docs/state/sanctions/removed-address-notices.json, and joins OFAC address gains (a present
+ * address whose entity has another present address listed earlier) to the notice that announced
+ * them, writing docs/state/sanctions/listed-from-notices.json and setting listedFrom from the
+ * notice's action date. A gain with no confirming notice keeps the snapshot first-seen and gets
+ * listedFromEstimated. Both joins are refused with --offline-dir (they need the live FR API; the
+ * committed fixtures are exercised by scripts/join-listed-from-fr.test? and the other script tests).
  *
  * Offline mode reads sdn.csv, eu-fsf.xml, uk.csv and un.xml from <dir>; a sources.json there may
  * carry `{ "ofac-sdn": { "file": "...", "sourceDate": "2026-12-18" } }`. Dates are derived from
@@ -43,6 +47,15 @@ import {
   joinRemovedEntries,
   loadCurrentNameIndex,
 } from "./join-removed-addresses-fr.mjs";
+import {
+  DEFAULT_LISTED_FROM_OUT,
+  LISTED_FROM_RULE,
+  applyListedFromToIndex,
+  gainedOfacEntries,
+  joinListedFromAddresses,
+  listedFromNoticeMap,
+  renderListedFromOutput,
+} from "./lib/fr-listed-from.mjs";
 import { applyRemovalKindsToIndex } from "./lib/removal-kind.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -604,11 +617,14 @@ export const HISTORY_BASELINE_PATH = join(
  * attached where one was found, never used to invent a removal date where none exists.
  */
 export const REMOVAL_DATE_RULE =
-  "listedFrom is the first snapshot (list, address, prefix) was seen in; listedUntil is the last snapshot it was " +
-  "seen in (null while the latest read still lists it). A removal is dated by removedAsOf, the read date of the " +
-  "rebuild that first saw the address absent — the SDN file itself carries no removal date. A Federal Register OFAC " +
-  "notice is attached as evidence where one exists; where none was found, notice is null and removedWithoutNotice " +
-  "is true. An address that returns to a list clears listedUntil and keeps listedFrom.";
+  "listedFrom is the first snapshot (list, address, prefix) was seen in, except for an address gained on an " +
+  "already-listed OFAC SDN entity: when the address is confirmed in a Federal Register notice's text, listedFrom is " +
+  "that notice's action date (and listedFromEstimated marks a snapshot first-seen where no notice confirms it). " +
+  "listedUntil is the last snapshot it was seen in (null while the latest read still lists it). A removal is dated " +
+  "by removedAsOf, the read date of the rebuild that first saw the address absent — the SDN file itself carries no " +
+  "removal date. A Federal Register OFAC notice is attached as evidence where one exists; where none was found, " +
+  "notice is null and removedWithoutNotice is true. An address that returns to a list clears listedUntil and keeps " +
+  "listedFrom.";
 
 function historyKey(list, address, prefix) {
   return `${list}|${address}|${prefix}`;
@@ -716,6 +732,8 @@ export function buildAddressIndex({
   currentStatusAsOf = null,
   /** #2127 join records keyed by address; supplies the notice wording/entity role when present. */
   noticeMetaByAddress = null,
+  /** #2136 join records keyed by address; a gained OFAC address gets the notice action date or the estimated flag. */
+  listedFromNotices = null,
 }) {
   if (ofac.entries.length === 0) throw new Error("OFAC SDN CSV parsed zero Digital Currency Address clauses");
   if (eu.entries.length === 0) throw new Error("EU FSF XML parsed zero wallet addresses");
@@ -990,6 +1008,12 @@ export function buildAddressIndex({
     corrected: correctedEntries.length,
     /** #2132: the correction rule, stated for every reader of the generated data. */
     correctionRule: ADDRESS_CORRECTION_RULE,
+    /** #2136: gained OFAC addresses whose listedFrom is a confirmed FR notice action date. */
+    listedFromFromNotice: 0,
+    /** #2136: gained OFAC addresses with no confirming notice; their listedFrom is the snapshot first-seen estimate. */
+    listedFromEstimated: 0,
+    /** #2136: the listed_from rule, stated once. */
+    listedFromRule: LISTED_FROM_RULE,
     history: {
       rule: REMOVAL_DATE_RULE,
       baseline: baseline
@@ -1080,7 +1104,13 @@ export function buildAddressIndex({
     currentStatusAsOf,
     noticeMetaByAddress,
   });
-  return { entries: enriched.entries, meta: enriched.meta };
+  // #2136: apply the listed-from notice join (or carry an earlier join's fields) and count them.
+  const withListedFrom = applyListedFromToIndex({
+    entries: enriched.entries,
+    meta: enriched.meta,
+    listedFromNotices,
+  });
+  return { entries: withListedFrom.entries, meta: withListedFrom.meta };
 }
 
 function sourceHeader(meta) {
@@ -1130,7 +1160,8 @@ ${sourceHeader(meta)}
  * EVM set (packages/preflight/src/sanctioned-addresses.ts).
  *
  * HISTORY (#2122): asOf is ${meta.asOf} (the snapshot date every answer carries). listedFrom/listedUntil are stored
- *   per (list, address, prefix) in prefixHistory; the entry's listedFrom/listedUntil summarise the address.
+ *   per (list, address, prefix) in prefixHistory; the entry's listedFrom/listedUntil summarise the address. A
+ *   notice-dated listedFrom (#2136) is carried into the matching prefixHistory rows so the per-prefix dates agree.
  *   listedUntil === null means present on the latest read. A removed row was listed until listedUntil and is
  *   NOT listed as of asOf: the screen says "listed on the OFAC SDN until <listedUntil>; not listed as of <asOf>",
  *   never "sanctioned", and "no match" is not a clearance. A removed row is never silently deleted.
@@ -1155,6 +1186,18 @@ ${sourceHeader(meta)}
  *   string "corrected to <new> on <date>" — never "sanctioned", never "never listed". corrected and removed are
  *   reported separately and never summed. It is an entity-scoped observation, not proof of intent.
  *
+ * LISTED FROM (#2136): an address gained on an already-listed OFAC SDN entity (a present address whose entity has
+ *   another present address listed earlier) gets listedFrom = the Federal Register notice action date when the
+ *   address is confirmed in the notice text; listedFromSource is "fr-notice" and listedFromNotice carries
+ *   {documentNumber, publicationDate, actionDate}. The action date is the notice's DATES sentence ("This action was
+ *   issued on <date>"; the FR JSON has no action_date field). The notice is found by searching the address, or by
+ *   searching the entity and reading the notice body when the address search returns 0; the entity alone never sets
+ *   a date. The FR search index misses Tron addresses that are in the text (the SDN's truncated
+ *   TFwjPScaJRCbSWVAywE1S1WgaU returns 0; 2025-15668 prints the full TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD), so the
+ *   join reads the body. Where no notice confirms the address, listedFrom stays the snapshot first-seen and
+ *   listedFromEstimated is true. Counts in this build: ${meta.listedFromFromNotice ?? 0} from a notice, ${meta.listedFromEstimated ?? 0}
+ *   estimated. New-entity designations keep their snapshot first-seen and are not part of this join.
+ *
 ${baselineLines} *
  * R951 claimed 10 EU addresses on 2 entities and 7 EU-only. The fetched XML has 9 addresses
  * (Garantex 6, Grinex 3) and 6 EU-only (3 in the SDN); R951's own list names six Garantex
@@ -1174,10 +1217,17 @@ export type SanctionedAddressLicence =
 export interface SanctionedAddressPrefixHistory {
   /** The chain/prefix printed by the publisher for this address. */
   prefix: string;
-  /** First snapshot date this (list, address, prefix) was seen in. */
+  /** First date this (list, address, prefix) was seen in: a snapshot date, or the #2136 FR notice action date. */
   listedFrom: string;
   /** Last snapshot date it was seen in; null while the latest read still prints this prefix. */
   listedUntil: string | null;
+}
+
+/** #2136: the Federal Register notice whose action date set listedFrom. */
+export interface SanctionedAddressListedFromNotice {
+  documentNumber: string;
+  publicationDate: string | null;
+  actionDate: string;
 }
 
 export interface SanctionedAddressNotice {
@@ -1219,8 +1269,14 @@ export interface SanctionedAddressEntry {
   chains: readonly string[];
   inferredChains: readonly string[];
   duplicateOfSdn: boolean;
-  /** First snapshot date (list, address) was seen in — the earliest over its prefixes. */
+  /** First date (list, address) was seen in — the earliest over its prefixes; a #2136 notice action date for a gain. */
   listedFrom: string;
+  /** #2136: "fr-notice" when listedFrom is a confirmed FR notice action date; "snapshot" when estimated. */
+  listedFromSource?: "fr-notice" | "snapshot" | null;
+  /** #2136: true when listedFrom is the snapshot first-seen because no FR notice confirmed the address. */
+  listedFromEstimated?: boolean;
+  /** #2136: the FR notice whose action date set listedFrom, when listedFromSource is "fr-notice". */
+  listedFromNotice?: SanctionedAddressListedFromNotice | null;
   /** Last snapshot date the address was verified present; null while it is present on the latest read. */
   listedUntil: string | null;
   /** Read date of the rebuild that first saw the address absent; absent/null while present. */
@@ -1285,6 +1341,12 @@ export interface SanctionedAddressIndexMeta {
   corrected: number;
   /** #2132: the correction rule, stated once. */
   correctionRule: string;
+  /** #2136: present rows whose listedFrom is a confirmed FR notice action date. */
+  listedFromFromNotice: number;
+  /** #2136: present rows whose listedFrom is the snapshot first-seen estimate (no confirming notice). */
+  listedFromEstimated: number;
+  /** #2136: the listed_from rule, stated once. */
+  listedFromRule: string;
   /** #2130: removal-kind counts and the date/source of the current-status lookup. */
   removalKinds: {
     currentStatusSource: string;
@@ -1393,6 +1455,7 @@ export async function buildFromSources({
   currentNameRecords = [],
   currentStatusAsOf = null,
   noticeMetaByAddress = null,
+  listedFromNotices = null,
 } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(readDate)) throw new Error(`invalid --read-date ${readDate}`);
 
@@ -1463,6 +1526,7 @@ export async function buildFromSources({
     currentNameRecords,
     currentStatusAsOf,
     noticeMetaByAddress,
+    listedFromNotices,
   });
   const text = renderAddressIndexModule(built);
   return { ...built, text, sources, ofac, eu, uk, un: { addresses: unAddresses } };
@@ -1517,10 +1581,9 @@ async function main() {
     (entry) => entry && entry.listedUntil !== null && entry.listedUntil !== undefined && !entry.correctedTo,
   );
   let notices = null;
+  let listedFromOutput = null;
   if (joinFr) {
-    if (removedEntries.length === 0) {
-      console.log("sanctioned-address-index: --join-fr: no removed rows; skipped the Federal Register join");
-    } else {
+    if (removedEntries.length > 0) {
       notices = await joinRemovedEntries({
         entries: removedEntries,
         fetch: createLiveFetch(),
@@ -1548,6 +1611,32 @@ async function main() {
         result.meta = reclassified.meta;
         result.text = renderAddressIndexModule({ entries: result.entries, meta: result.meta });
       }
+    }
+    // #2136: an address gained on an already-listed entity gets the notice action date; no notice -> estimate.
+    const gained = gainedOfacEntries(result.entries);
+    if (gained.length > 0) {
+      const records = await joinListedFromAddresses({
+        entries: result.entries,
+        fetch: createLiveFetch(),
+        readDate,
+      });
+      listedFromOutput = renderListedFromOutput({
+        records,
+        readDate,
+        mode: "live",
+        input: { kind: "entries", gains: gained.length },
+      });
+      const applied = applyListedFromToIndex({
+        entries: result.entries,
+        meta: result.meta,
+        listedFromNotices: listedFromNoticeMap(records),
+      });
+      result.entries = applied.entries;
+      result.meta = applied.meta;
+      result.text = renderAddressIndexModule({ entries: result.entries, meta: result.meta });
+    }
+    if (removedEntries.length === 0 && gained.length === 0) {
+      console.log("sanctioned-address-index: --join-fr: no removed rows or gained addresses; skipped the Federal Register joins");
     }
   }
   mkdirSync(dirname(out), { recursive: true });
@@ -1577,6 +1666,14 @@ async function main() {
     writeFileSync(DEFAULT_NOTICES_OUT, `${JSON.stringify(notices, null, 2)}\n`);
     console.log(
       `  wrote ${DEFAULT_NOTICES_OUT} (${notices.counts.withNotice} with notice, ${notices.counts.withoutNotice} first-seen-absent)`,
+    );
+  }
+  if (listedFromOutput) {
+    mkdirSync(dirname(DEFAULT_LISTED_FROM_OUT), { recursive: true });
+    writeFileSync(DEFAULT_LISTED_FROM_OUT, `${JSON.stringify(listedFromOutput, null, 2)}\n`);
+    console.log(
+      `  listed from: ${result.meta.listedFromFromNotice} gained addresses dated from a notice, ` +
+        `${result.meta.listedFromEstimated} estimated; wrote ${DEFAULT_LISTED_FROM_OUT}`,
     );
   }
 }

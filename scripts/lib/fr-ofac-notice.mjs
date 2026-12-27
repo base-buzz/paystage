@@ -1,5 +1,11 @@
 /**
- * Join a removed sanctioned address to its Federal Register OFAC notice (#2127).
+ * Read Federal Register OFAC notices for sanctioned addresses (#2127 removals, #2136 gains).
+ *
+ * #2127 joins a removed sanctioned address to the notice that removed it. #2136 joins an address
+ * gained on an already-listed entity to the notice that announced it — the notice's action date is
+ * the listed_from date, and the address must be confirmed in the notice body. The FR search index
+ * misses some addresses that are in the notice text (the SDN's truncated Tron address returns 0),
+ * so the body is read and matched, never inferred from the entity alone.
  *
  * The SDN file carries no removal date: an address simply disappears. The Federal Register
  * publishes a "Notice of OFAC Sanctions Action" for most removals, and the FR API finds the
@@ -120,6 +126,54 @@ export function parseNoticeEthAddresses(rawText) {
     if (hex === 39 || hex === 40) tokens.add(raw.toLowerCase());
   }
   return [...tokens].sort();
+}
+
+/**
+ * Every `Digital Currency Address--<PREFIX> <address>` token in the notice text, for all chain
+ * prefixes (not only ETH) — used to show which of a notice's printed addresses are the SDN gains
+ * (#2136). Addresses are normalised: EVM lowercased, other forms compared as printed. The parser
+ * is intentionally the same line-wrapped reader for ETH and a contiguous-token reader for the
+ * other prefixes; the new notices do not wrap a non-ETH token.
+ */
+export function parseNoticeCurrencyAddresses(rawText) {
+  const text = normaliseNoticeText(rawText);
+  const tokens = new Map();
+  const prefix = /Digital Currency Address--([A-Za-z0-9]+)\s+/gi;
+  let match;
+  while ((match = prefix.exec(text))) {
+    const chain = match[1].toUpperCase();
+    const rest = text.slice(match.index + match[0].length);
+    let address = null;
+    if (/^0x/i.test(rest)) {
+      let raw = "0x";
+      let i = 2;
+      let hex = 0;
+      while (i < rest.length && hex < 40) {
+        const char = rest[i];
+        if (/[0-9a-fA-F]/.test(char)) {
+          raw += char;
+          i += 1;
+          hex += 1;
+          continue;
+        }
+        if (/\s/.test(char) && /[0-9a-fA-F]/.test(rest[i + 1] ?? "") && hex < 40) {
+          i += 1;
+          continue;
+        }
+        break;
+      }
+      if (/[0-9a-fA-F]/.test(rest[i] ?? "")) continue;
+      if (hex === 39 || hex === 40) address = raw.toLowerCase();
+    } else {
+      const printed = rest.match(/^[A-Za-z0-9]+/)?.[0];
+      if (printed) address = addressKey(printed);
+    }
+    if (!address) continue;
+    tokens.set(`${chain}|${addressKey(address)}`, { prefix: chain, address: addressKey(address) });
+  }
+  return [...tokens.values()].sort(
+    (a, b) => a.prefix.localeCompare(b.prefix) || a.address.localeCompare(b.address),
+  );
 }
 
 /** True when `shorter` is `longer` with exactly one hex nibble removed. */
@@ -271,16 +325,25 @@ export function parseNoticeScope(rawText, matchedToken) {
 }
 
 /**
+ * Does this document look like an OFAC Sanctions Action at all (title check)? Designation, update
+ * and removal notices share the title; the address-in-text confirmation is what makes a notice
+ * evidence for a particular address (#2136).
+ */
+export function isOfacActionNotice({ title = "" } = {}) {
+  const titleText = String(title ?? "");
+  return (
+    /notice of ofac sanctions action/i.test(titleText) ||
+    (/ofac/i.test(titleText) && /sanctions action/i.test(titleText))
+  );
+}
+
+/**
  * Does this document look like a removal/update OFAC Sanctions Action? Designation notices also
  * say "Notice of OFAC Sanctions Action" and mention the same Tornado Cash addresses, so the
  * removal language is what separates 2025-05096 from the 2022 designation notices.
  */
 export function isOfacRemovalNotice({ title = "", abstract = "", text = "" }) {
-  const titleText = String(title ?? "");
-  const ofacAction =
-    /notice of ofac sanctions action/i.test(titleText) ||
-    (/ofac/i.test(titleText) && /sanctions action/i.test(titleText));
-  if (!ofacAction) return false;
+  if (!isOfacActionNotice({ title })) return false;
   const prose = normaliseNoticeText(`${abstract ?? ""} ${text ?? ""}`);
   if (/removed from the SDN List/i.test(prose)) return true;
   if (/removed from OFAC'?s? .{0,160}SDN List/i.test(prose)) return true;
@@ -321,6 +384,36 @@ async function readText(fetchImpl, url) {
   return response.text();
 }
 
+/** All results of a FR `documents.json?conditions[term]=` search, following every page. */
+export async function searchFrDocuments(fetchImpl, term) {
+  const candidates = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const search = await readJson(fetchImpl, frSearchUrl(term, { page }));
+    candidates.push(...(Array.isArray(search?.results) ? search.results : []));
+    totalPages = Math.max(1, Number(search?.total_pages ?? 1));
+    page += 1;
+  } while (page <= totalPages);
+  return candidates;
+}
+
+/** Fetch one FR document JSON by document number. */
+export async function fetchFrDocument(fetchImpl, documentNumber) {
+  return readJson(fetchImpl, frDocumentUrl(documentNumber));
+}
+
+/**
+ * Fetch the notice body at `raw_text_url` (or `body_html_url`). Returns `{ url, text }`, or null
+ * when the document carries neither URL. The body is what confirms an address; the FR search
+ * index alone is not enough (#2136: the SDN's truncated Tron address returns 0 in search).
+ */
+export async function fetchFrRawText(fetchImpl, document) {
+  const textUrl = document?.raw_text_url ?? document?.body_html_url;
+  if (!textUrl) return null;
+  return { url: textUrl, text: await readText(fetchImpl, textUrl) };
+}
+
 function response(json, text) {
   return {
     ok: true,
@@ -347,7 +440,11 @@ export function createOfflineFetch(dir = FR_FIXTURE_DIR) {
   const searchFiles = existsSync(fixtureDir)
     ? readdirSync(fixtureDir).filter((name) => /search-.*\.json$/i.test(name)).sort()
     : [];
-  const defaultSearch = searchFiles[0] ?? null;
+  // The cached Tornado search response is the historical #2127 stand-in for an address search with
+  // no per-address fixture. Prefer it explicitly: #2136 adds many search fixtures, and "first
+  // sorted file" would otherwise silently switch the #2127 fallback to another notice's search.
+  const defaultSearch =
+    searchFiles.find((name) => /^tornado-search-.*\.json$/i.test(name)) ?? searchFiles[0] ?? null;
   const fallbacks = [];
 
   const readSearch = (address) => {
@@ -428,15 +525,7 @@ export async function searchOfacNoticeForAddress(address, options = {}) {
   const listedUntil = options.listedUntil ?? null;
 
   const lookup = async (term) => {
-    const candidates = [];
-    let page = 1;
-    let totalPages = 1;
-    do {
-      const search = await readJson(fetchImpl, frSearchUrl(term, { page }));
-      candidates.push(...(Array.isArray(search?.results) ? search.results : []));
-      totalPages = Math.max(1, Number(search?.total_pages ?? 1));
-      page += 1;
-    } while (page <= totalPages);
+    const candidates = await searchFrDocuments(fetchImpl, term);
 
     // Newest notice first: a 2025 removal must win over an earlier notice that also names the address.
     candidates.sort((a, b) => String(b.publication_date ?? "").localeCompare(String(a.publication_date ?? "")));
@@ -452,14 +541,14 @@ export async function searchOfacNoticeForAddress(address, options = {}) {
       let document;
       let rawText;
       try {
-        document = await readJson(fetchImpl, frDocumentUrl(documentNumber));
+        document = await fetchFrDocument(fetchImpl, documentNumber);
         if (listedUntil && document?.publication_date && String(document.publication_date) <= String(listedUntil)) continue;
         if (!isOfacRemovalNotice({ title: document?.title ?? candidate.title, abstract: document?.abstract ?? candidate.abstract })) {
           continue;
         }
-        const textUrl = document?.raw_text_url ?? document?.body_html_url;
-        if (!textUrl) continue;
-        rawText = await readText(fetchImpl, textUrl);
+        const raw = await fetchFrRawText(fetchImpl, document);
+        if (!raw) continue;
+        rawText = raw.text;
       } catch (error) {
         // An offline fixture that was not committed cannot verify a candidate; live failures are real errors.
         if (error?.code === "FIXTURE_MISSING") continue;

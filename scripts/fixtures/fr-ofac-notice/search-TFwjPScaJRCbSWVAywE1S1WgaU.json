@@ -1,0 +1,9 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TFwjPScaJRCbSWVAywE1S1WgaU",
+    "readDate": "2026-12-27",
+    "note": "Search for the SDN-printed GARANTEX Tron address TFwjPScaJRCbSWVAywE1S1WgaU (26 chars): 0 results. The notice body prints the full 34-char address TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD, of which the SDN string is a prefix, so the address search misses it and the join must search the entity and read the body."
+  },
+  "description": "Documents matching 'TFwjPScaJRCbSWVAywE1S1WgaU'",
+  "count": 0
+}

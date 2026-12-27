@@ -1,0 +1,1539 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/join-listed-from-fr.mjs",
+  "readDate": "2026-12-27",
+  "source": {
+    "search": "https://www.federalregister.gov/api/v1/documents.json?conditions[term]=<address>",
+    "entitySearch": "https://www.federalregister.gov/api/v1/documents.json?conditions[term]=<entity>",
+    "document": "https://www.federalregister.gov/api/v1/documents/<document_number>.json",
+    "rawText": "raw_text_url from the FR document JSON (or body_html_url)",
+    "mode": "offline",
+    "offlineDir": "scripts/fixtures/fr-ofac-notice"
+  },
+  "input": {
+    "kind": "index",
+    "path": "packages/preflight/src/sanctioned-address-index.ts",
+    "entries": 539,
+    "gains": 15
+  },
+  "counts": {
+    "gains": 15,
+    "withNotice": 15,
+    "withoutNotice": 0,
+    "withActionDate": 15,
+    "fromEntityBody": 1
+  },
+  "addresses": [
+    {
+      "address": "0x57ec89a0c056163a0314e413320f9b3abe761259",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0x7ced75026204ac29c34bea98905d4c949f27361e",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0xf4377eda661e04b6dda78969796ed31658d602d4",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "TFwjPScaJRCbSWVAywE1S1WgaU",
+      "list": "ofac-sdn",
+      "entity": "Garantex",
+      "sdnEntity": "Garantex",
+      "entNum": "36025",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2025-15668",
+      "actionDate": "2025-08-14",
+      "publicationDate": "2025-08-18",
+      "matchedIn": "body",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "citation": "90 FR 40146",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "0x57ec89a0c056163a0314e413320f9b3abe761259",
+        "0x7ced75026204ac29c34bea98905d4c949f27361e",
+        "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
+        "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+        "0xd8500c631dc32fa18645b7436344a99e4825e10e",
+        "0xf4377eda661e04b6dda78969796ed31658d602d4"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ETH",
+          "address": "0x12de548f79a50d2bd05481c8515c1ef5183666a9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x57ec89a0c056163a0314e413320f9b3abe761259"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ced75026204ac29c34bea98905d4c949f27361e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xb338962b92cd818d6aef0a32a9ecd01212a71f33"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd8500c631dc32fa18645b7436344a99e4825e10e"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xf4377eda661e04b6dda78969796ed31658d602d4"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TAYhjpL8pPs8T84FSM329nffQpc6jD8GBM"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"
+        },
+        {
+          "prefix": "USDT",
+          "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV"
+        },
+        {
+          "prefix": "XBT",
+          "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1"
+        }
+      ],
+      "listedFrom": "2025-08-14",
+      "listedFromSource": "fr-notice",
+      "noticeAddressAsPrinted": "TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD"
+    },
+    {
+      "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    },
+    {
+      "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu",
+      "list": "ofac-sdn",
+      "entity": "SIM, Hyon Sop",
+      "sdnEntity": "SIM, Hyon Sop",
+      "entNum": "42498",
+      "notificationReadDate": "2026-12-27",
+      "documentNumber": "2026-05114",
+      "actionDate": "2026-03-12",
+      "publicationDate": "2026-03-17",
+      "matchedIn": "search",
+      "addressMatch": "exact",
+      "documentUrl": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+      "citation": "91 FR 12904",
+      "title": "Notice of OFAC Sanctions Action",
+      "noticeAddresses": [
+        "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+        "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b",
+        "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
+        "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
+        "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
+        "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
+        "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+      ],
+      "noticeCurrencyAddresses": [
+        {
+          "prefix": "ARB",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "BSC",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x747afb5c7a7fc34b547cd0fdebf9b91759c5a52b"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x76ea76ca4eb727f18956ab93445a94c5280412b9"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xd04e33461fea8302c5e1e13895b60cee8aefda7f"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb"
+        },
+        {
+          "prefix": "ETH",
+          "address": "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TGXE9dGWawjfd3xqFSho1h1bRbRv9wUGrF"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TPDLpXxPcaSsupEZ3yrVksmNkYP5SLeKxu"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TXhf9nU9bjo1j9z5qEesHdr6gtdndfnA4T"
+        },
+        {
+          "prefix": "TRX",
+          "address": "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2"
+        }
+      ],
+      "listedFrom": "2026-03-12",
+      "listedFromSource": "fr-notice"
+    }
+  ]
+}

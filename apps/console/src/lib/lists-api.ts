@@ -106,6 +106,10 @@ export interface SanctionedAddressesPayload {
   removalKinds: SanctionedAddressIndexMeta["removalKinds"];
   /** #2132: number of corrected aliases. Reported separately from `removed` and never summed with it. */
   correctedCount: number;
+  /** #2136: present OFAC address gains whose listedFrom is a confirmed Federal Register notice action date. */
+  listedFromFromNotice: number;
+  /** #2136: present OFAC address gains with no confirming notice; listedFrom is the snapshot first-seen estimate. */
+  listedFromEstimated: number;
   /** Present rows only: the 526 current listings. Removed rows are in `removed`; corrected aliases in `corrected`. */
   entries: Array<SanctionedAddressEntry & { label: string }>;
   /** Rows kept after they left a list (#2122): listed until <listedUntil>, not listed as of <asOf>. */
@@ -261,7 +265,12 @@ export function listsPayload(): ListsPayload {
       "removed address is never a current listing. `corrected` are old typo strings corrected to a current address " +
       "on the same OFAC SDN ent_num: each carries `correctedTo`/`correctedOn`, is excluded from `removed`, and is " +
       "answered `corrected to <new> on <date>` — never `sanctioned` and never `removed`. `correctedCount` is that " +
-      "count, reported separately from `removed` and never summed with it.",
+      "count, reported separately from `removed` and never summed with it. Each entry's `listedFrom` is the snapshot " +
+      "first-seen, except for an address gained on an already-listed OFAC SDN entity: when the address is confirmed " +
+      "in a Federal Register notice's text, `listedFrom` is the notice action date and `listedFromNotice` names the " +
+      "notice (`listedFromSource` is `fr-notice`); where no notice confirms it, `listedFromEstimated` is true. " +
+      "`listedFromFromNotice` and `listedFromEstimated` are the counts. The FR search index misses some addresses " +
+      "that are in the notice text (the SDN's truncated Tron address), so the join reads the body.",
     licenceNote: SANCTIONED_ADDRESS_INDEX_META.licenceNote,
     correction: SANCTIONED_ADDRESS_INDEX_META.correction,
     lists: (["ofac-sdn", "eu-fsf-consolidated", "uk-sanctions-list"] as const).map((id) => ({
@@ -271,6 +280,8 @@ export function listsPayload(): ListsPayload {
     un: SANCTIONED_ADDRESS_INDEX_META.un,
     removalKinds: SANCTIONED_ADDRESS_INDEX_META.removalKinds,
     correctedCount: SANCTIONED_ADDRESS_INDEX_META.corrected ?? 0,
+    listedFromFromNotice: SANCTIONED_ADDRESS_INDEX_META.listedFromFromNotice ?? 0,
+    listedFromEstimated: SANCTIONED_ADDRESS_INDEX_META.listedFromEstimated ?? 0,
     entries: presentIndexEntries.map((entry) => ({
       ...entry,
       label: SANCTIONED_ADDRESS_INDEX_META.lists[entry.list].screenLabel,

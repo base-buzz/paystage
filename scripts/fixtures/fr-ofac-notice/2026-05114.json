@@ -1,0 +1,144 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents/2026-05114.json",
+    "readDate": "2026-12-27",
+    "note": "Federal Register document JSON for FR Doc 2026-05114 (Notice of OFAC Sanctions Action). publication_date 2026-03-17, citation 91 FR 12904, dates \"This action was issued on March 12, 2026. See SUPPLEMENTARY INFORMATION for relevant dates.\" There is no action_date field. The body updates SIM, Hyon Sop (ent 42498) with --From--/--To-- blocks, the --To-- printing the 8 SDN gains."
+  },
+  "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the names of one or more persons that have been placed on OFAC's Specially Designated Nationals and Blocked Persons List (SDN List) based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of these persons are blocked, and U.S. persons are generally prohibited from engaging in transactions with them. Additionally, OFAC is publishing updates to the identifying information of one person currently included on the SDN List.",
+  "action": "Notice.",
+  "agencies": [
+    {
+      "raw_name": "DEPARTMENT OF THE TREASURY",
+      "name": "Treasury Department",
+      "id": 497,
+      "url": "https://www.federalregister.gov/agencies/treasury-department",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+      "parent_id": null,
+      "slug": "treasury-department"
+    },
+    {
+      "raw_name": "Office of Foreign Assets Control",
+      "name": "Foreign Assets Control Office",
+      "id": 203,
+      "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+      "parent_id": 497,
+      "slug": "foreign-assets-control-office"
+    }
+  ],
+  "body_html_url": "https://www.federalregister.gov/documents/full_text/html/2026/03/17/2026-05114.html",
+  "cfr_references": [],
+  "citation": "91 FR 12904",
+  "comment_url": null,
+  "comments_close_on": null,
+  "correction_of": null,
+  "corrections": [],
+  "dates": "This action was issued on March 12, 2026. See SUPPLEMENTARY INFORMATION for relevant dates.",
+  "disposition_notes": null,
+  "docket_ids": [],
+  "dockets": [
+    {
+      "supporting_documents": [],
+      "agency_name": "OFAC",
+      "documents": [
+        {
+          "comment_count": 0,
+          "comment_start_date": "2026-03-17",
+          "updated_at": "2026-03-17T11:00:18.003-04:00",
+          "comment_url": "https://www.regulations.gov/commenton/OFAC_FRDOC_0001-2221",
+          "allow_late_comments": false,
+          "id": "OFAC_FRDOC_0001-2221",
+          "comment_end_date": null,
+          "regulations_dot_gov_open_for_comment": false
+        }
+      ],
+      "supporting_documents_count": 0,
+      "id": "OFAC_FRDOC_0001",
+      "title": "Recently Posted OFAC Rules and Notices."
+    }
+  ],
+  "document_number": "2026-05114",
+  "effective_on": null,
+  "end_page": 12907,
+  "executive_order_notes": null,
+  "executive_order_number": null,
+  "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2026/03/17/2026-05114.xml",
+  "html_url": "https://www.federalregister.gov/documents/2026/03/17/2026-05114/notice-of-ofac-sanctions-action",
+  "images": {
+    "EN17MR26.000": {
+      "large": "https://img.federalregister.gov/EN17MR26.000/EN17MR26.000_large.png",
+      "medium": "https://img.federalregister.gov/EN17MR26.000/EN17MR26.000_medium.png",
+      "original_size": "https://img.federalregister.gov/EN17MR26.000/EN17MR26.000_original_size.png"
+    }
+  },
+  "images_metadata": {
+    "EN17MR26.000": {
+      "large": {
+        "identifier": "EN17MR26.000",
+        "content_type": "image/png",
+        "size": 87085,
+        "width": 822,
+        "sha": "d23cd6a6c836b4e6afffa47ae1905937",
+        "url": "https://img.federalregister.gov/EN17MR26.000/EN17MR26.000_large.png",
+        "height": 765
+      },
+      "medium": {
+        "identifier": "EN17MR26.000",
+        "content_type": "image/png",
+        "size": 38319,
+        "width": 455,
+        "sha": "1ac37393721667d7c72012e9ec90cea8",
+        "url": "https://img.federalregister.gov/EN17MR26.000/EN17MR26.000_medium.png",
+        "height": 423
+      },
+      "original_size": {
+        "identifier": "EN17MR26.000",
+        "content_type": "image/png",
+        "size": 60145,
+        "width": 1717,
+        "sha": "894419cf526a4d1936b7a4b09b030ba6",
+        "url": "https://img.federalregister.gov/EN17MR26.000/EN17MR26.000_original_size.png",
+        "height": 1597
+      }
+    }
+  },
+  "json_url": "https://www.federalregister.gov/api/v1/documents/2026-05114?publication_date=2026-03-17",
+  "mods_url": "https://www.govinfo.gov/metadata/granule/FR-2026-03-17/2026-05114/mods.xml",
+  "not_received_for_publication": null,
+  "page_length": 4,
+  "page_views": {
+    "count": 744,
+    "last_updated": "2026-12-27 04:15:04 -0500"
+  },
+  "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-03-17/pdf/2026-05114.pdf",
+  "presidential_document_number": null,
+  "proclamation_number": null,
+  "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2026-05114.pdf?1773665107",
+  "publication_date": "2026-03-17",
+  "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2026/03/17/2026-05114.txt",
+  "regulation_id_number_info": {},
+  "regulation_id_numbers": [],
+  "regulations_dot_gov_info": {
+    "supporting_documents": [],
+    "comments_count": 0,
+    "agency_id": "OFAC",
+    "comments_url": "https://www.regulations.gov/docketBrowser?rpp=50&so=DESC&sb=postedDate&po=0&dct=PS&D=OFAC_FRDOC_0001",
+    "supporting_documents_count": 0,
+    "docket_id": "OFAC_FRDOC_0001",
+    "document_id": "OFAC_FRDOC_0001-2221",
+    "regulation_id_number": null,
+    "title": "Recently Posted OFAC Rules and Notices.",
+    "checked_regulationsdotgov_at": "2026-03-18T16:55:05Z"
+  },
+  "regulations_dot_gov_url": null,
+  "significant": null,
+  "signing_date": null,
+  "start_page": 12904,
+  "subtype": null,
+  "title": "Notice of OFAC Sanctions Action",
+  "toc_doc": "Sanctions Action",
+  "toc_subject": null,
+  "topics": [],
+  "type": "Notice",
+  "volume": 91
+}

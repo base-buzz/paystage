@@ -1,0 +1,43 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD",
+    "readDate": "2026-12-27",
+    "note": "Search for the full 34-char Tron address the notice body prints: 1 result (2025-15668). This is the correction to the R961 shorthand: the SDN-printed 26-char form returns 0; the full notice form is searchable on 2026-12-27."
+  },
+  "description": "Documents matching 'TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD'",
+  "count": 1,
+  "total_pages": 1,
+  "results": [
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the names of one or more persons that have been placed on OFAC's Specially Designated Nationals and Blocked Persons List (SDN List) based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of these persons are blocked, and U.S. persons are generally prohibited from engaging in transactions with them.",
+      "document_number": "2025-15668",
+      "html_url": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-08-18/pdf/2025-15668.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-15668.pdf?1755261921",
+      "publication_date": "2025-08-18",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "of Executive Order 14024.; alt. Secondary sanctions risk: Ukraine-/Russia-Related Sanctions Regulations, 31 CFR 589.201; Organization Established Date 18 Nov 2019; Digital Currency Address—USDT 3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV; Digital Currency Address—TRX <span class=\"match\">TFwjPScaJRCbSWVAywE1S1WgaUgSnyYUbD</span>; alt. Digital Currency Address—TRX TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR; alt. Digital Currency Address—TRX TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq; Business Registration Number 14850239 (Estonia) issued 18 Nov 2019 [RUSSIA-EO14024] [CYBER4].\n \n \n Designated pursuant"
+    }
+  ]
+}

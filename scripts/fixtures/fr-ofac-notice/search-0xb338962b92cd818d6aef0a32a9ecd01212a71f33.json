@@ -1,0 +1,43 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
+    "readDate": "2026-12-27",
+    "note": "Federal Register API search response, fetched once for #2136 on 2026-12-27. conditions[term]=0xb338962b92cd818d6aef0a32a9ecd01212a71f33."
+  },
+  "description": "Documents matching '0xb338962b92cd818d6aef0a32a9ecd01212a71f33'",
+  "count": 1,
+  "total_pages": 1,
+  "results": [
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the names of one or more persons that have been placed on OFAC's Specially Designated Nationals and Blocked Persons List (SDN List) based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of these persons are blocked, and U.S. persons are generally prohibited from engaging in transactions with them.",
+      "document_number": "2025-15668",
+      "html_url": "https://www.federalregister.gov/documents/2025/08/18/2025-15668/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-08-18/pdf/2025-15668.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-15668.pdf?1755261921",
+      "publication_date": "2025-08-18",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "Currency Address—ETH 0x7FF9cFad3877F21d41Da833E2F775dB0569eE3D9; alt. Digital Currency Address—ETH 0x8Dce2aAC0dE82bdCAf6b4373B79f94331b8e4995; alt. Digital Currency Address—ETH 0xf4377edA661e04B6DDA78969796Ed31658D602D4; alt. Digital Currency Address—ETH <span class=\"match\">0xb338962B92CD818D6aef0A32a9ECD01212a71f33</span>; alt. Digital Currency Address—ETH 0x57EC89A0C056163A0314e413320f9B3ABe761259; alt. Digital Currency Address—ETH 0xD8500C631dC32FA18645B7436344a99E4825e10e; alt. Digital Currency Address—ETH 0x7CEd75026204aC29C34bEA98905D4C949F27361e; Secondary sanctions"
+    }
+  ]
+}
