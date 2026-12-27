@@ -199,7 +199,8 @@
           "check-ci-parity",
           "test-check-ci-parity",
           "fr-ofac-notice.test",
-          "fr-plural-notices.test"
+          "fr-plural-notices.test",
+          "ofac-recent-actions.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1240,6 +1241,11 @@
     {
       "id": "check-facilitator-settler-map",
       "run": "node scripts/check-facilitator-settler-map.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "ofac-recent-actions.test",
+      "run": "node --test scripts/ofac-recent-actions.test.mjs",
       "cwd": "."
     }
   ]
