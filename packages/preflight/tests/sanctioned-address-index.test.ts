@@ -16,7 +16,9 @@ const EU_TRON_SPACED = "TNZxGWCwvsHr6JxQxzoeDXV5 97Yf7Zb7nV";
 const UK_ETH = "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9";
 const UK_BTC = "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1";
 
-const entries = (list: string) => SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.list === list);
+// Present rows only: the index also keeps removed rows (listedUntil !== null) for the third screen state (#2122).
+const entries = (list: string) =>
+  SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.list === list && entry.listedUntil === null);
 
 describe("EU / UK / UN addresses on the multi-list screen (#2107)", () => {
   it("returns the EU addresses, including the Garantex ETH and BTC ones that are not in the SDN", () => {
@@ -116,7 +118,7 @@ describe("EU / UK / UN addresses on the multi-list screen (#2107)", () => {
     expect(source).toContain("https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv");
     expect(source).toContain("generationDate 2026-12-16");
     expect(source).toContain("list date 2026-12-23");
-    expect(source).toContain("read 2026-12-26");
+    expect(source).toContain("read 2026-12-27");
     expect(source).toContain("EU reuse terms — unverified");
     expect(source).toContain("6 of 9 EU-only");
     expect(source).toContain("R951 claimed 10 EU addresses");

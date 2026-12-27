@@ -148,7 +148,12 @@ function Growth({ card }: { card: ListCard }) {
 export default function ListsPage() {
   const ofac = LISTS.ofac;
   const sanctionedIndex = SANCTIONED_ADDRESS_INDEX_META;
-  const multiListSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.list !== "ofac-sdn");
+  const multiListSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter(
+    (entry) => entry.list !== "ofac-sdn" && entry.listedUntil === null,
+  );
+  // Rows that were on a list in an earlier snapshot and are not on it as of this read (#2122). They answer
+  // "listed until <date>, not listed as of <snapshot>" and are never shown as a current listing.
+  const removedSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.listedUntil !== null);
   const euList = sanctionedIndex.lists["eu-fsf-consolidated"];
   const ukList = sanctionedIndex.lists["uk-sanctions-list"];
   const unList = sanctionedIndex.un;
@@ -408,6 +413,51 @@ export default function ListsPage() {
                 <code>sanctioned address (OFAC SDN)</code>. It is not a review, and no policy setting overrides it.
               </td>
             </tr>
+          </tbody>
+        </table>
+
+        <h3>Removed from the OFAC SDN — listed until, not listed as of {sanctionedIndex.asOf}</h3>
+        <p>
+          {removedSanctionedAddresses.length} addresses were on the OFAC SDN in an earlier snapshot and are not on it as
+          of {sanctionedIndex.asOf}. Each one is <strong>listed until its last verified date, not listed as of the
+          snapshot</strong>: the screen answers{" "}
+          <em>listed on the OFAC SDN until &lt;date&gt;; not listed as of {sanctionedIndex.asOf}</em> — not a current
+          listing, not a clearance, and not deleted from the index, so a buyer can see why the address was refused.
+          The removal date is first seen absent: the SDN file carries no removal date. Where a Federal Register notice
+          exists it is shown; a removal with no notice found is dated the same way and marked as such.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>Entity</th>
+              <th>List</th>
+              <th>State</th>
+              <th>Listed from</th>
+              <th>First seen absent</th>
+              <th>Notice</th>
+            </tr>
+          </thead>
+          <tbody>
+            {removedSanctionedAddresses.map((entry) => (
+              <tr key={`${entry.list}-removed-${entry.address}`}>
+                <td>
+                  <code>{entry.address}</code>
+                </td>
+                <td>{entry.entity ?? "—"}</td>
+                <td>{sanctionedIndex.lists[entry.list].screenLabel}</td>
+                <td>
+                  listed on the OFAC SDN until {entry.listedUntil}; not listed as of {sanctionedIndex.asOf}
+                </td>
+                <td>{entry.listedFrom}</td>
+                <td>{entry.removedAsOf ?? "—"}</td>
+                <td>
+                  {entry.notice
+                    ? `${entry.notice.documentNumber} (action ${entry.notice.actionDate}, published ${entry.notice.publicationDate})`
+                    : "no notice found — first seen absent"}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
 

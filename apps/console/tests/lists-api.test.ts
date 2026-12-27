@@ -50,11 +50,16 @@ describe("/lists JSON", () => {
     const payload = listsPayload();
     const index = payload.sanctionedAddresses;
     expect(index.schema).toBe("paystage-sanctioned-addresses/v1");
+    expect(index.readDate).toBe("2026-12-27");
+    expect(index.asOf).toBe("2026-12-27");
     expect(index.lists.map((list) => list.id)).toEqual([
       "ofac-sdn",
       "eu-fsf-consolidated",
       "uk-sanctions-list",
     ]);
+    // Present rows stay the 526 current listings; removed rows are carried separately (#2122).
+    expect(index.entries).toHaveLength(526);
+    expect(index.removed).toHaveLength(13);
 
     const eu = index.entries.filter((entry) => entry.list === "eu-fsf-consolidated");
     expect(eu).toHaveLength(9);
@@ -85,6 +90,47 @@ describe("/lists JSON", () => {
     expect(page).toContain("screenLabel");
     expect(page).toContain("EU and UK lists — separate, labelled, licence unverified");
     expect(page).toContain("The EU reuse terms are unverified");
+  });
+
+  it("serves the 13 removed addresses as listed until, not listed as of, and never current (#2122)", () => {
+    const index = listsPayload().sanctionedAddresses;
+    expect(index.removed).toHaveLength(13);
+    expect(index.removed.filter((row) => row.listedUntil === "2024-01-01")).toHaveLength(13);
+    expect(index.removed.filter((row) => row.removedAsOf === "2026-12-27")).toHaveLength(13);
+    expect(index.removed.filter((row) => row.listedFrom === "2024-01-01")).toHaveLength(13);
+
+    const tornado = index.removed.find((row) => row.address === "0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc");
+    expect(tornado).toMatchObject({
+      list: "ofac-sdn",
+      entity: "TORNADO CASH",
+      listedFrom: "2024-01-01",
+      listedUntil: "2024-01-01",
+      removedAsOf: "2026-12-27",
+    });
+    expect(tornado?.notice).toMatchObject({
+      documentNumber: "2025-05096",
+      actionDate: "2025-03-21",
+      publicationDate: "2025-03-26",
+    });
+    const fayzimatov = index.removed.find((row) => row.address === "17a5bpKvEp1j1Trs4qTbcNZrby53JbaS9C");
+    expect(fayzimatov).toMatchObject({
+      entity: "FAYZIMATOV, Farrukh Furkatovitch",
+      listedUntil: "2024-01-01",
+      notice: null,
+      removedWithoutNotice: true,
+    });
+
+    // A removed address is not in the present entries, so no consumer can read it as a current listing.
+    expect(index.entries.some((entry) => entry.address === tornado?.address)).toBe(false);
+    expect(index.removed.filter((row) => row.entity === "TORNADO CASH")).toHaveLength(12);
+    expect(index.removed.filter((row) => row.entity === "FAYZIMATOV, Farrukh Furkatovitch")).toHaveLength(1);
+
+    const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+    expect(page).toContain("Removed from the OFAC SDN");
+    expect(page).toContain("listed on the OFAC SDN until");
+    expect(page).toContain("not listed as of");
+    expect(page).toContain("listed until, not listed as of");
+    expect(page).toContain("no notice found — first seen absent");
   });
 
   it("carries the per-entry citation and date on the drainer list", () => {

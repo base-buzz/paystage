@@ -477,9 +477,94 @@ function withList(entries, list, source, readDate, sdnKeys) {
   }));
 }
 
+/** Oldest snapshot date we can verify for an address, and the baseline that supplies it (#2122). */
+export const HISTORY_BASELINE_PATH = join(
+  ROOT,
+  "scripts",
+  "fixtures",
+  "sanctioned-address-history",
+  "sdn-2024-01-01.baseline.json",
+);
+
+/**
+ * The removal-date rule, stated once so the generated data and every reader use the same words. The SDN file carries
+ * no removal date: a row simply disappears. `listedUntil` is the last snapshot the address was verified present;
+ * `removedAsOf` is the read date of the rebuild that first saw it absent. A Federal Register notice is evidence
+ * attached where one was found, never used to invent a removal date where none exists.
+ */
+export const REMOVAL_DATE_RULE =
+  "listedFrom is the first snapshot (list, address, prefix) was seen in; listedUntil is the last snapshot it was " +
+  "seen in (null while the latest read still lists it). A removal is dated by removedAsOf, the read date of the " +
+  "rebuild that first saw the address absent — the SDN file itself carries no removal date. A Federal Register OFAC " +
+  "notice is attached as evidence where one exists; where none was found, notice is null and removedWithoutNotice " +
+  "is true. An address that returns to a list clears listedUntil and keeps listedFrom.";
+
+function historyKey(list, address, prefix) {
+  return `${list}|${address}|${prefix}`;
+}
+
+function minDate(values) {
+  const sorted = values.filter(Boolean).sort();
+  return sorted[0] ?? null;
+}
+
+function maxDate(values) {
+  const sorted = values.filter(Boolean).sort();
+  return sorted[sorted.length - 1] ?? null;
+}
+
+/** Expand one index entry into its per-prefix history rows; older entries without history fall back to their date. */
+function prefixHistoryFromEntry(entry, fallbackFrom, fallbackUntil) {
+  const chains = entry.chains && entry.chains.length ? entry.chains : [""];
+  const existing = entry.prefixHistory ?? [];
+  return chains.map((prefix) => {
+    const prior = existing.find((row) => row.prefix === prefix);
+    return {
+      prefix,
+      listedFrom: prior?.listedFrom ?? entry.listedFrom ?? fallbackFrom,
+      listedUntil: prior?.listedUntil ?? entry.listedUntil ?? fallbackUntil,
+    };
+  });
+}
+
+/**
+ * Parse the generated module back into `{ entries, meta }` so a rebuild can diff against the committed index.
+ * The module is generated JSON-per-line, so this is a reader, not a TS parser.
+ */
+export function parseAddressIndexModule(text) {
+  const entriesMarker = "export const SANCTIONED_ADDRESS_INDEX: readonly SanctionedAddressEntry[] = ";
+  const metaMarker = "export const SANCTIONED_ADDRESS_INDEX_META: SanctionedAddressIndexMeta = ";
+  const entriesStart = text.indexOf(entriesMarker);
+  const metaStart = text.indexOf(metaMarker);
+  if (entriesStart < 0 || metaStart < 0) throw new Error("not a generated sanctioned-address-index module");
+  const entriesText = text.slice(entriesStart + entriesMarker.length, metaStart).trim();
+  if (!entriesText.endsWith(";")) throw new Error("the generated entries array is not terminated by a semicolon");
+  // The generator prints one JSON line per entry with a trailing comma; JSON has no trailing comma, so drop it.
+  const entries = JSON.parse(entriesText.slice(0, -1).replace(/,\s*\]$/, "]"));
+  const metaText = text.slice(metaStart + metaMarker.length).trim();
+  if (!metaText.endsWith(";")) throw new Error("the generated meta object is not terminated by a semicolon");
+  const meta = JSON.parse(metaText.slice(0, -1));
+  return { entries, meta };
+}
+
+/** Load the committed 2024-01-01 baseline used to seed history and mark the 13 addresses removed since then. */
+export function loadHistoryBaseline(path = HISTORY_BASELINE_PATH) {
+  const raw = JSON.parse(readFileSync(path, "utf8"));
+  return {
+    date: raw.date,
+    dateNote: raw.dateNote ?? null,
+    snapshot: raw.snapshot ?? null,
+    removalNotices: raw.removalNotices ?? {},
+    removalNoticeGaps: raw.removalNoticeGaps ?? {},
+    entries: (raw.sdn ?? []).map((entry) => ({ ...entry, list: entry.list ?? "ofac-sdn" })),
+  };
+}
+
 /**
  * Combine the parsed lists into the labelled index and its manifest. The SDN set is the OFAC CSV address
- * set (514 distinct on 2026-12-26); EU/UK entries are flagged duplicates of it, never merged into it.
+ * set (514 distinct on 2026-12-27); EU/UK entries are flagged duplicates of it, never merged into it.
+ * With `previous`/`baseline`, history (#2122) is carried forward and rows that left a list are kept, marked removed:
+ * present totals are unchanged and removed rows are counted separately in `meta.removed`.
  */
 export function buildAddressIndex({
   ofac,
@@ -488,6 +573,10 @@ export function buildAddressIndex({
   un,
   sources,
   readDate,
+  /** `{ entries, meta }` from a previous/committed index; the new parse is diffed against it. */
+  previous = null,
+  /** The committed historical baseline (2024-01-01 SDN): seeds listedFrom and the first removals. */
+  baseline = null,
 }) {
   if (ofac.entries.length === 0) throw new Error("OFAC SDN CSV parsed zero Digital Currency Address clauses");
   if (eu.entries.length === 0) throw new Error("EU FSF XML parsed zero wallet addresses");
@@ -495,29 +584,194 @@ export function buildAddressIndex({
   if (un.addresses.length > 0) {
     throw new Error(`UN consolidated XML now carries ${un.addresses.length} address(es); extend the index before shipping`);
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(readDate ?? "")) throw new Error(`invalid read date ${JSON.stringify(readDate)}`);
 
   const sdnKeys = new Set(ofac.entries.map((entry) => searchKey(entry.address)));
-  const entries = [
+  const parsedPresent = [
     ...withList(ofac.entries, "ofac-sdn", sources["ofac-sdn"].url, readDate, sdnKeys),
     ...withList(eu.entries, "eu-fsf-consolidated", sources["eu-fsf-consolidated"].url, readDate, sdnKeys),
     ...withList(uk.entries, "uk-sanctions-list", sources["uk-sanctions-list"].url, readDate, sdnKeys),
-  ].sort(
+  ];
+
+  const previousReadDate = previous?.meta?.readDate ?? null;
+  const previousByKey = new Map();
+  const previousByAddress = new Map();
+  for (const entry of previous?.entries ?? []) {
+    previousByAddress.set(`${entry.list}|${entry.address}`, entry);
+    for (const row of prefixHistoryFromEntry(entry, entry.listedFrom ?? entry.date ?? previousReadDate, entry.listedUntil ?? null)) {
+      if (!row.listedFrom) continue;
+      previousByKey.set(historyKey(entry.list, entry.address, row.prefix), {
+        listedFrom: row.listedFrom,
+        listedUntil: row.listedUntil ?? null,
+        entry,
+      });
+    }
+  }
+
+  // The baseline is a snapshot of the OFAC SDN at 2024-01-01; it seeds listedFrom for every row in it and supplies
+  // the rows that have since disappeared. EU/UK rows were not snapshotted then, so their first known date is the
+  // read date they first appear in this repository.
+  const baselineEntries = (baseline?.entries ?? []).map((entry) => ({ ...entry, list: entry.list ?? "ofac-sdn" }));
+  const baselineByKey = new Map();
+  const baselineByAddress = new Map();
+  for (const entry of baselineEntries) {
+    baselineByAddress.set(`${entry.list}|${entry.address}`, entry);
+    const chains = entry.chains && entry.chains.length ? entry.chains : [""];
+    for (const prefix of chains) {
+      baselineByKey.set(historyKey(entry.list, entry.address, prefix), {
+        listedFrom: baseline.date,
+        listedUntil: null,
+        entry,
+      });
+    }
+  }
+
+  const presentKeys = new Set();
+  const presentAddressKeys = new Set();
+  const presentEntries = parsedPresent.map((entry) => {
+    const list = entry.list;
+    const previousEntry = previousByAddress.get(`${list}|${entry.address}`);
+    const baselineEntry = baselineByAddress.get(`${list}|${entry.address}`);
+    const previousPrefixes = previousEntry
+      ? (previousEntry.prefixHistory?.map((row) => row.prefix) ?? previousEntry.chains ?? [])
+      : [];
+    const baselinePrefixes = baselineEntry ? baselineEntry.chains ?? [] : [];
+    const prefixes = uniqueSorted([...(entry.chains ?? []), ...previousPrefixes, ...baselinePrefixes]);
+    const prefixHistory = prefixes.map((prefix) => {
+      const key = historyKey(list, entry.address, prefix);
+      const prior = previousByKey.get(key);
+      const base = baselineByKey.get(key);
+      const currentlyListed = (entry.chains ?? []).includes(prefix);
+      const listedFrom =
+        base?.listedFrom ?? prior?.listedFrom ?? previousEntry?.listedFrom ?? previousEntry?.date ?? readDate;
+      let listedUntil = null;
+      if (!currentlyListed) {
+        if (prior) listedUntil = prior.listedUntil ?? previousReadDate ?? readDate;
+        else listedUntil = base?.listedUntil ?? baseline?.date ?? readDate;
+      }
+      return { prefix, listedFrom, listedUntil };
+    });
+    for (const prefix of entry.chains ?? []) presentKeys.add(historyKey(list, entry.address, prefix));
+    presentAddressKeys.add(`${list}|${entry.address}`);
+    return {
+      ...entry,
+      listedFrom: minDate(prefixHistory.map((row) => row.listedFrom)) ?? readDate,
+      listedUntil: null,
+      prefixHistory,
+    };
+  });
+
+  // Any (list, address, prefix) in the previous index or the baseline that this parse no longer contains has left
+  // the list. Keys are grouped by address: if one prefix of an address is still printed, the address is still listed
+  // and only the dropped prefix's history ends — the screen's removed state is per address, history is per prefix.
+  const removedGroups = new Map();
+  for (const map of [previousByKey, baselineByKey]) {
+    for (const [key, history] of map) {
+      if (presentKeys.has(key)) continue;
+      const [list, address, prefix] = key.split("|");
+      if (presentAddressKeys.has(`${list}|${address}`)) continue;
+      const addressKey = `${list}|${address}`;
+      let group = removedGroups.get(addressKey);
+      if (!group) {
+        group = { list, address, prefixes: new Map() };
+        removedGroups.set(addressKey, group);
+      }
+      const prior = previousByKey.get(key);
+      const base = baselineByKey.get(key);
+      const existing = group.prefixes.get(prefix);
+      const listedFrom = base?.listedFrom ?? prior?.listedFrom ?? history?.listedFrom ?? readDate;
+      const listedUntil = prior
+        ? prior.listedUntil ?? previousReadDate ?? readDate
+        : base?.listedUntil ?? baseline?.date ?? readDate;
+      if (!existing) {
+        group.prefixes.set(prefix, { prefix, listedFrom, listedUntil });
+      } else {
+        existing.listedFrom = minDate([existing.listedFrom, listedFrom]) ?? listedFrom;
+        existing.listedUntil = maxDate([existing.listedUntil, listedUntil]) ?? listedUntil;
+      }
+    }
+  }
+
+  const removedEntries = [...removedGroups.values()].map((group) => {
+    const { list, address } = group;
+    const previousEntry = previousByAddress.get(`${list}|${address}`);
+    const baselineEntry = baselineByAddress.get(`${list}|${address}`);
+    const prefixHistory = [...group.prefixes.values()].sort((a, b) => compareText(a.prefix, b.prefix));
+    const listedFrom = minDate(prefixHistory.map((row) => row.listedFrom)) ?? readDate;
+    const listedUntil = maxDate(prefixHistory.map((row) => row.listedUntil)) ?? previousReadDate ?? readDate;
+    const entity = previousEntry?.entity ?? baselineEntry?.entity ?? null;
+    const notice = previousEntry?.notice ?? (entity ? baseline?.removalNotices?.[entity] ?? null : null);
+    const chains = prefixHistory.map((row) => row.prefix);
+    return {
+      address,
+      list,
+      licence: LISTS[list].licence,
+      source: sources[list].url,
+      // `date` is the last read date at which the address was verified present, not the rebuild that saw it gone.
+      date: listedUntil,
+      entity,
+      chains,
+      inferredChains: uniqueSorted([
+        ...(previousEntry?.inferredChains ?? []),
+        ...(baselineEntry?.inferredChains ?? []),
+        ...inferChainsFor(address),
+      ]),
+      duplicateOfSdn: list === "ofac-sdn" ? false : sdnKeys.has(searchKey(address)),
+      listedFrom,
+      listedUntil,
+      removedAsOf: previousEntry?.removedAsOf ?? readDate,
+      prefixHistory,
+      notice: notice ?? null,
+      removedWithoutNotice: !notice,
+    };
+  });
+
+  const entries = [...presentEntries, ...removedEntries].sort(
     (a, b) =>
       LIST_ORDER.indexOf(a.list) - LIST_ORDER.indexOf(b.list) ||
       compareText(a.address.toLowerCase(), b.address.toLowerCase()) ||
-      compareText(a.address, b.address),
+      compareText(a.address, b.address) ||
+      compareText(String(a.listedUntil ?? ""), String(b.listedUntil ?? "")),
   );
 
-  const perList = (list) => entries.filter((entry) => entry.list === list);
+  const perList = (list) => presentEntries.filter((entry) => entry.list === list);
   const euEntries = perList("eu-fsf-consolidated");
   const ukEntries = perList("uk-sanctions-list");
   const euDuplicates = euEntries.filter((entry) => entry.duplicateOfSdn).length;
   const ukDuplicates = ukEntries.filter((entry) => entry.duplicateOfSdn).length;
-  const allKeys = new Set(entries.map((entry) => searchKey(entry.address)));
+  const allKeys = new Set(presentEntries.map((entry) => searchKey(entry.address)));
   const meta = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedBy: "scripts/build-sanctioned-address-index.mjs",
     readDate,
+    /** The snapshot date every answer from this index carries (#2122). Same value as readDate. */
+    asOf: readDate,
+    /** Removed addresses kept in the index. Present totals below exclude them. */
+    removed: removedEntries.length,
+    removedSince: baseline?.date ?? (removedEntries.length ? minDate(removedEntries.map((entry) => entry.listedUntil)) : null),
+    removedWithNotice: removedEntries.filter((entry) => entry.notice).length,
+    removedWithoutNotice: removedEntries.filter((entry) => !entry.notice).length,
+    history: {
+      rule: REMOVAL_DATE_RULE,
+      baseline: baseline
+        ? {
+            date: baseline.date,
+            dateNote: baseline.dateNote ?? null,
+            requestedDate: baseline.snapshot?.requestedDate ?? baseline.date,
+            capturedAt: baseline.snapshot?.capturedAt ?? null,
+            url: baseline.snapshot?.requestedUrl ?? null,
+            redirectedTo: baseline.snapshot?.redirectedTo ?? null,
+            sha256: baseline.snapshot?.sha256 ?? null,
+            sha256Decompressed: baseline.snapshot?.sha256Decompressed ?? null,
+            bytes: baseline.snapshot?.bytes ?? null,
+            bytesDecompressed: baseline.snapshot?.bytesDecompressed ?? null,
+            clauses: baseline.snapshot?.clauses ?? null,
+            addresses: baseline.snapshot?.addresses ?? baselineEntries.length,
+            entries: baseline.snapshot?.entries ?? null,
+            note: baseline.snapshot?.note ?? null,
+          }
+        : null,
+    },
     lists: {
       "ofac-sdn": {
         ...LISTS["ofac-sdn"],
@@ -564,9 +818,9 @@ export function buildAddressIndex({
       note: un.note,
     },
     totals: {
-      addresses: entries.length,
+      addresses: presentEntries.length,
       distinctAddresses: allKeys.size,
-      newVsSdn: entries.filter((entry) => entry.duplicateOfSdn === false && entry.list !== "ofac-sdn").length,
+      newVsSdn: presentEntries.filter((entry) => entry.duplicateOfSdn === false && entry.list !== "ofac-sdn").length,
       euAddresses: euEntries.length,
       euNewVsSdn: euEntries.length - euDuplicates,
       ukAddresses: ukEntries.length,
@@ -601,6 +855,15 @@ export function renderAddressIndexModule({ entries, meta }) {
   const eu = meta.lists["eu-fsf-consolidated"];
   const uk = meta.lists["uk-sanctions-list"];
   const ofac = meta.lists["ofac-sdn"];
+  const baseline = meta.history?.baseline ?? null;
+  const baselineLines = baseline
+    ? ` * Baseline (#2122): the Wayback OFAC SDN snapshot requested for ${baseline.requestedDate}\n` +
+      ` *   ${baseline.url}\n` +
+      ` *   served capture ${baseline.capturedAt}; sha256 ${baseline.sha256} (${baseline.bytes} bytes gzip),\n` +
+      ` *   decompressed sha256 ${baseline.sha256Decompressed}; ${baseline.addresses} addresses / ${baseline.clauses} clauses.\n` +
+      ` *   listedFrom/listedUntil use the request date ${baseline.date} as the snapshot label; the SDN file carries no\n` +
+      ` *   date, so listedUntil means "last snapshot verified present", not a removal date.\n`
+    : ` * Baseline (#2122): none in this build — no historical snapshot was seeded; listedFrom is the read date each row first appears.\n`;
   const header = `/**
  * Multi-list sanctioned-address index, generated — do not edit.
  * Generated by scripts/build-sanctioned-address-index.mjs.
@@ -611,12 +874,23 @@ ${sourceHeader(meta)}
  * Counts: OFAC SDN ${ofac.clauses} Digital Currency Address clauses → ${ofac.addresses} distinct addresses
  *   (${ofac.entries} entries); EU ${eu.addresses} addresses on 2 entities (Garantex ${entries.filter((entry) => entry.list === "eu-fsf-consolidated" && entry.entity === "Garantex").length}, Grinex ${entries.filter((entry) => entry.list === "eu-fsf-consolidated" && entry.entity === "Grinex").length}),
  *   ${eu.newVsSdn} of ${eu.addresses} EU-only (not in SDN); UK ${uk.addresses} addresses (all ${uk.duplicatesOfSdn} duplicates of SDN, ${uk.newVsSdn} new); UN ${meta.un.addresses} addresses.
+ *   Present rows: ${meta.totals.addresses}; removed rows kept in the index: ${meta.removed}
+ *   (with notice ${meta.removedWithNotice}, without notice ${meta.removedWithoutNotice}, since ${meta.removedSince ?? "n/a"}).
  *
  * LICENCE: OFAC SDN is public domain (US gov). EU reuse terms — unverified; UK OGL — unverified.
  * A commercial screen using the EU or UK addresses needs those terms read first. Do not describe an
  * EU or UK address as an OFAC SDN match, and do not merge these rows into the evaluator's OFAC-only
  * EVM set (packages/preflight/src/sanctioned-addresses.ts).
  *
+ * HISTORY (#2122): asOf is ${meta.asOf} (the snapshot date every answer carries). listedFrom/listedUntil are stored
+ *   per (list, address, prefix) in prefixHistory; the entry's listedFrom/listedUntil summarise the address.
+ *   listedUntil === null means present on the latest read. A removed row was listed until listedUntil and is
+ *   NOT listed as of asOf: the screen says "listed on the OFAC SDN until <listedUntil>; not listed as of <asOf>",
+ *   never "sanctioned", and "no match" is not a clearance. A removed row is never silently deleted.
+ *   Removals are dated by removedAsOf = first seen absent (the rebuild that noticed it); the SDN carries no
+ *   removal date. Where a Federal Register notice exists it is recorded in notice; where none was found,
+ *   notice is null and removedWithoutNotice is true. An address that returns clears listedUntil, keeps listedFrom.
+${baselineLines} *
  * R951 claimed 10 EU addresses on 2 entities and 7 EU-only. The fetched XML has 9 addresses
  * (Garantex 6, Grinex 3) and 6 EU-only (3 in the SDN); R951's own list names six Garantex
  * addresses. The verified 9 / 6 is recorded here and no address is invented to reach 10.
@@ -632,17 +906,48 @@ export type SanctionedAddressLicence =
   | "EU reuse terms — unverified"
   | "OGL — unverified";
 
+export interface SanctionedAddressPrefixHistory {
+  /** The chain/prefix printed by the publisher for this address. */
+  prefix: string;
+  /** First snapshot date this (list, address, prefix) was seen in. */
+  listedFrom: string;
+  /** Last snapshot date it was seen in; null while the latest read still prints this prefix. */
+  listedUntil: string | null;
+}
+
+export interface SanctionedAddressNotice {
+  documentNumber: string;
+  actionDate: string;
+  publicationDate: string;
+  citation?: string;
+  source?: string;
+  note?: string;
+}
+
 export interface SanctionedAddressEntry {
   address: string;
   list: SanctionedAddressList;
   licence: SanctionedAddressLicence;
   source: string;
+  /** For a removed row, the last read date at which the address was verified present. */
   date: string;
   entity: string | null;
   entities?: readonly string[];
   chains: readonly string[];
   inferredChains: readonly string[];
   duplicateOfSdn: boolean;
+  /** First snapshot date (list, address) was seen in — the earliest over its prefixes. */
+  listedFrom: string;
+  /** Last snapshot date the address was verified present; null while it is present on the latest read. */
+  listedUntil: string | null;
+  /** Read date of the rebuild that first saw the address absent; absent/null while present. */
+  removedAsOf?: string | null;
+  /** Per (list, address, prefix) history, required so a chain change cannot hide when a prefix left. */
+  prefixHistory: readonly SanctionedAddressPrefixHistory[];
+  /** Federal Register notice evidence attached to a removal where one exists; null where none was found. */
+  notice?: SanctionedAddressNotice | null;
+  /** True only for a removed row with no Federal Register notice: the removal is dated by first-seen-absent. */
+  removedWithoutNotice?: boolean;
 }
 
 export interface SanctionedAddressListMeta {
@@ -665,6 +970,31 @@ export interface SanctionedAddressIndexMeta {
   schemaVersion: number;
   generatedBy: string;
   readDate: string;
+  /** The snapshot date every answer from this index carries (#2122). Same value as readDate. */
+  asOf: string;
+  removed: number;
+  removedSince: string | null;
+  removedWithNotice: number;
+  removedWithoutNotice: number;
+  history: {
+    rule: string;
+    baseline: {
+      date: string;
+      dateNote: string | null;
+      requestedDate: string;
+      capturedAt: string | null;
+      url: string | null;
+      redirectedTo: string | null;
+      sha256: string | null;
+      sha256Decompressed: string | null;
+      bytes: number | null;
+      bytesDecompressed: number | null;
+      clauses: number | null;
+      addresses: number;
+      entries: number | null;
+      note: string | null;
+    } | null;
+  };
   lists: {
     "ofac-sdn": SanctionedAddressListMeta;
     "eu-fsf-consolidated": SanctionedAddressListMeta;
@@ -740,7 +1070,12 @@ function sourceRecord({ id, url, readDate, raw, sourceDate }) {
  * Read the four lists (live fetch or an offline directory) and render the module. Exported for tests; the CLI
  * below is the only writer.
  */
-export async function buildFromSources({ offlineDir = null, readDate = new Date().toISOString().slice(0, 10) } = {}) {
+export async function buildFromSources({
+  offlineDir = null,
+  readDate = new Date().toISOString().slice(0, 10),
+  previous = null,
+  baseline = null,
+} = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(readDate)) throw new Error(`invalid --read-date ${readDate}`);
 
   const offlineConfig = offlineDir && existsSync(join(offlineDir, "sources.json"))
@@ -805,6 +1140,8 @@ export async function buildFromSources({ offlineDir = null, readDate = new Date(
     un: { addresses: unAddresses, note: unWalletNote(unText) },
     sources,
     readDate,
+    previous,
+    baseline,
   });
   const text = renderAddressIndexModule(built);
   return { ...built, text, sources, ofac, eu, uk, un: { addresses: unAddresses } };
@@ -819,7 +1156,23 @@ async function main() {
   const offlineDir = option(args, "--offline-dir") ? resolve(option(args, "--offline-dir")) : null;
   const out = option(args, "--out") ? resolve(option(args, "--out")) : DEFAULT_OUT;
   const readDate = option(args, "--read-date") ?? new Date().toISOString().slice(0, 10);
-  const result = await buildFromSources({ offlineDir, readDate });
+  // A rebuild diffs against the index it replaces (by default the file it is about to overwrite), so a removed
+  // address is marked and kept rather than silently dropped.
+  const previousPath = args.includes("--no-previous")
+    ? null
+    : option(args, "--previous")
+      ? resolve(option(args, "--previous"))
+      : out;
+  const previous = previousPath && existsSync(previousPath)
+    ? parseAddressIndexModule(readFileSync(previousPath, "utf8"))
+    : null;
+  const baselinePath = args.includes("--no-baseline")
+    ? null
+    : option(args, "--baseline")
+      ? resolve(option(args, "--baseline"))
+      : HISTORY_BASELINE_PATH;
+  const baseline = baselinePath && existsSync(baselinePath) ? loadHistoryBaseline(baselinePath) : null;
+  const result = await buildFromSources({ offlineDir, readDate, previous, baseline });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, result.text);
   const eu = result.meta.lists["eu-fsf-consolidated"];
@@ -827,6 +1180,10 @@ async function main() {
   console.log(
     `sanctioned-address-index: OFAC ${result.meta.lists["ofac-sdn"].addresses} distinct (${result.meta.lists["ofac-sdn"].clauses} clauses); ` +
       `EU ${eu.addresses} (${eu.newVsSdn} new, ${eu.duplicatesOfSdn} in SDN); UK ${uk.addresses} (${uk.newVsSdn} new, ${uk.duplicatesOfSdn} in SDN); UN ${result.meta.un.addresses}`,
+  );
+  console.log(
+    `  present ${result.meta.totals.addresses}; removed ${result.meta.removed} since ${result.meta.removedSince ?? "n/a"} ` +
+      `(with notice ${result.meta.removedWithNotice}, without notice ${result.meta.removedWithoutNotice})`,
   );
   console.log(`  wrote ${out}`);
 }
