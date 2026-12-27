@@ -325,6 +325,14 @@ test("ci-local is wired to the split and still runs the external checks", () => 
 
 test("no check GitHub runs was weakened: the workflow keeps its strict external-check steps", () => {
   const workflow = readFileSync(join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  // #2098: the workflow runs these through the shared machine-readable list instead of listing
+  // them inline. Resolve each entry through ci/checks.json and prove a ci.yml set that the workflow
+  // invokes contains it with no advisory allowance, so moving the list could not weaken GitHub.
+  const manifest = JSON.parse(readFileSync(join(ROOT, "ci", "checks.json"), "utf8"));
+  const invokedSets = [...workflow.matchAll(/run-ci-checks\.mjs[^\n]*--workflow\s+ci\.yml[^\n]*--set\s+([^\s]+)/g)].flatMap((match) =>
+    match[1].split(",").map((name) => name.trim()).filter(Boolean),
+  );
+  const sets = manifest.workflows?.["ci.yml"]?.sets ?? {};
   for (const entry of [
     "node scripts/check-copy.mjs --network",
     "node scripts/check-published-links.mjs",
@@ -332,7 +340,14 @@ test("no check GitHub runs was weakened: the workflow keeps its strict external-
     "node scripts/check-canary-badge.mjs",
     "node bin/check-seller-index.mjs",
   ]) {
-    assert.ok(workflow.includes(entry), `GitHub workflow lost its strict step: ${entry}`);
+    const check = manifest.checks.find((candidate) => candidate.run === entry);
+    assert.ok(check, `GitHub workflow lost its strict step: ${entry}`);
+    assert.notEqual(check.allowFailure, true, `GitHub step became advisory: ${entry}`);
+    assert.notEqual(check.allowExit2, true, `GitHub step accepts exit 2: ${entry}`);
+    const assigned = Object.entries(sets).some(
+      ([setName, ids]) => invokedSets.includes(setName) && ids.includes(check.id),
+    );
+    assert.ok(assigned, `GitHub workflow no longer invokes a set containing its strict step: ${entry}`);
   }
   // The pre-push ledger is local monitoring, not a tracked file that dirties a clean tree.
   const gitignore = readFileSync(join(ROOT, ".gitignore"), "utf8");
