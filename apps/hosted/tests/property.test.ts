@@ -8,8 +8,8 @@ import {
   ohioParcel,
   type PropertyRecord,
   type ServiceRequest,
-  type PropertySource,
 } from "@paystage/property-underwrite";
+import type { PropertySource } from "../src/routes/property.js";
 
 const FAKE_PAYTO = "0x000000000000000000000000000000000000dEaD";
 const TX_HASH = `0x${"ab".repeat(32)}`;
