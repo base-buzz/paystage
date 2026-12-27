@@ -131,8 +131,19 @@ export type {
   SanctionedAddressLicence,
   SanctionedAddressList,
   SanctionedAddressListMeta,
+  SanctionedAddressNotice,
+  SanctionedAddressPrefixHistory,
 } from "./sanctioned-address-index.js";
-export { matchSanctionedAddress, normaliseListedAddress } from "./sanctioned-address-lookup.js";
+export {
+  matchSanctionedAddress,
+  normaliseListedAddress,
+  sanctionedAddressAsOf,
+  screenSanctionedAddress,
+} from "./sanctioned-address-lookup.js";
+export type {
+  SanctionedAddressScreen,
+  SanctionedAddressScreenState,
+} from "./sanctioned-address-lookup.js";
 export { REGULATED_INSTRUMENTS, regulatedInstrumentFor } from "./regulated-instruments.js";
 export type { RegulatedInstrument } from "./regulated-instruments.js";
 // The verified host → payee registry, generated from `registry/services.json`. Exported because a
