@@ -30,6 +30,8 @@
  */
 
 /** USDC on Base mainnet — the only asset this module reads. */
+import { asCount } from "@/lib/numeric";
+
 export const USDC_ADDRESS = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 /** keccak256("Transfer(address,address,uint256)") */
 export const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -722,13 +724,14 @@ export function attributionProblems(file: unknown): string[] {
       }
       if (roles.has(role)) problems.push(`roleSplit[${index}] repeats role ${role}`);
       roles.add(role);
-      if (!Number.isSafeInteger(row.transfers7d) || (row.transfers7d as number) < 0) problems.push(`roleSplit[${index}].transfers7d is not a count`);
-      else transfers += row.transfers7d as number;
+      const transfers7d = asCount(row.transfers7d);
+      if (transfers7d === null) problems.push(`roleSplit[${index}].transfers7d is not a count`);
+      else transfers += transfers7d;
       if (typeof row.atomic !== "string" || !/^\d+$/.test(row.atomic)) problems.push(`roleSplit[${index}].atomic is not an integer string`);
       else atomic += BigInt(row.atomic);
       if (role.startsWith("settler:")) {
         settlerRoles.set(role.slice("settler:".length), {
-          transfers7d: Number(row.transfers7d),
+          transfers7d: transfers7d ?? 0,
           atomic: String(row.atomic),
         });
       }
