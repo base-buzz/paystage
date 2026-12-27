@@ -316,6 +316,8 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
         },
       },
       price_paid: { type: "object" },
+    },
+  },
   "property-underwrite": {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "Cross-county property collateral underwriting",
