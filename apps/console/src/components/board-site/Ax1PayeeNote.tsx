@@ -53,6 +53,10 @@ export function Ax1PayeeNote() {
         thresholds 0 / 750 / 7,500 / 60,000 $AX1) — {a.labels.basis}. <strong>The discount is undocumented.</strong>
       </p>
       <p className="bs-prose" style={keepTokens}>{a.labels.statement}</p>
+      <p className="bs-prose" data-ax1-attribution style={keepTokens}>
+        The owner→agent link is a <strong>funding trace</strong>, not the price: funding does not set the price —
+        the tier is per paying wallet, and the paying wallet&apos;s own $AX1 balance sets the K level.
+      </p>
       <dl className="bs-kv" data-ax1-price-ladder>
         {AX1_PRICES.priceLadder.map((row) => (
           <div
