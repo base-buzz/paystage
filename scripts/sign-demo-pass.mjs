@@ -54,120 +54,148 @@ try {
 }
 
 /**
- * The demo mandate lives **only inside the archive**, so its presentation keys are applied here (#pass-redesign, approved 2026-12-03).
+ * The demo mandate lives **only inside the archive**, so its face is rebuilt here (#1521).
  *
- * This is the one place the archive's `pass.json` is edited, and it edits only what the operator approved: the certificate palette and the
- * five front fields. `check-pass-assets` asserts the result — the archive must carry these five labels and these three colours — so this block
- * cannot drift away from `packages/pass/src/apple.ts`, which is what a freshly built pass gets.
+ * The accepted vault face is released from `packages/pass/src/apple.ts` for freshly built passes; the demo
+ * archive has no signed mandate object, so this script writes the same field map from the values the archive
+ * already carried, keeps the real Pass Type ID identity, and re-signs with the certificate. It never uses the
+ * preview's placeholder `pass.app.vouchguard.vault` / `TEAMID0000`.
  */
-/**
- * The lander mock is the spec (#pass-mock, operator-approved 2026-12-03): teal band art over a white card, `#101322` ink, the `ACTIVE` pill drawn
- * into the band. The certificate palette is retired.
- */
-const MOCK = {
-  foregroundColor: "rgb(16,19,34)",
-  backgroundColor: "rgb(255,255,255)",
-  labelColor: "rgb(26,95,122)",
-};
+function vaultBackFields({ includePrincipal }) {
+  return [
+    ...(includePrincipal ? [{ key: "acting_for", label: "PRINCIPAL", value: "Northwind Ltd" }] : []),
+    { key: "payees", label: "PAYEES", value: "not listed" },
+    {
+      key: "about",
+      label: "WHAT THIS IS",
+      value: "A VouchGuard spending pass issued under a signed mandate. This is a snapshot; the verify link is the live check. It records what an agent was authorised to spend; it is not money and it cannot tap to pay.",
+    },
+    { key: "verify", label: "VERIFY & MANAGE", value: "https://paystage.xyz/m/vch_DemoPass2026Vouch0000" },
+    {
+      key: "scope",
+      label: "CAN BUY / CANNOT",
+      value: "Can buy: research data and API access. Cannot: subscriptions, refunds or transfers.",
+    },
+    {
+      key: "chain",
+      label: "WHO IS ACCOUNTABLE",
+      value: "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps.",
+    },
+    {
+      key: "instructions",
+      label: "HOW TO CHECK IT",
+      value: "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke.",
+    },
+    { key: "mandate", label: "MANDATE ID", value: "vch_DemoPass2026Vouch0000" },
+    { key: "limits", label: "LIMITS", value: "$2.00 per purchase; $20.00 per 24h; expires 26 Dec 2026" },
+    {
+      key: "liveness-plan",
+      label: "WHAT IS COMING",
+      value: "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
+    },
+    {
+      key: "liveness",
+      label: "THIS PASS DOES NOT UPDATE",
+      value: "It is a signed snapshot from the moment it was issued; a phone cannot be told it changed. Revocation happens on the server, so this pass can read \"active\" after the mandate was revoked. The VERIFY link is the live answer — check it, not this pass.",
+    },
+    {
+      key: "revocation",
+      label: "REVOCATION",
+      value: "Revocation is instant server-side. This pass is a reminder; the verification link is authoritative. A revoked or expired mandate invalidates it.",
+    },
+    { key: "issuedby", label: "ISSUED BY", value: "VouchGuard, vouched by PayStage" },
+  ];
+}
 
-/**
- * The mock's field map: the agent is the hero, then one unit per field — per purchase, window, expiry — then the principal and the short verify
- * code. `remaining today` is deliberately absent; the live pass (#719) is what makes that number true, and a dash on the face is not the same thing
- * as a real figure.
- */
-function mockFields(carried) {
+function vaultPassJson(carried) {
   const value = (key, fallback) => carried.find((f) => f.key === key)?.value ?? fallback;
-  const byLabel = (label, fallback) => carried.find((f) => f.label === label)?.value ?? fallback;
-  const limit = value("limit", byLabel("UP TO", "$2.00"));
-  const actingFor = value("actingfor", value("principal", "Northwind Ltd"));
-  const expires = value("expires", "26 Dec 2026");
-  const dailyCap = value("dailycap", "$20.00");
-  const serialValue = value("serial", "vch_DemoPass2026Vouch0000");
-  const short = shortCode(serialValue).replace(/^vch-/, "");
-  /**
-   * `· N days` beside the date, computed from the same instant, because a day count is what makes an expiry actionable at a glance. The count is
-   * omitted rather than guessed when the date will not parse.
-   */
-  const days = (() => {
-    const at = Date.parse(`${expires} UTC`);
-    if (!Number.isFinite(at)) return "";
-    const n = Math.ceil((at - Date.now()) / 86_400_000);
-    return Number.isFinite(n) ? ` · ${n} days` : "";
-  })();
+  const serial = "vch_DemoPass2026Vouch0000";
+  const limit = value("limit", "$2.00");
+  const windowAmount = value("dailycap", "$20.00");
+  const principal = value("actingfor", value("principal", "Northwind Ltd"));
+  const expires = value("expires", "26 Dec 2026").replace(/ · .*$/, "");
   return {
-    headerFields: [],
-    primaryFields: [
-      { key: "limit", label: "UP TO", value: limit },
-      { key: "agent", label: "", value: "GROK BOT" },
-      { key: "via", label: "", value: "via Grok · research" },
-    ],
-    secondaryFields: [
-      { key: "percall", label: "PER PURCHASE", value: limit },
-      { key: "dailycap", label: "DAILY CAP", value: dailyCap },
-      { key: "expires", label: "EXPIRES", value: `${expires}${days}` },
-      { key: "actingfor", label: "ACTING FOR", value: actingFor },
-    ],
-    auxiliaryFields: [
-      { key: "verify", label: "VERIFY", value: `paystage.xyz/m/${short}` },
-      { key: "pass", label: "PASS", value: `#${short}` },
-      { key: "issuedby", label: "ISSUED BY", value: "PayStage" },
-      { key: "fundedby", label: "FUNDED BY", value: "test credits" },
+    formatVersion: 1,
+    passTypeIdentifier: "pass.xyz.paystage.vouch",
+    serialNumber: serial,
+    teamIdentifier: "ZRQ9JYR5S2",
+    organizationName: "VouchGuard",
+    description: "VouchGuard spending pass",
+    foregroundColor: "rgb(246, 238, 222)",
+    backgroundColor: "rgb(8, 10, 14)",
+    labelColor: "rgb(201, 169, 110)",
+    posterGeneric: {
+      headerFields: [{ key: "agent", label: "AGENT", value: "GROK BOT" }],
+      primaryFields: [
+        { key: "remaining", label: "DAILY CEILING (SNAPSHOT)", value: windowAmount },
+        { key: "per_payment", label: "PER PURCHASE", value: limit },
+      ],
+      footerFields: [
+        { key: "expires", label: "EXPIRES", value: expires },
+        { key: "status", label: "STATUS", value: "SNAPSHOT" },
+      ],
+      backFields: vaultBackFields({ includePrincipal: true }),
+    },
+    storeCard: {
+      headerFields: [{ key: "agent", label: "AGENT", value: "GROK BOT" }],
+      primaryFields: [{ key: "remaining", label: "DAILY CEILING (SNAPSHOT)", value: windowAmount }],
+      secondaryFields: [
+        { key: "per_payment", label: "PER PURCHASE", value: limit },
+        { key: "status", label: "STATUS", value: "SNAPSHOT" },
+        { key: "expires", label: "EXPIRES", value: expires },
+      ],
+      auxiliaryFields: [{ key: "acting_for", label: "PRINCIPAL", value: principal }],
+      backFields: vaultBackFields({ includePrincipal: false }),
+    },
+    barcodes: [
+      {
+        format: "PKBarcodeFormatQR",
+        message: `https://paystage.xyz/m/${serial}`,
+        messageEncoding: "iso-8859-1",
+        altText: serial,
+      },
     ],
   };
 }
 
 try {
   const parsed = JSON.parse(passJson.toString("utf8"));
-  const block = parsed.generic ?? {};
+  const block = parsed.generic ?? parsed.posterGeneric ?? parsed.storeCard ?? {};
   const carried = [
     ...(block.headerFields ?? []),
     ...(block.primaryFields ?? []),
     ...(block.secondaryFields ?? []),
     ...(block.auxiliaryFields ?? []),
   ];
-  const fields = mockFields(carried);
-  const back = (block.backFields ?? []).filter((f) => f.key !== "window");
-  const want = [
-    ["scope", "CAN BUY / CANNOT", "Can buy: research data and API access. Cannot: subscriptions, refunds or transfers."],
-    ["chain", "WHO IS ACCOUNTABLE", "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps."],
-    ["instructions", "HOW TO CHECK IT", "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke."],
-  ];
-  for (const [key, label, value] of want) {
-    if (!back.some((f) => f.key === key)) back.push({ key, label, value });
-  }
-  if (!back.some((f) => f.key === "liveness-plan")) {
-    back.push({
-      key: "liveness-plan",
-      label: "WHAT IS COMING",
-      value: "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
-    });
-  }
-  const next = { ...parsed, ...MOCK };
-  for (const style of ["generic", "posterGeneric"]) {
-    if (!parsed[style]) continue;
-    next[style] = { ...parsed[style], ...fields, backFields: back };
-  }
+  const next = vaultPassJson(carried);
+  next.passTypeIdentifier = parsed.passTypeIdentifier ?? next.passTypeIdentifier;
+  next.teamIdentifier = parsed.teamIdentifier ?? next.teamIdentifier;
+  next.serialNumber = parsed.serialNumber ?? next.serialNumber;
   passJson = Buffer.from(`${JSON.stringify(next, null, 2)}\n`, "utf8");
 } catch (error) {
   fail(2, `the archive's pass.json is not valid JSON — ${error instanceof Error ? error.message : String(error)}`);
 }
 
-const assets = {
-  "icon.png": readFileSync(join(PASS_DIR, "icon.png")),
-  "logo.png": readFileSync(join(PASS_DIR, "logo.png")),
-  "strip.png": readFileSync(join(PASS_DIR, "strip.png")),
-};
+const ASSET_NAMES = [
+  "icon.png",
+  "icon@2x.png",
+  "icon@3x.png",
+  "logo.png",
+  "logo@2x.png",
+  "strip.png",
+  "strip@2x.png",
+  "background.png",
+  "background@2x.png",
+  "background@3x.png",
+];
+const assets = Object.fromEntries(ASSET_NAMES.map((name) => [name, readFileSync(join(PASS_DIR, name))]));
 for (const [name, bytes] of Object.entries(assets)) {
   if (bytes.length === 0) fail(2, `${PASS_DIR}/${name} is 0 bytes — render the pass assets first`);
 }
 
-/** The exact archive shape `buildApplePass()` writes: four files, then manifest, then signature. */
-const files = {
-  "pass.json": createHash("sha1").update(passJson).digest("hex"),
-  "icon.png": createHash("sha1").update(assets["icon.png"]).digest("hex"),
-  "logo.png": createHash("sha1").update(assets["logo.png"]).digest("hex"),
-  "strip.png": createHash("sha1").update(assets["strip.png"]).digest("hex"),
-};
+/** The exact archive shape `buildApplePass()` writes: pass.json, every asset, manifest, signature. */
+const archiveFiles = [["pass.json", passJson], ...ASSET_NAMES.map((name) => [name, assets[name]])];
+const files = Object.fromEntries(archiveFiles.map(([name, bytes]) => [name, createHash("sha1").update(bytes).digest("hex")]));
 const manifest = Buffer.from(`${JSON.stringify(files, null, 2)}\n`, "utf8");
 
 // Read the password only into memory; never log it, never put it in a child process environment.
@@ -181,10 +209,7 @@ try {
 }
 
 const archive = createZip([
-  { name: "pass.json", data: passJson },
-  { name: "icon.png", data: assets["icon.png"] },
-  { name: "logo.png", data: assets["logo.png"] },
-  { name: "strip.png", data: assets["strip.png"] },
+  ...archiveFiles.map(([name, data]) => ({ name, data })),
   { name: "manifest.json", data: manifest },
   { name: "signature", data: signature },
 ]);
@@ -192,7 +217,7 @@ writeFileSync(DEMO, archive);
 
 /** Self-check: the archive reopens, every manifest SHA-1 matches the stored file, and the signature verifies. */
 const names = listZip(archive).map((entry) => entry.name);
-const expectedOrder = ["pass.json", "icon.png", "logo.png", "strip.png", "manifest.json", "signature"];
+const expectedOrder = [...archiveFiles.map(([name]) => name), "manifest.json", "signature"];
 if (names.join(",") !== expectedOrder.join(",")) {
   fail(3, `the archive has ${names.join(", ")}, expected ${expectedOrder.join(", ")}`);
 }

@@ -4,11 +4,25 @@
 # Enabled with: git config core.hooksPath .githooks
 # Bypass once with: git push --no-verify  (say why in the commit, not in silence)
 set -uo pipefail
+hook_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 1
 
 fail=0
 note() { printf 'pre-push: %s\n' "$1"; }
+
+# Scrub the repository location the invoking git process exported to this hook (#2126).
+#
+# Git passes GIT_DIR/GIT_WORK_TREE/... to a pre-push hook when the caller had them set.
+# A check or test that creates a throwaway repository and commits with `git -C <tmp>`
+# writes the commit into the pushed repository instead: on 2026-12-27
+# bin/close-shipped.test.mjs committed 00fad49b8 (a stray file.txt) to the pushed branch
+# and main. The hook is already in its own root, so every later git call discovers the
+# repository from cwd; unset the leaked location here, before any check runs.
+if ! . "$hook_dir/lib/scrub-git-env.sh"; then
+  note "could not source $hook_dir/lib/scrub-git-env.sh — refusing to run with a leaked git environment"
+  exit 1
+fi
 
 # 0a. Push identity is anchored to a file a container recreate cannot change (#120).
 #

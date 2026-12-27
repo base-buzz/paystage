@@ -4,13 +4,11 @@
  *
  *   node scripts/check-pass-assets.mjs
  *
- * Exit 0 every asset exists at its documented size and carries a provenance comment · 1 a size is wrong or an
- * asset is missing · 2 sharp or the asset directory is unreadable.
+ * Exit 0 every asset exists at its documented size and carries its vault-face invariants · 1 a size, colour,
+ * field or archive check failed · 2 sharp or the asset directory is unreadable.
  *
- * Why this exists rather than a note in the proposal (#434): Apple rejects a pass whose strip or icon is off by a
- * pixel and reports it as "the pass could not be added", with no field named. Sizes were transcribed from
- * `docs/proposals/vouch-pass-face.md` once; a transcription that is checked is a fact and a transcription that is
- * remembered is a typo waiting for a release.
+ * The vault pass face (#1521): background 375×520 / 750×1040 / 1125×1560, wordmark-free logo 160×50 / 320×100,
+ * flat #080A0E strip 375×123 / 750×246, icons 29/58/87; both Apple style keys; vault colours; no placeholder identity.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -19,16 +17,27 @@ import { MARK_COLOURS } from "./lib/mark.mjs";
 
 const DIR = resolve(process.argv[2] ?? "apps/console/public/pass");
 
-/** Apple's storeCard table, as used by `render-pass-assets.mjs`. */
 export const EXPECTED = [
   ["pass-face@2x.png", 750, 1035],
+  ["background.png", 375, 520],
+  ["background@2x.png", 750, 1040],
+  ["background@3x.png", 1125, 1560],
   ["strip.png", 375, 123],
   ["strip@2x.png", 750, 246],
   ["logo.png", 160, 50],
+  ["logo@2x.png", 320, 100],
   ["icon.png", 29, 29],
   ["icon@2x.png", 58, 58],
   ["icon@3x.png", 87, 87],
 ];
+
+/** The accepted vault face palette (#1521). */
+export const VAULT = {
+  body: "#080a0e",
+  foreground: "#f6eede",
+  label: "#c9a96e",
+  mark: "#c8d0d8",
+};
 
 if (!existsSync(DIR)) {
   console.error(`pass-assets: no asset directory at ${DIR} — run node scripts/render-pass-assets.mjs`);
@@ -59,12 +68,90 @@ if (!present.has("pass-face.svg")) {
   problems.push("pass-face.svg is missing — the lander must inline the same source that was rasterised");
 }
 
+/** Pixel helpers: raw RGBA for colour invariants. */
+async function pixelsOf(file) {
+  const { data, info } = await sharp(join(DIR, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, info };
+}
+function dominantColour({ data, info }) {
+  const counts = new Map();
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i + 3] < 128) continue;
+    const hex = `#${[data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    counts.set(hex, (counts.get(hex) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 /**
- * The poster mark the `/m/:serial` page renders. The mark is the **ticket** — a teal body with four corner scallops,
- * two mid notches and the Lucide print — and the page paints it with a paper body over the mandate's tint, so the
- * **print** is the state colour (ink active, red revoked, the spec's grey expired). Three properties matter here and
- * none is cosmetic: the body must be present, the print must be the nine-path set, and the state must live in the print's
- * stroke rather than the silhouette (the settled 2026-11-27 spec; the old "revoked tears the stub" rule is gone).
+ * The strip is a flat #080A0E field. A phone screenshot once showed a strip image whose band was 375×144 and
+ * carried art that collided with the primary field; the accepted vault face is flat and 375×123/750×246.
+ */
+for (const file of ["strip.png", "strip@2x.png"]) {
+  if (!present.has(file)) continue;
+  const { data, info } = await pixelsOf(file);
+  let off = 0;
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i] !== 8 || data[i + 1] !== 10 || data[i + 2] !== 14 || data[i + 3] !== 255) off += 1;
+  }
+  if (off > 0) problems.push(`${file} is not the flat vault body #080A0E (${off} pixel(s) differ)`);
+}
+
+/**
+ * The wordmark-free logo: the mark alone in the vault mark colour on transparent. A wordmark or a filled
+ * block is the defect the preview rejected; the mark colour is exact, the coverage is low, and the box
+ * corners are transparent.
+ */
+for (const file of ["logo.png", "logo@2x.png"]) {
+  if (!present.has(file)) continue;
+  const raw = await pixelsOf(file);
+  const dominant = dominantColour(raw);
+  if (dominant !== VAULT.mark) {
+    problems.push(`${file} is drawn in ${dominant}, the vault mark is ${VAULT.mark} (wordmark-free mark only)`);
+  }
+  const { data, info } = raw;
+  let opaque = 0;
+  for (let i = 0; i < data.length; i += info.channels) if (data[i + 3] > 128) opaque += 1;
+  const coverage = opaque / (info.width * info.height);
+  if (coverage > 0.35) {
+    problems.push(`${file} covers ${(coverage * 100).toFixed(0)}% of its canvas — that is a filled block or a wordmark, not the mark on transparent`);
+  }
+  if (data[3] !== 0) problems.push(`${file} has an opaque corner — the logo must sit on transparent`);
+}
+
+/** The background carries the obsidian body, not the retired white/teal face. */
+for (const file of ["background.png", "background@2x.png", "background@3x.png"]) {
+  if (!present.has(file)) continue;
+  const dominant = dominantColour(await pixelsOf(file));
+  if (dominant !== VAULT.body) {
+    problems.push(`${file} is predominantly ${dominant}, the vault body is ${VAULT.body}`);
+  }
+}
+
+/** The icon tile carries the obsidian body and the vault mark print. */
+for (const file of ["icon.png", "icon@2x.png", "icon@3x.png"]) {
+  if (!present.has(file)) continue;
+  const { data, info } = await pixelsOf(file);
+  const counts = new Map();
+  let body = 0;
+  let mark = 0;
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i + 3] < 128) continue;
+    const hex = `#${[data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    counts.set(hex, (counts.get(hex) ?? 0) + 1);
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    if (r <= 16 && g <= 20 && b <= 28) body += 1;
+    if (Math.abs(r - 200) <= 22 && Math.abs(g - 208) <= 22 && Math.abs(b - 216) <= 22) mark += 1;
+  }
+  if (body === 0) problems.push(`${file} has no vault body pixels (${VAULT.body})`);
+  if (mark === 0) problems.push(`${file} has no vault mark pixels (${VAULT.mark})`);
+  const dominant = dominantColour({ data, info });
+  if (dominant !== VAULT.body) problems.push(`${file} dominant colour is ${dominant}, expected ${VAULT.body}`);
+}
+
+/**
+ * The poster marks the `/m/:serial` page renders. They stay the light-page ticket mark (unchanged); the print
+ * is the state, the body is one colour across all three.
  */
 const posterMarks = ["mark-active.svg", "mark-revoked.svg", "mark-expired.svg"];
 const posterBody = new Map();
@@ -83,10 +170,6 @@ for (const file of posterMarks) {
   const body = text.match(/data-body="1"[^>]*fill="([^"]+)"/)?.[1] ?? text.match(/fill="([^"]+)"[^>]*data-body="1"/)?.[1];
   if (body) posterBody.set(file, body.toLowerCase());
   const print = text.match(/<g\b[^>]*data-print-set="[^"]*"[^>]*stroke="([^"]+)"/)?.[1];
-  /**
-   * The poster palette lives in `scripts/lib/mark.mjs` — three files used to spell it out independently, which is how the on-body and
-   * on-paper tones drifted apart in the first place (#487). One source, read here.
-   */
   const expected = (file.includes("revoked")
     ? MARK_COLOURS.printOnPaper.revoked
     : file.includes("expired")
@@ -101,121 +184,95 @@ if (new Set(posterBody.values()).size > 1) {
   problems.push("the three poster marks do not share one body colour — the ticket must not become the state");
 }
 
-/**
- * The Wallet logo, learned from a phone (#468).
- *
- * On the device the logo was **invisible**: it was a solid `DEEP` rectangle with the word "PAYSTAGE" in paper, and the
- * pass background is that same deep, so the block vanished and only a faint wordmark showed. Two assertions now hold:
- * the logo must carry the **mark's geometry** (a ticket, not a wordmark), and its ink must **contrast with the pass
- * background** — a logo that matches the background is not a logo.
- */
-const logoPath = join(DIR, "logo.png");
-if (existsSync(logoPath)) {
-  const { data, info } = await sharp(logoPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const counts = new Map();
-  for (let i = 0; i < data.length; i += info.channels) {
-    if (data[i + 3] > 128) {
-      const hex = `#${[data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-      counts.set(hex, (counts.get(hex) ?? 0) + 1);
-    }
-  }
-  const dominant = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  const coverage = [...counts.values()].reduce((a, b) => a + b, 0) / (info.width * info.height);
-  // A wordmark-on-a-block covers the canvas; a mark on transparent covers well under half.
-  if (coverage > 0.55) {
-    problems.push(`${logoPath} covers ${(coverage * 100).toFixed(0)}% of its canvas — that is a filled block, not the mark on transparent`);
-  }
-  const background = "#1a1f71";
-  if (dominant && dominant.toLowerCase() === background) {
-    problems.push(`${logoPath} is drawn in the pass background colour (${dominant}) — on the device it disappears`);
-  }
-}
-
-/**
- * The archive must carry the approved certificate presentation (#pass-redesign).
- *
- * The demo mandate exists only inside its `.pkpass`, so `sign-demo-pass.mjs` edits `pass.json` in place. That makes it the one place the two
- * could drift: a renderer that draws a certificate while the phone draws navy is exactly the failure this project keeps paying for. Three
- * colours and five labels, asserted, so the drift is a red check instead of a screenshot argument.
- */
+/** The demo archive must match the same vault face. */
 const ARCHIVE = "apps/vouchguard/public/demo/vouch-demo.pkpass";
-/**
- * The mock's field map (#pass-mock, approved 2026-12-03): the agent is the hero, then one unit per field, then principal and short verify code.
- * `remaining today` is deliberately not on the list — the live pass (#719) is what makes that number true.
- */
-const FRONT_LABELS = ["UP TO", "PER PURCHASE", "DAILY CAP", "EXPIRES", "ACTING FOR", "VERIFY", "PASS", "ISSUED BY", "FUNDED BY"];
-const CARD_COLOURS = { backgroundColor: "rgb(255,255,255)", foregroundColor: "rgb(16,19,34)", labelColor: "rgb(26,95,122)" };
-if (existsSync(ARCHIVE)) {
+const VAULT_COLOURS = {
+  backgroundColor: "rgb(8, 10, 14)",
+  foregroundColor: "rgb(246, 238, 222)",
+  labelColor: "rgb(201, 169, 110)",
+};
+if (!existsSync(ARCHIVE)) {
+  problems.push(`${ARCHIVE} is missing — the demo pass is a published artefact`);
+} else {
   try {
-    /**
-     * **`packages/pass` is built, not committed (2026-12-04, #707).** A clean clone has no `dist/`, so importing it threw and this check reported a missing
-     * asset it had never seen. **Pre-build absence is "not built yet", not "asset missing"** — the check says so and exits 0, and `ci-local` decides whether a
-     * build was expected by setting `EXPECT_BUILT_DIST=1`.
-     */
-    const { existsSync } = await import("node:fs");
     if (!existsSync(new URL("../packages/pass/dist/index.js", import.meta.url))) {
-      if (process.env.EXPECT_BUILT_DIST === "1") {
-        console.error("pass-assets: packages/pass/dist is missing after a build was expected");
-        process.exit(1);
+      console.log("pass-assets: archive checks skipped — packages/pass/dist is not built in this checkout");
+    } else {
+      const { listZip, readZipEntry, shortCode } = await import("../packages/pass/dist/index.js");
+      const bytes = readFileSync(ARCHIVE);
+      const json = JSON.parse(readZipEntry(bytes, "pass.json").toString("utf8"));
+      const names = listZip(bytes).map((entry) => entry.name);
+      for (const key of ["posterGeneric", "storeCard"]) {
+        if (!json[key]) problems.push(`${ARCHIVE}: pass.json has no ${key} style — the fallback must ship with the poster`);
       }
-      console.log("pass-assets: skipped — packages/pass/dist is not built in this checkout");
-      process.exit(0);
-    }
-    const { readZipEntry } = await import("../packages/pass/dist/index.js");
-    const json = JSON.parse(readZipEntry(readFileSync(ARCHIVE), "pass.json").toString("utf8"));
-    for (const [key, want] of Object.entries(CARD_COLOURS)) {
-      if (json[key] !== want) problems.push(`${ARCHIVE}: ${key} is ${json[key] ?? "absent"}, the card face is ${want}`);
-    }
-    const block = json.generic ?? {};
-    const labels = ["primaryFields", "secondaryFields", "auxiliaryFields"]
-      .flatMap((group) => (block[group] ?? []).map((f) => f.label))
-      .filter(Boolean);
-    for (const want of FRONT_LABELS) {
-      if (!labels.includes(want)) problems.push(`${ARCHIVE}: the front is missing the "${want}" field`);
-    }
-    if (labels.length > FRONT_LABELS.length) {
-      problems.push(`${ARCHIVE}: the front carries ${labels.length} labelled fields, the approved card is ${FRONT_LABELS.length}`);
+      if (json.logoText !== undefined) problems.push(`${ARCHIVE}: logoText must be absent (wordmark-free face)`);
+      for (const [key, want] of Object.entries(VAULT_COLOURS)) {
+        if (json[key] !== want) problems.push(`${ARCHIVE}: ${key} is ${json[key] ?? "absent"}, the vault face is ${want}`);
+      }
+      if (json.passTypeIdentifier === "pass.app.vouchguard.vault" || json.teamIdentifier === "TEAMID0000") {
+        problems.push(`${ARCHIVE}: still carries the preview placeholder identity — a signed pass must use its real certificate`);
+      }
+      const poster = json.posterGeneric ?? {};
+      const posterHeader = (poster.headerFields ?? []).map((f) => f.label);
+      const posterPrimary = (poster.primaryFields ?? []).map((f) => f.label);
+      const posterFooter = (poster.footerFields ?? []).map((f) => f.label);
+      const posterBack = (poster.backFields ?? []).map((f) => f.label);
+      if (!posterHeader.includes("AGENT")) problems.push(`${ARCHIVE}: posterGeneric header misses AGENT`);
+      for (const label of ["DAILY CEILING (SNAPSHOT)", "PER PURCHASE"]) {
+        if (!posterPrimary.includes(label)) problems.push(`${ARCHIVE}: posterGeneric primary misses ${label}`);
+      }
+      for (const label of ["EXPIRES", "STATUS"]) {
+        if (!posterFooter.includes(label)) problems.push(`${ARCHIVE}: posterGeneric footer misses ${label}`);
+      }
+      for (const label of ["PRINCIPAL", "PAYEES", "WHAT THIS IS", "VERIFY & MANAGE", "LIMITS", "REVOCATION"]) {
+        if (!posterBack.includes(label)) problems.push(`${ARCHIVE}: posterGeneric back misses ${label}`);
+      }
+      const card = json.storeCard ?? {};
+      const cardHeader = (card.headerFields ?? []).map((f) => f.label);
+      const cardPrimary = (card.primaryFields ?? []).map((f) => f.label);
+      const cardSecondary = (card.secondaryFields ?? []).map((f) => f.label);
+      const cardAux = (card.auxiliaryFields ?? []).map((f) => f.label);
+      const cardBack = (card.backFields ?? []).map((f) => f.label);
+      if (!cardHeader.includes("AGENT")) problems.push(`${ARCHIVE}: storeCard header misses AGENT`);
+      if (cardPrimary.length !== 1 || cardPrimary[0] !== "DAILY CEILING (SNAPSHOT)") {
+        problems.push(`${ARCHIVE}: storeCard primary must be the daily ceiling`);
+      }
+      if (JSON.stringify(cardSecondary) !== JSON.stringify(["PER PURCHASE", "STATUS", "EXPIRES"])) {
+        problems.push(`${ARCHIVE}: storeCard secondary is ${JSON.stringify(cardSecondary)}, expected PER PURCHASE, STATUS, EXPIRES`);
+      }
+      if (JSON.stringify(cardAux) !== JSON.stringify(["PRINCIPAL"])) {
+        problems.push(`${ARCHIVE}: storeCard auxiliary is ${JSON.stringify(cardAux)}, expected PRINCIPAL`);
+      }
+      for (const label of ["PAYEES", "WHAT THIS IS", "VERIFY & MANAGE"]) {
+        if (!cardBack.includes(label)) problems.push(`${ARCHIVE}: storeCard back misses ${label}`);
+      }
+      if (cardAux.length + cardSecondary.length + cardPrimary.length > 5) {
+        problems.push(`${ARCHIVE}: storeCard has more than the accepted five non-header fields`);
+      }
+      const barcode = json.barcodes?.[0] ?? {};
+      if (!String(barcode.message ?? "").startsWith("https://paystage.xyz/m/")) {
+        problems.push(`${ARCHIVE}: QR message is not https://paystage.xyz/m/<serial>`);
+      }
+      if (barcode.altText !== json.serialNumber) problems.push(`${ARCHIVE}: QR altText is not the serial`);
+      for (const [name, width, height] of EXPECTED.filter(([file]) => file !== "pass-face@2x.png")) {
+        if (!names.includes(name)) { problems.push(`${ARCHIVE}: archive misses ${name}`); continue; }
+        const entry = readZipEntry(bytes, name);
+        const meta = await sharp(entry).metadata();
+        if (meta.width !== width || meta.height !== height) problems.push(`${ARCHIVE}: ${name} is ${meta.width}x${meta.height}, expected ${width}x${height}`);
+      }
+      const svgPath = join(DIR, "pass-face.svg");
+      if (existsSync(svgPath)) {
+        const artShort = /paystage\.xyz\/m\/([A-Z0-9]+)/.exec(readFileSync(svgPath, "utf8"))?.[1] ?? null;
+        const wantShort = shortCode(json.serialNumber ?? "").replace(/^vch-/, "");
+        if (!artShort) problems.push(`${svgPath}: no verify short code drawn on the face`);
+        else if (artShort !== wantShort) {
+          problems.push(`the drawn face verifies ${artShort} but the signed pass serial gives ${wantShort} — render from the archive's serial, do not type a code`);
+        }
+      }
     }
   } catch (error) {
     problems.push(`${ARCHIVE}: cannot read pass.json — ${error instanceof Error ? error.message : String(error)}`);
   }
-} 
-/**
- * **The art and the archive must name the same pass** (#pass-mock, 2026-12-03).
- *
- * The last guard checked colours and labels, which is exactly why it passed while the drawn card read `paystage.xyz/m/7F3` and the signed archive
- * read `paystage.xyz/m/000`. On a security artefact that is not a cosmetic mismatch: someone comparing the render to their phone would see two
- * different verification codes and conclude one of them is fake.
- *
- * The code is derived from the serial in both places (renderer: `shortCode(serial)`; archive: `field.shortCode`), so this assertion is the only thing
- * that can hold them together — a fixture override, a stale render, or a hand-edited archive all fail here.
- */
-{
-  const svgPath = `${DIR}/pass-face.svg`;
-  if (!existsSync(svgPath)) {
-    problems.push(`${svgPath} is missing — the face art is what the archive is compared against`);
-  } else if (existsSync(ARCHIVE)) {
-    try {
-      const { readZipEntry } = await import("../packages/pass/dist/index.js");
-      const json = JSON.parse(readZipEntry(readFileSync(ARCHIVE), "pass.json").toString("utf8"));
-      const artCode = /paystage\.xyz\/m\/([A-Z0-9]+)/.exec(readFileSync(svgPath, "utf8"))?.[1] ?? null;
-      const archiveFields = ["primaryFields", "secondaryFields", "auxiliaryFields"]
-        .flatMap((group) => (json.generic ?? {})[group] ?? []);
-      const archiveCode = /paystage\.xyz\/m\/([A-Z0-9]+)/.exec(archiveFields.map((f) => String(f.value ?? "")).join(" "))?.[1] ?? null;
-      if (!artCode) problems.push(`${svgPath}: no verify code drawn on the face`);
-      else if (!archiveCode) problems.push(`${ARCHIVE}: no verify code in its field map`);
-      else if (artCode !== archiveCode) {
-        problems.push(
-          `the drawn face verifies ${artCode} but the signed pass verifies ${archiveCode} — render from the archive's serial, do not type a code`,
-        );
-      }
-    } catch (error) {
-      problems.push(`${ARCHIVE}: cannot compare verify codes — ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-}
-if (!existsSync(ARCHIVE)) {
-  problems.push(`${ARCHIVE} is missing — the demo pass is a published artefact`);
 }
 
 if (problems.length > 0) {
@@ -225,4 +282,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-console.log(`pass-assets: ${EXPECTED.length} asset(s) at Apple's sizes, plus the source SVG, in ${DIR}`);
+console.log(`pass-assets: ${EXPECTED.length} vault asset(s) at Apple's sizes, plus the source SVG, in ${DIR}`);

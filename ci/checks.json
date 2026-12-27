@@ -1,0 +1,1234 @@
+{
+  "version": 1,
+  "workflows": {
+    "ci.yml": {
+      "triggers": [
+        "push",
+        "pull_request"
+      ],
+      "paths": [
+        "**"
+      ],
+      "fastSets": [
+        "fast"
+      ],
+      "sets": {
+        "fast": [
+          "check-provenance-wording",
+          "check-count-claims",
+          "check-claims",
+          "check-numeric-boundary",
+          "check-faucet-live.test",
+          "check-examples",
+          "check-strikes",
+          "check-social-claims",
+          "check-seller-index-no-probe",
+          "check-seller-index.test"
+        ],
+        "ci-build": [
+          "root-build"
+        ],
+        "ci-checks": [
+          "root-typecheck",
+          "root-test",
+          "package-first-call-alert.test",
+          "check-copy-network",
+          "check-doc-links",
+          "check-published-links",
+          "check-channel-links",
+          "check-channel-links.test",
+          "check-intel402-site",
+          "check-provenance-wording",
+          "check-wallet-noun",
+          "check-wallet-noun.test",
+          "check-lab-ratio",
+          "check-lab-denominators",
+          "check-lab-denominators.test",
+          "check-ax1-key-attribution",
+          "check-ax1-key-attribution.test",
+          "check-count-unit",
+          "check-count-unit.test",
+          "check-coinbase-wallet-channels",
+          "check-coinbase-wallet-channels.test",
+          "check-closure-pir.test",
+          "close-shipped.test",
+          "pre-push-git-env.test",
+          "check-profile-probes.test",
+          "check-market-count-units",
+          "check-market-count-units.test",
+          "check-market-thirty-day",
+          "check-market-thirty-day.test",
+          "market-population-check",
+          "check-market-population",
+          "market-population.test",
+          "check-x402helper-discovery-check",
+          "check-x402helper-discovery.test",
+          "gen-provenance-table",
+          "check-provenance-table",
+          "check-examples",
+          "check-claims",
+          "check-numeric-boundary",
+          "check-settlement-cost",
+          "check-settlement-cost.test",
+          "check-external-signal-fixture",
+          "check-external-signal-test",
+          "check-unclaimed-pricing",
+          "gen-unclaimed-hit-rate-check",
+          "check-unclaimed-hit-rate",
+          "gen-hit-rate-provenance-check",
+          "check-hit-rate-provenance",
+          "check-hit-rate-provenance.test",
+          "check-client-manifests",
+          "gen-install-config-check",
+          "check-install-config",
+          "emit-mcp-manifest",
+          "check-mcp-manifest-parity.test",
+          "check-mcp-manifest-parity",
+          "check-publish-list",
+          "check-private-published",
+          "check-private-published.test",
+          "check-registry-namespace-accept-retired",
+          "check-registry-remotes",
+          "check-registry-remotes.test",
+          "mcp-registry-playback",
+          "check-count-claims",
+          "check-network-claims",
+          "check-drainer-citations",
+          "gen-integrations-check",
+          "check-integrations-grading",
+          "sync-tool-docs-check",
+          "check-listing-audit",
+          "check-privacy",
+          "check-contrast",
+          "starter-check",
+          "sync-glossary-check",
+          "examples-run",
+          "examples-guarded-client",
+          "examples-seller-test",
+          "mcp-handshake",
+          "check-bins",
+          "check-registry-probe",
+          "check-changelog",
+          "check-route-styles",
+          "check-admin-tables",
+          "check-admin-tables.test",
+          "check-admin-merge-health",
+          "check-admin-merge-health.test",
+          "admin-daily.test",
+          "check-glass",
+          "check-glass.test",
+          "check-mocks-index",
+          "check-arena-mocks",
+          "check-soak-mesh",
+          "derive-census",
+          "derive-census.test",
+          "gen-registry-census-check",
+          "check-issue-figures",
+          "check-x402-list",
+          "x402-list.test",
+          "check-census-payee-set",
+          "check-census-payee-set.test",
+          "derive-agent-followthrough-check",
+          "price-shape.test",
+          "r721-wisconsin-file.test",
+          "agent-outcome.test",
+          "verified-pager.test",
+          "fetch-recording.test",
+          "holder-prospects.test",
+          "check-payments-incoming",
+          "check-board",
+          "check-board-site",
+          "check-mcp-x402-superset",
+          "check-mcp-x402-superset.test",
+          "check-host-state",
+          "check-payee-quiet",
+          "host-state.test",
+          "check-outage-class",
+          "outage-class.test",
+          "atlas-402-record.test",
+          "check-fleet-sellers",
+          "check-fleet-sellers.test",
+          "check-seller-index.test",
+          "check-seller-index",
+          "check-board-hosts",
+          "check-route-leaderboard",
+          "gen-atlas-route-prices-check",
+          "check-atlas-route-prices",
+          "atlas-route-prices.test",
+          "check-board-site.test",
+          "check-api-catalog",
+          "check-api-catalog.test",
+          "check-board-sitemap.test",
+          "artifact-dist.test",
+          "gen-refund-terms-check",
+          "gen-refund-terms.test",
+          "check-refund-convention.test",
+          "check-provenance",
+          "check-mint402-corpus",
+          "mint402-corpus.test",
+          "check-new-deps",
+          "check-i18n-discovery",
+          "check-client-id",
+          "check-version-parity",
+          "check-env-vars",
+          "check-env-vars.test",
+          "check-workflows",
+          "check-console-sourcemap-budget-wiring",
+          "check-console-sourcemap-budget.test",
+          "check-manifest-key-step",
+          "check-manifest-key-step.test",
+          "check-script-bins",
+          "check-route-docs",
+          "check-openapi-parity",
+          "check-openapi-contract",
+          "check-agent-discovery",
+          "check-social-claims",
+          "check-social-claims.test",
+          "check-agents-md",
+          "check-agents-md.test",
+          "check-security",
+          "check-hosted-deps",
+          "check-staged-secrets",
+          "check-manifests",
+          "check-manifest-packages",
+          "check-dep-pins",
+          "check-canary-badge",
+          "check-client-env",
+          "check-deps-budget",
+          "check-pypi-package",
+          "check-ci-parity",
+          "test-check-ci-parity"
+        ],
+        "paid-smoke": [
+          "smoke-paid",
+          "smoke-paid.test"
+        ],
+        "hosted-typecheck": [
+          "hosted-typecheck"
+        ],
+        "console": [
+          "console-typecheck",
+          "console-test"
+        ]
+      },
+      "literalChecks": []
+    },
+    "console-ci.yml": {
+      "triggers": [
+        "push",
+        "pull_request"
+      ],
+      "paths": [
+        "apps/console/**",
+        "packages/**",
+        ".github/workflows/console-ci.yml"
+      ],
+      "fastSets": [],
+      "sets": {
+        "build": [
+          "root-build"
+        ],
+        "precheck": [
+          "console-typecheck",
+          "check-numeric-decode",
+          "check-numeric-decode-test",
+          "check-numeric-boundary",
+          "check-board-site",
+          "check-board-site.test",
+          "check-api-catalog",
+          "check-api-catalog.test",
+          "check-mcp-x402-superset",
+          "check-mcp-x402-superset.test",
+          "gen-refund-terms-check",
+          "gen-refund-terms.test",
+          "check-refund-convention.test",
+          "check-board-sitemap.test",
+          "check-fleet-sellers",
+          "check-fleet-sellers.test",
+          "check-wallet-noun",
+          "check-wallet-noun.test",
+          "check-ax1-key-attribution",
+          "check-ax1-key-attribution.test",
+          "check-coinbase-wallet-channels",
+          "check-coinbase-wallet-channels.test",
+          "check-market-count-units",
+          "check-market-count-units.test",
+          "check-market-thirty-day",
+          "check-market-thirty-day.test",
+          "emit-mcp-manifest"
+        ],
+        "test": [
+          "console-test"
+        ],
+        "build-console": [
+          "console-build",
+          "check-console-surfaces"
+        ]
+      },
+      "literalChecks": []
+    },
+    "deploy-console.yml": {
+      "triggers": [
+        "push"
+      ],
+      "paths": [
+        "apps/console/**",
+        "apps/hosted/**",
+        "packages/**",
+        ".github/workflows/deploy-console.yml"
+      ],
+      "fastSets": [],
+      "sets": {
+        "build": [
+          "root-build"
+        ],
+        "precheck": [
+          "console-typecheck",
+          "console-test",
+          "check-manifest-key-step"
+        ],
+        "build-console": [
+          "console-build",
+          "check-console-surfaces"
+        ],
+        "hosted": [
+          "hosted-typecheck",
+          "hosted-test"
+        ]
+      },
+      "literalChecks": [
+        "console-opennext",
+        "check-console-sourcemap-budget"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "check-provenance-wording",
+      "run": "node scripts/check-provenance-wording.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-count-claims",
+      "run": "node scripts/check-count-claims.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-claims",
+      "run": "node scripts/check-claims.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-numeric-boundary",
+      "run": "node scripts/check-numeric-boundary.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-faucet-live.test",
+      "run": "node --test scripts/check-faucet-live.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-examples",
+      "run": "node scripts/check-examples.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-strikes",
+      "run": "node scripts/check-strikes.mjs",
+      "cwd": ".",
+      "allowFailure": true
+    },
+    {
+      "id": "check-social-claims",
+      "run": "node scripts/check-social-claims.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-seller-index-no-probe",
+      "run": "node bin/check-seller-index.mjs --no-probe",
+      "cwd": "."
+    },
+    {
+      "id": "check-seller-index.test",
+      "run": "node --test bin/check-seller-index.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "root-build",
+      "run": "npm run build",
+      "cwd": "."
+    },
+    {
+      "id": "root-typecheck",
+      "run": "npm run typecheck",
+      "cwd": "."
+    },
+    {
+      "id": "root-test",
+      "run": "npm run test",
+      "cwd": "."
+    },
+    {
+      "id": "package-first-call-alert.test",
+      "run": "node --test scripts/package-first-call-alert.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-copy-network",
+      "run": "node scripts/check-copy.mjs --network",
+      "cwd": "."
+    },
+    {
+      "id": "check-doc-links",
+      "run": "node scripts/check-doc-links.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-published-links",
+      "run": "node scripts/check-published-links.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-channel-links",
+      "run": "node scripts/check-channel-links.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-channel-links.test",
+      "run": "node --test scripts/check-channel-links.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-intel402-site",
+      "run": "node scripts/check-intel402-site.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-wallet-noun",
+      "run": "node scripts/check-wallet-noun.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-wallet-noun.test",
+      "run": "node --test scripts/check-wallet-noun.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-lab-ratio",
+      "run": "node scripts/check-lab-ratio.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-lab-denominators",
+      "run": "node scripts/check-lab-denominators.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-lab-denominators.test",
+      "run": "node --test scripts/check-lab-denominators.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-ax1-key-attribution",
+      "run": "node scripts/check-ax1-key-attribution.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-ax1-key-attribution.test",
+      "run": "node --test scripts/check-ax1-key-attribution.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-count-unit",
+      "run": "node scripts/check-count-unit.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-count-unit.test",
+      "run": "node --test scripts/check-count-unit.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-coinbase-wallet-channels",
+      "run": "node scripts/check-coinbase-wallet-channels.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-coinbase-wallet-channels.test",
+      "run": "node --test scripts/check-coinbase-wallet-channels.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-closure-pir.test",
+      "run": "node --test scripts/check-closure-pir.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "close-shipped.test",
+      "run": "node --test bin/close-shipped.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "pre-push-git-env.test",
+      "run": "node --test scripts/pre-push-git-env.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-profile-probes.test",
+      "run": "node --test scripts/check-profile-probes.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-market-count-units",
+      "run": "node scripts/check-market-count-units.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-market-count-units.test",
+      "run": "node --test scripts/check-market-count-units.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-market-thirty-day",
+      "run": "node scripts/check-market-thirty-day.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-market-thirty-day.test",
+      "run": "node --test scripts/check-market-thirty-day.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "market-population-check",
+      "run": "node bin/market-population.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-market-population",
+      "run": "node bin/check-market-population.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "market-population.test",
+      "run": "node --test scripts/market-population.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-x402helper-discovery-check",
+      "run": "node scripts/check-x402helper-discovery.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-x402helper-discovery.test",
+      "run": "node --test scripts/check-x402helper-discovery.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-provenance-table",
+      "run": "node scripts/gen-provenance-table.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-provenance-table",
+      "run": "node scripts/check-provenance-table.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-settlement-cost",
+      "run": "node scripts/check-settlement-cost.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-settlement-cost.test",
+      "run": "node --test scripts/check-settlement-cost.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-external-signal-fixture",
+      "run": "node scripts/check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json",
+      "cwd": "."
+    },
+    {
+      "id": "check-external-signal-test",
+      "run": "node --test scripts/check-external-signal.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-unclaimed-pricing",
+      "run": "node scripts/check-unclaimed-pricing.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-unclaimed-hit-rate-check",
+      "run": "node scripts/gen-unclaimed-hit-rate.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-unclaimed-hit-rate",
+      "run": "node scripts/check-unclaimed-hit-rate.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-hit-rate-provenance-check",
+      "run": "node scripts/gen-hit-rate-provenance.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-hit-rate-provenance",
+      "run": "node scripts/check-hit-rate-provenance.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-hit-rate-provenance.test",
+      "run": "node --test scripts/check-hit-rate-provenance.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-client-manifests",
+      "run": "node scripts/check-client-manifests.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-install-config-check",
+      "run": "node scripts/gen-install-config.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-install-config",
+      "run": "node scripts/check-install-config.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "emit-mcp-manifest",
+      "run": "node apps/console/scripts/emit-mcp-manifest.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-mcp-manifest-parity.test",
+      "run": "node --test scripts/check-mcp-manifest-parity.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-mcp-manifest-parity",
+      "run": "node scripts/check-mcp-manifest-parity.mjs",
+      "cwd": ".",
+      "allowExit2": true
+    },
+    {
+      "id": "check-publish-list",
+      "run": "node scripts/check-publish-list.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-private-published",
+      "run": "node scripts/check-private-published.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-private-published.test",
+      "run": "node --test scripts/check-private-published.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-registry-namespace-accept-retired",
+      "run": "node scripts/check-registry-namespace.mjs --accept-retired",
+      "cwd": "."
+    },
+    {
+      "id": "check-registry-remotes",
+      "run": "node scripts/check-registry-remotes.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-registry-remotes.test",
+      "run": "node --test scripts/check-registry-remotes.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "mcp-registry-playback",
+      "run": "node scripts/mcp-registry-playback.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-network-claims",
+      "run": "node scripts/check-network-claims.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-drainer-citations",
+      "run": "node scripts/check-drainer-citations.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-integrations-check",
+      "run": "node scripts/gen-integrations.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-integrations-grading",
+      "run": "node scripts/check-integrations-grading.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "sync-tool-docs-check",
+      "run": "node scripts/sync-tool-docs.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-listing-audit",
+      "run": "node scripts/check-listing-audit.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-privacy",
+      "run": "node scripts/check-privacy.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-contrast",
+      "run": "node scripts/check-contrast.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "starter-check",
+      "run": "node starter/check.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "sync-glossary-check",
+      "run": "node scripts/sync-glossary.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "examples-run",
+      "run": "node examples/run.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "examples-guarded-client",
+      "run": "node examples/guarded-client.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "examples-seller-test",
+      "run": "node --test examples/seller/seller.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "mcp-handshake",
+      "run": "node scripts/mcp-handshake.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-bins",
+      "run": "node scripts/check-bins.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-registry-probe",
+      "run": "node scripts/check-registry-probe.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-changelog",
+      "run": "node scripts/check-changelog.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-route-styles",
+      "run": "node scripts/check-route-styles.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-admin-tables",
+      "run": "node scripts/check-admin-tables.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-admin-tables.test",
+      "run": "node --test scripts/check-admin-tables.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-admin-merge-health",
+      "run": "node scripts/check-admin-merge-health.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-admin-merge-health.test",
+      "run": "node --test scripts/check-admin-merge-health.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "admin-daily.test",
+      "run": "node --test scripts/admin-daily.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-glass",
+      "run": "node bin/check-glass.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-glass.test",
+      "run": "node --test bin/check-glass.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-mocks-index",
+      "run": "node scripts/check-mocks-index.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-arena-mocks",
+      "run": "node scripts/check-arena-mocks.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-soak-mesh",
+      "run": "node scripts/check-soak-mesh.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "derive-census",
+      "run": "node scripts/derive-census.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "derive-census.test",
+      "run": "node --test scripts/derive-census.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-registry-census-check",
+      "run": "node scripts/gen-registry-census.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-issue-figures",
+      "run": "node scripts/check-issue-figures.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-x402-list",
+      "run": "node scripts/check-x402-list.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "x402-list.test",
+      "run": "node --test scripts/x402-list.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-census-payee-set",
+      "run": "node scripts/check-census-payee-set.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-census-payee-set.test",
+      "run": "node --test scripts/check-census-payee-set.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "derive-agent-followthrough-check",
+      "run": "node scripts/derive-agent-followthrough.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "price-shape.test",
+      "run": "node --test scripts/price-shape.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "r721-wisconsin-file.test",
+      "run": "node --test scripts/r721-wisconsin-file.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "agent-outcome.test",
+      "run": "node --test scripts/agent-outcome.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "verified-pager.test",
+      "run": "node --test scripts/verified-pager.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "fetch-recording.test",
+      "run": "node --test scripts/fetch-recording.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "holder-prospects.test",
+      "run": "node --test scripts/holder-prospects.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-payments-incoming",
+      "run": "node scripts/check-payments-incoming.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-board",
+      "run": "node scripts/check-board.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-board-site",
+      "run": "node scripts/check-board-site.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-mcp-x402-superset",
+      "run": "node scripts/check-mcp-x402-superset.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-mcp-x402-superset.test",
+      "run": "node --test scripts/check-mcp-x402-superset.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-host-state",
+      "run": "node scripts/check-host-state.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-payee-quiet",
+      "run": "node scripts/check-payee-quiet.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "host-state.test",
+      "run": "node --test scripts/host-state.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-outage-class",
+      "run": "node scripts/check-outage-class.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "outage-class.test",
+      "run": "node --test scripts/outage-class.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "atlas-402-record.test",
+      "run": "node --test scripts/atlas-402-record.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-fleet-sellers",
+      "run": "node scripts/check-fleet-sellers.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-fleet-sellers.test",
+      "run": "node --test scripts/check-fleet-sellers.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-seller-index",
+      "run": "node bin/check-seller-index.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-board-hosts",
+      "run": "node scripts/check-board-hosts.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-route-leaderboard",
+      "run": "node scripts/check-route-leaderboard.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-atlas-route-prices-check",
+      "run": "node scripts/gen-atlas-route-prices.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "check-atlas-route-prices",
+      "run": "node scripts/check-atlas-route-prices.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "atlas-route-prices.test",
+      "run": "node --test scripts/atlas-route-prices.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-board-site.test",
+      "run": "node --test scripts/check-board-site.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-api-catalog",
+      "run": "node scripts/check-api-catalog.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-api-catalog.test",
+      "run": "node --test scripts/check-api-catalog.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-board-sitemap.test",
+      "run": "node --test scripts/check-board-sitemap.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "artifact-dist.test",
+      "run": "node --test scripts/artifact-dist.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "gen-refund-terms-check",
+      "run": "node scripts/gen-refund-terms.mjs --check",
+      "cwd": "."
+    },
+    {
+      "id": "gen-refund-terms.test",
+      "run": "node --test scripts/gen-refund-terms.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-refund-convention.test",
+      "run": "node --test scripts/check-refund-convention.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-provenance",
+      "run": "node scripts/check-provenance.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-mint402-corpus",
+      "run": "node scripts/check-mint402-corpus.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "mint402-corpus.test",
+      "run": "node --test scripts/mint402-corpus.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-new-deps",
+      "run": "node scripts/check-new-deps.mjs --base origin/main",
+      "cwd": "."
+    },
+    {
+      "id": "check-i18n-discovery",
+      "run": "node scripts/check-i18n-discovery.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-client-id",
+      "run": "node scripts/check-client-id.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-version-parity",
+      "run": "node scripts/check-version-parity.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-env-vars",
+      "run": "node scripts/check-env-vars.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-env-vars.test",
+      "run": "node --test scripts/check-env-vars.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-workflows",
+      "run": "node scripts/check-workflows.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-console-sourcemap-budget-wiring",
+      "run": "node scripts/check-console-sourcemap-budget.mjs --wiring",
+      "cwd": "."
+    },
+    {
+      "id": "check-console-sourcemap-budget.test",
+      "run": "node --test scripts/check-console-sourcemap-budget.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-manifest-key-step",
+      "run": "node scripts/check-manifest-key-step.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-manifest-key-step.test",
+      "run": "node --test scripts/check-manifest-key-step.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-script-bins",
+      "run": "node scripts/check-script-bins.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-route-docs",
+      "run": "node scripts/check-route-docs.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-openapi-parity",
+      "run": "node scripts/check-openapi-parity.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-openapi-contract",
+      "run": "node scripts/check-openapi-contract.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agent-discovery",
+      "run": "node scripts/check-agent-discovery.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-social-claims.test",
+      "run": "node --test scripts/check-social-claims.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agents-md",
+      "run": "node scripts/check-agents-md.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-agents-md.test",
+      "run": "node --test scripts/check-agents-md.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-security",
+      "run": "node scripts/check-security.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-hosted-deps",
+      "run": "node scripts/check-hosted-deps.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-staged-secrets",
+      "run": "node scripts/check-staged-secrets.mjs --all",
+      "cwd": "."
+    },
+    {
+      "id": "check-manifests",
+      "run": "node scripts/check-manifests.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-manifest-packages",
+      "run": "node scripts/check-manifest-packages.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-dep-pins",
+      "run": "node scripts/check-dep-pins.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-canary-badge",
+      "run": "node scripts/check-canary-badge.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-client-env",
+      "run": "node scripts/check-client-env.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-deps-budget",
+      "run": "node scripts/check-deps-budget.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-pypi-package",
+      "run": "node scripts/check-pypi-package.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-ci-parity",
+      "run": "node scripts/check-ci-parity.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "test-check-ci-parity",
+      "run": "node --test scripts/check-ci-parity.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "smoke-paid",
+      "run": "node scripts/smoke-paid.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "smoke-paid.test",
+      "run": "node --test scripts/smoke-paid.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "hosted-typecheck",
+      "run": "npm run typecheck",
+      "cwd": "apps/hosted"
+    },
+    {
+      "id": "console-typecheck",
+      "run": "npx tsc --noEmit",
+      "cwd": "apps/console"
+    },
+    {
+      "id": "console-test",
+      "run": "npm test",
+      "cwd": "apps/console"
+    },
+    {
+      "id": "check-numeric-decode",
+      "run": "node scripts/check-numeric-decode.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-numeric-decode-test",
+      "run": "node --test scripts/check-numeric-decode.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "console-build",
+      "run": "npm run build",
+      "cwd": "apps/console"
+    },
+    {
+      "id": "check-console-surfaces",
+      "run": "node scripts/check-console-surfaces.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "console-opennext",
+      "run": "npx opennextjs-cloudflare build",
+      "cwd": "apps/console"
+    },
+    {
+      "id": "check-console-sourcemap-budget",
+      "run": "node scripts/check-console-sourcemap-budget.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "hosted-test",
+      "run": "npx vitest run",
+      "cwd": "apps/hosted"
+    }
+  ]
+}

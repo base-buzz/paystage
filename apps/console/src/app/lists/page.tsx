@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../landing.css";
 import Link from "next/link";
 import { LISTS } from "@/lib/lists.generated";
+import { SANCTIONED_ADDRESS_INDEX, SANCTIONED_ADDRESS_INDEX_META } from "@paystage/preflight";
 import { CheckedSellersPanel } from "@/components/CheckedSellersPanel";
 import { UncensoredInferenceSegmentPanel } from "@/components/UncensoredInferenceSegmentPanel";
 import { DENY_LIST_RATE_LIMIT } from "../../../../hosted/src/deny-list";
@@ -146,6 +147,11 @@ function Growth({ card }: { card: ListCard }) {
 
 export default function ListsPage() {
   const ofac = LISTS.ofac;
+  const sanctionedIndex = SANCTIONED_ADDRESS_INDEX_META;
+  const multiListSanctionedAddresses = SANCTIONED_ADDRESS_INDEX.filter((entry) => entry.list !== "ofac-sdn");
+  const euList = sanctionedIndex.lists["eu-fsf-consolidated"];
+  const ukList = sanctionedIndex.lists["uk-sanctions-list"];
+  const unList = sanctionedIndex.un;
   // `lists.generated.ts` is emitted `as const`; today's snapshot has no recorded change, so `null` would otherwise be
   // narrowed to `never` and the "a change may arrive later" branch would not type-check.
   const ofacLastChangeAt = ofac.lastChangeAt as string | null;
@@ -390,6 +396,12 @@ export default function ListsPage() {
               <td>{ofac.refresh}</td>
             </tr>
             <tr>
+              <th>Licence</th>
+              <td>
+                {sanctionedIndex.lists["ofac-sdn"].screenLabel} — the US government list is public domain (US government work).
+              </td>
+            </tr>
+            <tr>
               <th>Effect</th>
               <td>
                 <strong>Hard deny.</strong> A payment to one of these addresses is refused with the reason{" "}
@@ -398,6 +410,54 @@ export default function ListsPage() {
             </tr>
           </tbody>
         </table>
+
+        <h3>EU and UK lists — separate, labelled, licence unverified</h3>
+        <p>
+          The EU FSF consolidated list and the UK Sanctions List carry crypto addresses too, and they are not the
+          OFAC SDN. {euList.label}: {euList.addresses} addresses on {(euList.entities ?? []).length} entities (
+          {(euList.entities ?? []).join(", ")}), {euList.newVsSdn} of them not in the SDN and {euList.duplicatesOfSdn} already
+          there. {ukList.label}: {ukList.addresses} addresses, all {ukList.duplicatesOfSdn} already in the SDN (
+          {ukList.newVsSdn} new). The UN consolidated list contributes {unList.addresses} ({unList.note}).
+        </p>
+        <p>
+          <strong>Each row carries its list and licence.</strong> OFAC SDN is public domain (US government work).
+          The EU reuse terms are unverified and the UK&apos;s OGL terms are unverified (likely OGL, not read here). A
+          commercial screen using these EU or UK addresses needs the terms read first. These are separate list
+          records: an EU or UK row is not an OFAC SDN match and is not merged into the OFAC EVM set the evaluator
+          enforces.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>List · licence</th>
+              <th>Entity</th>
+              <th>Chain</th>
+              <th>SDN status</th>
+              <th>Read</th>
+            </tr>
+          </thead>
+          <tbody>
+            {multiListSanctionedAddresses.map((entry) => (
+              <tr key={`${entry.list}-${entry.address}`}>
+                <td>
+                  <code>{entry.address}</code>
+                </td>
+                <td>{sanctionedIndex.lists[entry.list].screenLabel}</td>
+                <td>{entry.entity ?? "—"}</td>
+                <td>{entry.chains.join(", ")}</td>
+                <td>{entry.duplicateOfSdn ? "also in SDN" : "not in SDN"}</td>
+                <td>{entry.date}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          The EU source date is {euList.sourceDate}; the UK source date is {ukList.sourceDate}; both were read on{" "}
+          {sanctionedIndex.readDate}. The greppable generated record is{" "}
+          <code>packages/preflight/src/sanctioned-address-index.ts</code>; the enforced OFAC EVM set remains{" "}
+          <code>packages/preflight/src/sanctioned-addresses.ts</code>.
+        </p>
 
         <h3>{drainers.name}</h3>
         <p>
@@ -752,8 +812,10 @@ export default function ListsPage() {
             received tainted funds but is not itself listed will not be blocked.
           </li>
           <li>
-            <strong>EVM addresses only.</strong> The sanctions data used here is the ETH entry set. Other chains and non-EVM
-            address formats are not covered by this check.
+            <strong>The enforced sanctions check is EVM-only.</strong> The hard-deny check uses the OFAC SDN ETH entry
+            set. The EU and UK rows above include Bitcoin and Tron addresses and are shown with their list and licence;
+            they are not merged into the OFAC EVM set. Other chains and non-EVM address formats are not covered by the
+            enforced check.
           </li>
           <li>
             <strong>Lists are incomplete by nature.</strong> A drainer not yet in any published advisory is not in this list.
@@ -776,8 +838,9 @@ export default function ListsPage() {
 
       <p className="lp-prose-back">
         Data as of {LISTS.generatedAt}. To verify any figure here, read{" "}
-        <code>packages/preflight/src/sanctioned-addresses.ts</code> and <code>known-drainers.ts</code> — the counts are
-        generated from them. <Link href="/glossary">Glossary</Link> · <Link href="/">← back to PayStage</Link>
+        <code>packages/preflight/src/sanctioned-addresses.ts</code>,{" "}
+        <code>packages/preflight/src/sanctioned-address-index.ts</code> and <code>known-drainers.ts</code> — the counts
+        are generated from them. <Link href="/glossary">Glossary</Link> · <Link href="/">← back to PayStage</Link>
       </p>
     </main>
   );

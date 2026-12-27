@@ -46,6 +46,47 @@ describe("/lists JSON", () => {
     expect(payload.lists.find((list) => list.id === "circleBlacklist")!.count).toBe(LISTS.circleBlacklist.addresses);
   });
 
+  it("serves the labelled multi-list address screen with the EU-only rows and the UK duplicate trip (#2107)", () => {
+    const payload = listsPayload();
+    const index = payload.sanctionedAddresses;
+    expect(index.schema).toBe("paystage-sanctioned-addresses/v1");
+    expect(index.lists.map((list) => list.id)).toEqual([
+      "ofac-sdn",
+      "eu-fsf-consolidated",
+      "uk-sanctions-list",
+    ]);
+
+    const eu = index.entries.filter((entry) => entry.list === "eu-fsf-consolidated");
+    expect(eu).toHaveLength(9);
+    expect(eu.filter((entry) => entry.duplicateOfSdn === false)).toHaveLength(6);
+    expect(eu.find((entry) => entry.address === "0x002471b8a185f9980708d0eaec5b289714f56f8d")).toMatchObject({
+      label: "EU FSF · EU reuse terms unverified",
+      entity: "Garantex",
+    });
+    expect(eu.find((entry) => entry.address === "bc1qwtz3zv95x2flu4w26kgfepf529z50r2sqc5zml")).toBeDefined();
+    expect(eu.find((entry) => entry.address === "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV")).toMatchObject({
+      label: "EU FSF · EU reuse terms unverified",
+      duplicateOfSdn: true,
+    });
+
+    const uk = index.entries.filter((entry) => entry.list === "uk-sanctions-list");
+    expect(uk).toHaveLength(3);
+    expect(uk.every((entry) => entry.duplicateOfSdn)).toBe(true);
+    expect(uk.every((entry) => entry.label === "UK · OGL likely, unverified")).toBe(true);
+    expect(index.lists.find((list) => list.id === "uk-sanctions-list")?.newVsSdn).toBe(0);
+    expect(index.un.addresses).toBe(0);
+
+    // The existing enforced set stays the OFAC EVM set: these BTC/TRON rows must not leak into it.
+    expect(payload.addresses).not.toContain("bc1qwtz3zv95x2flu4w26kgfepf529z50r2sqc5zml");
+    expect(payload.addresses).not.toContain("TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV");
+
+    const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+    expect(page).toContain("SANCTIONED_ADDRESS_INDEX");
+    expect(page).toContain("screenLabel");
+    expect(page).toContain("EU and UK lists — separate, labelled, licence unverified");
+    expect(page).toContain("The EU reuse terms are unverified");
+  });
+
   it("carries the per-entry citation and date on the drainer list", () => {
     const drainers = listsPayload().lists.find((list) => list.id === "drainers")!;
     for (const entry of drainers.entries) {
