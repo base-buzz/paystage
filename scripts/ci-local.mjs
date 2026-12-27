@@ -568,6 +568,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        x402scan buyers, x402scan's seller rows are address-only, and the overlap is not the shared payee's demand.
        Static, committed record. */
     "check-shared-payee-overlap.mjs",
+    /* #2012/R894: the shared row 0x480cd4 is four origins, not one, and every buyer count carries its window. Static, committed record. */
+    "check-shared-row-origins.mjs",
     /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
        directory says hostnames, the market series says hostname beside providers, and sellers is never a
        resource count. Static AST copy scan, no network. */
@@ -857,6 +859,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #1949: the shared-seller-row guard bites on an x402scan-names-host or overlap-is-demand fixture. */
   runFast("test scripts/check-shared-payee-overlap", "node", ["--test", "scripts/check-shared-payee-overlap.test.mjs"], ROOT);
+  /* #2012: the four-origins/9-of-9 guard bites on a one-host, windowless or 10-new-buyers fixture. */
+  runFast("test scripts/check-shared-row-origins", "node", ["--test", "scripts/check-shared-row-origins.test.mjs"], ROOT);
   /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
   runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
   /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
@@ -1243,6 +1247,7 @@ try {
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
   // #1949: the shared-seller-row guard's negative fixtures, in the clean checkout too.
   run("test scripts/check-shared-payee-overlap", "node", ["--test", "scripts/check-shared-payee-overlap.test.mjs"], worktree);
+  run("test scripts/check-shared-row-origins", "node", ["--test", "scripts/check-shared-row-origins.test.mjs"], worktree);
   // #1139: the admin-table guard's four rules and its dated allowlist, in the clean checkout too.
   run("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], worktree);
   // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
@@ -1581,6 +1586,8 @@ try {
     "check-board-numbers.mjs",
     /* #1949/R807: the shared seller row and its overlap label, sourced from the dated R807 record. Static. */
     "check-shared-payee-overlap.mjs",
+    /* #2012/R894: the shared row's four origins and the window on each buyer count, sourced from the dated R894 record. Static. */
+    "check-shared-row-origins.mjs",
     /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
     "gen-board-categories.mjs --check",
     /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the

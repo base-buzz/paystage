@@ -13,7 +13,7 @@ import {
   transferRanking,
 } from "@/lib/market-rankings";
 import { PAYEE_CAPTURE_DATE, PAYEE_MAP, formatCount, topPayeeCatalogue } from "@/lib/payee-map";
-import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
+import { PAYEE_CLUSTERS, clusterLabel } from "@/lib/payee-clusters";
 
 /**
  * #907 — the market has three rankings, and every one of them names its dimension.
@@ -139,7 +139,7 @@ describe("#907 every ranking caption carries its population and capture date", (
     expect(transferRanking()[0].value).toBeGreaterThan(0);
     expect(incomeRanking()[0].value).toBeGreaterThan(0);
     // Income rows are the committed payee clusters, one per seller unit — never a host listing.
-    expect(incomeRanking().map((row) => row.label)).toEqual(PAYEE_CLUSTERS.topClusters.map((row) => row.label));
+    expect(incomeRanking().map((row) => row.label)).toEqual(PAYEE_CLUSTERS.topClusters.map((row) => clusterLabel(row)));
     expect(incomeRanking().map((row) => row.value)).toEqual(PAYEE_CLUSTERS.topClusters.map((row) => row.incomeUsd));
     // The example/unpayable host is excluded from the transfers ranking, and its cluster is not an income row.
     expect(transferRanking().map((row) => row.host)).not.toContain("api.cleave.fi");

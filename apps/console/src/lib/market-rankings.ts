@@ -19,7 +19,7 @@
  */
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import PROVIDERS_JSON from "@/lib/market-observatory.providers.json";
-import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
+import { PAYEE_CLUSTERS, clusterLabel } from "@/lib/payee-clusters";
 import { formatCount } from "@/lib/payee-map";
 
 interface ProviderRow {
@@ -115,7 +115,7 @@ export function transferRanking(limit = 10): HostRankingRow[] {
 export function incomeRanking(limit = 10): IncomeRankingRow[] {
   return PAYEE_CLUSTERS.topClusters.slice(0, limit).map((row) => ({
     rank: row.rank,
-    label: row.label,
+    label: clusterLabel(row),
     hosts: row.hosts,
     payees: row.payees.length,
     value: row.incomeUsd,

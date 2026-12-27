@@ -6,6 +6,7 @@ import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { ProviderPayoutPanel } from "@/components/ProviderPayoutPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { SharedSellerOverlapPanel } from "@/components/SharedSellerOverlapPanel";
+import { SharedPayeeOriginsPanel } from "@/components/SharedPayeeOriginsPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { IncomeScopePanel } from "@/components/IncomeScopePanel";
@@ -50,6 +51,7 @@ import {
   CLUSTER_LIMITS,
   PAYEE_CLUSTERS,
   clusterHeadlineSentence,
+  clusterLabel,
   clusterNamesSentence,
   clusterRepeatSentence,
   clusterSourceSentence,
@@ -407,7 +409,7 @@ export default function PayeeMarketPage() {
                 <tr key={row.label} className="border-t border-ink/10" data-cluster-rank={row.rank}>
                   <td className="hidden py-2 pr-2 text-ink/40 sm:table-cell sm:pr-4">{row.rank}.</td>
                   <td className="py-2 pr-2 sm:pr-4">
-                    {row.label}
+                    {clusterLabel(row)}
                     <span className="mt-0.5 block text-[11px] text-ink/45 sm:hidden">
                       {formatClusterCount(row.hosts)} host{row.hosts === 1 ? "" : "s"} · {formatClusterCount(row.payees.length)} payee{row.payees.length === 1 ? "" : "s"}
                     </span>
@@ -609,6 +611,7 @@ export default function PayeeMarketPage() {
         is not the shared payee's demand.
       */}
       <SharedSellerOverlapPanel />
+      <SharedPayeeOriginsPanel />
 
       <SharedPayeeAttributionSection />
 

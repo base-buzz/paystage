@@ -22,7 +22,9 @@
           "check-strikes",
           "check-social-claims",
           "check-seller-index-no-probe",
-          "check-seller-index.test"
+          "check-seller-index.test",
+          "check-shared-row-origins",
+          "check-shared-row-origins.test"
         ],
         "ci-build": [
           "root-build"
@@ -195,7 +197,9 @@
           "check-deps-budget",
           "check-pypi-package",
           "check-ci-parity",
-          "test-check-ci-parity"
+          "test-check-ci-parity",
+          "check-shared-row-origins",
+          "check-shared-row-origins.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1217,6 +1221,16 @@
       "id": "hosted-test",
       "run": "npx vitest run",
       "cwd": "apps/hosted"
+    },
+    {
+      "id": "check-shared-row-origins",
+      "run": "node scripts/check-shared-row-origins.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-shared-row-origins.test",
+      "run": "node --test scripts/check-shared-row-origins.test.mjs",
+      "cwd": "."
     }
   ]
 }

@@ -15,6 +15,7 @@
 import generated from "@/lib/payee-clusters.generated.json";
 
 import { formatIncomeExclusion } from "@/lib/non-receivable";
+import { clusterHasSharedRow, sharedRowClusterLabel } from "@/lib/shared-payee-origins";
 
 export interface PayeeClusterSource {
   path: string;
@@ -112,10 +113,19 @@ export function clusterHeadlineSentence(record: PayeeClustersRecord = PAYEE_CLUS
   );
 }
 
+/**
+ * The label the page prints. A cluster that contains the shared 0x480cd4 row names its four
+ * x402scan origins (#2012 / R894), not the single host our 2026-12-20 sweep saw; every other
+ * cluster keeps the sweep's host-family label.
+ */
+export function clusterLabel(row: PayeeClusterRow): string {
+  return clusterHasSharedRow(row.payees) ? sharedRowClusterLabel() : row.label;
+}
+
 /** The named top three, because the row asks for them by name and amount. */
 export function clusterNamesSentence(record: PayeeClustersRecord = PAYEE_CLUSTERS): string {
   const [first, second, third] = record.topClusters;
-  const part = (row: PayeeClusterRow) => `${row.label} ${formatClusterUsd(row.incomeUsd)} on ${row.hosts} host${row.hosts === 1 ? "" : "s"}`;
+  const part = (row: PayeeClusterRow) => `${clusterLabel(row)} ${formatClusterUsd(row.incomeUsd)} on ${row.hosts} host${row.hosts === 1 ? "" : "s"}`;
   const rest = [first, second, third].filter(Boolean).map(part);
   return `${rest.slice(0, -1).join(", ")} and ${rest[rest.length - 1]} are the top three by income.`;
 }

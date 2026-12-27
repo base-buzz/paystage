@@ -1,0 +1,51 @@
+{
+  "origins": [
+    {
+      "host": "api.bitrefill.com",
+      "title": "Bitrefill x402"
+    },
+    {
+      "host": "next.moonbeam.network",
+      "title": "Sign in ・ Cloudflare Access"
+    },
+    {
+      "host": "data.taifoon.dev",
+      "title": "Taifoon Data"
+    },
+    {
+      "host": "search.taifoon.dev",
+      "title": "Taifoon Search"
+    }
+  ],
+  "buyer_windows": {
+    "24h": {
+      "tx": 17,
+      "buyers": 9,
+      "usd": 3.477
+    },
+    "7d": {
+      "tx": 279,
+      "buyers": 61,
+      "usd": 599.188
+    },
+    "30d": {
+      "tx": 1046,
+      "buyers": 115,
+      "usd": 1744.079
+    }
+  },
+  "overlap": {
+    "24hBuyersIn7d": 9,
+    "of": 9,
+    "buyerPages200": 9
+  },
+  "labels": {
+    "headline": "One recipient address, four origins: x402scan's recipient page names api.bitrefill.com, next.moonbeam.network, data.taifoon.dev and search.taifoon.dev for 0x480cd4 — no single host owns the row; read 2026-12-25 (R894).",
+    "origins": "The four origins of 0x480cd4, from x402scan's recipient page: api.bitrefill.com (Bitrefill x402), next.moonbeam.network (Sign in ・ Cloudflare Access), data.taifoon.dev (Taifoon Data) and search.taifoon.dev (Taifoon Search). One recipient address, four origins — not one host.",
+    "buyers": "The 24h row's buyers are the listed buyers: 9/9 (24h buyers in the 7d set; 61 buyers (7d)) — no new buyer.",
+    "windows": "Buyer counts with their windows: 9 buyers (24h), 61 buyers (7d), 115 buyers (30d); transfers: 17 tx (24h), 279 tx (7d), 1,046 tx (30d); read 2026-12-25 (R894).",
+    "overlap": "All 9 of 9 (24h) buyers are in the 7d buyer set of 61 buyers (7d); every one resolves as an x402scan buyer page, so the 24h row adds no new buyer.",
+    "source": "Source: x402scan seller row and recipient origins, read 2026-12-25 (R894), not a live walk today; the 24h, 7d and 30d windows are x402scan's.",
+    "different_definition": "PayStage's payee-cohort record is a different Base-7d definition (basePayers 976, reportedPayers7d 1,276, window 2026-12-09T09:32:47Z → 2026-12-16T09:32:47Z); it is not the 24h/7d/30d x402scan counts."
+  }
+}
