@@ -207,7 +207,7 @@ test("absent or unreadable changed paths fall back to the full set instead of sk
   assert.deepEqual(full.ids.slice().sort(), all);
 });
 
-test("docs-only changes take the ci.yml fast set, not the heavy console checks", () => {
+test("docs-only changes take the ci.yml fast set plus alwaysSets, not the heavy console checks", () => {
   const manifest = readManifest(ROOT);
   const selection = selectChecksForPaths(manifest, ["docs/backlog.md"]);
   assert.equal(selection.scope, "fast");
@@ -215,6 +215,10 @@ test("docs-only changes take the ci.yml fast set, not the heavy console checks",
   assert.ok(!selection.ids.includes("console-build"));
   assert.ok(!selection.ids.includes("console-opennext"));
   assert.ok(!selection.ids.includes("root-typecheck"));
+  // Jobs with no `needs`/`if` in ci.yml run on every push, including docs-only; local must run them too.
+  for (const id of manifest.workflows["ci.yml"].alwaysSets.flatMap((setName) => manifest.workflows["ci.yml"].sets[setName])) {
+    assert.ok(selection.ids.includes(id), `docs-only selection skipped unconditional ci.yml check ${id}`);
+  }
 });
 
 test("a package change selects the missing root/hosted/console typechecks, console build, OpenNext and sourcemap checks", () => {

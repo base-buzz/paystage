@@ -1,0 +1,4 @@
+: keepalive
+
+event: message
+data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"paystage","version":"2026.11.14"}},"jsonrpc":"2.0","id":1}

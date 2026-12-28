@@ -682,9 +682,6 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* Three hand-written PKGS lists decide what publishes; this compares them. It ran in CI but not here, so a
        package dropped from one list went red on the runner and green at the desk (2026-11-26). */
     "check-publish-list.mjs",
-    /* #1183: a manifest that says `private: true` while its name is already on npm can never be republished
-       by the workflow. Queries the registry for private manifests only; a registry error is unverified. */
-    "check-private-published.mjs",
     /* #454: the demo's copy must say budget, not crypto. A vocabulary rule is a grep, and a grep that only runs in CI is
        a rule that ships broken. */
     "check-demo-vocabulary.mjs",
@@ -1206,10 +1203,7 @@ try {
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
   }
-  // #1356/#2113: the seller index is required by push CI (`ci.yml` runs the live 402 probe), so it
-  // blocks the local gate — including its schema/freshness half and its probe — with no advisory path.
   run("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], worktree);
-  run("check seller index", "node", ["bin/check-seller-index.mjs"], worktree);
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
@@ -1340,7 +1334,6 @@ try {
        rendered block must still name the published version, args and bins. Static, no network. */
     "gen-install-config.mjs --check",
     "check-install-config.mjs",
-    "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",
     // #528: the origin table on /state-of-x402 is derived from the classifier rows, so a stale generated copy is red.
     "gen-origin-categories.mjs --check",
@@ -1536,20 +1529,9 @@ try {
     "gen-registry-census.mjs --check",
     "check-issue-figures.mjs",
     "check-doc-links.mjs",
-    "check-published-links.mjs",
-    "check-badges.mjs",
-    "check-canary-badge.mjs",
-    "check-tarballs.mjs",
     "check-count-claims.mjs",
     "check-network-claims.mjs",
-    "check-sanctions-live.mjs",
-    "check-faucet-live.mjs",
-    "check-receipt-live.mjs",
     "check-repo-depth.mjs",
-    "check-mcp-live.mjs",
-    /* #2043: the seven discovery files on both hosts, the byte-identical x402/openapi pair, the thin API
-       manifest naming the apex, and the six guessed paths still 404. Network read, like check-mcp-live. */
-    "check-discovery-surface.mjs",
     "check-manifests.mjs",
     "check-changelog.mjs",
     "check-version-parity.mjs",
@@ -1564,8 +1546,6 @@ try {
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */
     "check-release-list.mjs",
-    /* #1183: a private manifest whose package name is already on npm is a stale, unpublishable claim. */
-    "check-private-published.mjs",
     "check-openapi-parity.mjs",
     "check-directory.mjs",
     /* #490: the pricing page's "has anyone paid us" sentence must be the committed classifier snapshot, every transfer
@@ -1676,7 +1656,6 @@ try {
     "check-client-env.mjs",
     "check-deps-budget.mjs",
     "check-pypi-package.mjs",
-    "check-registry-namespace.mjs --accept-retired",
     /* #1321: the daily x402helper line — one per UTC date and a consistent first-appearance record. */
     "check-x402helper-discovery.mjs --check",
     /* #1991: deploy-console must check the encoded sourcemap budget after the build and before the

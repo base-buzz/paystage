@@ -89,6 +89,7 @@ export function validateManifest(manifest) {
     if (!Array.isArray(meta.paths) || meta.paths.length === 0) problems.push(`workflow ${workflow} has no trigger paths`);
     if (!meta.sets || typeof meta.sets !== "object" || Array.isArray(meta.sets)) problems.push(`workflow ${workflow} has no sets object`);
     if (meta.fastSets !== undefined && !Array.isArray(meta.fastSets)) problems.push(`workflow ${workflow} fastSets must be an array`);
+    if (meta.alwaysSets !== undefined && !Array.isArray(meta.alwaysSets)) problems.push(`workflow ${workflow} alwaysSets must be an array`);
     if (meta.literalChecks !== undefined && !Array.isArray(meta.literalChecks)) problems.push(`workflow ${workflow} literalChecks must be an array`);
     for (const [setName, setIds] of Object.entries(meta.sets ?? {})) {
       if (!Array.isArray(setIds)) {
@@ -100,6 +101,9 @@ export function validateManifest(manifest) {
     for (const id of meta.literalChecks ?? []) if (!ids.has(id)) problems.push(`workflow ${workflow} literalChecks references unknown check ${id}`);
     for (const setName of meta.fastSets ?? []) {
       if (!meta.sets || !(setName in meta.sets)) problems.push(`workflow ${workflow} fastSets names unknown set ${setName}`);
+    }
+    for (const setName of meta.alwaysSets ?? []) {
+      if (!meta.sets || !(setName in meta.sets)) problems.push(`workflow ${workflow} alwaysSets names unknown set ${setName}`);
     }
   }
   return problems;
@@ -173,6 +177,9 @@ function orderedChecksForWorkflow(manifest, workflowFile, { fastOnly = false } =
     if (!ids.includes(id)) ids.push(id);
   };
   for (const setName of setNames) for (const id of meta.sets?.[setName] ?? []) add(id);
+  // A job with no needs/if in the workflow runs on every push, including a docs-only fast push.
+  // Those sets are listed in alwaysSets so a docs-only selection cannot skip checks GitHub runs.
+  if (fastOnly) for (const setName of meta.alwaysSets ?? []) for (const id of meta.sets?.[setName] ?? []) add(id);
   if (!fastOnly) for (const id of meta.literalChecks ?? []) add(id);
   return ids.map((id) => byId.get(id)).filter(Boolean);
 }
@@ -186,8 +193,9 @@ function allChecks(manifest) {
 /**
  * Which checks must local CI run for this change?
  *
- * - A path that triggers a workflow triggers all of its checks (or the `fast` sets for a docs-only
- *   change to `ci.yml`, matching the GitHub classifier).
+ * - A path that triggers a workflow triggers all of its checks (or the `fast` sets plus
+ *   `alwaysSets` for a docs-only change to `ci.yml`, matching the GitHub classifier and the
+ *   unconditional jobs in the workflow).
  * - A workflow whose trigger paths cannot be read, an empty/absent path list, a malformed manifest,
  *   or `--full` falls back to the full union of every workflow's checks — never to a smaller set.
  */

@@ -7,8 +7,8 @@
  *
  * Exit 0 on nine tools and a verdict · 1 otherwise.
  */
-const MCP = "https://api.paystage.xyz/mcp";
-const API = "https://api.paystage.xyz";
+const MCP = process.env.PAYSTAGE_STARTER_MCP_URL || "https://api.paystage.xyz/mcp";
+const API = process.env.PAYSTAGE_STARTER_API_URL || "https://api.paystage.xyz";
 
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const PAYEE = "0xc64a71e150cd21ebc4b12695850bed6b067743bc";
