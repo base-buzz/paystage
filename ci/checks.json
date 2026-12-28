@@ -203,11 +203,7 @@
           "console-test"
         ]
       },
-      "literalChecks": [],
-      "alwaysSets": [
-        "paid-smoke",
-        "hosted-typecheck"
-      ]
+      "literalChecks": []
     },
     "console-ci.yml": {
       "triggers": [
