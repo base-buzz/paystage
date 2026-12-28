@@ -1,5 +1,5 @@
 ROW: #2079
-SHA: pending
+SHA: 58a1179dd2ea5f237a35323f52aef8b607553038
 CHANGED: 2 file(s) — packages/ask/tests/runtimes.test.ts (packEntry reads npm 11 array and npm 12 object keyed by package name; tests both shapes, rejects empty/unexpected output, pins release.yml NPM_VERSION and runs `npm pack --json` under that pinned npm), .github/workflows/release.yml (NPM_VERSION 11.21.3 pinned instead of npm@latest, additionally asserted after install)
 TESTS: 1037 pass, 0 fail, 2 skipped (root `npm test` on merged tree; root `npm run typecheck` exit 0; `npm test -w @paystage/ask` 48 pass; `packages/ask/tests/runtimes.test.ts` under npm 12.2.3 changes 8 pass with pinned npm@11.21.3 pack)
 FAILED: none
