@@ -323,9 +323,10 @@ describe("npm pack --json compatibility and release npm pin", () => {
     expect(packEntry(JSON.stringify({ [PACKAGE_NAME]: sample }), PACKAGE_NAME)).toEqual(sample);
   });
 
-  it("rejects pack output with no entries", () => {
+  it("rejects empty or unexpected pack output", () => {
     expect(() => packEntry("[]", PACKAGE_NAME)).toThrow(/empty array/);
     expect(() => packEntry("{}", PACKAGE_NAME)).toThrow(/empty object/);
+    expect(() => packEntry('"nope"', PACKAGE_NAME)).toThrow(/expected an array or an object/);
   });
 
   it("pins npm in release.yml instead of npm@latest and packs the tarball under that version", { timeout: 120_000 }, () => {
