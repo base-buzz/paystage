@@ -39,6 +39,10 @@ jobs:
         run: node scripts/check-registry-remotes.mjs
       - name: Starter check (live)
         run: node starter/check.mjs
+      - name: Copy external links (live)
+        run: node scripts/check-copy.mjs --network
+      - name: Seller index live probe (live)
+        run: node bin/check-seller-index.mjs
       - name: MCP handshake via npx (live)
         run: node scripts/mcp-handshake.mjs
       - name: Published npm links (live)

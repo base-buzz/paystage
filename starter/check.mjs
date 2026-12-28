@@ -5,7 +5,7 @@
  *
  *   node starter/check.mjs
  *
- * Exit 0 on nine tools and a verdict · 1 otherwise.
+ * Exit 0 on at least nine tools and a verdict · 1 otherwise.
  */
 const MCP = process.env.PAYSTAGE_STARTER_MCP_URL || "https://api.paystage.xyz/mcp";
 const API = process.env.PAYSTAGE_STARTER_API_URL || "https://api.paystage.xyz";
