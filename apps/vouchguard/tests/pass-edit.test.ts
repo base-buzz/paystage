@@ -261,7 +261,7 @@ test("the next .pkpass download carries the updated limits and expiry", async ()
   assert.equal(passJson.expirationDate, "2027-02-15T23:59:59.999Z");
   const fields = [...(passJson.storeCard?.primaryFields ?? []), ...(passJson.storeCard?.secondaryFields ?? [])];
   const byKey = Object.fromEntries(fields.map((field) => [field.key, field.value]));
-  assert.equal(byKey.limit, "$0.75");
-  assert.equal(byKey.dailycap, "$10.00");
+  assert.equal(byKey.remaining, "$10.00");
+  assert.equal(byKey.per_payment, "$0.75");
   assert.equal(byKey.expires, "15 Feb 2027");
 });

@@ -22,7 +22,7 @@
   },
   "sevenDay": {
     "windowLabel": "7 days",
-    "transfers": 3274,
+    "transfers7d": 3274,
     "usdc": 448638.39,
     "usdcExact": 448638.39456,
     "senders": 1059,
@@ -69,7 +69,7 @@
   },
   "moonbeamOwn": {
     "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
-    "transfers": 1,
+    "transfers7d": 1,
     "usdc": 0.0001,
     "senders": 1
   }

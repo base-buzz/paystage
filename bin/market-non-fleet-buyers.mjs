@@ -217,6 +217,15 @@ const output = {
   subject: "R810",
   measured_on: r810.at.slice(0, 10),
   captured_at: r810.at,
+  /* #1118: the R810 source calls two different things `transfers`, and neither is a windowed transfer count. */
+  windowless: {
+    "figures.transfers":
+      "#1118: R810's `transfers` counts distinct sender→payee links across the R756 capture, not transfers in a named window; `units.transfers` states the unit (615 links vs 895 log rows).",
+    "top_payees[].transfers":
+      "#1118: R810's per-payee `transfers` is the distinct senders from the 68 that paid that payee, not transfer log rows in a time window; `units.transfers` states this.",
+    "units.transfers":
+      "#1118: this key is a prose note defining the unit of the `transfers` fields, not a count; it has no window to name.",
+  },
   source: {
     subject: "R810",
     file: "ops-run/docs/research/r810-non-fleet-buyers-payees-2026-12-21.json",
@@ -284,7 +293,9 @@ const output = {
     fleet_hourly: fleetHourly,
     irregular_pair_payers: pairPayers - fleetHourly,
     rest: r805.rest,
-    rest_breakdown: r805.rest_breakdown,
+    rest_breakdown: Object.fromEntries(
+      Object.entries(r805.rest_breakdown).map(([key, value]) => [key === "transfers" ? "transfers7d" : key, value]),
+    ),
     note: "The fleet is 192 · pair-payers 195 · the rest 71 (R805 note); the 3 non-grid both-payers are the irregular pair-payers.",
   },
   derivation: {

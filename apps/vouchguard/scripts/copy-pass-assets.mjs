@@ -30,9 +30,13 @@ const MOCKS_SRC = join(CONSOLE_PUBLIC, "mocks");
 export const REQUIRED_PASS_FILES = [
   "pass-face@2x.png",
   "pass-face.svg",
+  "background.png",
+  "background@2x.png",
+  "background@3x.png",
   "strip.png",
   "strip@2x.png",
   "logo.png",
+  "logo@2x.png",
   "icon.png",
   "icon@2x.png",
   "icon@3x.png",

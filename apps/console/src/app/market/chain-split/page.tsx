@@ -571,7 +571,7 @@ export default function ChainSplitPage() {
                         </td>
                         <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
                         <td className="chain-split-num">
-                          {(() => { const average = perTransferIncome(seller.income7dUsd, seller.transfers7d); return average === null ? "not measured" : `${inflowMoney(average)}/reported transfer`; })()}
+                          {(() => { const perTransfer = perTransferIncome(seller.income7dUsd, seller.transfers7d); return perTransfer === null ? "not measured" : `${inflowMoney(perTransfer)}/reported transfer`; })()}
                         </td>
                         {evm.map((chain) => {
                           const cell = measuredCell(row, chain);
@@ -695,7 +695,7 @@ export default function ChainSplitPage() {
                     </td>
                     <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
                     <td className="chain-split-num">
-                      {(() => { const average = perTransferIncome(seller.income7dUsd, seller.transfers7d); return average === null ? "not measured" : `${inflowMoney(average)}/reported transfer`; })()}
+                      {(() => { const perTransfer = perTransferIncome(seller.income7dUsd, seller.transfers7d); return perTransfer === null ? "not measured" : `${inflowMoney(perTransfer)}/reported transfer`; })()}
                     </td>
                     <td className="chain-split-code">{seller.networks.join(", ") || "none stated"}</td>
                     {CHAIN_COLUMNS.map((chain) => {

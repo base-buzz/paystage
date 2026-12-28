@@ -52,7 +52,7 @@ if (check) {
   }
   console.log(
     `gen-market-solana-leg: ok — ${record.wallet.short} $${record.sevenDay.usdc.toLocaleString("en-US")} / ` +
-      `${record.sevenDay.transfers.toLocaleString("en-US")} transfers / ${record.sevenDay.senders.toLocaleString("en-US")} senders, ` +
+      `${record.sevenDay.transfers7d.toLocaleString("en-US")} transfers / ${record.sevenDay.senders.toLocaleString("en-US")} senders, ` +
       `${record.comparison.solanaShareOfSharedSetPct}% of the shared set, bounded read a lower bound (${record.boundedRead.overBoundPct}% under), ` +
       `${record.sharedSet.hostRecords.map((row) => row.host).join(" + ")}`,
   );
@@ -62,6 +62,6 @@ if (check) {
 writeFileSync(OUTPUT_FILE, text);
 console.log(
   `gen-market-solana-leg: wrote ${record.wallet.short} — $${record.sevenDay.usdc.toLocaleString("en-US")}, ` +
-    `${record.sevenDay.transfers.toLocaleString("en-US")} transfers, ${record.sevenDay.senders.toLocaleString("en-US")} senders; ` +
+    `${record.sevenDay.transfers7d.toLocaleString("en-US")} transfers, ${record.sevenDay.senders.toLocaleString("en-US")} senders; ` +
     `${record.comparison.solanaShareOfSharedSetPct}% of the shared set; both host records marked`,
 );

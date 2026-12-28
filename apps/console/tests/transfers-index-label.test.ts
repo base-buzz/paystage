@@ -74,14 +74,16 @@ describe("the shared transfers label", () => {
 });
 
 /**
- * Two chain-measured artifacts also carry a 7-day transfer count named `transfers7d`
- * (directory-income's Base USDC transfers and shared-payee attribution's matched transfers).
- * They are not the observatory's reported index and carry their own source labels, so the
- * observatory label import does not apply to those two components.
+ * Chain-measured artifacts also carry a 7-day transfer count named `transfers7d`
+ * (directory-income's Base USDC transfers, shared-payee attribution's matched transfers, and
+ * the Solana shared leg's R808 wallet inflow — address inflow, not x402 revenue). They are not
+ * the observatory's reported index and carry their own source labels, so the observatory label
+ * import does not apply to these components.
  */
 const CHAIN_TRANSFERS_7D_SURFACES = new Set([
   "components/SharedPayeeAttributionPanel.tsx",
   "components/board-site/DirectoryIncomeTable.tsx",
+  "components/SolanaSharedLegPanel.tsx",
 ]);
 
 describe("no published surface prints the bare observatory transfer value", () => {

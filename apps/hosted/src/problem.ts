@@ -795,6 +795,32 @@ export const PROBLEMS = {
       fix: "Send `name` as a non-empty string of at most 200 characters. The same input will fail the same way.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * #2054: `/v1/screen/entity` has a different request body from `/v1/screen`; it names its own
+   * errors so a client can tell "no name to screen" from "a field in the entity query is wrong".
+   */
+  entityNameRequired: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "entity_name_required",
+      title: "A name to screen is required",
+      detail: "The body has no non-empty string `name`, so there is no entity to screen.",
+      retriable: false,
+      field: "name",
+      fix: "Send `{ \"name\": \"<the entity name>\" }` with at least one letter or digit. `identifiers`, `jurisdiction` and `include` are optional.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  entityQueryInvalid: (reason: string, field: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "entity_query_invalid",
+      title: "The entity query is not valid",
+      detail: reason,
+      retriable: false,
+      field,
+      fix: "Send `name` (1–200 characters with a letter or digit), optional `identifiers` as `{type,value}` objects, optional `jurisdiction` of at most 64 characters, and `include` as a non-empty subset of `sanctions`, `dockets`, `offshore`. The same input will fail the same way.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   screenIndexUnavailable: (reason: string, instance?: string) =>
     problem({
       status: 503,
@@ -961,6 +987,43 @@ export const PROBLEMS = {
       retriable: true,
       retryAfterSeconds: Math.max(60, hours * 3600),
       fix: "Wait until resetsAt, or drip to a different address — one you control, not one you generate per call.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  /**
+   * The property underwriting route. A missing store is answered before payment (a dataset that is not
+   * there must never be sold); a bad body is answered after it, so an unpaid probe still gets a 402.
+   */
+  propertyStoreNotConfigured: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "property_store_not_configured",
+      title: "The property dataset is not available on this deployment",
+      detail:
+        "No normalised property records are loaded here, so there is nothing to underwrite. This is not an answer that the property has no records.",
+      retriable: false,
+      fix: "Retry on a deployment with the property store loaded, or check /v1/capabilities for which data routes are live. Nothing was charged.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  propertyInvalidBody: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "property_invalid_body",
+      title: "The body is not JSON",
+      detail: "This route reads a JSON object with at least one of address, parcel_id or owner.",
+      retriable: false,
+      field: "body",
+      fix: 'Send `{"address":"123 Main St, Albany NY"}` (or parcel_id / owner) with content-type: application/json.',
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  propertyInvalidQuery: (detail: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "property_invalid_query",
+      title: "That query cannot be looked up",
+      detail,
+      retriable: false,
+      field: "address",
+      fix: "Send at least one non-empty string: address, parcel_id or owner. An address with a street name works; a bare unit number does not.",
       ...(instance !== undefined ? { instance } : {}),
     }),
 } as const;

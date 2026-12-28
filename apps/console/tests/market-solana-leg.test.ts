@@ -39,7 +39,7 @@ describe("#1951 the Solana leg's numbers", () => {
   it("pins the 7-day shared wallet figures and the comparison", () => {
     expect(SOLANA_LEG.wallet.address).toBe("5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn");
     expect(SOLANA_LEG.sevenDay.usdc).toBe(448638.39);
-    expect(SOLANA_LEG.sevenDay.transfers).toBe(3274);
+    expect(SOLANA_LEG.sevenDay.transfers7d).toBe(3274);
     expect(SOLANA_LEG.sevenDay.senders).toBe(1059);
     expect(SOLANA_LEG.comparison.evmThreeChainTotalUsd).toBe(401153.84);
     expect(SOLANA_LEG.comparison.solanaVsEvmRatio).toBe(1.12);
@@ -93,7 +93,7 @@ describe("#1951 the panel and pages show the Solana leg", () => {
     expect(panelHtml).toContain("data-solana-shared-leg");
     expect(panelHtml).toContain(`data-solana-shared-leg-wallet="${SOLANA_LEG.wallet.address}"`);
     expect(panelHtml).toContain(`data-solana-shared-leg-usdc="${SOLANA_LEG.sevenDay.usdc}"`);
-    expect(panelHtml).toContain(`data-solana-shared-leg-transfers="${SOLANA_LEG.sevenDay.transfers}"`);
+    expect(panelHtml).toContain(`data-solana-shared-leg-transfers="${SOLANA_LEG.sevenDay.transfers7d}"`);
     expect(panelHtml).toContain(`data-solana-shared-leg-senders="${SOLANA_LEG.sevenDay.senders}"`);
     expect(panelHtml).toContain("Solana");
     expect(panelHtml).toContain("solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp");

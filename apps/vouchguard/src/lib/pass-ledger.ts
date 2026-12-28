@@ -103,6 +103,24 @@ export interface LimitRespected {
   remainingTotalUsdc?: string;
 }
 
+/** Read the optional 402 quote join; a malformed value is dropped rather than trusted (#1904). */
+function readQuote(value: unknown): PassLedgerQuote | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.amountAtomic !== "string" || !/^\d+$/.test(raw.amountAtomic)) return undefined;
+  return {
+    amountAtomic: raw.amountAtomic,
+    ...(typeof raw.payee === "string" ? { payee: raw.payee } : {}),
+    ...(typeof raw.resource === "string" ? { resource: raw.resource } : {}),
+    ...(typeof raw.network === "string" ? { network: raw.network } : {}),
+    ...(typeof raw.asset === "string" ? { asset: raw.asset } : {}),
+    ...(typeof raw.scheme === "string" ? { scheme: raw.scheme } : {}),
+    ...(typeof raw.x402Version === "number" && Number.isFinite(raw.x402Version)
+      ? { x402Version: raw.x402Version }
+      : {}),
+  };
+}
+
 function humanToAtomic(human: string, decimals: number): bigint {
   if (!/^\d+(?:\.\d+)?$/.test(human)) throw new Error(`Invalid decimal amount: ${human}`);
   if (!Number.isInteger(decimals) || decimals < 0) throw new Error("decimals must be a non-negative integer");

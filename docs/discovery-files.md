@@ -112,8 +112,11 @@ the JSON response and the body shape in the tree. `--live` fetches the two hosts
 `application/json` and the same shape; it is red until the change is deployed.
 
 Eight, one per file per host, each named `<host> <path>` so a failure says which file and which
-surface. The manifest copies are additionally asserted to name exactly the tools the server registers
-(`TOOL_NAMES`), so two manifests cannot advertise different tool sets.
+surface. The two manifest copies are additionally asserted to carry exactly the same tool set
+(`TOOL_NAMES`), with `tool_count` equal to `tools.length` and `TOOL_NAMES.length` (the apex publishes
+no count field today, so its tools length is checked against `TOOL_NAMES`), so a missing tool, an extra
+tool or a wrong count fails. `--live` repeats this on the served bodies, and the `cadence` workflow runs
+the live form daily at 09:00 NZDT (`0 20 * * *`), so a deploy that drifts turns the workflow red.
 
 `scripts/check-discovery-surface.mjs` is the whole-surface check, and it is a network read like
 `check-mcp-live.mjs`: all seven files `200` on both hosts (a redirect off the host is not a `200`), the

@@ -116,10 +116,21 @@ ${m.tools.length} for callers that want the whole gate.
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
   \`409 ambiguous\` with candidates, or \`503 upstream_unavailable\` before payment and costs nothing. Exact normalised
   legal-name match only; it is not a fuzzy score and not proof the entity exists or is solvent.
+- **Property underwriting: \`https://api.paystage.xyz/v1/property/underwrite\`** — POST \`{ "address": "…" }\`
+  (or \`parcel_id\` / \`owner\`) for a cross-county collateral answer: OH parcels, NY assessment rolls, Cook assessor
+  values, EBRP tax roll and NYC 311 normalised onto one schema, with the assessment trajectory, 311 distress index
+  and owner litigation flags, each carrying source, record id and snapshot provenance. $0.05 per call (25 calls/day
+  free per caller). A deployment with no property store loaded answers \`503 property_store_not_configured\` before
+  payment and charges nothing; a 311 request is a report and a name match is not identity, and the caveats travel
+  in the response.
 - **Sanctions name screen: \`https://api.paystage.xyz/v1/screen\`** — POST \`{ "name": "…" }\` against the committed
   OFAC SDN, EU Consolidated and UK Sanctions lists. A hit names the list, its list version, the source URL and
   SHA-256, the index build timestamp and the record id; a clean name names the versions that were checked. It is free
   for now. A missing index answers \`503 screen_index_unavailable\`, never \`no-match\`: "could not screen" is not "clean".
+- **Entity screen: \`https://api.paystage.xyz/v1/screen/entity\`** — POST \`{ "name": "…", "identifiers": [{ "type": "ofac-sdn-number", "value": "…" }], "jurisdiction": "GB", "include": ["sanctions","dockets","offshore"] }\`.
+  It keeps exact identifier matches separate from name matches with a confidence, never emits a numeric risk score,
+  and returns provenance URLs plus caveats. Free for now. \`active_dockets.count\` is \`null\` (a declared gap: no
+  CC0-licensed docket index is loaded) and the UN list is named under \`sanctions_hit.listsNotChecked\`.
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only
   (gate, decode, verify), on the same free tier (1,000 calls/day per Worker instance); past the cap it says so and
   names the paid path. The testnet faucet writer and the trade preflight stay on \`/mcp\`, so "read-only" describes

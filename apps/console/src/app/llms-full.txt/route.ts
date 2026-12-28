@@ -141,6 +141,16 @@ when nothing is newer than \`passesUpdatedSince\`. Every call carries \`Authoriz
 token minted for one serial is refused on another. With no pass registration store configured, the routes answer
 503 rather than keeping device tokens in process memory.
 
+\`POST /v1/screen/entity\` is the entity screen (free for now). It takes \`name\`, optional
+\`identifiers\` (\`{type, value}\`), optional \`jurisdiction\` and optional \`include\` (\`sanctions\`,
+\`dockets\`, \`offshore\`). It keeps exact identifier matches in \`identifier_matches\` separate from
+name matches in \`name_matches\` (each with a confidence and its basis), never emits a numeric risk
+score, and returns \`provenance_urls\` plus caveats. \`active_dockets.count\` is \`null\` today with its
+source and date: no CC0-licensed docket index is loaded, so the count is a declared gap and never
+zero. The UN list is not in the committed index (its terms restrict redistribution) and appears in
+\`sanctions_hit.listsNotChecked\`; a clean result is not a clean UN result. \`POST /v1/screen\` remains
+the simpler name-only screen.
+
 The hosted API runs the same evaluation code. Use it when you cannot run a local
 process; run locally when you can, because it removes the network hop before a
 payment.
@@ -291,6 +301,10 @@ natural-language question about one seller host or endpoint from the same measur
 metadata, payee, probe/liveness dates, networks (including Stellar) and MPP-labelled routes. The body carries \`facts\`, \`citations\` and
 \`dates\` naming the snapshot/row behind every figure, refuses an unknown host with \`404 seller_not_in_snapshot\`, and never invents a seller
 or price. It is free — no x402 charge and no runtime model call — and usage is recorded per key account. The key is the gateway.
+
+## Cross-county property underwriting
+
+\`POST /v1/property/underwrite\` takes a JSON body with at least one of \`address\`, \`parcel_id\` (or \`parcelId\`/\`apn\`/\`pin\`) or \`owner\`, and returns one normalised schema across Ohio parcels, NY assessment rolls, Cook assessor values, East Baton Rouge Parish tax roll and NYC 311: the joined records with the band each matched on (parcel, address, owner), the assessment trajectory, the 311 distress index for the queried address, and owner litigation flags from the federal docket set — every value carrying source, record id and snapshot provenance. It is $0.05 per call with 25 free calls/day per caller. A deployment with no property serving store loaded answers \`503 property_store_not_configured\` before payment. A 311 request is a report, a docket party is not a finding and an owner-name match is not identity; the caveats travel in the response.
 
 ## The shape of a paid answer
 

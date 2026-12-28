@@ -23,7 +23,7 @@
  * and not by the renderer, which is exactly the review-matching this row exists to remove.
  */
 import TOKENS from "../../apps/console/src/lib/pass-tokens.json" with { type: "json" };
-import { MARK_COLOURS, ticketGroup, tileSvg } from "./mark.mjs";
+import { MARK, MARK_COLOURS, ticketGroup, tileSvg } from "./mark.mjs";
 
 /** The token object itself, exported so a test can prove both runtimes read the same values. */
 export const PASS_TOKENS = TOKENS;
@@ -48,6 +48,12 @@ const C_QR_PAPER = CERT.qrPaper;
 
 /** The lander mock's palette — the live spec from 2026-12-03. The certificate block above is retired. */
 const CARD = TOKENS.card;
+/** The vault pass face accepted from the operator preview on 2026-12-17 (#1521). */
+const VAULT = TOKENS.vault;
+const V_BODY = VAULT.body;
+const V_FG = VAULT.foreground;
+const V_LABEL = VAULT.label;
+const V_MARK = VAULT.mark;
 
 /** Serif stack for the certificate header: a real serif on the build machine, the closest system serif on a phone. */
 const SERIF_STACK = "Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif";
@@ -86,15 +92,50 @@ const esc = (value) =>
  * The band is art rather than fields because Wallet renders system fonts only: a teal band with a serif header cannot be a field, it can only be
  * a picture.
  */
-function stripArtwork(width, height, revoked) {
-  /*
-   * The Wallet strip is **only the band**. Apple draws the storeCard primary field over it, so anything this image
-   * paints in the middle — a wordmark, an ACTIVE pill, a TEST MODE pill — collides with the holder's limit (the
-   * 2026-12-15 phone screenshot: "UP TO $0.99" printed over "VOUCHGUARD" and both pills). The wordmark lives in the
-   * header logo; status is the pass's voided/expired state; the strip is the teal field behind the limit.
-   */
-  const band = revoked ? "#6B7280" : CARD.header;
-  return `<rect x="0" y="0" width="${width}" height="${height}" fill="${band}"/>`;
+function stripArtwork(width, height) {
+  // Flat vault body: Apple paints the fields over the strip, so anything drawn here would collide with them.
+  return `<rect x="0" y="0" width="${width}" height="${height}" fill="${V_BODY}"/>`;
+}
+
+/** The Lucide fingerprint print centred in a square box, as mark-only artwork (no wordmark, no tile). */
+function fingerprintPrint({ x, y, size, colour = V_MARK, strokeScale = 1 }) {
+  const { grid, stroke, paths } = MARK.print;
+  const k = size / grid;
+  return `<g data-print-set="${MARK.print.set}" data-print-grid="${grid}" data-print-stroke="${stroke}"
+      transform="translate(${x} ${y}) scale(${k})"
+      fill="none" stroke="${colour}" stroke-width="${stroke * strokeScale}" stroke-linecap="round" stroke-linejoin="round">
+    ${paths.map((d) => `<path data-print="1" d="${d}"/>`).join("\n    ")}
+  </g>`;
+}
+
+/**
+ * The vault background for `posterGeneric` / `background.png` (#1521).
+ *
+ * Generated from the same tokens as every other pass asset, so the background, icon, logo and mock cannot drift:
+ * obsidian body, a quiet gold frame and a mark-coloured fingerprint at the foot. No text and no second drawing.
+ */
+export function passBackgroundSvg({ width = 375, height = 520 } = {}) {
+  const w = Number(width);
+  const h = Number(height);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 40 || h < 40) throw new TypeError("passBackgroundSvg: bad width/height");
+  const mark = Math.min(w, h) * 0.34;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <radialGradient id="vault-glow" cx="78%" cy="16%" r="85%">
+      <stop offset="0%" stop-color="${V_LABEL}" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="${V_LABEL}" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="${V_BODY}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="${V_BODY}"/>
+  <rect width="${w}" height="${h}" fill="url(#vault-glow)"/>
+  <rect x="${w * 0.055}" y="${h * 0.035}" width="${w * 0.89}" height="${h * 0.93}" rx="${w * 0.055}"
+        fill="none" stroke="${V_LABEL}" stroke-opacity="0.32" stroke-width="${Math.max(1, w * 0.003)}"/>
+  <path d="M ${w * 0.055} ${h * 0.24} L ${w * 0.945} ${h * 0.24}" stroke="${V_LABEL}" stroke-opacity="0.22" stroke-width="${Math.max(1, w * 0.002)}"/>
+  <g transform="translate(${w - w * 0.055 - mark - w * 0.045} ${h - h * 0.035 - mark - h * 0.05})" opacity="0.85">
+    ${fingerprintPrint({ x: 0, y: 0, size: mark, colour: V_MARK })}
+  </g>
+</svg>`;
 }
 
 /**
@@ -203,8 +244,8 @@ export function passFaceSvg(face) {
   const revoked = face.state === "REVOKED";
   const expired = face.state === "EXPIRED";
   const dead = revoked || expired;
-  const ink = CARD.ink;
-  const band = dead ? "#6B7280" : CARD.header;
+  const ink = V_FG;
+  const label = V_LABEL;
   const unit = width / 100;
   const f = (n) => Math.round(n * unit * 100) / 100;
   const pad = f(6.4);
@@ -228,6 +269,8 @@ export function passFaceSvg(face) {
   const agentName = (face.agent ?? "GROK BOT").toUpperCase();
   const agentVia = face.agentVia ?? "via Grok · research";
   const testMode = face.testMode !== false;
+  const status = String(face.status ?? "SNAPSHOT").toUpperCase();
+  const payees = face.payees ?? "not listed";
 
   const pillH = f(6.2);
   const pillY = f(7.4);
@@ -243,93 +286,80 @@ export function passFaceSvg(face) {
   const row2Value = bandH + f(54.0);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="${width}" height="${height}" fill="${CARD.body}"/>
+  <rect width="${width}" height="${height}" fill="${V_BODY}"/>
 
   ${/* header band: art, because Wallet renders system fonts only and has no pill field */""}
-  <rect x="0" y="0" width="${width}" height="${bandH}" fill="${band}"/>
-  ${ticketMark({ x: pad, y: f(5.8), size: f(5.8), state: dead ? (revoked ? "REVOKED" : "EXPIRED") : "ACTIVE", body: CARD.body, print: band })}
-  ${sans(pad + f(8.0), f(9.6), "VOUCHGUARD", f(3.8), CARD.body, 700, "0.10em")}
-  ${sans(pad + f(8.0), f(14.2), "SPENDING PASS", f(2.2), "rgba(255,255,255,0.78)", 500, "0.14em")}
-  <rect x="${activeX}" y="${pillY}" width="${activeW}" height="${pillH}" rx="${pillH / 2}" fill="${CARD.pill}"/>
-  ${sans(activeX + activeW / 2, pillY + f(4.1), dead ? (revoked ? "REVOKED" : "EXPIRED") : "ACTIVE", f(2.6), dead ? "#8A857C" : band, 700, "0.14em", "middle")}
-  ${testMode ? `<rect x="${testX}" y="${pillY}" width="${testW}" height="${pillH}" rx="${pillH / 2}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="${f(0.24)}"/>
-  ${sans(testX + testW / 2, pillY + f(4.1), "TEST MODE", f(2.6), CARD.body, 700, "0.14em", "middle")}` : ""}
+  <rect x="0" y="0" width="${width}" height="${bandH}" fill="${V_BODY}"/>
+  ${ticketMark({ x: pad, y: f(5.8), size: f(5.8), state: dead ? (revoked ? "REVOKED" : "EXPIRED") : "ACTIVE", body: V_BODY, print: V_MARK })}
+  ${sans(pad + f(8.0), f(9.6), "VOUCHGUARD", f(3.8), V_FG, 700, "0.10em")}
+  ${sans(pad + f(8.0), f(14.2), "SPENDING PASS", f(2.2), label, 500, "0.14em")}
+  <rect x="${activeX}" y="${pillY}" width="${activeW}" height="${pillH}" rx="${pillH / 2}" fill="${label}"/>
+  ${sans(activeX + activeW / 2, pillY + f(4.1), dead ? (revoked ? "REVOKED" : "EXPIRED") : status, f(2.6), V_BODY, 700, "0.14em", "middle")}
+  ${testMode ? `<rect x="${testX}" y="${pillY}" width="${testW}" height="${pillH}" rx="${pillH / 2}" fill="none" stroke="${V_MARK}" stroke-width="${f(0.24)}"/>
+  ${sans(testX + testW / 2, pillY + f(4.1), "TEST MODE", f(2.6), V_MARK, 700, "0.14em", "middle")}` : ""}
 
-  ${/* the limit leads; the agent is subordinate, at half the size it had */""}
-  ${mono(pad, bandH + f(11.0), "UP TO", f(2.6), CARD.muted, 650, "0.18em")}
-  ${mono(pad, bandH + f(21.5), face.limit, f(10.4), ink, 600, "-0.01em")}
+  ${/* the daily ceiling leads; the agent is subordinate */""}
+  ${mono(pad, bandH + f(11.0), "DAILY CEILING (SNAPSHOT)", f(2.6), label, 650, "0.18em")}
+  ${mono(pad, bandH + f(21.5), face.windowAmount ?? "", f(10.4), ink, 600, "-0.01em")}
   ${sans(pad, bandH + f(27.4), agentName, f(4.2), ink, 700, "0.04em")}
-  ${sans(pad, bandH + f(31.2), agentVia, f(2.7), CARD.muted, 500, "0.02em")}
+  ${sans(pad, bandH + f(31.2), agentVia, f(2.7), label, 500, "0.02em")}
 
-  <rect x="${pad}" y="${bandH + f(34.6)}" width="${width - pad * 2}" height="${f(0.16)}" fill="${CARD.meter}"/>
+  <rect x="${pad}" y="${bandH + f(34.6)}" width="${width - pad * 2}" height="${f(0.16)}" fill="${label}" opacity="0.28"/>
 
-  ${mono(pad, row1Label, "PER PURCHASE", f(2.4), CARD.muted, 650, "0.14em")}
+  ${mono(pad, row1Label, "PER PURCHASE", f(2.4), label, 650, "0.14em")}
   ${mono(pad, row1Value, face.limit, f(3.6), ink, 600, "0.01em")}
-  ${mono(colR, row1Label, "DAILY CAP", f(2.4), CARD.muted, 650, "0.14em")}
-  ${mono(colR, row1Value, face.windowAmount ?? "", f(3.6), ink, 600, "0.01em")}
-  ${mono(pad, row2Label, "EXPIRES", f(2.4), CARD.muted, 650, "0.14em")}
+  ${mono(colR, row1Label, "STATUS", f(2.4), label, 650, "0.14em")}
+  ${mono(colR, row1Value, dead ? (revoked ? "REVOKED" : "EXPIRED") : status, f(3.6), ink, 600, "0.01em")}
+  ${mono(pad, row2Label, "EXPIRES", f(2.4), label, 650, "0.14em")}
   ${mono(pad, row2Value, expiryWithDays(face), f(3.4), ink, 600, "0.01em")}
-  ${mono(colR, row2Label, "ACTING FOR", f(2.4), CARD.muted, 650, "0.14em")}
+  ${mono(colR, row2Label, "PRINCIPAL", f(2.4), label, 650, "0.14em")}
   ${mono(colR, row2Value, face.principal, f(3.4), ink, 600, "0.01em")}
 
-  <rect x="${pad}" y="${bandH + f(57.6)}" width="${width - pad * 2}" height="${f(0.16)}" fill="${CARD.meter}"/>
+  <rect x="${pad}" y="${bandH + f(57.6)}" width="${width - pad * 2}" height="${f(0.16)}" fill="${label}" opacity="0.28"/>
 
   ${/* the verify block: a stranger can check this without an app */""}
-  ${mono(pad, bandH + f(64.0), "VERIFY", f(2.4), CARD.muted, 650, "0.16em")}
+  ${mono(pad, bandH + f(64.0), "VERIFY", f(2.4), label, 650, "0.16em")}
   ${sans(pad, bandH + f(69.4), `paystage.xyz/m/${short}`, f(4.2), ink, 600, "0.01em")}
-  ${sans(pad, bandH + f(73.0), "no app, no account", f(2.5), CARD.muted, 500, "0.01em")}
-  ${mono(colR, bandH + f(64.0), "PASS", f(2.4), CARD.muted, 650, "0.16em")}
-  ${mono(colR, bandH + f(68.8), `#${short}`, f(3.4), ink, 600, "0.06em")}
+  ${sans(pad, bandH + f(73.0), "no app, no account", f(2.5), label, 500, "0.01em")}
+  ${mono(colR, bandH + f(64.0), "PAYEES", f(2.4), label, 650, "0.16em")}
+  ${mono(colR, bandH + f(69.4), payees, f(3.0), ink, 600, "0.02em")}
 
-  <rect x="${pad}" y="${height - f(20.0)}" width="${width - pad * 2}" height="${f(0.16)}" fill="${CARD.meter}"/>
-  ${mono(pad, height - f(15.6), "ISSUED BY", f(2.4), CARD.muted, 650, "0.14em")}
+  <rect x="${pad}" y="${height - f(20.0)}" width="${width - pad * 2}" height="${f(0.16)}" fill="${label}" opacity="0.28"/>
+  ${mono(pad, height - f(15.6), "ISSUED BY", f(2.4), label, 650, "0.14em")}
   ${sans(pad, height - f(11.6), "PayStage", f(3.2), ink, 600, "0.01em")}
-  ${mono(colR, height - f(15.6), "FUNDED BY", f(2.4), CARD.muted, 650, "0.14em")}
+  ${mono(colR, height - f(15.6), "FUNDED BY", f(2.4), label, 650, "0.14em")}
   ${sans(colR, height - f(11.6), face.fundedFrom ?? "test credits", f(3.2), ink, 600, "0.01em")}
-  ${sans(pad, height - f(6.4), "A snapshot at issue. The link is the live view.", f(2.6), CARD.muted, 500, "0.01em")}
-  ${mono(width - pad, height - f(6.4), face.serial.length > 20 ? `${face.serial.slice(0, 16)}…` : face.serial, f(2.4), CARD.muted, 500, "0.02em", "end")}
+  ${sans(pad, height - f(6.4), "A snapshot at issue. The link is the live view.", f(2.6), label, 500, "0.01em")}
+  ${mono(width - pad, height - f(6.4), face.serial.length > 20 ? `${face.serial.slice(0, 16)}…` : face.serial, f(2.4), label, 500, "0.02em", "end")}
 </svg>`;
 }
 
-/** The strip alone: the band Apple renders above the fields. Width and height are explicit because Apple fixes them. */
-export function passStripSvg({ width, height, revoked = false }) {
+/** The flat vault strip. Width and height are explicit because Apple fixes them. */
+export function passStripSvg({ width, height }) {
   const w = Number(width);
   const h = Number(height);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w < 40 || h < 20) throw new TypeError("passStripSvg: bad width/height");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${stripArtwork(w, h, revoked)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${stripArtwork(w, h)}</svg>`;
 }
 
 const FONT_STACK = "Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif";
 
-/** The wordmark, for `logo.png` (160×50 max in Wallet). The default is the PayStage site logo; the pass uses `VOUCH`. */
-export function passLogoSvg({ width, height, ink = "paper" }) {
-  /*
-   * The Wallet logo: the **mark plus the wordmark**, in paper on transparent — never a filled block.
-   *
-   * It used to draw a solid `DEEP` rectangle with the word "PAYSTAGE" in paper. Two things were wrong with that, and a
-   * phone found both at once: the rectangle is the *same* deep colour as the pass background, so on the device it
-   * vanished and only a faint wordmark remained; and it was a wordmark rather than the mark, so the ticket was absent
-   * from the one artefact a stranger actually sees. `check-pass-assets` now asserts both: the logo carries the mark's
-   * geometry, and its ink contrasts with the pass `backgroundColor`.
-   */
+/**
+ * The Wallet logo: the fingerprint mark alone in the vault mark colour, wordmark-free (#1521).
+ *
+ * The preview's 160×50 logo is a 40px mark centred on transparent — no wordmark, no filled block. The mark is
+ * drawn from the same Lucide path set as the icon and brand kit, so there is one drawing.
+ */
+export function passLogoSvg({ width, height, ink = "mark" }) {
   const w = Number(width);
   const h = Number(height);
-  const markSize = h * 0.92;
-  const gap = h * 0.18;
-  const text = "VOUCHGUARD";
-  // Product name in the logo comes from the brand config, not a literal — a fork must not ship our name.
-  const wordSize = Math.min(h * 0.46, (w - markSize - gap) / (text.length * 0.66));
-  const wordX = markSize + gap;
-  /**
-   * `ink: "paper"` is for the tinted poster (the site's pass mock); `ink: "deep"` is the Wallet header, whose
-   * background is white — the paper logo was invisible there, which is why the phone showed the old PayStage block.
-   */
-  const body = ink === "deep" ? DEEP : PAPER;
-  const print = ink === "deep" ? PAPER : DEEP;
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 20 || h < 20) throw new TypeError("passLogoSvg: bad width/height");
+  const size = Math.min(w, h) * 0.8;
+  const x = (w - size) / 2;
+  const y = (h - size) / 2;
+  const colour = ink === "deep" ? V_MARK : ink === "paper" ? V_MARK : V_MARK;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  ${ticketMark({ x: 0, y: (h - markSize) / 2, size: markSize, state: "active", body, print })}
-  <text x="${wordX}" y="${h / 2 + wordSize * 0.36}" font-family="${FONT_STACK}" font-size="${wordSize}"
-        font-weight="700" letter-spacing="${wordSize * 0.06}" fill="${body}">${esc(text)}</text>
+  ${fingerprintPrint({ x, y, size, colour })}
 </svg>`;
 }
 
@@ -373,10 +403,12 @@ export function ticketMark({
   });
 }
 
-/** The mark alone, for `icon.png` (29×29 in notifications): the square tile, no type. */
+/** The mark alone, for `icon.png` (29×29 in notifications): the vault tile, no type. */
 export function passIconSvg({ width, height }) {
   const s = Math.min(Number(width), Number(height));
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${tileSvg({ size: s })}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+  ${tileSvg({ size: s, body: V_BODY, print: V_MARK, label: "VouchGuard" })}
+</svg>`;
 }
 
 /**

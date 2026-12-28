@@ -71,10 +71,9 @@ jobs:
       contents: write
       id-token: write
     env:
-      # Pinned on 2026-12-26: npm 12 changes `npm pack --json` from an array to an object
-      # keyed by package name, which broke packages/ask/tests/runtimes.test.ts and stopped
-      # every nightly canary since 2026-12-18. Keep this pinned until every pack --json
-      # consumer, and the test running under this version, is green on npm 12.
+      # Pinned 2026-12-26 (#2115): npm 12 changes `npm pack --json` from an array to an object
+      # keyed by package name, which broke packages/ask/tests/runtimes.test.ts:38 and stopped
+      # the nightly release. Keep this pinned until every pack --json consumer is green on npm 12.
       NPM_VERSION: "11.21.3"
     steps:
       - name: Checkout

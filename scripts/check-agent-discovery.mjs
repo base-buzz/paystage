@@ -47,8 +47,12 @@
  * failure is not a network outage). `--live` fetches the two hosts and asserts HTTP 200, `application/json`, and the
  * same body shape — that is the runtime half, and it is red until the change is deployed.
  *
- *   node scripts/check-agent-discovery.mjs            # source declarations, 8 assertions + parity + the older checks
- *   node scripts/check-agent-discovery.mjs --live     # the same 8 against the live hosts, plus body parity
+ * #2060: the two `paystage.json` manifests must list **exactly the same tool set** (missing and extra both fail) and
+ * state a true `tool_count` (its own `tools.length` and `TOOL_NAMES.length`). The `cadence` workflow runs the `--live`
+ * form daily at 09:00 NZDT (`0 20 * * *`), so a deploy that drifts turns the workflow red.
+ *
+ *   node scripts/check-agent-discovery.mjs            # 8 declarations + tool-set/count + x402 parity + older checks
+ *   node scripts/check-agent-discovery.mjs --live     # the same 8 against the live hosts, plus tool-set/count + body parity
  *
  * Exit 0 all assertions pass · 1 a file is missing, unserved or the wrong shape · 2 cannot read the tree.
  */
@@ -154,6 +158,10 @@ const X402_SHARED_BUILDER = "apps/hosted/src/x402-discovery.ts";
 const X402_GENERATED_DOCUMENT = "apps/hosted/src/generated/x402-sellers.generated.json";
 const X402_HOSTED_ROUTE = "apps/hosted/src/routes/well-known.ts";
 const X402_APEX_ROUTE = "apps/console/src/app/x402/discovery/route.ts";
+
+/** #2060: the two manifest sources whose tool lists must be the same set. */
+const API_MANIFEST_SOURCE = "apps/hosted/src/routes/well-known-manifest.ts";
+const APEX_MANIFEST_SOURCE = "apps/console/src/lib/agent-manifest.ts";
 
 /** Where each file is declared on each surface. Missing entries are the assertion's failure, not a silent skip. */
 const DECLARATIONS = {
@@ -320,6 +328,38 @@ export function evaluateDiscoverySources(read) {
       record(surface, file, true, `${declaration.route} — JSON, ${file.describe}`);
     }
   }
+
+  /**
+   * #2060: the two manifests, read from the sources that publish them.
+   *
+   * The API host's tools come from `TOOL_NAMES` (the route maps them); the apex's are the `name` fields of `TOOLS`.
+   * Inclusion-only let an extra tool on the apex ship green; this is exact set equality plus the stated count. The
+   * apex states no `tool_count` today, so its count is the length of the list it publishes — a `tool_count` added
+   * there later is read and checked the same way as the API's.
+   */
+  const expectedTools = toolNamesFromSource(read);
+  const apiManifestSource = read(API_MANIFEST_SOURCE) ?? "";
+  const apexManifestSource = read(APEX_MANIFEST_SOURCE) ?? "";
+  const apexTools = apexToolNamesFromSource(read);
+  const apiToolCount = toolCountFromExpression(
+    apiManifestSource.match(/\btool_count:\s*([^,\n]+)/)?.[1],
+    { expectedTools, apexTools },
+  );
+  const apexCountExpression = apexManifestSource.match(/\btool_count:\s*([^,\n]+)/)?.[1];
+  const apexToolCount =
+    apexCountExpression === undefined
+      ? apexTools.length
+      : toolCountFromExpression(apexCountExpression, { expectedTools, apexTools });
+  const toolSetParity = evaluateToolSetParity({
+    apiTools: expectedTools,
+    apexTools,
+    apiToolCount,
+    apexToolCount,
+    expectedTools,
+  });
+  const toolSetName = `${SURFACES[1].host} + ${SURFACES[0].host} /.well-known/paystage.json same tool set and count`;
+  assertions.push({ name: toolSetName, ok: toolSetParity.ok, detail: toolSetParity.detail });
+  for (const problem of toolSetParity.problems) problems.push(`${toolSetName}: ${problem}`);
 
   return { assertions, problems };
 }
@@ -593,6 +633,39 @@ export async function evaluateDiscoveryLive(fetchImpl = fetch) {
     }
   }
 
+  /**
+   * #2060: exact tool-set equality between the two served manifests and a true `tool_count`, reusing the bodies fetched
+   * above (no extra request). Order is not asserted — the manifests do not promise an order — but a repeated name is
+   * still a failure because the set would be smaller than the list.
+   */
+  const manifestName = (surface) => `${surface.host} /.well-known/paystage.json`;
+  const apiManifest = bodies.get(manifestName(apiSurface));
+  const apexManifest = bodies.get(manifestName(apexSurface));
+  const manifestParityName = `${apexSurface.host} + ${apiSurface.host} /.well-known/paystage.json same tool set and count`;
+  if (!apiManifest || !apexManifest || expectedTools.length === 0) {
+    const detail =
+      expectedTools.length === 0
+        ? "TOOL_NAMES is empty — there is no expected tool set"
+        : "one host did not return a readable paystage.json";
+    assertions.push({ name: manifestParityName, ok: false, detail });
+    problems.push(`${manifestParityName}: ${detail}`);
+  } else {
+    const apiTools = DISCOVERY_FILES[0].toolNames(apiManifest);
+    const apexTools = DISCOVERY_FILES[0].toolNames(apexManifest);
+    const apiToolCount = typeof apiManifest.tool_count === "number" ? apiManifest.tool_count : null;
+    // The apex publishes no tool_count today; its tools[] length is the count it does state.
+    const apexToolCount = typeof apexManifest.tool_count === "number" ? apexManifest.tool_count : apexTools.length;
+    const manifestParity = evaluateToolSetParity({
+      apiTools,
+      apexTools,
+      apiToolCount,
+      apexToolCount,
+      expectedTools,
+    });
+    assertions.push({ name: manifestParityName, ok: manifestParity.ok, detail: manifestParity.detail });
+    for (const problem of manifestParity.problems) problems.push(`${manifestParityName}: ${problem}`);
+  }
+
   return { assertions, problems };
 }
 
@@ -602,6 +675,106 @@ export function toolNamesFromSource(read) {
   if (source === null) return [];
   const block = /export const TOOL_NAMES = \[([\s\S]*?)\] as const/.exec(source)?.[1] ?? "";
   return [...block.matchAll(/"([a-z0-9_]+)"/g)].map((match) => match[1]);
+}
+
+/**
+ * #2060: the tool names the apex manifest publishes, read from `export const TOOLS: ToolEntry[] = [...]`.
+ *
+ * The array ends with `];` on its own line (and its entries are `{ name: "...", ... }`), so reading to that line
+ * avoids counting a `[]` inside a summary string as a bracket.
+ */
+export function apexToolNamesFromSource(read) {
+  const source = read(APEX_MANIFEST_SOURCE);
+  if (source === null) return [];
+  const start = source.indexOf("export const TOOLS");
+  if (start < 0) return [];
+  const end = source.indexOf("\n];", start);
+  if (end < 0) return [];
+  const block = source.slice(start, end);
+  return [...block.matchAll(/\bname:\s*"([a-z0-9_]+)"/g)].map((match) => match[1]);
+}
+
+/**
+ * #2060: read a manifest's `tool_count` expression. A numeric literal is taken as written; `TOOL_NAMES.length` and
+ * `TOOLS.length` are resolved to the lists they name. Any other expression is unreadable (null) rather than guessed.
+ */
+export function toolCountFromExpression(expression, { expectedTools = [], apexTools = [] } = {}) {
+  const value = String(expression ?? "").trim().replace(/,$/, "");
+  if (/^\d+$/.test(value)) return Number(value);
+  if (value === "TOOL_NAMES.length") return expectedTools.length;
+  if (value === "TOOLS.length") return apexTools.length;
+  return null;
+}
+
+/**
+ * #2060: exact tool-set and count parity between the two `paystage.json` manifests.
+ *
+ * Pure over the tool lists and counts so the fixture can trip each failure without a network or a tree. Missing and
+ * extra tools are both named; `tool_count` is checked against its own `tools.length` (the "stated count is true"
+ * half) and against `TOOL_NAMES.length` (the "count matches the server" half). Order is not required — the manifests
+ * promise a set, not a sequence — but a repeated name is a failure because then the set is smaller than the list.
+ */
+export function evaluateToolSetParity({ apiTools, apexTools, apiToolCount, apexToolCount, expectedTools } = {}) {
+  const problems = [];
+  const asList = (value) => (Array.isArray(value) ? value.map((tool) => String(tool)) : []);
+  const api = asList(apiTools);
+  const apex = asList(apexTools);
+  const expected = asList(expectedTools);
+
+  if (expected.length === 0) problems.push("TOOL_NAMES is empty — there is no expected tool set");
+
+  for (const [label, list] of [
+    ["api", api],
+    ["apex", apex],
+  ]) {
+    const duplicates = [...new Set(list.filter((tool, index) => list.indexOf(tool) !== index))];
+    if (duplicates.length) problems.push(`${label} tools[] repeats ${duplicates.join(", ")}`);
+  }
+
+  const apiSet = new Set(api);
+  const apexSet = new Set(apex);
+  const expectedSet = new Set(expected);
+
+  // Exact set equality between the two manifests: a name on one side and not the other is both a missing and an extra.
+  const apiMissing = [...apexSet].filter((tool) => !apiSet.has(tool));
+  const apiExtra = [...apiSet].filter((tool) => !apexSet.has(tool));
+  if (apiMissing.length) problems.push(`api tools[] is missing ${apiMissing.join(", ")} present on the apex`);
+  if (apiExtra.length) problems.push(`api tools[] has extra ${apiExtra.join(", ")} not on the apex`);
+  const apexMissing = [...apiSet].filter((tool) => !apexSet.has(tool));
+  const apexExtra = [...apexSet].filter((tool) => !apiSet.has(tool));
+  if (apexMissing.length) problems.push(`apex tools[] is missing ${apexMissing.join(", ")} present on the api`);
+  if (apexExtra.length) problems.push(`apex tools[] has extra ${apexExtra.join(", ")} not on the api`);
+
+  // Each manifest must also name exactly the registered tools, not merely agree with the other manifest.
+  for (const [label, set] of [
+    ["api", apiSet],
+    ["apex", apexSet],
+  ]) {
+    const missing = [...expectedSet].filter((tool) => !set.has(tool));
+    const extra = [...set].filter((tool) => !expectedSet.has(tool));
+    if (missing.length) problems.push(`${label} tools[] is missing ${missing.join(", ")} from TOOL_NAMES`);
+    if (extra.length) problems.push(`${label} tools[] has extra ${extra.join(", ")} not in TOOL_NAMES`);
+  }
+
+  const checkCount = (label, count, length) => {
+    if (typeof count !== "number" || !Number.isFinite(count)) {
+      problems.push(`${label} tool_count is ${JSON.stringify(count)} — not a readable count`);
+      return;
+    }
+    if (count !== length) problems.push(`${label} tool_count ${count} !== tools.length ${length}`);
+    if (count !== expected.length) problems.push(`${label} tool_count ${count} !== TOOL_NAMES.length ${expected.length}`);
+  };
+  checkCount("api", apiToolCount, api.length);
+  checkCount("apex", apexToolCount, apex.length);
+
+  return {
+    ok: problems.length === 0,
+    detail:
+      problems.length === 0
+        ? `exact ${api.length}-tool set; tool_count ${apiToolCount} = tools.length = TOOL_NAMES.length`
+        : problems.join("; "),
+    problems,
+  };
 }
 
 /** The original three-surface assertion (llms.txt, llms-full.txt, JSON-LD) plus the question table. */
@@ -681,8 +854,8 @@ async function main() {
   if (problems.length === 0) {
     console.log(
       LIVE
-        ? `agent-discovery: ${assertions.length} discovery file(s) served live, question table and JSON-LD agree`
-        : `agent-discovery: ${assertions.length} discovery declaration(s), question table, JSON-LD and ${text.toolCount} tool names all agree`,
+        ? `agent-discovery: ${assertions.length} live assertion(s) over 8 discovery files, question table and JSON-LD agree`
+        : `agent-discovery: ${assertions.length} source assertion(s), question table, JSON-LD and ${text.toolCount} tool names all agree`,
     );
     return 0;
   }

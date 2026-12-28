@@ -69,6 +69,8 @@ export interface PassRow {
   mandate_serial?: string | null;
   created_at: string;
   revoked_at: string | null;
+  /** Optional display label for the agent; the face falls back to `YOUR AGENT` when absent. */
+  agent_label?: string | null;
 }
 
 export type PassStatus = "active" | "revoked" | "expired";
@@ -89,6 +91,8 @@ export interface OwnedPass {
   status: PassStatus;
   /** The bound wallet, when there is one. The card's ACTING FOR names it instead of the filler "this account". */
   holderAddress?: string | null;
+  /** The stored `agent_label`; null when the row has none (the face says YOUR AGENT). */
+  agentLabel?: string | null;
 }
 
 /**
@@ -211,7 +215,7 @@ export async function failureFromResponse(response: Response, reason: string): P
 }
 
 /** Exactly the deployed columns — see the header. Asking for a column the table does not have is the bug this list fixes. */
-const SELECT_COLUMNS = [
+const SELECT_COLUMNS_BASE = [
   "id",
   "owner_id",
   "owner_email_hash",
@@ -225,7 +229,7 @@ const SELECT_COLUMNS = [
   "mandate_serial",
   "created_at",
   "revoked_at",
-].join(",");
+];
 
 /**
  * The columns a project had before `sql/pass_limits.sql` and `sql/pass_mandate.sql` were applied.
@@ -246,6 +250,21 @@ const SELECT_COLUMNS_BEFORE_LIMITS = [
   "created_at",
   "revoked_at",
 ].join(",");
+/** #1521 adds `agent_label`; keep a fallback list for a project that has not applied that column yet. */
+const SELECT_COLUMNS = [...SELECT_COLUMNS_BASE, "agent_label"].join(",");
+const SELECT_COLUMNS_WITHOUT_AGENT_LABEL = SELECT_COLUMNS_BASE.join(",");
+
+async function missingAgentLabelColumn(response: Response): Promise<boolean> {
+  if (response.status !== 400) return false;
+  try {
+    const body = (await response.clone().json()) as Record<string, unknown>;
+    const code = typeof body.code === "string" ? body.code : "";
+    const message = typeof body.message === "string" ? body.message : "";
+    return (code === "PGRST204" || code === "42703") && message.includes("agent_label");
+  } catch {
+    return false;
+  }
+}
 
 /** A PostgREST `42703` body, read through a clone so the caller can still classify the response. */
 async function isUndefinedColumn(response: Response): Promise<boolean> {
@@ -286,6 +305,7 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
     holderAddress: typeof row.holder_address === "string" && row.holder_address.length > 0 ? row.holder_address : null,
+    agentLabel: typeof row.agent_label === "string" && row.agent_label.trim().length > 0 ? row.agent_label.trim() : null,
   };
 }
 
@@ -312,26 +332,36 @@ export async function listPasses(session: Session, options: StoreCallOptions = {
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
   if (!config) return storeFailure("auth-not-configured");
-  const params = new URLSearchParams({
-    select: SELECT_COLUMNS,
-    owner_id: `eq.${session.userId}`,
-    order: "created_at.desc",
-  });
+  const queryFor = (select: string) =>
+    new URLSearchParams({
+      select,
+      owner_id: `eq.${session.userId}`,
+      order: "created_at.desc",
+    }).toString();
   const fetchImpl = options.fetchImpl ?? fetch;
+  const headers = {
+    apikey: config.key,
+    Authorization: `Bearer ${session.accessToken}`,
+    Accept: "application/json",
+  };
   try {
-    const request = (query: URLSearchParams) =>
-      fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${query.toString()}`, {
-        headers: {
-          apikey: config.key,
-          Authorization: `Bearer ${session.accessToken}`,
-          Accept: "application/json",
-        },
+    let response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${queryFor(SELECT_COLUMNS)}`, {
+      headers,
+      cache: "no-store",
+    });
+    // #1521: `agent_label` is a new column; a project without it answers PGRST204/42703 naming it.
+    if (!response.ok && (await missingAgentLabelColumn(response))) {
+      response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${queryFor(SELECT_COLUMNS_WITHOUT_AGENT_LABEL)}`, {
+        headers,
         cache: "no-store",
       });
-    let response = await request(params);
+    }
+    // The limits/mandate columns predate that; a 42703 here means an older table, so ask for the older list.
     if (response.status === 400 && (await isUndefinedColumn(response))) {
-      params.set("select", SELECT_COLUMNS_BEFORE_LIMITS);
-      response = await request(params);
+      response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${queryFor(SELECT_COLUMNS_BEFORE_LIMITS)}`, {
+        headers,
+        cache: "no-store",
+      });
     }
     if (!response.ok) return failureFromResponse(response, statusFor(response));
     const rows = (await response.json()) as unknown;
@@ -1025,7 +1055,12 @@ function bundledPassAssets(): PassAssets {
     icon2x: passAssetBytes("icon2x"),
     icon3x: passAssetBytes("icon3x"),
     logo: passAssetBytes("logo"),
+    logo2x: passAssetBytes("logo2x"),
     strip: passAssetBytes("strip"),
+    strip2x: passAssetBytes("strip2x"),
+    background: passAssetBytes("background"),
+    background2x: passAssetBytes("background2x"),
+    background3x: passAssetBytes("background3x"),
   };
 }
 
@@ -1040,13 +1075,17 @@ function bundledPassAssets(): PassAssets {
 export function storedPassToRecord(pass: OwnedPass) {
   const holder = pass.holderAddress ? `${pass.holderAddress.slice(0, 6)}…${pass.holderAddress.slice(-4)}` : "this account";
   const limits: PassLimits = passLimits(pass);
+  const rawAgentLabel = (pass as OwnedPass & { agent_label?: string | null }).agentLabel
+    ?? (pass as OwnedPass & { agent_label?: string | null }).agent_label;
+  const agentLabel = typeof rawAgentLabel === "string" && rawAgentLabel.trim().length > 0 ? rawAgentLabel.trim() : "YOUR AGENT";
   return {
     // A mandate-backed row prints the mandate's serial, because that is the page the QR opens
     // (#937). A form-issued row has no mandate, so the legacy `pass.id` stays as the display serial;
     // the detail page says plainly that such a row has no verification page.
     serial: pass.mandateSerial ?? pass.id,
     principal: holder,
-    agent: "your agent",
+    agent: agentLabel,
+    agentLabel,
     perPayment: limits.perCallUsdc,
     windowAmount: limits.per24hUsdc,
     windowSeconds: 86_400,

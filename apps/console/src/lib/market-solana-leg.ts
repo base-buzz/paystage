@@ -35,7 +35,7 @@ export interface SolanaLegRecord {
   };
   sevenDay: {
     windowLabel: string;
-    transfers: number;
+    transfers7d: number;
     usdc: number;
     usdcExact: number;
     senders: number;
@@ -65,7 +65,7 @@ export interface SolanaLegRecord {
   };
   moonbeamOwn: {
     address: string;
-    transfers: number;
+    transfers7d: number;
     usdc: number;
     senders: number;
   };
@@ -92,7 +92,7 @@ export function formatSolanaIso(iso: string): string {
 export function solanaLegHeadlineSentence(record: SolanaLegRecord = SOLANA_LEG): string {
   const w = record.wallet;
   const d = record.sevenDay;
-  return `${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} (${formatSolanaIso(record.source.window.fromIso)} to ${formatSolanaIso(record.source.window.toIso)}).`;
+  return `${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers7d)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} (${formatSolanaIso(record.source.window.fromIso)} to ${formatSolanaIso(record.source.window.toIso)}).`;
 }
 
 /** The complete market claim: Solana named beside the shared-set and EVM three-chain comparison. */
@@ -100,7 +100,7 @@ export function solanaLegMarketClaim(record: SolanaLegRecord = SOLANA_LEG): stri
   const w = record.wallet;
   const d = record.sevenDay;
   const c = record.comparison;
-  return `Solana shared wallet ${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} — ${c.solanaShareOfSharedSetPct.toFixed(1)}% of the shared set (${formatSolanaUsd(c.sharedSetTotalUsd)}) and ${c.solanaVsEvmRatio.toFixed(2)}× the quoted EVM 3-chain total (${formatSolanaUsd(c.evmThreeChainTotalUsd)}); an EVM-only claim omits this wallet.`;
+  return `Solana shared wallet ${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers7d)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} — ${c.solanaShareOfSharedSetPct.toFixed(1)}% of the shared set (${formatSolanaUsd(c.sharedSetTotalUsd)}) and ${c.solanaVsEvmRatio.toFixed(2)}× the quoted EVM 3-chain total (${formatSolanaUsd(c.evmThreeChainTotalUsd)}); an EVM-only claim omits this wallet.`;
 }
 
 /** The bounded read is a lower bound, not the amount. */
@@ -120,5 +120,5 @@ export function solanaLegHostsSentence(record: SolanaLegRecord = SOLANA_LEG): st
 export function solanaLegMoonbeamOwnSentence(record: SolanaLegRecord = SOLANA_LEG): string {
   const own = record.moonbeamOwn;
   const usd = own.usdc < 0.01 ? `$${own.usdc}` : formatSolanaUsd(own.usdc);
-  return `Moonbeam's own Solana payee ${own.address.slice(0, 7)}… took ${formatSolanaCount(own.transfers)} transfer / ${usd}.`;
+  return `Moonbeam's own Solana payee ${own.address.slice(0, 7)}… took ${formatSolanaCount(own.transfers7d)} transfer / ${usd}.`;
 }

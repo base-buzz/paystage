@@ -1,27 +1,12 @@
 # CI for the console/site app (apps/console).
 #
-# The root `ci.yml` covers the workspace packages only — it runs the package
-# build/typecheck/test tarball scripts and never touches apps/console. That means
-# a change to the landing page, the agent surfaces, or the console dashboard can
-# reach main with no automated verification at all.
+# The root `ci.yml` covers the workspace packages and (heavy path) the console typecheck/test.
+# This file remains the pre-merge gate for pull requests and non-main branch pushes that touch
+# apps/console, packages/ or this workflow; `deploy-console.yml` is the main-branch gate.
 #
-# This workflow is the patch for Dave to review and merge: the agent's git
-# credential deliberately has no `workflow` scope, so it cannot land this itself.
-#
-# #987: it does not run on pushes to main. `deploy-console.yml` already runs this exact
-# suite (typecheck, test, build, machine-readable surfaces) on every main push that touches apps/console or
-# packages/, so a main push used to build and test the console twice — measured on the 2026-12-10 push: both
-# workflows started at 17:55:28Z, console-ci took 2m26s on its own runner. The main-branch console gate is the
-# deploy workflow, which runs the same steps immediately before deploying; this file stays the gate for pull
-# requests and non-main branch pushes, so a lane branch is exercised before it reaches main.
-#
-# What it proves:
-#   - apps/console typechecks and builds under Next.js
-#   - apps/console tests pass (currently siwe-session + agent-manifest)
-#   - the machine-readable surfaces still render (llms.txt, llms-full.txt,
-#     .well-known/paystage.json) and the manifest parses as JSON
-#
-# It does NOT deploy. Deployment stays Dave's, from his Mac.
+# #2098: every check below comes from ci/checks.json via scripts/run-ci-checks.mjs, the same
+# machine-readable list `scripts/ci-local.mjs` reads. Path filters in `on:` are mirrored in the
+# manifest and proven equal by `scripts/check-ci-parity.mjs`.
 
 name: console-ci
 
@@ -68,108 +53,19 @@ jobs:
 
       - name: Build workspace packages
         working-directory: .
-        run: npm run build
+        run: node scripts/run-ci-checks.mjs --workflow console-ci.yml --set build
 
       - name: Install console dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npx tsc --noEmit
-
-      # #1104: one query-boundary decoder. The guard is syntax-only, so it belongs beside the compile it
-      # describes rather than in the root workflow that never sees apps/console.
-      - name: Check the numeric decode boundary
+      - name: Shared checks (console typecheck and static guards)
         working-directory: .
-        run: |
-          node scripts/check-numeric-decode.mjs
-          node --test scripts/check-numeric-decode.test.mjs
-          # #1106: amount_usdc is selected ::text and decoded exactly in the statement, accrual, roll-up and board paths.
-          node scripts/check-numeric-boundary.mjs
+        run: node scripts/run-ci-checks.mjs --workflow console-ci.yml --set precheck
 
-      # #562: 402board.com is served from this app. The guard is source-only, but it belongs in the workflow that
-      # compiles the routes it checks.
-      - name: Check the 402board site
+      - name: Shared checks (console tests)
         working-directory: .
-        run: |
-          node scripts/check-board-site.mjs
-          node --test scripts/check-board-site.test.mjs
-          node scripts/check-api-catalog.mjs
-          node --test scripts/check-api-catalog.test.mjs
-          node scripts/check-mcp-x402-superset.mjs
-          node --test scripts/check-mcp-x402-superset.test.mjs
-          node scripts/gen-refund-terms.mjs --check
-          node --test scripts/gen-refund-terms.test.mjs
-          node --test scripts/check-refund-convention.test.mjs
-          node --test scripts/check-board-sitemap.test.mjs
-          node scripts/check-fleet-sellers.mjs
-          node --test scripts/check-fleet-sellers.test.mjs
-          node scripts/check-wallet-noun.mjs
-          node --test scripts/check-wallet-noun.test.mjs
-          node scripts/check-ax1-key-attribution.mjs
-          node --test scripts/check-ax1-key-attribution.test.mjs
-          # #1589: the Coinbase Wallet placement is not a seller, and its three x402 buyer channels carry their gates.
-          node scripts/check-coinbase-wallet-channels.mjs
-          node --test scripts/check-coinbase-wallet-channels.test.mjs
-          node scripts/check-market-count-units.mjs
-          node --test scripts/check-market-count-units.test.mjs
-          # #1861/R820: the 30-day sum refusal and the market's dated 7-day copy.
-          node scripts/check-market-thirty-day.mjs
-          node --test scripts/check-market-thirty-day.test.mjs
+        run: node scripts/run-ci-checks.mjs --workflow console-ci.yml --set test
 
-      # #959: the /mcp page renders a manifest generated from packages/mcp. Re-derive it here so a
-      # package change that did not re-emit the page fails before the build, not after the deploy.
-      - name: Check the MCP page manifest is current
+      - name: Shared checks (console build and machine-readable surfaces)
         working-directory: .
-        run: node apps/console/scripts/emit-mcp-manifest.mjs --check
-
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
-
-      # The three agent-facing routes are the reason this check exists: they are
-      # generated from one manifest and a broken generator is invisible in a
-      # typecheck. Serve the built app and assert each one answers.
-      - name: Verify machine-readable surfaces
-        run: |
-          set -euo pipefail
-          npx next start -p 3007 &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
-
-          for attempt in $(seq 1 30); do
-            if curl -fsS -o /dev/null http://localhost:3007/; then break; fi
-            sleep 1
-          done
-
-          check() {
-            local path="$1" expect="$2"
-            local code
-            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3007${path}")
-            if [ "$code" != "$expect" ]; then
-              echo "FAIL ${path} -> ${code} (expected ${expect})"
-              exit 1
-            fi
-            echo "ok   ${path} -> ${code}"
-          }
-
-          check / 200
-          check /console 200
-          check /llms.txt 200
-          check /llms-full.txt 200
-          check /.well-known/paystage.json 200
-
-          curl -fsS http://localhost:3007/.well-known/paystage.json \
-            | node -e '
-              let raw = "";
-              process.stdin.on("data", (c) => (raw += c));
-              process.stdin.on("end", () => {
-                const m = JSON.parse(raw);
-                const fail = (msg) => { console.error("FAIL " + msg); process.exit(1); };
-                if (m.holds_keys !== false) fail("manifest must state holds_keys: false");
-                if (!Array.isArray(m.tools) || m.tools.length === 0) fail("manifest lists no tools");
-                if (!m.package_versions || !m.package_versions["@paystage/mcp"]) fail("manifest is missing package versions");
-                console.log("ok   manifest: " + m.tools.length + " tools, mcp@" + m.package_versions["@paystage/mcp"]);
-              });
-            '
+        run: node scripts/run-ci-checks.mjs --workflow console-ci.yml --set build-console

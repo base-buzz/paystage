@@ -95,13 +95,20 @@ export function readDemoPassCap({ root = REPO_ROOT } = {}) {
   const archive = readFileSync(resolve(root, DEMO_PASS_PATH));
   const pass = JSON.parse(readZipEntry(archive, "pass.json").toString("utf8"));
 
-  const secondary = pass?.generic?.secondaryFields;
-  if (!Array.isArray(secondary)) throw new Error("pass-cap: pass.json has no generic.secondaryFields");
-  const field = (key) => secondary.find((candidate) => candidate?.key === key)?.value;
-  const perPaymentText = field("percall");
-  const windowAmountText = field("dailycap");
+  // #1521: the demo archive carries posterGeneric + storeCard; read the fallback (or the poster).
+  const style = pass?.storeCard ?? pass?.posterGeneric;
+  if (!style) throw new Error("pass-cap: pass.json has no storeCard or posterGeneric style");
+  const primary = style.primaryFields;
+  const secondary = style.secondaryFields;
+  if (!Array.isArray(primary) || !Array.isArray(secondary)) {
+    throw new Error("pass-cap: pass.json has no style fields to read the cap from");
+  }
+  const field = (key) => secondary.find((candidate) => candidate?.key === key)?.value
+    ?? primary.find((candidate) => candidate?.key === key)?.value;
+  const perPaymentText = field("per_payment") ?? field("percall");
+  const windowAmountText = field("remaining") ?? field("dailycap");
 
-  const backFields = pass?.generic?.backFields;
+  const backFields = style.backFields;
   const limits = Array.isArray(backFields) ? backFields.find((candidate) => candidate?.key === "limits")?.value : undefined;
   const windowMatch = /per\s+(\d+)\s*(h|hours?)\b/i.exec(String(limits ?? ""));
   if (!windowMatch) throw new Error("pass-cap: the pass's LIMITS field does not state an hourly window");

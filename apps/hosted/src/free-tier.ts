@@ -46,6 +46,14 @@ export const INTEL402_FREE_PATHS = ["/v1/intel402/seller", "/v1/intel402/categor
 export const INTEL402_FREE_DAILY_LIMIT = 20;
 export const NZ_ENTITY_FREE_DAILY_LIMIT = 100;
 
+/**
+ * The property underwriting product's free allowance: **25 calls/day**, so a developer can read one
+ * real cross-county answer before acquiring USDC. Its own bucket, like the NZ entity allowance: two
+ * products with different limits must not drain each other.
+ */
+export const PROPERTY_FREE_PATH = "/v1/property/underwrite";
+export const PROPERTY_FREE_DAILY_LIMIT = 25;
+
 type Bucket = { day: number; used: number };
 
 /** The account fields the free tier needs to count an allowance. */
@@ -151,6 +159,14 @@ export function consumeNzEntityFreeCall(req: Request, cfg: FreeTierConfig = {}, 
 }
 
 /** The intel402 allowance. One bucket for all four routes: a caller who has spent the day's twenty does not get eighty. */
+/** The property product's POST allowance. */
+export function consumePropertyFreeCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
+  const limit = cfg.dailyLimit ?? PROPERTY_FREE_DAILY_LIMIT;
+  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
+  return consumeAllowance(req, limit, "property", account);
+}
+
+/** The intel402 allowance. One bucket for all three routes: a caller who has spent the day's twenty does not get sixty. */
 export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
   const limit = cfg.dailyLimit ?? INTEL402_FREE_DAILY_LIMIT;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
@@ -178,6 +194,21 @@ export function secondsUntilFreeTierReset(now = Date.now()): number {
   return Math.max(0, Math.ceil((nextDay - now) / 1000));
 }
 
+/** A body counts as a property query only when it names at least one lookup key. */
+async function looksLikePropertyQuery(req: Request): Promise<boolean> {
+  try {
+    const body = (await req.clone().json()) as unknown;
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return false;
+    const input = body as Record<string, unknown>;
+    return ["address", "parcel_id", "parcelId", "apn", "pin", "owner"].some((key) => {
+      const value = input[key];
+      return typeof value === "string" && value.trim().length > 0;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler {
   const enabled = cfg.enabled ?? true;
   const limit = cfg.dailyLimit ?? 1000;
@@ -185,7 +216,8 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
   return async (c, next) => {
     const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as CallerAccount | null;
     const isNzEntity = c.req.method === "GET" && c.req.path === NZ_ENTITY_FREE_PATH;
-    if (!enabled || (!isNzEntity && (c.req.method !== "POST" || !FREE_PATHS.has(c.req.path)))) return next();
+    const isProperty = c.req.method === "POST" && c.req.path === PROPERTY_FREE_PATH;
+    if (!enabled || (!isNzEntity && !isProperty && (c.req.method !== "POST" || !FREE_PATHS.has(c.req.path)))) return next();
 
     // Test hook: `x-paystage-force-payment: 1` opts a caller that labels itself as our load out of the free tier,
     // so the settlement path can be exercised on demand. Without it, a funded wallet can never pay from an IP that
@@ -225,6 +257,32 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
       }
       c.set("nzEntityFree", true);
       c.set("nzEntityFreeRemaining", call.remaining);
+      c.header("x-paystage-free-tier", "free");
+      c.header("x-paystage-free-remaining", String(call.remaining));
+      await next();
+      return;
+    }
+
+    /**
+     * The property product's free allowance: 25 calls/day, counted only for a body with a real lookup
+     * key. A bare probe or a malformed body reaches the x402 challenge instead of burning a call.
+     */
+    if (isProperty) {
+      if (!(await looksLikePropertyQuery(c.req.raw))) {
+        c.header("x-paystage-free-tier", "not-a-query");
+        return next();
+      }
+      const call = consumePropertyFreeCall(
+        c.req.raw,
+        { enabled: true, dailyLimit: PROPERTY_FREE_DAILY_LIMIT },
+        account,
+      );
+      if (!call.allowed) {
+        c.header("x-paystage-free-tier", "exhausted");
+        return next();
+      }
+      c.set("propertyFree", true);
+      c.set("propertyFreeRemaining", call.remaining);
       c.header("x-paystage-free-tier", "free");
       c.header("x-paystage-free-remaining", String(call.remaining));
       await next();

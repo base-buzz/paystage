@@ -10,9 +10,10 @@
  * asset uploaded to Wallet, the hero the lander renders and the 2x image an article embeds are three outputs of one
  * layout function and cannot drift into three drawings.
  *
- * Sizes are Apple's, from `docs/proposals/vouch-pass-face.md` (storeCard): strip 375×123 @1x (750×246 @2x), logo
- * 160×50, icon 29/58/87. The article mock is the whole face at 2× — a bare card on paper, never a phone frame,
- * because a mocked-up phone is a claim about an integration that has not shipped.
+ * Sizes are Apple's and the accepted vault preview (#1521): background 375×520 (@2x 750×1040, @3x 1125×1560),
+ * strip 375×123 @1x (750×246 @2x), logo 160×50 @1x (320×100 @2x, wordmark-free), icon 29/58/87. The article mock
+ * is the whole face at 2× — a bare card, never a phone frame, because a mocked-up phone is a claim about an
+ * integration that has not shipped.
  *
  * Exit 0 wrote everything · 2 no usable font (a render with no font is a grid of tofu boxes, so this refuses
  * rather than shipping one) · 3 sharp is not installed · 4 a write failed.
@@ -23,6 +24,7 @@ import { join, resolve } from "node:path";
 import {
   faceIdSheetSvg,
   mandatePageSvg,
+  passBackgroundSvg,
   passFaceSvg,
   passIconSvg,
   passLogoSvg,
@@ -139,14 +141,20 @@ const FACE = {
   expiresAt: arg("expires-at", "2027-01-31T00:00:00Z"),
   agent: arg("agent", "Grok Bot"),
   agentVia: arg("agent-via", "via Grok · research"),
+  status: arg("status", "SNAPSHOT"),
+  payees: arg("payees", "openai.com +2"),
 };
 
 /** every asset, with the size Apple asks for */
 const ASSETS = [
   { file: "pass-face@2x.png", svg: () => passFaceSvg({ ...FACE, width: 750 }), expect: [750, 1035], note: "article mock, bare card at 2x" },
-  { file: "strip.png", svg: () => passStripSvg({ width: 375, height: 123, revoked }), expect: [375, 123], note: "Wallet strip @1x" },
-  { file: "strip@2x.png", svg: () => passStripSvg({ width: 750, height: 246, revoked }), expect: [750, 246], note: "Wallet strip @2x" },
-  { file: "logo.png", svg: () => passLogoSvg({ width: 160, height: 50 }), expect: [160, 50], note: "Wallet logo" },
+  { file: "background.png", svg: () => passBackgroundSvg({ width: 375, height: 520 }), expect: [375, 520], note: "posterGeneric background @1x" },
+  { file: "background@2x.png", svg: () => passBackgroundSvg({ width: 750, height: 1040 }), expect: [750, 1040], note: "posterGeneric background @2x" },
+  { file: "background@3x.png", svg: () => passBackgroundSvg({ width: 1125, height: 1560 }), expect: [1125, 1560], note: "posterGeneric background @3x" },
+  { file: "strip.png", svg: () => passStripSvg({ width: 375, height: 123 }), expect: [375, 123], note: "Wallet strip @1x, flat vault body" },
+  { file: "strip@2x.png", svg: () => passStripSvg({ width: 750, height: 246 }), expect: [750, 246], note: "Wallet strip @2x, flat vault body" },
+  { file: "logo.png", svg: () => passLogoSvg({ width: 160, height: 50 }), expect: [160, 50], note: "Wallet logo @1x, wordmark-free mark" },
+  { file: "logo@2x.png", svg: () => passLogoSvg({ width: 320, height: 100 }), expect: [320, 100], note: "Wallet logo @2x, wordmark-free mark" },
   { file: "icon.png", svg: () => passIconSvg({ width: 29, height: 29, revoked }), expect: [29, 29], note: "Wallet icon @1x" },
   { file: "icon@2x.png", svg: () => passIconSvg({ width: 58, height: 58, revoked }), expect: [58, 58], note: "Wallet icon @2x" },
   { file: "icon@3x.png", svg: () => passIconSvg({ width: 87, height: 87, revoked }), expect: [87, 87], note: "Wallet icon @3x" },
@@ -230,25 +238,17 @@ for (const [file, state] of MARKS) {
 writeFileSync(join(OUT, "pass-face.svg"), passFaceSvg({ ...FACE, width: 750 }));
 
 /**
- * `@paystage/pass` carries its own copy of the icon and strip so the generator works outside the monorepo; its test
+ * `@paystage/pass` carries its own copy of every pass image so the generator works outside the monorepo; its test
  * compares those bytes with this directory. Writing them here keeps the copy honest instead of relying on someone
- * remembering `cp`. The logo is deliberately **not** copied: the package's logo is the Vouch sibling wordmark, and the
- * test asserts it differs from the site wordmark.
+ * remembering `cp`. Since #1521 the logo is the shared wordmark-free mark, so it is copied byte-for-byte too.
  */
 if (resolve(OUT) === resolve("apps/console/public/pass")) {
   const pkgAssets = "packages/pass/assets";
   mkdirSync(pkgAssets, { recursive: true });
-  for (const name of ["icon.png", "strip.png"]) {
+  for (const name of ASSETS.map((asset) => asset.file).filter((file) => file !== "pass-face@2x.png")) {
     copyFileSync(join(OUT, name), join(pkgAssets, name));
     written.push(`${name} → ${pkgAssets}/${name} (the @paystage/pass copy)`);
   }
-  // The Wallet header is white, so the package carries the **deep-ink** wordmark, not the paper variant the tinted
-  // poster uses. Generating it here keeps the pass's logo from drifting into the old PayStage block again.
-  const walletLogo = await sharp(Buffer.from(passLogoSvg({ width: 160, height: 50, ink: "deep" })))
-    .png({ compressionLevel: 9 })
-    .toBuffer();
-  writeFileSync(join(pkgAssets, "logo.png"), walletLogo);
-  written.push(`logo.png → ${pkgAssets}/logo.png (the Wallet deep-ink wordmark)`);
 }
 
 console.log(`render-pass-assets: ${written.length} asset(s) + the source SVG in ${OUT} (state ${STATE}, font ${fontDir})`);

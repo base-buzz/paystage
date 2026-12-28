@@ -77,18 +77,18 @@
     "pairExact": {
       "wallets": 445,
       "usd": 4922.66,
-      "transfers": 277421
+      "transfers7d": 277421
     },
     "pairAll": {
       "wallets": 449,
       "usd": 4941.21,
-      "transfers": 277530
+      "transfers7d": 277530
     },
     "providers": [
       {
         "key": "keyring",
         "label": "keyring-agent.blockchhub.link",
-        "payers": 5989,
+        "payers7d": 5989,
         "payees": [
           "0x17cd53C04D707eF0Dd615EF56c633f02915a7905"
         ],
@@ -99,7 +99,7 @@
       {
         "key": "ax1",
         "label": "console.ax1.vc + ax1-new.vercel.app",
-        "payers": 1215,
+        "payers7d": 1215,
         "payees": [
           "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
         ],
@@ -110,7 +110,7 @@
       {
         "key": "bitrefill_moonbeam",
         "label": "api.bitrefill.com + next.moonbeam.network",
-        "payers": 965,
+        "payers7d": 965,
         "payees": [
           "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
         ],
@@ -121,7 +121,7 @@
       {
         "key": "clashofcoins",
         "label": "x402.clashofcoins.com",
-        "payers": 478,
+        "payers7d": 478,
         "payees": [
           "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
         ],
@@ -132,7 +132,7 @@
       {
         "key": "xpay",
         "label": "www.api-xpay.com",
-        "payers": 442,
+        "payers7d": 442,
         "payees": [
           "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
         ],
@@ -143,7 +143,7 @@
       {
         "key": "vapinetwork",
         "label": "api.vapinetwork.ai (3 Base payees)",
-        "payers": 436,
+        "payers7d": 436,
         "payees": [
           "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
           "0x1cAa1962428382106Eb3f29B9719bdF797621C90",
@@ -156,7 +156,7 @@
       {
         "key": "coingecko",
         "label": "pro-api.coingecko.com",
-        "payers": 228,
+        "payers7d": 228,
         "payees": [
           "0x110cdBba7FE6434Ec4CE3464CC523942ad6Fb784"
         ],
@@ -167,7 +167,7 @@
       {
         "key": "blockrun",
         "label": "blockrun.ai",
-        "payers": 197,
+        "payers7d": 197,
         "payees": [
           "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
           "0x6e007731870ede419cfb31889cd5c4493cecb04c"

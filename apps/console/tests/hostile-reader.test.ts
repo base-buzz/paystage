@@ -1901,8 +1901,8 @@ const FIXTURE: readonly CountFixture[] = [
     exclusions:
       "moonbeam's own Solana payee GQcEn5p… is separate (1 transfer / $0.0001); EVM chains are a separate comparison, never merged into this count",
     artefact: "apps/console/src/lib/market-solana-leg.generated.json",
-    derivation: "SOLANA_LEG.sevenDay.transfers",
-    derive: () => SOLANA_LEG.sevenDay.transfers,
+    derivation: "SOLANA_LEG.sevenDay.transfers7d",
+    derive: () => SOLANA_LEG.sevenDay.transfers7d,
   },
   {
     id: "market-solana-leg.senders",

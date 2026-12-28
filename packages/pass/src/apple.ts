@@ -2,7 +2,8 @@
  * Build the Apple Wallet `.pkpass` for one mandate or one stored pass record.
  *
  * The archive is a ZIP containing exactly: `pass.json`, `icon.png`, `icon@2x.png`, `icon@3x.png`,
- * `logo.png`, `strip.png`, `manifest.json` (SHA-1 per file) and `signature` (detached PKCS#7 over the
+ * `logo.png`, `logo@2x.png`, `strip.png`, `strip@2x.png`, `background.png`, `background@2x.png`,
+ * `background@3x.png`, `manifest.json` (SHA-1 per file) and `signature` (detached PKCS#7 over the
  * manifest). It is signed only when a certificate is supplied; with no certificate it throws
  * `MissingPassCertificateError` rather than emitting an artefact a phone would reject.
  */
@@ -14,6 +15,7 @@ import { loadSigningIdentity, signManifest, type CertificateOptions } from "./ce
 import { InactiveMandateError, InvalidMandateError } from "./errors.js";
 import {
   assertSignedMandate,
+  formatPayees,
   mandateState,
   passFace,
   passFaceFromRecord,
@@ -73,16 +75,23 @@ export interface ApplePassArtifact {
  * sentence "issued under a signed mandate": the row is a record, not a signature, and a card is the last
  * place a false authority claim should survive.
  */
-function backFields(face: PassFace, live: boolean, signed: boolean) {
+function backFields(
+  face: PassFace,
+  live: boolean,
+  signed: boolean,
+  options: { includePrincipal?: boolean } = {},
+) {
   return [
+    ...(options.includePrincipal ? [field("acting_for", "PRINCIPAL", face.principal)] : []),
+    field("payees", "PAYEES", formatPayees(face.payees)),
     field(
       "about",
       "WHAT THIS IS",
       signed
-        ? "A Vouch spending pass issued under a signed mandate. It records what an agent was authorised to spend; it is not money and it cannot tap to pay."
-        : "A Vouch spending pass issued by VouchGuard for one account. It records the limits that account set for its agent; it is not money and it cannot tap to pay.",
+        ? "A VouchGuard spending pass issued under a signed mandate. This is a snapshot; the verify link is the live check. It records what an agent was authorised to spend; it is not money and it cannot tap to pay."
+        : "A VouchGuard spending pass, vouched by PayStage. This is a snapshot; the verify link is the live check. It records the spending limits set for an agent; it is not money and cannot tap to pay.",
     ),
-    field("verify", "VERIFY", face.verificationUrl),
+    field("verify", "VERIFY & MANAGE", face.verificationUrl),
     /**
      * The scope in plain words (#pass-mock): what the agent can buy and what it cannot. Both reviews asked for it, and the back is where a reader
      * goes once the face has raised the question.
@@ -111,9 +120,6 @@ function backFields(face: PassFace, live: boolean, signed: boolean) {
         `expires ${face.expiryLabel}`,
       ].join("; "),
     ),
-    ...(face.payees.length === 0
-      ? []
-      : [field("payees", "ALLOWED PAYEES", face.payees.join(", "))]),
     /**
      * #719: the back says which kind of pass this is. A pass with `webServiceURL` can be updated by a
      * push; one without it is a signed snapshot (#503). The two sentences must not both appear, because
@@ -172,14 +178,14 @@ function passJson(
     serialNumber: face.serial,
     teamIdentifier: identity.teamIdentifier,
     organizationName,
-    description: `Vouch spending pass for ${face.principal}`,
+    description: "VouchGuard spending pass",
     /**
-     * Apple requires exactly ONE style key. `storeCard` is the row's decision (#1036): a spending pass is
-     * a stored-value-shaped card, and it carries the limits as native fields.
+     * The accepted vault face (#1521): obsidian body, cream foreground and gold labels. No `logoText`: the
+     * wordmark-free mark is the logo itself.
      */
-    foregroundColor: "rgb(16,19,34)",
-    backgroundColor: "rgb(255,255,255)",
-    labelColor: "rgb(26,95,122)",
+    foregroundColor: "rgb(246, 238, 222)",
+    backgroundColor: "rgb(8, 10, 14)",
+    labelColor: "rgb(201, 169, 110)",
     /**
      * `expirationDate` is the row's own expiry, so Wallet can show the pass as expired without the device
      * asking anyone. It is a display fact, not a fresh authority.
@@ -187,35 +193,35 @@ function passJson(
     ...(options.expirationDate ? { expirationDate: options.expirationDate } : {}),
     /** A revoked row becomes a voided pass, never a fresh-looking one. */
     ...(options.voided ? { voided: true } : {}),
-    storeCard: {
-      /**
-       * #1079: the network is a native field when the record names one. A record that names no network
-       * prints no line — there is no default chain and no "any" placeholder.
-       */
-      headerFields: face.networkLine === null ? [] : [field("networks", "NETWORKS", face.networkLine)],
-      /** StoreCard allows one primary field; the limit is the one a holder needs first. */
-      primaryFields: [field("limit", "UP TO", face.perPayment)],
-      /**
-       * No PER PURCHASE: the primary already says UP TO $X. The strip carries only the primary, so the band behind
-       * the limit is art-free and the native fields below are DAILY CAP, LIFETIME CAP, EXPIRES and ACTING FOR.
-       * VERIFY/PASS left the face because the short code printed there did not resolve; the QR and the back field
-       * carry the URL and the serial. (Screenshot review, 2026-12-15: fields painted over the old strip art.)
-       */
-      secondaryFields: [
-        field("dailycap", "DAILY CAP", face.windowAmount),
-        /**
-         * #1079: the lifetime cap is its own lane. A stored pass with `max_total_usdc` prints it; a
-         * signed mandate with only one rolling window leaves it out rather than re-labelling that window.
-         */
-        ...(face.totalCapLabel === null ? [] : [field("totalcap", "LIFETIME CAP", face.totalCapLabel)]),
+    /**
+     * `posterGeneric` is the primary face on iOS 27 and `storeCard` is the fallback on older Wallet. Both
+     * are emitted from the same `PassFace` and back-field builder, so they cannot disagree about a limit,
+     * status or payee. The status is `SNAPSHOT`: the face never invents a live remaining number.
+     */
+    posterGeneric: {
+      headerFields: [field("agent", "AGENT", face.agent)],
+      primaryFields: [
+        field("remaining", "DAILY CEILING (SNAPSHOT)", face.windowAmount),
+        field("per_payment", "PER PURCHASE", face.perPayment),
+      ],
+      footerFields: [
         field("expires", "EXPIRES", face.expiryLabel),
-        field("actingfor", "ACTING FOR", face.principal),
+        field("status", "STATUS", face.status),
       ],
-      auxiliaryFields: [
-        field("issuedby", "ISSUED BY", "PayStage"),
-        field("fundedby", "FUNDED BY", face.fundedFrom ?? "account credits"),
+      backFields: backFields(face, webService !== null, options.signed, { includePrincipal: true }),
+    },
+    storeCard: {
+      headerFields: [field("agent", "AGENT", face.agent)],
+      primaryFields: [field("remaining", "DAILY CEILING (SNAPSHOT)", face.windowAmount)],
+      secondaryFields: [
+        field("per_payment", "PER PURCHASE", face.perPayment),
+        field("status", "STATUS", face.status),
+        field("expires", "EXPIRES", face.expiryLabel),
+        ...(face.networkLine === null ? [] : [field("networks", "NETWORKS", face.networkLine)]),
+        ...(face.totalCapLabel === null ? [] : [field("totalcap", "LIFETIME CAP", face.totalCapLabel)]),
       ],
-      backFields: backFields(face, webService !== null, options.signed),
+      auxiliaryFields: [field("acting_for", "PRINCIPAL", face.principal)],
+      backFields: backFields(face, webService !== null, options.signed, { includePrincipal: false }),
     },
     ...(webService === null ? {} : { webServiceURL: webService.url, authenticationToken: webService.token }),
     barcodes: [
@@ -265,24 +271,32 @@ async function buildArchive(face: PassFace, options: ArchiveOptions): Promise<Ap
   });
   const passJsonBytes = Buffer.from(`${JSON.stringify(pass, null, 2)}\n`, "utf8");
 
-  const files: Record<string, string> = {
-    "pass.json": createHash("sha1").update(passJsonBytes).digest("hex"),
-    "icon.png": createHash("sha1").update(assets.icon).digest("hex"),
-    "icon@2x.png": createHash("sha1").update(assets.icon2x).digest("hex"),
-    "icon@3x.png": createHash("sha1").update(assets.icon3x).digest("hex"),
-    "logo.png": createHash("sha1").update(assets.logo).digest("hex"),
-    "strip.png": createHash("sha1").update(assets.strip).digest("hex"),
-  };
+  /**
+   * Every asset the package loads is in the manifest and the ZIP (#1521): the `posterGeneric`
+   * background set and the @2x logo/strip pairs are new, and a file the package reads without shipping
+   * would only fail on a phone.
+   */
+  const archiveFiles: Array<[string, Buffer]> = [
+    ["pass.json", passJsonBytes],
+    ["icon.png", assets.icon],
+    ["icon@2x.png", assets.icon2x],
+    ["icon@3x.png", assets.icon3x],
+    ["logo.png", assets.logo],
+    ["logo@2x.png", assets.logo2x],
+    ["strip.png", assets.strip],
+    ["strip@2x.png", assets.strip2x],
+    ["background.png", assets.background],
+    ["background@2x.png", assets.background2x],
+    ["background@3x.png", assets.background3x],
+  ];
+  const files: Record<string, string> = Object.fromEntries(
+    archiveFiles.map(([name, data]) => [name, createHash("sha1").update(data).digest("hex")]),
+  );
   const manifest = Buffer.from(`${JSON.stringify(files, null, 2)}\n`, "utf8");
   const signature = await signManifest(manifest, identity, { signingTime: options.signingTime });
 
   const entries: ZipEntry[] = [
-    { name: "pass.json", data: passJsonBytes },
-    { name: "icon.png", data: assets.icon },
-    { name: "icon@2x.png", data: assets.icon2x },
-    { name: "icon@3x.png", data: assets.icon3x },
-    { name: "logo.png", data: assets.logo },
-    { name: "strip.png", data: assets.strip },
+    ...archiveFiles.map(([name, data]) => ({ name, data })),
     { name: "manifest.json", data: manifest },
     { name: "signature", data: signature },
   ];

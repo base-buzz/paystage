@@ -22,6 +22,7 @@ import {
   SURFACES,
   evaluateDiscoverySources,
   evaluateDiscoverySetAlignment,
+  evaluateToolSetParity,
   evaluateX402SourceParity,
 } from "./check-agent-discovery.mjs";
 
@@ -64,18 +65,20 @@ function reader(root) {
   };
 }
 
-test("the real declarations satisfy all eight source assertions", () => {
+test("the real declarations satisfy all eight source assertions plus the tool-set parity", () => {
   const root = fixture();
   try {
     const { assertions, problems } = evaluateDiscoverySources(reader(root));
-    assert.equal(assertions.length, 8);
+    assert.equal(assertions.length, 9);
     assert.deepEqual(problems, []);
     // Every surface/file pair is present exactly once — four files on two hosts.
-    assert.equal(new Set(assertions.map((a) => a.name)).size, 8);
+    assert.equal(new Set(assertions.map((a) => a.name)).size, 9);
     assert.deepEqual(
-      assertions.map((a) => `${a.name}`),
+      assertions.slice(0, 8).map((a) => `${a.name}`),
       SURFACES.flatMap((surface) => DISCOVERY_FILES.map((file) => `${surface.host} ${file.path}`)),
     );
+    assert.match(assertions[8].name, /\/\.well-known\/paystage\.json same tool set and count/);
+    assert.equal(assertions[8].ok, true, assertions[8].detail);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -238,6 +241,164 @@ test("a divergent asserted set without the explanatory sentence is red (#1247)",
     const explained = evaluateDiscoverySetAlignment(reader(root));
     assert.equal(explained.ok, true, explained.detail);
     assert.match(explained.detail, /states why the probe covers 6/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * #2060: the manifest parity is exact and the count is checked.
+ *
+ * `evaluateToolSetParity` is pure, so each failure is tripped with no network and no tree. Order is not required (a
+ * reversed apex passes); a missing tool, an extra tool and a wrong `tool_count` each fail and name what is wrong.
+ */
+const EXPECTED = ["evaluate_mcp_payment", "list_outstanding_auths", "evaluate_outstanding_auths"];
+
+const toolSetParity = (overrides = {}) =>
+  evaluateToolSetParity({
+    apiTools: EXPECTED,
+    apexTools: EXPECTED,
+    apiToolCount: EXPECTED.length,
+    apexToolCount: EXPECTED.length,
+    expectedTools: EXPECTED,
+    ...overrides,
+  });
+
+test("an exact tool set with true counts passes and order is not required (#2060)", () => {
+  const exact = toolSetParity();
+  assert.equal(exact.ok, true, exact.detail);
+  assert.deepEqual(exact.problems, []);
+
+  const reversed = toolSetParity({ apexTools: [...EXPECTED].reverse() });
+  assert.equal(reversed.ok, true, reversed.detail);
+});
+
+test("a manifest missing a tool fails and names it (#2060)", () => {
+  const missing = "evaluate_outstanding_auths";
+  const result = toolSetParity({
+    apexTools: EXPECTED.filter((tool) => tool !== missing),
+    apexToolCount: EXPECTED.length - 1,
+  });
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.problems.includes(`apex tools[] is missing ${missing} present on the api`),
+    result.detail,
+  );
+  assert.ok(result.problems.includes(`apex tools[] is missing ${missing} from TOOL_NAMES`), result.detail);
+});
+
+test("a manifest adding an extra tool fails and names it (#2060)", () => {
+  const extra = "evaluate_extra_tool";
+  const result = toolSetParity({ apexTools: [...EXPECTED, extra], apexToolCount: EXPECTED.length + 1 });
+  assert.equal(result.ok, false);
+  assert.ok(result.problems.includes(`apex tools[] has extra ${extra} not on the api`), result.detail);
+  assert.ok(result.problems.includes(`apex tools[] has extra ${extra} not in TOOL_NAMES`), result.detail);
+});
+
+test("a wrong tool_count fails against tools.length and TOOL_NAMES.length separately (#2060)", () => {
+  // The stated count is wrong while the list is right: both count rules fire.
+  const wrong = toolSetParity({ apiToolCount: 2 });
+  assert.equal(wrong.ok, false);
+  assert.ok(wrong.problems.includes("api tool_count 2 !== tools.length 3"), wrong.detail);
+  assert.ok(wrong.problems.includes("api tool_count 2 !== TOOL_NAMES.length 3"), wrong.detail);
+
+  // The list is short and the count matches it: tools.length passes, TOOL_NAMES.length still fails.
+  const short = toolSetParity({ apiTools: EXPECTED.slice(0, 2), apiToolCount: 2 });
+  assert.equal(short.ok, false);
+  assert.ok(short.problems.includes("api tool_count 2 !== TOOL_NAMES.length 3"), short.detail);
+  assert.ok(!short.problems.includes("api tool_count 2 !== tools.length 2"), short.detail);
+});
+
+test("source mode fails when the apex manifest drops a tool (#2060)", () => {
+  const root = fixture();
+  try {
+    const file = join(root, "apps/console/src/lib/agent-manifest.ts");
+    const source = readFileSync(file, "utf8");
+    const broken = source.replace(/\n  \{\n    name: "evaluate_velocity",[\s\S]*?\n  \},/, "");
+    assert.notEqual(broken, source, "fixture mutation did not match the evaluate_velocity entry");
+    writeFileSync(file, broken);
+    const { problems } = evaluateDiscoverySources(reader(root));
+    assert.ok(
+      problems.some((problem) => /apex tools\[\] is missing evaluate_velocity present on the api/.test(problem)),
+      problems.join("\n"),
+    );
+    assert.ok(
+      problems.some((problem) => /apex tools\[\] is missing evaluate_velocity from TOOL_NAMES/.test(problem)),
+      problems.join("\n"),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("source mode fails when the apex manifest adds an extra tool (#2060)", () => {
+  const root = fixture();
+  try {
+    const file = join(root, "apps/console/src/lib/agent-manifest.ts");
+    const source = readFileSync(file, "utf8");
+    const broken = source.replace(
+      "\n];\n\nexport const PAYSTAGE_MANIFEST",
+      [
+        "",
+        "  {",
+        '    name: "evaluate_extra_tool",',
+        '    package: "@paystage/mcp",',
+        '    summary: "not registered by the server",',
+        "    decisions: [],",
+        '    input: "x",',
+        '    output: "x",',
+        '    network: "none",',
+        "  },",
+        "];",
+        "",
+        "export const PAYSTAGE_MANIFEST",
+      ].join("\n"),
+    );
+    assert.notEqual(broken, source, "fixture mutation did not match the end of TOOLS");
+    writeFileSync(file, broken);
+    const { problems } = evaluateDiscoverySources(reader(root));
+    assert.ok(
+      problems.some((problem) => /apex tools\[\] has extra evaluate_extra_tool not on the api/.test(problem)),
+      problems.join("\n"),
+    );
+    assert.ok(
+      problems.some((problem) => /apex tools\[\] has extra evaluate_extra_tool not in TOOL_NAMES/.test(problem)),
+      problems.join("\n"),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("source mode fails on a wrong tool_count in the API route (#2060)", () => {
+  const root = fixture();
+  try {
+    const file = join(root, "apps/hosted/src/routes/well-known-manifest.ts");
+    const source = readFileSync(file, "utf8");
+    const broken = source.replace("tool_count: TOOL_NAMES.length,", "tool_count: 9,");
+    assert.notEqual(broken, source, "fixture mutation did not match the tool_count line");
+    writeFileSync(file, broken);
+    const { problems } = evaluateDiscoverySources(reader(root));
+    assert.ok(problems.some((problem) => /api tool_count 9 !== tools\.length 10/.test(problem)), problems.join("\n"));
+    assert.ok(
+      problems.some((problem) => /api tool_count 9 !== TOOL_NAMES\.length 10/.test(problem)),
+      problems.join("\n"),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("source mode reads and checks an apex tool_count when one is stated (#2060)", () => {
+  const root = fixture();
+  try {
+    const file = join(root, "apps/console/src/lib/agent-manifest.ts");
+    const source = readFileSync(file, "utf8");
+    const broken = source.replace("  tools: TOOLS,\n", "  tools: TOOLS,\n  tool_count: 9,\n");
+    assert.notEqual(broken, source, "fixture mutation did not match the tools line");
+    writeFileSync(file, broken);
+    const { problems } = evaluateDiscoverySources(reader(root));
+    assert.ok(problems.some((problem) => /apex tool_count 9 !== tools\.length 10/.test(problem)), problems.join("\n"));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
