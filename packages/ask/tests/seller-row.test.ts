@@ -24,7 +24,7 @@ const ASK: AskInput = {
   period: "day",
   issuer: "stablecoin",
   sellerRowUrl: "https://402board.com/api/board/seller/0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
-  as_of: NOW.toISOString(),
+  as_of: "2026-12-14",
 };
 
 describe("@paystage/ask — the seller's board row", () => {

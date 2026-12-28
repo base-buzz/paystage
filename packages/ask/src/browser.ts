@@ -87,15 +87,30 @@ function parseTimestamp(value: unknown, field: string): string {
  * single script with no runtime imports); `presentedAt` is the legacy alias, and a fetch or
  * generation time is never read as a date.
  */
+function isRealUtcDate(text: string): boolean {
+  const ms = Date.parse(`${text}T00:00:00.000Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === text;
+}
+
+/**
+ * Accepted input: `YYYY-MM-DD` or an ISO-8601 datetime with a zone. The published value is always
+ * the UTC date `YYYY-MM-DD`; a datetime is truncated to its UTC date (#2022, R855). Non-dates
+ * such as `rolling_probes` or `2024` are refused.
+ */
 function parseAsOfField(value: unknown): string {
   if (typeof value !== "string" || value.trim() === "") throw new Error("as_of must be an ISO 8601 date or timestamp");
   const text = value.trim();
-  if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(text)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    if (!isRealUtcDate(text)) throw new Error(`as_of is not a real calendar date: ${JSON.stringify(text)}`);
+    return text;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(text)) {
     throw new Error(`as_of must be an ISO 8601 date or timestamp: ${JSON.stringify(text)}`);
   }
+  if (!isRealUtcDate(text.slice(0, 10))) throw new Error(`as_of is not a real calendar date: ${JSON.stringify(text)}`);
   const ms = Date.parse(text);
   if (!Number.isFinite(ms)) throw new Error(`as_of is not a parseable date: ${JSON.stringify(text)}`);
-  return text.length === 10 ? text : new Date(ms).toISOString();
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
 function requireHttpUrl(value: unknown, field: string): string {
@@ -129,7 +144,7 @@ export function normalizeBrowserAsk(input: unknown, options: { now?: Date } = {}
   const asOfSource = input.as_of ?? input.presentedAt;
   const asOf =
     asOfSource === undefined || asOfSource === null
-      ? now.toISOString()
+      ? now.toISOString().slice(0, 10)
       : parseAsOfField(asOfSource);
 
   const rawSeller = input.seller;

@@ -12,7 +12,15 @@ import {
   buildRoutesConfig,
   type X402Config,
 } from "../src/x402.js";
-import { PROVENANCE_JSON_SCHEMA, provenanceDescription } from "../src/provenance-extension.js";
+import {
+  AS_OF_RAW_SHAPES,
+  AS_OF_SCHEMA_PATTERN,
+  INTEL402_PROVENANCE_AS_OF,
+  PROVENANCE_JSON_SCHEMA,
+  isPublishedAsOf,
+  normaliseAsOf,
+  provenanceDescription,
+} from "../src/provenance-extension.js";
 
 /**
  * #1824 — `paystage.provenance` on every derived-data challenge, plus its public JSON Schema.
@@ -20,6 +28,10 @@ import { PROVENANCE_JSON_SCHEMA, provenanceDescription } from "../src/provenance
  * The four fields are `{source, datasetVersion, as_of, snapshotId}`. The challenge is what a buyer
  * reads before paying, so the test reads the actual `PAYMENT-REQUIRED` header from the app and
  * re-derives the id from the committed snapshot bytes — not from the exported constant.
+ *
+ * #2022 / R855: `as_of` is an ISO-8601 date in UTC (`YYYY-MM-DD`). A datetime is accepted on input
+ * and truncated to its UTC date, naming the raw shape it came from; non-dates such as
+ * `rolling_probes` and `2024` are rejected.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SNAPSHOT_REL = "apps/hosted/src/intel402-snapshot.generated.json";
@@ -161,5 +173,78 @@ describe("#1824 paystage.provenance on derived-data challenges", () => {
     expect(provenanceDescription("Q?")).toBe(
       "Q? Derived from PayStage intel402 snapshot (datasetVersion intel402-seller-snapshot/v2, as_of 2026-12-01); exact id in paystage.provenance.",
     );
+  });
+
+  it("publishes as_of as an ISO-8601 UTC date (YYYY-MM-DD), not a datetime", () => {
+    expect(INTEL402_PROVENANCE.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(isPublishedAsOf(INTEL402_PROVENANCE.as_of)).toBe(true);
+    expect(INTEL402_PROVENANCE_AS_OF).toEqual({
+      value: INTEL402_PROVENANCE.as_of,
+      rawShape: "date",
+      raw: INTEL402_PROVENANCE.as_of,
+    });
+    expect(isPublishedAsOf("2026-12-01T00:00:00.000Z")).toBe(false);
+    expect(isPublishedAsOf("rolling_probes")).toBe(false);
+    expect(isPublishedAsOf("2024")).toBe(false);
+  });
+
+  it("accepts a datetime and truncates to the UTC date, naming the raw shape beside the value", () => {
+    expect([...AS_OF_RAW_SHAPES]).toEqual(["date", "iso-datetime-utc", "iso-datetime-offset"]);
+    expect(normaliseAsOf("2026-12-01")).toEqual({ value: "2026-12-01", rawShape: "date", raw: "2026-12-01" });
+    expect(normaliseAsOf("2026-11-20T00:00:00.000Z")).toEqual({
+      value: "2026-11-20",
+      rawShape: "iso-datetime-utc",
+      raw: "2026-11-20T00:00:00.000Z",
+    });
+    expect(normaliseAsOf("2026-12-01T23:59:59Z")).toEqual({
+      value: "2026-12-01",
+      rawShape: "iso-datetime-utc",
+      raw: "2026-12-01T23:59:59Z",
+    });
+    // An offset datetime is converted to its UTC instant before truncation.
+    expect(normaliseAsOf("2026-12-01T00:30:00+13:00")).toEqual({
+      value: "2026-11-30",
+      rawShape: "iso-datetime-offset",
+      raw: "2026-12-01T00:30:00+13:00",
+    });
+    expect(normaliseAsOf("2026-12-01T23:30:00-05:00")).toEqual({
+      value: "2026-12-02",
+      rawShape: "iso-datetime-offset",
+      raw: "2026-12-01T23:30:00-05:00",
+    });
+  });
+
+  it("rejects non-dates instead of coercing them", () => {
+    for (const bad of [
+      "rolling_probes",
+      "2024",
+      "1791884931",
+      1791884931,
+      "2026-13-01",
+      "2026-02-30",
+      "2026-12-01T00:00:00",
+      "yesterday",
+      "",
+      null,
+      undefined,
+      {},
+    ]) {
+      expect(normaliseAsOf(bad), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it("publishes the format contract in the served JSON Schema", () => {
+    const asOf = (PROVENANCE_JSON_SCHEMA.properties as Record<string, { pattern?: string; description?: string }>).as_of;
+    expect(asOf).toBeTruthy();
+    expect(asOf?.pattern).toBe(AS_OF_SCHEMA_PATTERN);
+    const re = new RegExp(asOf?.pattern as string);
+    expect(re.test("2026-12-01")).toBe(true);
+    expect(re.test("2026-11-20T00:00:00.000Z")).toBe(true);
+    expect(re.test("rolling_probes")).toBe(false);
+    expect(re.test("2024")).toBe(false);
+    expect(asOf?.description).toContain("YYYY-MM-DD");
+    expect(asOf?.description).toContain("UTC");
+    expect(asOf?.description).toContain("truncated");
+    expect(asOf?.description).toContain("rolling_probes");
   });
 });

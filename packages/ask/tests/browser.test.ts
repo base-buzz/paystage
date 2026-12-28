@@ -18,7 +18,7 @@ const ASK: AskInput = {
   issuer: { kind: "stablecoin", mandateEndpoint: "/api/mandate" },
   sellerRowUrl: "https://402board.com/api/board/seller/0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
   trust: { verifiedPayee: true, denyList: "clear", boardRow: "https://402board.com/seller/0x1b22" },
-  as_of: NOW.toISOString(),
+  as_of: "2026-12-14",
 };
 
 describe("@paystage/ask/browser — the standalone web component", () => {

@@ -44,7 +44,7 @@ describe("@paystage/ask — the ask object", () => {
     expect(flat.price).toEqual({ amount: "0.02", currency: "USDC", network: null });
     expect(flat.grant.cap).toBe("5.00");
     expect(flat.grant.period).toBe("day");
-    expect(flat.grant.expiresAt).toBe("2026-12-15T08:52:11.000Z");
+    expect(flat.grant.expiresAt).toBe("2026-12-15T00:00:00.000Z");
     expect(flat.cap).toBe(flat.grant.cap);
     expect(flat.period).toBe(flat.grant.period);
     expect(flat.currency).toBe("USDC");
@@ -77,9 +77,11 @@ describe("@paystage/ask — the ask object", () => {
 
   it("derives a bounded expiry when expiresAt is absent, never an unbounded grant", () => {
     const ask = parseAsk(FLAT_ASK, { now: NOW });
-    expect(Date.parse(ask.grant.expiresAt)).toBe(Date.parse(NOW.toISOString()) + 86_400_000);
+    // as_of is an ISO-8601 UTC date (YYYY-MM-DD), so a derived expiry starts at that UTC midnight.
+    expect(ask.as_of).toBe("2026-12-14");
+    expect(Date.parse(ask.grant.expiresAt)).toBe(Date.parse("2026-12-14T00:00:00.000Z") + 86_400_000);
     expect(parseAsk({ ...FLAT_ASK, period: "week" }, { now: NOW }).grant.expiresAt).toBe(
-      addPeriod(NOW.toISOString(), "week"),
+      addPeriod("2026-12-14", "week"),
     );
     expect(periodSeconds("day")).toBe(86_400);
     expect(periodSeconds("week")).toBe(604_800);

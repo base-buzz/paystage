@@ -18,16 +18,20 @@ export {
   validateAsk,
 } from "./types.js";
 export {
+  AS_OF_DATE_PATTERN,
   AS_OF_FIELD,
   AS_OF_METADATA_FIELDS,
   AS_OF_PATTERN,
+  AS_OF_RAW_SHAPES,
   asOfDate,
   asOfOf,
   asOfOr,
   hasAsOf,
   metadataDates,
+  normaliseAsOf,
   parseAsOf,
 } from "./as-of.js";
+export type { AsOfRawShape, NormalisedAsOf } from "./as-of.js";
 export type {
   Ask,
   AskDecision,

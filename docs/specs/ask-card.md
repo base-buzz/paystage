@@ -33,7 +33,7 @@ The canonical schema is [`packages/ask/ask.schema.json`](../../packages/ask/ask.
   "trust": { "verifiedPayee": true, "denyList": "clear", "boardRow": "https://402board.com/seller/0x..." },
   "issuer": { "kind": "stablecoin", "mandateEndpoint": "https://issuer.example/api/mandates" },
   "sellerRowUrl": "https://402board.com/api/board/seller/0x...",
-  "as_of": "2026-12-14T08:52:11Z"
+  "as_of": "2026-12-14"
 }
 ```
 
@@ -51,10 +51,13 @@ Field semantics that matter:
 - **`issuer.kind` is the extension point.** `stablecoin` today; `card` when a network credential
   arrives. **The person sees one card either way.** For `card`, the person is sent to the issuer's
   credential flow — the card never handles raw card data.
-- **`as_of` is the one date.** ISO-8601, the date the facts in the ask are true for. `fetchedAt` /
-  `generatedAt` are optional metadata and **must not substitute** for it (R850, #1863): a payload
-  carrying a fetch time alone is not counted as having a date. `presentedAt` is a legacy alias,
-  normalised into `as_of`.
+- **`as_of` is the one date**, published as an ISO-8601 date in UTC (`YYYY-MM-DD`): the date the facts
+  in the ask are true for. A datetime is accepted and truncated to its UTC date before publication;
+  non-dates such as `rolling_probes` or `2024` are rejected (#2022, R855). R855 measured 66 as-of
+  hosts in the market: 58 usable dates, 32 datetimes and 20 date-only `YYYY-MM-DD` values.
+  `fetchedAt` / `generatedAt` are optional metadata and **must not substitute** for it (R850, #1863):
+  a payload carrying a fetch time alone is not counted as having a date. `presentedAt` is a legacy
+  alias, normalised into `as_of`.
 - **`grant.expiresAt` is required.** **An unbounded grant is a card asking for a blank cheque.** The
   renderer derives it from `as_of` + `period` when a caller omitted it, rather than leaving
   it open.

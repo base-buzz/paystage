@@ -7,8 +7,9 @@
  *   node scripts/check-as-of-convention.mjs --json
  *
  * Why a check and not a sentence: R850 found 21 freshness names in 8 concepts across the stored
- * 402 corpus (R799: fetched/retrieved 73 hosts, generated 52, as-of 67), and the most-declared
- * field is the least informative one. The rule only holds if a payload carrying `fetched_at`
+ * 402 corpus (R799: fetched/retrieved 73 hosts, generated 52, as-of 66), and the most-declared
+ * field is the least informative one. R855 (2026-12-25) measured the 66 as-of hosts: 58 usable
+ * dates, 32 datetimes, 20 date-only YYYY-MM-DD values, 2 non-dates (rolling_probes, 2024). The rule only holds if a payload carrying `fetched_at`
  * alone is refused as undated, so this check carries that fixture and asserts the refusal:
  *
  *   1. `@paystage/ask`'s `as-of.ts` names `as_of` as the one field and lists fetched/generated
@@ -78,6 +79,13 @@ if (schema) {
   }
   const asOf = schema.properties?.as_of ?? {};
   if (asOf.pattern === undefined) fail(`${PROVENANCE_SCHEMA}: as_of has no ISO-8601 pattern`);
+  else {
+    const re = new RegExp(asOf.pattern);
+    if (!re.test("2026-12-01")) fail(`${PROVENANCE_SCHEMA}: as_of pattern rejects a YYYY-MM-DD date`);
+    if (!re.test("2026-11-20T00:00:00.000Z")) fail(`${PROVENANCE_SCHEMA}: as_of pattern rejects a datetime`);
+    if (re.test("rolling_probes")) fail(`${PROVENANCE_SCHEMA}: as_of pattern accepts rolling_probes`);
+    if (re.test("2024")) fail(`${PROVENANCE_SCHEMA}: as_of pattern accepts 2024`);
+  }
 }
 
 /* ── 4. the intel402 ask response publishes as_of, with generated_at only beside it ────────────── */
@@ -98,7 +106,7 @@ new Function(
     fileName: AS,
   }).outputText,
 )(asModule.exports, () => { throw new Error("as-of.ts must not import anything"); }, asModule);
-const { asOfOf, hasAsOf, metadataDates } = asModule.exports;
+const { asOfOf, hasAsOf, metadataDates, normaliseAsOf } = asModule.exports;
 if (typeof asOfOf !== "function") {
   fail(`${AS}: transpiled module does not export asOfOf`);
 } else {
@@ -109,6 +117,29 @@ if (typeof asOfOf !== "function") {
   if (hasAsOf(generatedOnly)) fail("fixture: a payload with generated_at alone was counted as having a date");
   if (asOfOf(dated) !== "2026-12-01") fail("fixture: a payload with as_of did not yield it");
   if (Object.keys(metadataDates(dated)).length !== 1) fail("fixture: metadata beside as_of was not kept separately");
+  if (typeof normaliseAsOf !== "function") {
+    fail(`${AS}: normaliseAsOf is missing`);
+  } else {
+    const fromDatetime = normaliseAsOf("2026-11-20T00:00:00.000Z");
+    if (fromDatetime?.value !== "2026-11-20" || fromDatetime?.rawShape !== "iso-datetime-utc") {
+      fail(`fixture: an ISO datetime did not truncate to its UTC date and name its raw shape (${JSON.stringify(fromDatetime)})`);
+    }
+    const fromLateDatetime = normaliseAsOf("2026-12-01T23:59:59.999Z");
+    if (fromLateDatetime?.value !== "2026-12-01") {
+      fail(`fixture: 2026-12-01T23:59:59.999Z was not truncated to 2026-12-01 (${JSON.stringify(fromLateDatetime)})`);
+    }
+    const fromDate = normaliseAsOf("2026-10-14");
+    if (fromDate?.value !== "2026-10-14" || fromDate?.rawShape !== "date") {
+      fail(`fixture: a date-only value did not stay a date with the "date" raw shape (${JSON.stringify(fromDate)})`);
+    }
+    const fromOffset = normaliseAsOf("2026-12-01T00:30:00+13:00");
+    if (fromOffset?.value !== "2026-11-30" || fromOffset?.rawShape !== "iso-datetime-offset") {
+      fail(`fixture: an offset datetime did not convert to its UTC date and name its raw shape (${JSON.stringify(fromOffset)})`);
+    }
+    for (const bad of ["rolling_probes", "2024", "1791884931", "2026-13-01", "2026-02-30"]) {
+      if (normaliseAsOf(bad) !== null) fail(`fixture: ${JSON.stringify(bad)} was accepted as an as_of date`);
+    }
+  }
 }
 
 if (process.argv.includes("--json")) {

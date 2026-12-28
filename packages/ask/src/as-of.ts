@@ -14,6 +14,19 @@
  * because a fetch time says nothing about the currency of the data. This module is the single
  * implementation of that rule; the browser card, the headless API and the hosted provenance
  * extension all read it, and `scripts/check-as-of-convention.mjs` holds the copies in step.
+ *
+ * ## The one format (#2022, R855)
+ *
+ * The published value is an **ISO-8601 date in UTC, `YYYY-MM-DD`** — the date the data is true for.
+ * A datetime is accepted on input and truncated to its UTC date (`2026-11-20T00:00:00.000Z` ->
+ * `2026-11-20`; an offset like `+13:00` converts to its UTC instant first). `normaliseAsOf()` names
+ * the raw shape it read (`date`, `iso-datetime-utc`, `iso-datetime-offset`) beside the normalised
+ * value, so a truncated date never loses what it came from. Non-dates (`rolling_probes`, `2024`,
+ * Unix seconds) are rejected.
+ *
+ * R855 (2026-12-25) measured the as-of field on 66 as-of hosts: 58 usable dates, of which 32
+ * datetimes and 20 dates written `YYYY-MM-DD`; 2 were non-dates (`rolling_probes`, `2024`), 2
+ * declared only a schema and 6 returned no value that day.
  */
 
 /** The one date field. Snake case is the wire form (the ask object and `paystage.provenance`). */
@@ -35,31 +48,88 @@ export const AS_OF_METADATA_FIELDS = Object.freeze([
 ]);
 
 /**
- * ISO-8601: a calendar date, or a date-time with a zone. The same pattern the
- * `paystage.provenance` JSON Schema publishes for `as_of`.
+ * The one published format (#2022, R855): an ISO-8601 date in UTC, `YYYY-MM-DD`.
+ */
+export const AS_OF_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Input pattern: a calendar date, or an ISO-8601 date-time with a zone. The same pattern the
+ * `paystage.provenance` JSON Schema publishes for `as_of`. A date-time is accepted on input and
+ * truncated to its UTC date before it is published.
  */
 export const AS_OF_PATTERN = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
 
 /**
- * Parse an `as_of` value into its canonical form, or null when it is not a readable ISO-8601 date.
+ * The shape a raw accepted value had before normalisation. Every normalised result names its
+ * raw shape (#2022): a value truncated from a datetime never loses the fact that it was one.
+ */
+export type AsOfRawShape = "date" | "iso-datetime-utc" | "iso-datetime-offset";
+
+export const AS_OF_RAW_SHAPES: readonly AsOfRawShape[] = Object.freeze([
+  "date",
+  "iso-datetime-utc",
+  "iso-datetime-offset",
+]);
+
+export interface NormalisedAsOf {
+  /** The value to publish: `YYYY-MM-DD`, always the UTC date. */
+  value: string;
+  /** The shape the raw value had: a date, a UTC datetime (`…Z`) or an offset datetime (`…+hh:mm`). */
+  rawShape: AsOfRawShape;
+  /** The raw input, trimmed, before truncation. */
+  raw: string;
+}
+
+const ISO_DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function isRealUtcDate(text: string): boolean {
+  const ms = Date.parse(`${text}T00:00:00.000Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === text;
+}
+
+/**
+ * Read one raw `as_of` value and return its UTC date plus the raw shape it came from, or null when
+ * it is not accepted (#2022, R855):
  *
- * A calendar date stays a calendar date (`2026-12-01`), because that is the granularity the data
- * has and expanding it to a midnight timestamp would invent a time. A date-time is normalised to
- * UTC ISO (`2026-12-01T00:00:00.000Z`) so two writers of the same instant compare equal.
+ *   - `2026-12-01` stays `2026-12-01`, `rawShape: "date"` (a non-existent calendar date is null);
+ *   - `2026-11-20T00:00:00.000Z` truncates to `2026-11-20`, `rawShape: "iso-datetime-utc"`;
+ *   - `2026-12-01T00:30:00+13:00` converts to the UTC instant first and truncates to `2026-11-30`,
+ *     `rawShape: "iso-datetime-offset"`;
+ *   - `rolling_probes`, `2024`, Unix seconds, prose and empty values are rejected (null).
+ *
+ * A datetime is always truncated to the UTC date; it is never published as a timestamp.
+ */
+export function normaliseAsOf(value: unknown): NormalisedAsOf | null {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (raw === "") return null;
+  if (AS_OF_DATE_PATTERN.test(raw)) {
+    if (!isRealUtcDate(raw)) return null;
+    return { value: raw, rawShape: "date", raw };
+  }
+  if (!ISO_DATETIME_PATTERN.test(raw)) return null;
+  if (!isRealUtcDate(raw.slice(0, 10))) return null;
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) return null;
+  const iso = new Date(ms).toISOString();
+  return {
+    value: iso.slice(0, 10),
+    rawShape: raw.endsWith("Z") ? "iso-datetime-utc" : "iso-datetime-offset",
+    raw,
+  };
+}
+
+/**
+ * Parse an `as_of` value into the one published format, or null when it is not a readable
+ * ISO-8601 date or datetime. An accepted datetime is truncated to its UTC date (`YYYY-MM-DD`).
  */
 export function parseAsOf(value: unknown): string | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  const text = value.trim();
-  if (!AS_OF_PATTERN.test(text)) return null;
-  const ms = Date.parse(text);
-  if (!Number.isFinite(ms)) return null;
-  return text.length === 10 ? text : new Date(ms).toISOString();
+  return normaliseAsOf(value)?.value ?? null;
 }
 
 /** The calendar date (`YYYY-MM-DD`) of an `as_of` value, for display and ageing. Null when unreadable. */
 export function asOfDate(value: unknown): string | null {
-  const parsed = parseAsOf(value);
-  return parsed === null ? null : parsed.slice(0, 10);
+  return parseAsOf(value);
 }
 
 /** True only when the payload itself carries a readable `as_of`. Metadata does not count. */
@@ -68,7 +138,7 @@ export function hasAsOf(payload: unknown): boolean {
 }
 
 /**
- * The payload's `as_of` in canonical form, or null. Deliberately does **not** fall back to
+ * The payload's `as_of` in the published format, or null. Deliberately does **not** fall back to
  * `fetched_at`, `generated_at`, `retrieved_at`, `updated_at` or `at`: a payload with only one of
  * those has no date we can publish as the date the data is true for.
  */

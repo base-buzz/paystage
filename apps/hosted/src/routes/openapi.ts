@@ -1262,9 +1262,14 @@ const INTEL402_ASK_BODY = {
     },
     dates: {
       type: "object",
-      description: "The one date (as_of: the date the data is true for) plus the snapshot, census, atlas and probe dates behind every figure. generated times are metadata, never as_of.",
+      description: "The one date (as_of: the date the data is true for, ISO-8601 date in UTC, YYYY-MM-DD) plus the snapshot, census, atlas and probe dates behind every figure. generated times are metadata, never as_of.",
       properties: {
-        as_of: { type: "string", description: "The date the data is true for (the snapshot's verifiedOn). The one date to ask for and publish." },
+        as_of: {
+          type: "string",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description:
+            "The date the data is true for (the snapshot's verifiedOn), as an ISO-8601 date in UTC (YYYY-MM-DD). The one date to ask for and publish; a datetime is accepted on input and truncated to its UTC date. #2022/R855: of 66 as-of hosts, 58 carry a usable date, 32 a datetime and 20 a date-only YYYY-MM-DD value.",
+        },
         snapshot: { type: "string" },
         snapshot_generated_at: { type: "string", description: "Metadata: when the snapshot was generated. Never a substitute for as_of." },
         census: { type: "string" },

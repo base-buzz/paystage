@@ -100,9 +100,11 @@ export interface AskInput {
   trust?: Partial<AskTrust> | null;
   sellerRow?: SellerBoardRow | null;
   /**
-   * The one date the ask carries: the date the facts in it are true for (ISO-8601). It anchors a
-   * grant's expiry when none was supplied. `presentedAt` is accepted as a legacy alias of the same
-   * slot and normalised into `as_of`; `fetchedAt`/`generatedAt` are never read as a date.
+   * The one date the ask carries: the date the facts in it are true for, published as an
+   * ISO-8601 date in UTC (`YYYY-MM-DD`). A datetime is accepted and truncated to its UTC date
+   * (#2022). It anchors a grant's expiry when none was supplied. `presentedAt` is accepted as a
+   * legacy alias of the same slot and normalised into `as_of`; `fetchedAt`/`generatedAt` are
+   * never read as a date.
    */
   as_of?: string;
   /** @deprecated Legacy name for `as_of`; parsed into `as_of` and not returned. */
@@ -130,7 +132,7 @@ export interface Ask {
   decisionEndpoint: string | null;
   sellerRowUrl: string | null;
   trust: AskTrust | null;
-  /** The one date: when the facts in this ask are true for. Never a fetch or generation time. */
+  /** The one date: when the facts in this ask are true for, `YYYY-MM-DD` UTC. Never a fetch or generation time. */
   as_of: string;
 }
 
@@ -300,9 +302,11 @@ export class AskError extends Error {
  * A missing `expiresAt` is derived from `as_of` (or `now`) and the period, so a grant is never
  * unbounded. A missing `askId` is generated; pass one when the ask must be idempotent.
  *
- * `as_of` is the one date: the date the facts are true for. `presentedAt` is read as a legacy alias
- * of the same slot; `fetchedAt`/`generatedAt`/`fetched_at`/`generated_at` are ignored, because a
- * fetch or generation time is metadata and never the date the data is true for (R850, #1863).
+ * `as_of` is the one date: the date the facts are true for, published as `YYYY-MM-DD` UTC. An
+ * ISO-8601 datetime is accepted and truncated to its UTC date; non-dates are refused (#2022, R855).
+ * `presentedAt` is read as a legacy alias of the same slot; `fetchedAt`/`generatedAt`/`fetched_at`/
+ * `generated_at` are ignored, because a fetch or generation time is metadata and never the date the
+ * data is true for (R850, #1863).
  */
 export function parseAsk(input: unknown, options: { now?: Date } = {}): Ask {
   if (!isRecord(input)) throw new AskError("invalid-ask", "an ask must be a JSON object");
@@ -311,8 +315,8 @@ export function parseAsk(input: unknown, options: { now?: Date } = {}): Ask {
   const asOfSource = raw[AS_OF_FIELD] ?? raw.presentedAt;
   const asOf =
     asOfSource === undefined || asOfSource === null
-      ? now.toISOString()
-      : parseAsOf(asOfSource) ?? (() => { throw new AskError("invalid-ask", `${AS_OF_FIELD} must be an ISO 8601 date or timestamp: ${JSON.stringify(asOfSource)}`); })();
+      ? now.toISOString().slice(0, 10)
+      : parseAsOf(asOfSource) ?? (() => { throw new AskError("invalid-ask", `${AS_OF_FIELD} must be an ISO 8601 date (YYYY-MM-DD, UTC) or an ISO-8601 datetime, not ${JSON.stringify(asOfSource)}`); })();
 
   const rawSeller = raw.seller;
   let seller: Ask["seller"];

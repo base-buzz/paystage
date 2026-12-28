@@ -58,8 +58,11 @@ the census but not called by the probe is **in the census, not probed** — it h
 7. **`last_verified` and `uptime_pct_72h` are dates and numbers with a window**, never "live" alone.
 8. **The snapshot date and its three source dates travel in the response.** `snapshot.as_of` is the one date (the date the data
    is true for) and `snapshot.date` carries the same census capture date; the atlas date (`2026-11-29`) travels with
-   `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`. `generated_at` / `fetched_at` are
-   metadata beside `as_of` and never substitute for it (#1863, R850).
+   `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`. `as_of` is an ISO-8601 date in
+   UTC (`YYYY-MM-DD`); a datetime is accepted on input and truncated to its UTC date, and non-dates such as
+   `rolling_probes` or `2024` are rejected (#2022, R855). R855 measured 66 as-of hosts: 58 usable dates, 32 datetimes
+   and 20 date-only values. `generated_at` / `fetched_at` are metadata beside `as_of` and never substitute for it
+   (#1863, R850).
 9. **`live` is present only for a host the checked-sellers probe called.** A census host we did not call says
    `liveness: "in the census, not probed"` and carries no `live` or `payable` key. `not_in_snapshot` is reserved for a host
    absent from the current census.

@@ -20,7 +20,7 @@ const ASK: AskInput = {
   cap: "5.00",
   period: "day",
   issuer: { kind: "stablecoin", mandateEndpoint: "https://issuer.example/mandates" },
-  as_of: NOW.toISOString(),
+  as_of: "2026-12-14",
 };
 
 async function keypair() {

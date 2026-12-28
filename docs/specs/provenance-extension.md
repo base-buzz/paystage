@@ -85,7 +85,7 @@ serve the same committed document, `paystage-provenance-1.schema.json`, checked 
     "as_of": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2}))?$",
-      "description": "The one date: the date the data is true for (ISO-8601 calendar date or timestamp), the snapshot's own date, never the request, fetch or generation time. fetched_at/generated_at are optional metadata and never substitute for as_of."
+      "description": "The one date: the date the data is true for, as an ISO-8601 date in UTC (YYYY-MM-DD). A full ISO-8601 datetime (e.g. 2026-11-20T00:00:00.000Z or an offset such as +13:00) is accepted on input and truncated to its UTC date by the reader. The published value is always YYYY-MM-DD. Non-dates such as rolling_probes or 2024 are rejected. This is the snapshot's own date, never the request, fetch or generation time; fetched_at/generated_at are optional metadata and never substitute for as_of."
     },
     "snapshotId": {
       "type": "string",
@@ -110,6 +110,30 @@ serve the same committed document, `paystage-provenance-1.schema.json`, checked 
    `scripts/check-provenance-extension.mjs` rejects a provenance value whose date is a metadata key, and
    `scripts/check-as-of-convention.mjs` holds the `fetched_at`-only fixture. The same rule is implemented once in
    `@paystage/ask` (`as-of.ts`) for the ask object.
+
+### The one `as_of` format (#2022, R855)
+
+- **The published format is an ISO-8601 date in UTC, `YYYY-MM-DD`** — the calendar date the data is true for.
+  The publication rule is implemented by `normaliseAsOf()` in `apps/hosted/src/provenance-extension.ts`
+  and mirrored by `normaliseAsOf()` / `parseAsOf()` in `packages/ask/src/as-of.ts` (and the
+  import-free browser copy in `packages/ask/src/browser.ts`), held in step by the two checks below.
+- **A datetime is accepted on input and truncated to its UTC date.** `2026-11-20T00:00:00.000Z` becomes
+  `2026-11-20`; `2026-12-01T23:59:59Z` becomes `2026-12-01`; an offset datetime is converted to its UTC
+  instant first (`2026-12-01T00:30:00+13:00` becomes `2026-11-30`, `2026-12-01T23:30:00-05:00` becomes
+  `2026-12-02`). A datetime is never published as `as_of`.
+- **The JSON Schema accepts a date or a datetime**, so a producer may send either; a reader truncates to the
+  UTC date before publishing. A consumer of a published `paystage.provenance` sees only `YYYY-MM-DD`.
+- **A normalised value names the raw shape it came from.** `normaliseAsOf()` returns
+  `{ value, rawShape, raw }` with `rawShape` one of `date`, `iso-datetime-utc` or `iso-datetime-offset`.
+  A value truncated from a datetime therefore never loses the fact that it was one.
+- **Non-dates are rejected**, never coerced: `rolling_probes`, `2024` (a year), Unix seconds, prose and empty
+  values are all invalid. `scripts/check-provenance-extension.mjs` fails when a published `as_of` is not
+  `YYYY-MM-DD` (or is not a real calendar date), and fails when a normalised value does not name its raw shape.
+- **The measured market (R855, 2026-12-25)** across the **66 as-of hosts**: **58 usable dates**, of which
+  **32 datetimes** and **20 dates** written as `YYYY-MM-DD` (the other usable values were 2 offset datetimes
+  and 2 Unix seconds); 2 hosts returned non-dates (`rolling_probes`, `2024`), 2 declared only a schema and 6
+  returned no value on that call. R850 said 67 hosts; the R799 evidence has 66. So one ISO date is adoptable:
+  20 hosts already emit it and 32 datetimes truncate to it.
 5. **`snapshotId` is derived from the committed bytes and the date.** `#669` defines
    `<slug>@<YYYY-MM-DD>#sha256:<64 hex>`; the intel402 value hashes
    `apps/hosted/src/intel402-snapshot.generated.json` and uses the schema slug
