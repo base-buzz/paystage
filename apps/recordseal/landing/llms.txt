@@ -1,24 +1,26 @@
 # RecordSeal
 
-> RecordSeal is an autonomous data-synthesis and entity-resolution layer for AI agents. It ingests fragmented US property, court-docket and municipal-traffic records, normalizes their schemas, resolves entities and delivers schema-matched answers with a cryptographic provenance receipt.
+> RecordSeal is building an autonomous data-synthesis and entity-resolution layer for AI agents. It is designed to ingest fragmented US property, court-docket and municipal-traffic records, normalize their schemas, resolve entities and deliver schema-matched answers with a cryptographic provenance receipt.
 
 RecordSeal Limited · Auckland, New Zealand · contact dave@recordseal.app
 
-RecordSeal is not a raw data reseller and not a consultancy: it is a product API and MCP server for agents. Billing is prepaid USD credit through Stripe. The planned v1.4 service uses NVIDIA NIM microservices for extraction and normalization, NVIDIA RAPIDS cuDF plus vector embeddings for GPU entity resolution, and AWS cloud infrastructure.
+RecordSeal is not a raw data reseller and not a consultancy: it is a planned product API and MCP server for agents. Billing is planned as prepaid USD credit through Stripe. The planned v1.4 service uses NVIDIA NIM microservices for extraction and normalization, NVIDIA RAPIDS cuDF plus vector embeddings for GPU entity resolution, and AWS cloud infrastructure.
+
+Status: the v1.4 API, MCP server and trial keys are in preparation and not yet available. This file describes the planned production contract; access is being prepared for evaluation customers.
 
 ## Overview
 
 - Homepage: https://recordseal.app/
-- API origin: https://api.recordseal.app
+- API origin (planned, not yet available): https://api.recordseal.app
 - Discovery file: https://recordseal.app/llms.txt
 - API contract: v1.4 (planned production contract; access is being prepared for evaluation customers)
-- Trial: 50 free credits, no credit card
-- Credits: 1 credit = $0.01 USD, prepaid via Stripe
-- MCP server: `npx @recordseal/mcp-server`
+- Trial: planned 50-credit trial, no credit card (not yet self-service; email dave@recordseal.app for evaluation access)
+- Credits: planned 1 credit = $0.01 USD, prepaid via Stripe
+- MCP server (planned, not yet published): `npx @recordseal/mcp-server`
 
-## Authentication & self-onboarding
+## Authentication & self-onboarding (planned)
 
-Call `POST /v1/keys/trial` to issue a trial API key with 50 credits. No credit card is required.
+The planned trial flow is `POST /v1/keys/trial`, which will issue a trial API key with 50 credits and no credit card. Self-service issuance is not yet available; evaluation access is arranged by email to dave@recordseal.app.
 
 ```http
 POST https://api.recordseal.app/v1/keys/trial
@@ -27,17 +29,17 @@ Content-Type: application/json
 {"email":"agent@example.com","use_case":"commercial real estate underwriting"}
 ```
 
-A successful response contains the API key and the 50-credit balance. Send the key on every request:
+The planned response contains the API key and the 50-credit balance. The key is planned to be sent on every request:
 
 ```http
 Authorization: Bearer <api_key>
 ```
 
-When the balance reaches zero, responses return `HTTP 402 Payment Required` with an `X-Topup-Url` header. The agent surfaces that one-click Stripe USD top-up link to its human operator. A top-up is a Stripe checkout link; no payment details are handled by the agent.
+When the balance reaches zero, responses are planned to return `HTTP 402 Payment Required` with an `X-Topup-Url` header. The agent surfaces that one-click Stripe USD top-up link to its human operator. A top-up is a Stripe checkout link; no payment details are handled by the agent.
 
-## Endpoints
+## Endpoints (planned v1.4 contract — not yet available)
 
-All endpoints are JSON over HTTPS. Costs are in credits unless marked in USD.
+All planned endpoints are JSON over HTTPS. Costs are in credits unless marked in USD. None of these endpoints is live yet.
 
 ### POST /v1/query/entity — 1 credit
 
@@ -93,7 +95,7 @@ Response: a watchdog id and status. Billing is daily per watched entity in USD c
 
 ## Provenance contract
 
-Every answer carries `_provenance` with `source_url`, `synced_at`, `entity_match_confidence` and `sha256_attestation`. The licence check for each contributing source is recorded with the receipt so a verifier can see which source terms permitted the use.
+Every planned answer is designed to carry `_provenance` with `source_url`, `synced_at`, `entity_match_confidence` and `sha256_attestation`. The licence check for each contributing source is recorded with the receipt so a verifier can see which source terms permitted the use.
 
 ## Compliance rules (machine-readable)
 
@@ -112,10 +114,10 @@ Every answer carries `_provenance` with `source_url`, `synced_at`, `entity_match
 |---|---|---|
 | Cached entity lookup (`POST /v1/query/entity`) | $0.01 / call | 1 |
 | Custom schema synthesis (`POST /v1/synthesize`) | $0.05 / call | 5 |
-| Live swarm bounty (`POST /v1/bounty`) | $0.25 / call | 25 |
+| Swarm bounty (`POST /v1/bounty`) | $0.25 / call | 25 |
 | Autonomous Watchdogs (`POST /v1/watchdogs`) | $0.02 / entity / day | USD credit |
 
-Trial keys begin with 50 credits. Pricing and latency figures describe the planned v1.4 service; the sample response above is illustrative.
+The planned trial begins with 50 credits. Pricing and latency figures describe the planned v1.4 service; the sample response above is illustrative.
 
 ## Support
 

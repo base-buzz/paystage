@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RecordSeal — Verified US public-record intelligence for AI agents</title>
-  <meta name="description" content="RecordSeal continuously ingests, normalizes, and entity-resolves fragmented US property, court and municipal traffic records — delivering schema-matched, cryptographically attested answers in one API or MCP call.">
+  <meta name="description" content="RecordSeal is building a continuous index of fragmented US property, court and municipal traffic records — designed to deliver schema-matched, cryptographically attested answers through a planned API and MCP server. The v1.4 API is in preparation.">
   <meta name="theme-color" content="#090D16">
   <link rel="canonical" href="https://recordseal.app/">
   <meta property="og:type" content="website">
@@ -75,7 +75,7 @@
         </svg>
         <span class="truncate">
           <span class="block text-[15px] font-semibold tracking-tight text-white">RecordSeal</span>
-          <span class="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">(v1.4 · Production API)</span>
+          <span class="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">(v1.4 · API in preparation)</span>
         </span>
       </a>
 
@@ -88,7 +88,7 @@
 
       <div class="flex items-center gap-2 sm:gap-3">
         <a href="/llms.txt" class="hidden rounded-full border border-line bg-white/[0.02] px-3 py-1.5 font-mono text-[11px] text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200 sm:inline-flex" aria-label="Read the agent discovery file llms.txt">llms.txt</a>
-        <button type="button" data-modal-open="modal-trial" class="rounded-lg bg-emerald-400 px-3.5 py-2 text-sm font-semibold text-ink shadow-[0_0_28px_-8px_rgba(16,185,129,.8)] transition hover:bg-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink">Get Agent Trial Key</button>
+        <a href="mailto:dave@recordseal.app?subject=RecordSeal%20evaluation%20access" class="rounded-lg bg-emerald-400 px-3.5 py-2 text-sm font-semibold text-ink shadow-[0_0_28px_-8px_rgba(16,185,129,.8)] transition hover:bg-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink">Request Trial Access</a>
         <button type="button" id="mobile-menu-btn" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-slate-300 transition hover:border-slate-500 lg:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -107,6 +107,12 @@
   </header>
 
   <main id="main">
+    <div class="border-b border-emerald-400/20 bg-emerald-400/[0.06]">
+      <p class="mx-auto max-w-7xl px-5 py-2.5 text-xs leading-5 text-emerald-100 sm:px-8">
+        <span class="font-semibold">Pre-launch:</span> the v1.4 API, MCP server and trial keys are in preparation and not yet available. Access is being prepared for evaluation customers — email <a class="underline decoration-emerald-400/50 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a>.
+      </p>
+    </div>
+
     <!-- Hero -->
     <section id="hero" class="relative overflow-hidden border-b border-line/70">
       <div class="hairline-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
@@ -120,28 +126,31 @@
             Verified US public-record intelligence, <span class="text-emerald-300">joined on demand</span> for AI agents.
           </h1>
           <p class="mt-6 max-w-2xl text-[15px] leading-7 text-slate-400 sm:text-[16px]">
-            Legacy brokers lock US property, court, and municipal traffic records behind $50k/year human-gated contracts. RecordSeal continuously ingests, normalizes, and entity-resolves fragmented county silos—delivering schema-matched, cryptographically attested answers in one API or MCP call.
+            Legacy brokers lock US property, court, and municipal traffic records behind $50k/year human-gated contracts. RecordSeal is building a continuous index of those fragmented county silos—designed to deliver schema-matched, cryptographically attested answers in one API or MCP call. The v1.4 API is in preparation.
           </p>
 
           <div class="mt-8 max-w-2xl overflow-hidden rounded-xl border border-line bg-[#0B1220]/90 shadow-2xl shadow-black/30">
             <div class="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
-              <div class="flex items-center gap-1.5" role="tablist" aria-label="Connect to RecordSeal">
+              <div class="flex items-center gap-1.5" role="tablist" aria-label="Planned RecordSeal connection">
                 <button type="button" role="tab" aria-selected="true" data-code-tab="mcp" class="rounded-md px-2.5 py-1.5 font-mono text-[11px] font-medium text-emerald-200">MCP</button>
                 <button type="button" role="tab" aria-selected="false" data-code-tab="curl" class="rounded-md px-2.5 py-1.5 font-mono text-[11px] font-medium text-slate-400 hover:text-white">cURL</button>
               </div>
-              <button type="button" data-copy-active data-copy-target="code-mcp" class="rounded-md border border-line px-2.5 py-1 font-mono text-[10px] text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-200">Copy</button>
+              <div class="flex shrink-0 items-center gap-2">
+                <span class="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2 py-0.5 font-mono text-[10px] text-amber-200">Planned</span>
+                <button type="button" data-copy-active data-copy-target="code-mcp" class="rounded-md border border-line px-2.5 py-1 font-mono text-[10px] text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-200">Copy</button>
+              </div>
             </div>
             <div id="code-mcp" data-code-panel="mcp" class="scrollbar-thin overflow-x-auto px-4 py-4">
-              <pre class="font-mono text-[12.5px] leading-6 text-emerald-200"><code>npx @recordseal/mcp-server</code></pre>
+              <pre class="font-mono text-[12.5px] leading-6 text-emerald-200"><code>npx @recordseal/mcp-server   # planned — not yet published</code></pre>
             </div>
             <div id="code-curl" data-code-panel="curl" class="hidden scrollbar-thin overflow-x-auto px-4 py-4">
-              <pre class="font-mono text-[12.5px] leading-6 text-cyan-200"><code>curl -X POST https://api.recordseal.app/v1/keys/trial</code></pre>
+              <pre class="font-mono text-[12.5px] leading-6 text-cyan-200"><code>curl -X POST https://api.recordseal.app/v1/keys/trial   # planned — not yet available</code></pre>
             </div>
           </div>
           <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-            <span><span class="text-slate-300">50 free credits</span> on trial · no credit card</span>
+            <span><span class="text-slate-300">Planned 50-credit trial</span> · no credit card</span>
             <span class="hidden h-3 w-px bg-line sm:inline-block"></span>
-            <span>Prepaid in USD via Stripe · <span class="font-mono">1 credit = $0.01</span></span>
+            <span>Planned prepaid USD via Stripe · <span class="font-mono">1 credit = $0.01</span></span>
           </p>
         </div>
 
@@ -159,7 +168,7 @@
               </div>
             </div>
             <div class="px-5 py-4">
-              <p class="text-xs leading-5 text-slate-500">Representative v1.4 response. The sample values below are illustrative; every live response carries the same <code class="font-mono text-slate-400">_provenance</code> block.</p>
+              <p class="text-xs leading-5 text-slate-500">Representative v1.4 response. The sample values below are illustrative; every response is designed to carry the same <code class="font-mono text-slate-400">_provenance</code> block.</p>
               <div class="scrollbar-thin mt-4 max-h-[420px] overflow-auto rounded-xl border border-line bg-ink p-4">
                 <pre class="font-mono text-[11px] leading-5 text-slate-300"><code id="preview-json">{
   "entity_id": "us-co-larimer-parcel-3924181007",
@@ -226,12 +235,12 @@
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] font-mono text-xs text-cyan-300">02</div>
             <h3 class="mt-5 text-[16px] font-semibold text-white">Zero-Friction Agent Onboarding</h3>
-            <p class="mt-3 text-sm leading-6 text-slate-400">Agents self-provision a 50-credit trial key programmatically, prove value to their operator, and surface a 1-click Stripe USD top-up link (HTTP 402) when balances run low.</p>
+            <p class="mt-3 text-sm leading-6 text-slate-400">A planned 50-credit trial key is designed to be provisioned programmatically, prove value to the operator, and surface a 1-click Stripe USD top-up link (HTTP 402) when balances run low. The trial endpoint is in preparation.</p>
           </article>
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] font-mono text-xs text-emerald-300">03</div>
             <h3 class="mt-5 text-[16px] font-semibold text-white">Self-Healing Swarm Coverage</h3>
-            <p class="mt-3 text-sm leading-6 text-slate-400">When an agent queries an unindexed rural county, asynchronous extraction workers crawl, parse and resolve the source portal via webhook—permanently expanding the live index.</p>
+            <p class="mt-3 text-sm leading-6 text-slate-400">When an agent queries an unindexed rural county, asynchronous extraction workers are designed to crawl, parse and resolve the source portal via webhook—permanently expanding the index.</p>
           </article>
         </div>
       </div>
@@ -290,7 +299,7 @@
             <p class="mt-3 font-mono text-[10px] text-emerald-300/80">REST + MCP · per-call credits</p>
           </article>
         </div>
-        <p class="mt-5 text-[11px] leading-5 text-slate-600">Coverage and latency figures describe the planned v1.4 service; extraction runs on NVIDIA NIM microservices, entity resolution on NVIDIA RAPIDS cuDF, and the managed service on AWS GPU infrastructure.</p>
+        <p class="mt-5 text-[11px] leading-5 text-slate-600">Coverage and latency figures describe the planned v1.4 service; the planned design uses NVIDIA NIM microservices for extraction, NVIDIA RAPIDS cuDF for entity resolution, and AWS GPU infrastructure.</p>
       </div>
     </section>
 
@@ -301,30 +310,34 @@
           <div>
             <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Build against it</p>
             <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">API &amp; MCP</h2>
-            <p class="mt-4 text-sm leading-6 text-slate-400">Four endpoints, one self-provisioned key, and an MCP server that gives an agent the same graph directly. Billing is prepaid USD credit via Stripe.</p>
+            <p class="mt-4 text-sm leading-6 text-slate-400">The planned v1.4 API will have four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is in preparation and not yet available; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
 
             <div class="mt-7 rounded-2xl border border-line bg-[#0B1220] p-5">
-              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Authentication &amp; self-onboarding</h3>
-              <p class="mt-3 text-sm leading-6 text-slate-400"><code class="font-mono text-cyan-200">POST /v1/keys/trial</code> issues a trial API key with <strong class="text-white">50 free credits</strong> and no credit card. Send it as <code class="font-mono text-slate-300">Authorization: Bearer &lt;api_key&gt;</code>.</p>
-              <div class="mt-4 overflow-x-auto rounded-lg border border-line bg-ink p-4">
+              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Authentication &amp; self-onboarding (planned)</h3>
+              <p class="mt-3 text-sm leading-6 text-slate-400"><code class="font-mono text-cyan-200">POST /v1/keys/trial</code> is planned to issue a trial API key with <strong class="text-white">50 credits</strong> and no credit card. Self-service issuance is not yet available. Planned requests send the key as <code class="font-mono text-slate-300">Authorization: Bearer &lt;api_key&gt;</code>.</p>
+              <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-200/80">Planned request — not yet available</p>
+              <div class="mt-2 overflow-x-auto rounded-lg border border-line bg-ink p-4">
                 <pre class="font-mono text-[11px] leading-5 text-slate-300"><code>curl -X POST https://api.recordseal.app/v1/keys/trial \
   -H "Content-Type: application/json" \
   -d '{"email":"agent@example.com","use_case":"commercial real estate underwriting"}'</code></pre>
               </div>
-              <p class="mt-3 text-xs leading-5 text-slate-500">The operator-facing handoff is simple: when credits run out, responses return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-400">X-Topup-Url</code> header pointing to a Stripe USD top-up link.</p>
+              <p class="mt-3 text-xs leading-5 text-slate-500">The planned operator-facing handoff: when credits run out, responses will return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-400">X-Topup-Url</code> header pointing to a Stripe USD top-up link.</p>
             </div>
 
             <div class="mt-4 rounded-2xl border border-line bg-[#0B1220] p-5">
-              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">MCP install</h3>
+              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">MCP install (planned)</h3>
               <div class="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-ink px-4 py-3">
                 <code class="truncate font-mono text-[12px] text-emerald-200">npx @recordseal/mcp-server</code>
-                <button type="button" data-copy-target="mcp-install-code" class="shrink-0 rounded-md border border-line px-2.5 py-1 font-mono text-[10px] text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-200">Copy</button>
+                <span class="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2 py-0.5 font-mono text-[10px] text-amber-200">Planned · not yet published</span>
               </div>
-              <pre id="mcp-install-code" class="sr-only">npx @recordseal/mcp-server</pre>
-              <p class="mt-3 text-xs leading-5 text-slate-500">The MCP server exposes the same entity join, synthesis, bounty and watchdog operations as tools, with the API key supplied by the host environment.</p>
+              <p class="mt-3 text-xs leading-5 text-slate-500">The planned MCP server exposes the same entity join, synthesis, bounty and watchdog operations as tools, with the API key supplied by the host environment. The package is not yet published to npm.</p>
             </div>
           </div>
 
+          <p class="mb-3 flex flex-wrap items-center gap-2 text-xs leading-5 text-amber-200/90">
+            <span class="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em]">Planned</span>
+            Planned v1.4 endpoints — not yet available. Paths, credits and behavior describe the planned contract.
+          </p>
           <div class="grid gap-3 sm:grid-cols-2">
             <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
               <div class="flex items-center justify-between gap-3">
@@ -372,10 +385,10 @@
       <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Pricing</p>
-            <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">Transparent Per-Call Credit Pricing (USD)</h2>
+            <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Pricing · planned v1.4</p>
+            <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">Planned Per-Call Credit Pricing (USD)</h2>
           </div>
-          <p class="max-w-md text-sm leading-6 text-slate-500">No seats and no minimums. Credits are prepaid in USD via Stripe; trial keys start with 50 credits.</p>
+          <p class="max-w-md text-sm leading-6 text-slate-500">No seats and no minimums. Credits are planned as prepaid USD via Stripe; trial keys are planned to start with 50 credits. Pricing is the planned v1.4 contract.</p>
         </div>
 
         <div class="mt-9 grid gap-4 md:grid-cols-3">
@@ -387,7 +400,7 @@
             <p class="mt-4 text-3xl font-semibold tracking-tight text-white">$0.01 <span class="text-sm font-normal text-slate-500">/ call</span></p>
             <p class="mt-1 font-mono text-[11px] text-emerald-300">1 credit</p>
             <p class="mt-4 text-sm leading-6 text-slate-400">Instant read from the pre-joined property, court and traffic index (<strong class="text-slate-300">target &lt;150ms</strong>) with a cryptographic provenance receipt.</p>
-            <div class="mt-5 border-t border-line pt-4 font-mono text-[10px] text-slate-500">POST /v1/query/entity</div>
+            <div class="mt-5 border-t border-line pt-4 font-mono text-[10px] text-slate-500">Planned: POST /v1/query/entity</div>
           </article>
           <article class="relative rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.035] p-6 shadow-seal">
             <span class="absolute right-5 top-5 rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-emerald-200">Most flexible</span>
@@ -398,17 +411,17 @@
             <p class="mt-4 text-3xl font-semibold tracking-tight text-white">$0.05 <span class="text-sm font-normal text-slate-500">/ call</span></p>
             <p class="mt-1 font-mono text-[11px] text-emerald-300">5 credits</p>
             <p class="mt-4 text-sm leading-6 text-slate-400">Pass a natural-language underwriting/risk prompt and a target JSON schema; the AI synthesis engine joins and shapes multi-source intelligence on the fly.</p>
-            <div class="mt-5 border-t border-emerald-400/20 pt-4 font-mono text-[10px] text-emerald-300/70">POST /v1/synthesize</div>
+            <div class="mt-5 border-t border-emerald-400/20 pt-4 font-mono text-[10px] text-emerald-300/70">Planned: POST /v1/synthesize</div>
           </article>
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex items-end justify-between gap-3">
-              <h3 class="text-sm font-semibold text-white">Live Swarm Bounty</h3>
+              <h3 class="text-sm font-semibold text-white">Swarm Bounty</h3>
               <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Tier 3</span>
             </div>
             <p class="mt-4 text-3xl font-semibold tracking-tight text-white">$0.25 <span class="text-sm font-normal text-slate-500">/ call</span></p>
             <p class="mt-1 font-mono text-[11px] text-emerald-300">25 credits</p>
             <p class="mt-4 text-sm leading-6 text-slate-400">On-demand asynchronous crawl and entity resolution for unindexed municipalities, with webhook delivery when the answer is sealed.</p>
-            <div class="mt-5 border-t border-line pt-4 font-mono text-[10px] text-slate-500">POST /v1/bounty</div>
+            <div class="mt-5 border-t border-line pt-4 font-mono text-[10px] text-slate-500">Planned: POST /v1/bounty</div>
           </article>
         </div>
 
@@ -424,7 +437,7 @@
           </div>
           <p class="shrink-0 font-mono text-sm text-cyan-200">$0.02 <span class="text-xs text-slate-500">/ entity / day</span></p>
         </div>
-        <p class="mt-4 text-[11px] leading-5 text-slate-600">Pricing, latency and coverage figures describe the planned v1.4 API contract. Trial keys carry 50 credits; every USD top-up is a Stripe checkout link handed to the operator.</p>
+        <p class="mt-4 text-[11px] leading-5 text-slate-600">Pricing, latency and coverage figures describe the planned v1.4 API contract. The planned trial carries 50 credits; every planned USD top-up is a Stripe checkout link handed to the operator.</p>
       </div>
     </section>
 
@@ -444,7 +457,7 @@
             </article>
             <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
               <h3 class="text-sm font-semibold text-white">Cryptographic audit trails</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">Every answer carries a <code class="font-mono text-slate-300">_provenance</code> block with the source URL, sync time, entity-match confidence and a SHA-256 attestation, so an agent can show its operator exactly what was checked and when.</p>
+              <p class="mt-2 text-sm leading-6 text-slate-400">Every answer is designed to carry a <code class="font-mono text-slate-300">_provenance</code> block with the source URL, sync time, entity-match confidence and a SHA-256 attestation, so an agent can show its operator exactly what was checked and when.</p>
             </article>
             <article class="rounded-2xl border border-amber-300/20 bg-amber-300/[0.03] p-5">
               <h3 class="flex items-center gap-2 text-sm font-semibold text-white">
@@ -480,35 +493,8 @@
         <button type="button" class="transition hover:text-cyan-200" data-modal-open="modal-privacy">Privacy Policy</button>
       </div>
     </div>
-    <p class="mt-8 font-mono text-[10px] text-slate-600">© 2026 RecordSeal Limited · RecordSeal v1.4 planned contract · sample response is illustrative</p>
+    <p class="mt-8 font-mono text-[10px] text-slate-600">© 2026 RecordSeal Limited · RecordSeal v1.4 planned contract · API in preparation · sample response is illustrative</p>
   </footer>
-
-  <!-- Trial modal -->
-  <div id="modal-trial" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-trial-title">
-    <div class="modal-backdrop absolute inset-0" data-modal-close></div>
-    <div class="relative max-h-[88vh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-[#0B1220] p-5 shadow-2xl sm:p-7">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-300">Self-provisioning</p>
-          <h2 id="modal-trial-title" class="mt-2 text-xl font-semibold tracking-tight text-white">Get an Agent Trial Key</h2>
-        </div>
-        <button type="button" class="rounded-lg border border-line px-2 py-1 text-xs text-slate-400 hover:text-white" data-modal-close aria-label="Close">Close</button>
-      </div>
-      <p class="mt-4 text-sm leading-6 text-slate-400">Call the trial endpoint to issue a key with <strong class="text-white">50 free credits</strong> and no credit card. Send the key as <code class="font-mono text-slate-300">Authorization: Bearer &lt;api_key&gt;</code> on every request.</p>
-      <div class="mt-4 overflow-x-auto rounded-xl border border-line bg-ink p-4">
-        <pre class="font-mono text-[11px] leading-5 text-emerald-200"><code>curl -X POST https://api.recordseal.app/v1/keys/trial \
-  -H "Content-Type: application/json" \
-  -d '{"email":"agent@example.com","use_case":"commercial real estate underwriting"}'</code></pre>
-      </div>
-      <p class="mt-4 text-xs leading-5 text-slate-500">A successful response includes an API key, a 50-credit balance and an expiry. When the balance reaches zero, responses return HTTP 402 Payment Required with an <code class="font-mono text-slate-400">X-Topup-Url</code> header — a Stripe USD top-up link the agent can hand to its operator.</p>
-      <div class="mt-5 flex flex-wrap gap-2">
-        <button type="button" data-copy-target="trial-curl" class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-ink transition hover:bg-emerald-300">Copy cURL</button>
-        <button type="button" class="rounded-lg border border-line px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200" data-modal-close>Close</button>
-      </div>
-      <pre id="trial-curl" class="sr-only">curl -X POST https://api.recordseal.app/v1/keys/trial</pre>
-      <p class="mt-4 text-[11px] leading-5 text-slate-600">Trial keys, endpoint availability and 50-credit balances are part of the planned v1.4 launch; access is being prepared for evaluation customers.</p>
-    </div>
-  </div>
 
   <!-- API specification modal -->
   <div id="modal-api" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-api-title">
@@ -516,19 +502,19 @@
     <div class="relative max-h-[88vh] w-full max-w-3xl overflow-auto rounded-2xl border border-line bg-[#0B1220] p-5 shadow-2xl sm:p-7">
       <div class="flex items-start justify-between gap-4">
         <div>
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Contract</p>
-          <h2 id="modal-api-title" class="mt-2 text-xl font-semibold tracking-tight text-white">RecordSeal API Specification — v1.4</h2>
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Planned contract</p>
+          <h2 id="modal-api-title" class="mt-2 text-xl font-semibold tracking-tight text-white">RecordSeal API Specification — v1.4 (planned)</h2>
         </div>
         <button type="button" class="rounded-lg border border-line px-2 py-1 text-xs text-slate-400 hover:text-white" data-modal-close aria-label="Close">Close</button>
       </div>
-      <p class="mt-4 text-sm leading-6 text-slate-400">API origin <code class="font-mono text-cyan-200">https://api.recordseal.app</code>. All endpoints are JSON over HTTPS. Credits are prepaid USD; <strong class="text-white">1 credit = $0.01</strong>.</p>
+      <p class="mt-4 text-sm leading-6 text-slate-400">Planned API origin <code class="font-mono text-cyan-200">https://api.recordseal.app</code> — not yet available. All endpoints are planned as JSON over HTTPS. Credits are planned as prepaid USD; <strong class="text-white">1 credit = $0.01</strong>.</p>
       <div class="mt-4 overflow-x-auto rounded-xl border border-line">
         <table class="w-full text-left text-xs">
           <thead class="bg-white/[0.03] font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
             <tr><th class="px-4 py-3">Method</th><th class="px-4 py-3">Path</th><th class="px-4 py-3">Credits</th><th class="px-4 py-3">Purpose</th></tr>
           </thead>
           <tbody class="divide-y divide-line text-slate-300">
-            <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/keys/trial</td><td class="px-4 py-3">—</td><td class="px-4 py-3">Issue a 50-credit trial API key, no card.</td></tr>
+            <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/keys/trial</td><td class="px-4 py-3">—</td><td class="px-4 py-3">Planned: issue a 50-credit trial API key, no card.</td></tr>
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/query/entity</td><td class="px-4 py-3">1</td><td class="px-4 py-3">Cached entity lookup with <code class="font-mono">_provenance</code>.</td></tr>
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/synthesize</td><td class="px-4 py-3">5</td><td class="px-4 py-3">Custom schema synthesis from a prompt and schema.</td></tr>
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/bounty</td><td class="px-4 py-3">25</td><td class="px-4 py-3">Asynchronous crawl and resolution for an unindexed municipality.</td></tr>
@@ -538,19 +524,19 @@
       </div>
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div class="rounded-xl border border-line bg-ink p-4">
-          <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Authentication</h3>
-          <p class="mt-2 text-xs leading-5 text-slate-400"><code class="font-mono text-cyan-200">Authorization: Bearer &lt;api_key&gt;</code>; trial keys self-provision at <code class="font-mono">POST /v1/keys/trial</code>.</p>
+          <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Authentication (planned)</h3>
+          <p class="mt-2 text-xs leading-5 text-slate-400"><code class="font-mono text-cyan-200">Authorization: Bearer &lt;api_key&gt;</code>; planned trial keys self-provision at <code class="font-mono">POST /v1/keys/trial</code> once the API is available.</p>
         </div>
         <div class="rounded-xl border border-line bg-ink p-4">
-          <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">MCP</h3>
-          <p class="mt-2 text-xs leading-5 text-slate-400"><code class="font-mono text-emerald-200">npx @recordseal/mcp-server</code> exposes the same operations to an agent host.</p>
+          <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">MCP (planned)</h3>
+          <p class="mt-2 text-xs leading-5 text-slate-400"><code class="font-mono text-emerald-200">npx @recordseal/mcp-server</code> is planned to expose the same operations to an agent host. The package is not yet published.</p>
         </div>
         <div class="rounded-xl border border-line bg-ink p-4 sm:col-span-2">
-          <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Credit exhaustion</h3>
-          <p class="mt-2 text-xs leading-5 text-slate-400">A request without credit returns <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-300">X-Topup-Url</code> header containing a Stripe USD top-up link.</p>
+          <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Credit exhaustion (planned)</h3>
+          <p class="mt-2 text-xs leading-5 text-slate-400">A request without credit will return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-300">X-Topup-Url</code> header containing a Stripe USD top-up link.</p>
         </div>
       </div>
-      <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the v1.4 contract described for evaluation. Endpoint availability follows the launch schedule.</p>
+      <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the planned v1.4 contract described for evaluation. The API is in preparation and not yet available; endpoint availability follows the launch schedule.</p>
     </div>
   </div>
 
@@ -566,13 +552,13 @@
         <button type="button" class="rounded-lg border border-line px-2 py-1 text-xs text-slate-400 hover:text-white" data-modal-close aria-label="Close">Close</button>
       </div>
       <div class="mt-4 space-y-3 text-sm leading-6 text-slate-400">
-        <p>RecordSeal Limited (Auckland, New Zealand) provides the RecordSeal API and MCP server for evaluation and commercial use. By using a trial key or a paid key you agree to these terms.</p>
-        <p><strong class="text-slate-200">Credits.</strong> Credits are prepaid in USD through Stripe and are consumed per call as described in the API specification. Credits are non-refundable except where required by law.</p>
+        <p>RecordSeal Limited (Auckland, New Zealand) is preparing the RecordSeal API and MCP server for evaluation and commercial use. By using a trial key or a paid key you agree to these terms.</p>
+        <p><strong class="text-slate-200">Credits.</strong> Credits are planned as prepaid in USD through Stripe and consumed per call as described in the API specification. Credits are non-refundable except where required by law.</p>
         <p><strong class="text-slate-200">Prohibited use.</strong> You must not use RecordSeal for FCRA consumer reports, tenant screening, employment background checks or personal credit underwriting; for DPPA-protected lookups; or in any way that violates applicable law or the terms of a source.</p>
-        <p><strong class="text-slate-200">Public records and provenance.</strong> Answers are synthesized from public-record sources and carry a provenance block. RecordSeal does not warrant that a source is complete or current; you must evaluate coverage and the receipt before relying on an answer.</p>
+        <p><strong class="text-slate-200">Public records and provenance.</strong> Answers are planned to be synthesized from public-record sources and to carry a provenance block. RecordSeal does not warrant that a source is complete or current; you must evaluate coverage and the receipt before relying on an answer.</p>
         <p><strong class="text-slate-200">Evaluation access.</strong> Access may be limited, suspended or changed while the v1.4 launch is being prepared. We may suspend a key for abuse, legal risk or breach of these terms.</p>
         <p><strong class="text-slate-200">Liability.</strong> The service is provided “as is” to the fullest extent permitted by law; RecordSeal is not liable for indirect or consequential loss. New Zealand law governs these terms.</p>
-        <p class="text-xs text-slate-600">Last updated 29 December 2026.</p>
+        <p class="text-xs text-slate-600">Last updated 30 December 2026.</p>
       </div>
     </div>
   </div>
@@ -590,12 +576,12 @@
       </div>
       <div class="mt-4 space-y-3 text-sm leading-6 text-slate-400">
         <p>RecordSeal Limited (Auckland, New Zealand) is responsible for the personal information used to operate RecordSeal.</p>
-        <p><strong class="text-slate-200">What we collect.</strong> Contact email, API key metadata, query and response logs, and billing events. Card payments are processed by Stripe; RecordSeal does not receive full card details.</p>
+        <p><strong class="text-slate-200">What we collect.</strong> Contact email, API key metadata, query and response logs, and billing events. Card payments are planned to be processed by Stripe; RecordSeal does not receive full card details.</p>
         <p><strong class="text-slate-200">Why we use it.</strong> To operate and secure the API, authenticate keys, prevent abuse, meter credits, respond to support requests and improve entity resolution and answer quality.</p>
-        <p><strong class="text-slate-200">Public-record data.</strong> Source data is processed under the licence checks recorded for each source. Restricted personal identifiers — SSNs, driver numbers and sealed records — are stripped from answers; the service is not built for consumer screening.</p>
+        <p><strong class="text-slate-200">Public-record data.</strong> Source data is processed under the licence checks recorded for each source. Restricted personal identifiers — SSNs, driver numbers and sealed records — are planned to be stripped from answers; the service is not built for consumer screening.</p>
         <p><strong class="text-slate-200">Sharing and location.</strong> We use service providers for cloud hosting, payments and email. Data may be processed in the United States and New Zealand. We do not sell personal information.</p>
         <p><strong class="text-slate-200">Your choices.</strong> To request access, correction or deletion, email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4" href="mailto:dave@recordseal.app">dave@recordseal.app</a>.</p>
-        <p class="text-xs text-slate-600">Last updated 29 December 2026.</p>
+        <p class="text-xs text-slate-600">Last updated 30 December 2026.</p>
       </div>
     </div>
   </div>
