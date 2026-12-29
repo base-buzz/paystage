@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -152,5 +153,18 @@ describe("the admin Lanes table (#1744)", () => {
     const empty = summariseLanes({ state: "ok", rows: [], n: 0 }, Date.parse(data.readAt));
     const markup = renderToStaticMarkup(createElement(QueueView, { data: { ...data, lanes: empty } }));
     expect(markup).toContain("no loop row is taken");
+  });
+});
+
+describe("the loop_lanes view DDL", () => {
+  it("reads loop.items for the Lanes table and exposes it to service_role only", () => {
+    const sql = readFileSync(new URL("../sql/loop_lanes.sql", import.meta.url), "utf8");
+    expect(sql).toContain("create or replace view public.loop_lanes as");
+    expect(sql).toContain("from loop.items i");
+    expect(sql).toContain("where i.state = 'taken'");
+    expect(sql).toContain("revoke all on public.loop_lanes from anon, authenticated");
+    expect(sql).toContain("grant select on public.loop_lanes to service_role");
+    expect(sql).not.toMatch(/grant[^;]*to\s+(anon|authenticated)/i);
+    expect(sql).not.toMatch(/with\s*\(\s*security_invoker/i);
   });
 });

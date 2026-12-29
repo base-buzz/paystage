@@ -4,7 +4,7 @@ import { asCount } from "@/lib/numeric";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /**
- * The Lanes table (#1744): every `loop.items` row in state `taken`, read through one public view.
+ * The Lanes table (#1744): every `loop.items` row in state `taken`, read through one service-role view.
  *
  * The state block's `Lanes:` line said "N of 30 · oldest Xm · stale Y" and no admin page said which
  * rows those were — the 7 stale leases found at 18:36 NZDT were invisible until a DB query. `loop.items`
@@ -177,7 +177,7 @@ export function lanesFailureSentence(state: LanesState): string {
     case "forbidden":
       return "The loop_lanes view refused the read (401/403)";
     case "view_missing":
-      return "The loop_lanes view is not applied on this deployment yet (it is a public view over loop.items; the SQL is in apps/console/sql/loop_lanes.sql)";
+      return "The loop_lanes view is not applied on this deployment yet (it is a service-role view over loop.items; the SQL is in apps/console/sql/loop_lanes.sql)";
     case "unreachable":
       return "The loop_lanes view did not answer";
     default:

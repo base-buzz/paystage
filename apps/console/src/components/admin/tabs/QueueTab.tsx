@@ -99,7 +99,7 @@ export function QueueView({ data }: { data: QueueData }) {
           id="queue-lanes"
           title="Lanes"
           meaning="Every loop row currently taken: which lane holds it, on which repo, for how long and whether its lease is still alive."
-          source="loop_lanes · public view over loop.items · state=taken"
+          source="loop_lanes · service-role view over loop.items · state=taken"
           meta={{ asOf: data.readAt, window, n: lanes.rows.length, nLabel: "taken rows" }}
           note="A lease is live while lease_expires_at is in the future and stale once it has passed; a row with no lease date is unknown. The view is applied by the Master (apps/console/sql/loop_lanes.sql)."
         >
