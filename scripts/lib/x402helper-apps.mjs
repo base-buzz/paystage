@@ -1,8 +1,9 @@
 /**
  * x402helper's manifest read as app-scoped prefixes, never as hosts (#1336).
  *
- * `/.well-known/x402` is published by an aggregator/proxy. Its 36,091 resources are 36,082
- * `/<prefix>/<path>` routes under 1,949 `/<6-hex>/` app prefixes plus 9 plain core routes.
+ * `/.well-known/x402` is published by an aggregator/proxy. At the 2026-12-20 snapshot its
+ * 36,094 resources are 36,082 `/<prefix>/<path>` routes under 1,949 `/<6-hex>/` app prefixes plus
+ * 12 plain core routes.
  * The manifest names only the proxy's `servers` (`nginx402.com` and `x402helper.xyz`) and carries
  * no per-app host or baseUrl. So:
  *
@@ -24,7 +25,55 @@ export const PLAIN_SOURCE = "x402helper plain route";
 export const SUMMARY_SCHEMA = "paystage-x402helper-apps/v1";
 export const ROUTES_SCHEMA = "paystage-x402helper-app-routes/v1";
 
-/** The row's own prefix regex (`^/[a-z0-9]{4,8}/`), which took 36,082 of 36,091 resources. */
+/**
+ * The drift threshold (#2036): how far the live manifest may move from the committed snapshot before
+ * `scripts/check-x402helper-apps.mjs --live` fails. Stated here once so the check, the page and the
+ * report cannot disagree.
+ *
+ *   - `generatedAt` must match exactly: any rebuild means the committed routes are from another manifest.
+ *   - resource count may differ by at most 1% (36 at 36,094), later rebuilds add and drop entries at once.
+ *   - sha256 must match whenever it is compared: a manifest with the same generatedAt and count but a
+ *     different body is a different manifest, and the check verifies the route set from the body anyway.
+ */
+export const DRIFT_POLICY = Object.freeze({
+  generatedAt: "exact",
+  resourceCountShare: 0.01,
+  sha256: "exact",
+});
+
+/** The threshold in words, for the check's output and the report. */
+export function driftPolicyText(policy = DRIFT_POLICY) {
+  const share = policy.resourceCountShare;
+  const basisPoints = Math.round(share * 10_000);
+  const percentLabel = basisPoints % 100 === 0 ? `${basisPoints / 100}%` : `${(share * 100).toFixed(2)}%`;
+  return `generatedAt exact · sha256 exact · resource count within ${percentLabel} of the committed count`;
+}
+
+/**
+ * Compare a live manifest's identity with the committed snapshot. Pure: takes the two identities
+ * (`generatedAt`, `resources`, `sha256`) and returns the drift as sentences; empty means within policy.
+ */
+export function manifestDrift(committed, live, policy = DRIFT_POLICY) {
+  const problems = [];
+  if (!committed || !live) return ["a manifest identity is missing"];
+  if (committed.generatedAt !== live.generatedAt) {
+    problems.push(`generatedAt drifted: committed ${committed.generatedAt}, live ${live.generatedAt} (policy: exact)`);
+  }
+  if (policy.sha256 === "exact" && committed.sha256 !== live.sha256) {
+    problems.push(`sha256 drifted: committed ${committed.sha256}, live ${live.sha256} (policy: exact)`);
+  }
+  const allowed = Math.max(1, Math.floor((committed.resources ?? 0) * policy.resourceCountShare));
+  const delta = Math.abs((live.resources ?? 0) - (committed.resources ?? 0));
+  if (delta > allowed) {
+    problems.push(
+      `resource count drifted: committed ${committed.resources}, live ${live.resources} ` +
+        `(${delta > 0 ? "+" : ""}${(live.resources ?? 0) - (committed.resources ?? 0)}, allowed ±${allowed})`,
+    );
+  }
+  return problems;
+}
+
+/** The row's own prefix regex (`^/[a-z0-9]{4,8}/`), which took 36,082 of the 36,094 resources. */
 const APP_PREFIX_RE = /^\/([a-z0-9]{4,8})\/(.*)$/;
 
 /** A route's source label: `x402helper app <prefix>`, never a hostname. */

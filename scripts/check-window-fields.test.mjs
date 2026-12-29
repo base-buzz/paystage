@@ -9,7 +9,7 @@
  * The fixtures live in a temporary directory and the guard is run as a child process, so the test
  * proves the exit codes CI reads rather than re-implementing the walk in the test.
  */
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -120,6 +120,27 @@ test("an unparseable JSONL line exits 2 and names the line", () => {
     assert.match(stderr, /series\.jsonl:2/);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the Solana-leg and partner-apps generated artefacts carry windowed keys", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const solana = JSON.parse(readFileSync(join(root, "apps/console/src/lib/market-solana-leg.generated.json"), "utf8"));
+  assert.equal(solana.sevenDay.windowLabel, "7 days");
+  assert.equal(solana.sevenDay.transfers7d, 3274);
+  assert.equal(solana.moonbeamOwn.transfers7d, 1);
+  assert.equal("transfers" in solana.sevenDay, false);
+  assert.equal("transfers" in solana.moonbeamOwn, false);
+
+  const partner = JSON.parse(readFileSync(join(root, "apps/console/src/lib/partner-apps.generated.json"), "utf8"));
+  assert.ok(partner.overlap.pairExact.transfers7d > 0);
+  assert.ok(partner.overlap.pairAll.transfers7d > 0);
+  assert.equal("transfers" in partner.overlap.pairExact, false);
+  assert.equal("transfers" in partner.overlap.pairAll, false);
+  assert.ok(Array.isArray(partner.overlap.providers) && partner.overlap.providers.length > 0);
+  for (const provider of partner.overlap.providers) {
+    assert.equal(typeof provider.payers7d, "number", `${provider.key} must carry payers7d`);
+    assert.equal("payers" in provider, false, `${provider.key} must not carry a bare payers key`);
   }
 });
 

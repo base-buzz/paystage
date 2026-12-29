@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Guard for #1336 — x402helper's manifest read as app-scoped prefixes, never as hosts.
+ * Guard for #1336/#2036 — x402helper's manifest read as app-scoped prefixes, never as hosts.
  *
- *   node scripts/check-x402helper-apps.mjs
+ *   node scripts/check-x402helper-apps.mjs          # offline: committed artefacts only
+ *   node scripts/check-x402helper-apps.mjs --live   # also fetch the manifest and compare generatedAt/sha/count
  *
  * Checks, offline:
  *   1. the committed summary/routes artefacts satisfy every count and duplicate invariant;
@@ -12,15 +13,25 @@
  *   4. no x402helper prefix is counted as a host in the census rows or the listing snapshot;
  *   5. the manifest's `generatedAt` sits beside the published count on the page/artefact.
  *
- * Exit 0 clean · 1 a problem · 2 a source is unreadable.
+ * With `--live` (network) it additionally fetches the manifest and fails when its `generatedAt` or
+ * `sha256` differs from the committed snapshot, or its resource count differs by more than the
+ * stated share (`DRIFT_POLICY` in ./lib/x402helper-apps.mjs) — an adopted snapshot cannot go stale
+ * silently. The offline pass cannot see the live manifest; it prints the snapshot date it is bound to.
+ *
+ * Exit 0 clean · 1 a problem or drift · 2 a source is unreadable.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import {
   APP_SOURCE_PREFIX,
+  DRIFT_POLICY,
   ORIGIN_UNVERIFIED,
+  X402HELPER_MANIFEST_URL,
+  driftPolicyText,
+  manifestDrift,
   routeRow,
   validateX402helperArtifacts,
   prefixHostViolations,
@@ -130,6 +141,7 @@ function readCensusHosts() {
 }
 
 function main() {
+  const live = process.argv.includes("--live");
   let summary;
   let routes;
   try {
@@ -165,6 +177,43 @@ function main() {
       `app prefixes (manifest generatedAt ${summary.source.generatedAt}); ${fmt(totals.sharedRouteSets)} duplicate ` +
       `route sets over ${fmt(totals.duplicatePrefixes)} prefixes flagged; 0 prefixes counted as hosts in census ` +
       `(${fmt(censusHosts.length)} hostnames) or listing (${fmt(listingHosts.length)} hosts)`,
+  );
+  if (!live) {
+    console.log(
+      `check-x402helper-apps: snapshot ${summary.source.generatedAt}, ${fmt(totals.resources)} resources, sha256 ` +
+        `${summary.source.sha256.slice(0, 16)}…; drift policy ${driftPolicyText()} (--live compares it with ${X402HELPER_MANIFEST_URL})`,
+    );
+    return;
+  }
+  fetchLive(summary).catch((error) => {
+    console.error(`check-x402helper-apps: live manifest unreadable — ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  });
+}
+
+/** Fetch the live manifest, compare its identity with the committed snapshot, and fail on drift. */
+async function fetchLive(summary) {
+  const response = await fetch(X402HELPER_MANIFEST_URL, { signal: AbortSignal.timeout(180_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status} from ${X402HELPER_MANIFEST_URL}`);
+  const raw = Buffer.from(await response.arrayBuffer());
+  const manifest = JSON.parse(raw.toString("utf8"));
+  if (!Array.isArray(manifest.resources)) throw new Error("the live manifest has no resources[] array");
+  const sha256 = createHash("sha256").update(raw).digest("hex");
+  const live = { generatedAt: manifest.generatedAt, resources: manifest.resources.length, sha256 };
+  const committed = {
+    generatedAt: summary.source?.generatedAt,
+    resources: summary.totals?.resources,
+    sha256: summary.source?.sha256,
+  };
+  const drift = manifestDrift(committed, live, DRIFT_POLICY);
+  if (drift.length > 0) {
+    console.error(`check-x402helper-apps: FAIL (${drift.length} drift) — regenerate with node scripts/gen-x402helper-apps.mjs --fetch`);
+    for (const problem of drift) console.error(`  - ${problem}`);
+    process.exit(1);
+  }
+  console.log(
+    `check-x402helper-apps: live in step — generatedAt ${live.generatedAt}, ${fmt(live.resources)} resources, sha256 ` +
+      `${sha256.slice(0, 16)}… (policy ${driftPolicyText()})`,
   );
 }
 

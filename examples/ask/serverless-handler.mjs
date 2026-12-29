@@ -49,7 +49,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     cap: "5.00",
     period: "day",
     issuer: "stablecoin",
-    presentedAt: "2026-12-14T08:52:11.000Z",
+    as_of: "2026-12-14T08:52:11.000Z",
   };
   const response = await handle(
     new Request("https://worker.example/decide", {

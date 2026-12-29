@@ -2,7 +2,7 @@
  * x402helper's manifest read as app-scoped prefixes (#1336).
  *
  * The committed summary and route files are written by `scripts/gen-x402helper-apps.mjs` from the
- * 2026-11-25 manifest snapshot (`generatedAt` 2026-11-25T16:59:52.095Z). The manifest names only the
+ * 2026-12-20 manifest snapshot (`generatedAt` 2026-12-20T19:45:33.277Z, #2036). The manifest names only the
  * proxy's servers — nginx402.com and x402helper.xyz — and carries no per-app host, so every route
  * below is labelled `origin unverified`. A prefix is an app, not a domain.
  */

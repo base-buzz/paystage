@@ -1,0 +1,106 @@
+[
+  {
+    "address": "0x03893a7c7463ae47d46bc7f091665f1893656003",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x07687e702b410fa43f4cb4af7fa097918ffd2730",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x22aaa7720ddd5388a3c0a3333430953c68f1849b",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x23773e65ed146a459791799d01336db287f25334",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x2717c5e28cf931547b621a5dddb772ab6a35b701",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x47ce0c6ed5b0ce3d3a51fdb1c52dc66a7c3c2936",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0x910cbd523d972eb0a6f4cae4618ad62622b39dbf",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0xa160cdab225685da1d56aa342ad8841c3b53f291",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0xd21be7248e0197ee08e0c20d4a96debdac3d20af",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0xd4b88df4d29f5cedd6857912842cff3b20c8cfa3",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
+    "list": "ofac-sdn",
+    "prefix": "ETH",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "TORNADO CASH"
+  },
+  {
+    "address": "17a5bpKvEp1j1Trs4qTbcNZrby53JbaS9C",
+    "list": "ofac-sdn",
+    "prefix": "XBT",
+    "listedUntil": "2024-01-01",
+    "removedAsOf": "2026-12-27",
+    "entity": "FAYZIMATOV, Farrukh Furkatovitch"
+  }
+]

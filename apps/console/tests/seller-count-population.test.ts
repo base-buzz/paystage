@@ -145,7 +145,7 @@ beforeAll(async () => {
       id: "/price-index (providers column, patched)",
       text: render(createElement(PriceIndexPage)),
       count: new RegExp(latest.providers.toLocaleString("en-US").replace(/,/g, "\\,")),
-      population: "providers (host listings)",
+      population: "hostnames (providers)",
       date: latest.at,
     },
     {

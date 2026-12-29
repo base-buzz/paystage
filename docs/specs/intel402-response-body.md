@@ -56,8 +56,10 @@ the census but not called by the probe is **in the census, not probed** — it h
 6. **No field is null.** If a value is unknown, the key is absent and a note says `"unknown: no settlement observed"` — an absent
    field is honest, a `null` reads as zero in most clients.
 7. **`last_verified` and `uptime_pct_72h` are dates and numbers with a window**, never "live" alone.
-8. **The snapshot date and its three source dates travel in the response.** `snapshot.date` is the census capture date; the atlas
-   date (`2026-11-29`) travels with `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`.
+8. **The snapshot date and its three source dates travel in the response.** `snapshot.as_of` is the one date (the date the data
+   is true for) and `snapshot.date` carries the same census capture date; the atlas date (`2026-11-29`) travels with
+   `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`. `generated_at` / `fetched_at` are
+   metadata beside `as_of` and never substitute for it (#1863, R850).
 9. **`live` is present only for a host the checked-sellers probe called.** A census host we did not call says
    `liveness: "in the census, not probed"` and carries no `live` or `payable` key. `not_in_snapshot` is reserved for a host
    absent from the current census.

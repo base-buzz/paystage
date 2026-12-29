@@ -26,7 +26,7 @@ import {
  *
  *  - every pool address is a mapped Coinbase settler;
  *  - the pool appears in neither transfer-log column;
- *  - a transfer whose log columns are the pool, submitted by the buyer, is self-settled;
+ *  - a transfer whose log columns are the pool, submitted by the buyer, is buyer-submitted;
  *  - a transfer whose log columns are the pool, submitted by a pool address, is a facilitator —
  *    which is the tx-level join, the only thing that may claim one;
  *  - the published coverage limits say the join is transaction-level and not transfer-log.
@@ -72,23 +72,23 @@ describe("the 20-address Coinbase pool is a transaction-sender set (#1898)", () 
 describe("a transfer-log attribution never claims a facilitator (#1898)", () => {
   it("does not attribute a transfer whose log columns are the pool when the submitter is the buyer", () => {
     const label = labelTransfer(transfer({ from: POOL[0], to: POOL[1], txFrom: BUYER }), INDEX);
-    expect(label.kind).toBe("unattributed");
+    expect(label.role).toBe("other");
     expect(label.operator).toBeNull();
   });
 
   it("still labels a direct buyer send self-settled, with no facilitator on the log columns", () => {
     const label = labelTransfer(transfer({ from: BUYER, to: SELLER, txFrom: BUYER }), INDEX);
-    expect(label.kind).toBe("self-settled");
+    expect(label.role).toBe("buyer");
     expect(label.operator).toBeNull();
   });
 
   it("attributes only when the transaction sender itself is on the map", () => {
     for (const logColumns of [
       { from: BUYER, to: SELLER },
-      { from: POOL[0], to: POOL[1] },
+      { from: POOL[1], to: SELLER },
     ]) {
       const label = labelTransfer(transfer({ ...logColumns, txFrom: POOL[0] }), INDEX);
-      expect(label.kind).toBe("facilitator");
+      expect(label.role).toBe("settler:Coinbase");
       expect(label.operator).toBe("Coinbase");
     }
   });

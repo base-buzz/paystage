@@ -8,11 +8,38 @@
  */
 import "server-only";
 
+import { SNAPSHOT_ID_RE } from "../hosted-endpoints";
 import { DATASET_MAX_BYTES } from "./tier";
 import type { SnapshotGetResult, SnapshotPutResult, SnapshotRecord, SnapshotStore } from "./snapshot";
 
 const TABLE = "mint_snapshots";
-const ID_RE = /^[a-z0-9-]{1,64}$/;
+const ID_RE = SNAPSHOT_ID_RE;
+
+/**
+ * Does `public.mint_snapshots` hold this id? Used by `POST /api/hosted` to validate a `snapshot:<id>` handler before
+ * it is registered. `unavailable` is a failed read (missing service key, PostgREST error), never "not found"; the
+ * caller must not turn an unreadable store into a 400 that blames the id.
+ */
+export async function lookupSnapshot(id: string): Promise<"exists" | "missing" | "unavailable"> {
+  if (!ID_RE.test(id)) return "missing";
+  const config = supabaseConfig();
+  if (!config) return "unavailable";
+  try {
+    const res = await fetch(
+      `${config.url}/rest/v1/${TABLE}?id=eq.${encodeURIComponent(id)}&select=id&limit=1`,
+      {
+        headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return "unavailable";
+    const rows = (await res.json()) as Array<{ id?: unknown }>;
+    if (!Array.isArray(rows)) return "unavailable";
+    return rows.some((row) => row && row.id === id) ? "exists" : "missing";
+  } catch {
+    return "unavailable";
+  }
+}
 
 function supabaseConfig(): { url: string; key: string } | null {
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim().replace(/\/+$/, "");

@@ -82,6 +82,21 @@ export async function listApps(address: string): Promise<StoreResult<DeveloperAp
   return { ok: true, value: res.rows.map((row) => publicApp(row)) };
 }
 
+/**
+ * Every account a wallet has claimed, newest first (#1633). Same rows as `listApps`, but this is
+ * the dashboard's door: it reads by the session's address and returns the full account rows so the
+ * page can pick one and show its claimed wallet, key prefix and app records together.
+ */
+export async function listAccountRowsByOwner(address: string): Promise<StoreResult<DeveloperAccountRow[]>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const res = await selectRowsStrict<DeveloperAccountRow>(
+    ACCOUNTS_TABLE,
+    `select=${ACCOUNT_COLUMNS}&owner_address=eq.${encodeURIComponent(address)}&order=created_at.desc`,
+  );
+  if (!res.ok) return fail(res.reason);
+  return { ok: true, value: res.rows };
+}
+
 /** One account by its record id, server-side only (includes the key hash for access checks). */
 export async function getAccountRow(id: string): Promise<StoreResult<DeveloperAccountRow | null>> {
   if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
@@ -238,6 +253,59 @@ export async function revokeAppRecord(input: {
   return { ok: true, value: publicApp(updated.row) };
 }
 
+/** One offer's click and conversion counts, kept apart so "looked" and "took it" are never one number. */
+export interface OfferCounterRow {
+  offer_id: string;
+  account_id: string;
+  clicks: number;
+  conversions: number;
+}
+
+export const OFFER_COUNTERS_TABLE = "developer_offer_counters";
+
+/**
+ * This account's offer counters, keyed by offer id (#1635). A failed read returns the reason
+ * instead of an empty map, so the page can say "not counted" rather than show 0.
+ */
+export async function listOfferCounters(accountId: string): Promise<StoreResult<Record<string, { clicks: number; conversions: number }>>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const res = await selectRowsStrict<OfferCounterRow>(
+    OFFER_COUNTERS_TABLE,
+    `select=offer_id,account_id,clicks,conversions&account_id=eq.${encodeURIComponent(accountId)}`,
+  );
+  if (!res.ok) return fail(res.reason);
+  const counters: Record<string, { clicks: number; conversions: number }> = {};
+  for (const row of res.rows) counters[row.offer_id] = { clicks: row.clicks, conversions: row.conversions };
+  return { ok: true, value: counters };
+}
+
+/**
+ * Count one click or one conversion for an offer on this account.
+ *
+ * Read-then-upsert on `(offer_id, account_id)`: the two columns are the row's key, so a second click
+ * increments the same row instead of adding a row. The count is per account on purpose — one
+ * account's interest never inflates another's, and the pair is never summed into a market number.
+ */
+export async function recordOfferEvent(input: {
+  offerId: string;
+  accountId: string;
+  kind: "click" | "conversion";
+}): Promise<StoreResult<{ clicks: number; conversions: number }>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const current = await listOfferCounters(input.accountId);
+  if (!current.ok) return current;
+  const existing = current.value[input.offerId] ?? { clicks: 0, conversions: 0 };
+  const next = {
+    offer_id: input.offerId,
+    account_id: input.accountId,
+    clicks: existing.clicks + (input.kind === "click" ? 1 : 0),
+    conversions: existing.conversions + (input.kind === "conversion" ? 1 : 0),
+  };
+  const saved = await upsertRow<OfferCounterRow>(OFFER_COUNTERS_TABLE, next, "offer_id,account_id");
+  if (!saved) return { ok: false, reason: "unreachable" };
+  return { ok: true, value: { clicks: saved.clicks, conversions: saved.conversions } };
+}
+
 /**
  * Record one keyed call (#1631, used by the 402board keyed feed #1637).
  *
@@ -259,10 +327,19 @@ export async function recordAccountUsage(record: {
   return { ok: true, value: res.row };
 }
 
-/** Recent usage rows for an account, newest first. The dashboard layers read this in #1634. */
-export async function listAccountUsage(accountId: string, limit = 100): Promise<
-  StoreResult<Array<{ account_id: string; key_prefix: string; path: string; method: string; status: number; decision: string; occurred_at: string }>>
-> {
+/** One usage row as the store returns it. Named so a reader (the dashboard) can type against it. */
+export interface UsageRowLike {
+  account_id: string;
+  key_prefix: string;
+  path: string;
+  method: string;
+  status: number;
+  decision: string;
+  occurred_at: string;
+}
+
+/** Recent usage rows for an account, newest first. The dashboard layers read this in #1634/#1633. */
+export async function listAccountUsage(accountId: string, limit = 100): Promise<StoreResult<UsageRowLike[]>> {
   if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
   const capped = Math.max(1, Math.min(500, Math.floor(limit)));
   const res = await selectRowsStrict<{

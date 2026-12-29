@@ -455,6 +455,127 @@
   }
 }
 
+/* #1792: the per-transfer band beside an inflow figure. The status is short and upper-case like the
+   other cell chips; the sentence under it wraps instead of running off the row. */
+.board-flag {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lp-warn, #d9a441);
+}
+
+.board-band-note {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--lp-dim, #9aa0b0);
+}
+
+[data-inflow-band] .board-table td,
+[data-inflow-band] .board-table th {
+  vertical-align: top;
+}
+
+/* A long header wraps here instead of being clipped by the table's nowrap default, and a ratio never
+   runs off the row: the wrap is the layout's job, not the reader's. */
+[data-inflow-band] .board-table th {
+  white-space: normal;
+}
+
+[data-inflow-band] .board-note,
+[data-inflow-band] .board-summary,
+[data-inflow-band] .board-caption {
+  overflow-wrap: anywhere;
+}
+
+/* A hostname is an address: it wraps at its dots, never mid-label. */
+[data-inflow-band] .board-seller {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+[data-inflow-band] .board-section-sub {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The table scrolls inside its wrapper rather than shredding a number across two lines: a dollar
+   amount or a band status that wraps mid-value reads as a different figure. */
+[data-inflow-band] .board-table {
+  min-width: 720px;
+}
+
+[data-inflow-band] .board-num,
+[data-inflow-band] [data-band-cell] > span:first-child {
+  white-space: nowrap;
+}
+
+/* Below 640px the table becomes one card per row: a five-column table on a phone is either clipped
+   or scrolled, and a clipped dollar figure is worse than a stacked one. Each cell keeps its header
+   as a label, so nothing is lost in the stack. */
+@media (max-width: 640px) {
+  [data-inflow-band] .board-table {
+    min-width: 0;
+  }
+
+  [data-inflow-band] .board-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  [data-inflow-band] .board-table tr {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--lp-line-soft, #171a22);
+  }
+
+  [data-inflow-band] .board-table td {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 10px;
+    width: auto;
+    padding: 3px 0;
+    border-bottom: 0;
+  }
+
+  [data-inflow-band] .board-table td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--lp-faint, #7c8496);
+    padding-top: 2px;
+  }
+
+  [data-inflow-band] .board-table td.board-num,
+  [data-inflow-band] .board-table td[data-band-cell] {
+    white-space: normal;
+  }
+
+  /* The host gets the whole card width: it is the row's identity and a hostname broken mid-label
+     reads as a different host. Its label is the link itself. */
+  [data-inflow-band] .board-table td[data-label="Host listing"] {
+    display: block;
+    padding-bottom: 6px;
+  }
+
+  [data-inflow-band] .board-table td[data-label="Host listing"]::before {
+    content: none;
+  }
+}
+
+@media (max-width: 640px) {
+  [data-inflow-band] .board-table th,
+  [data-inflow-band] .board-table td {
+    padding-right: 8px;
+  }
+}
+
 .board-num {
   font-variant-numeric: tabular-nums;
   font-weight: 650;

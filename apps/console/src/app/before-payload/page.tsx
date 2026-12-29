@@ -344,7 +344,7 @@ export default function BeforePayloadPage() {
                 </>
               ) : null}
             </p>
-            <p>
+            <p data-inflow-caveat>
               <strong>Method:</strong> logicnodes&apos; observatory reports USDC received by provider payout addresses on
               Base over 7 days; this is the source&apos;s own <code>income7dCounted</code> definition, with{" "}
               {excluded ? (
@@ -356,8 +356,9 @@ export default function BeforePayloadPage() {
                 "its named outlier excluded from the counted total"
               )}
               . The naive total is {usdWhole(observatory.naiveUsd)}; the counted figure is {usdWhole(row.income7dCounted)},
-              which includes the large-value provider caveated above. Income is per payout address with shared addresses
-              excluded, and the row&apos;s own definitions label its
+              which includes the large-value provider caveated above. It is USDC inflow, not x402 revenue: every USDC
+              receipt to the payout address counts, whatever the source. Income is per payout address with shared
+              addresses excluded, and the row&apos;s own definitions label its
               transfer count <code>{observatory.transferReproductionLabel ?? "source-reported"}</code> and{" "}
               <em>not an x402 call count</em>. Our population counts provider hostnames, not the seller wallets x402stats
               counts.
@@ -598,9 +599,24 @@ export default function BeforePayloadPage() {
               </dd>
             </div>
             <div>
-              <dt>Our tx-sender join · 12-19</dt>
+              <dt>Our join · 12-19</dt>
               <dd data-facilitators-ours={facilitators.ourAttribution.attributedPct}>
-                {facilitators.ourAttribution.attributedPct}% attributed
+                {facilitators.ourAttribution.attributedPct}%
+              </dd>
+            </div>
+            <div>
+              <dt>Our settled · 12-19</dt>
+              <dd
+                data-facilitators-settled={`${facilitators.ourAttribution.operators[0]?.shareOfSettledTransfersPct ?? 0}:${facilitators.ourAttribution.operators.find((row) => row.operator === "FluxA")?.shareOfSettledTransfersPct ?? 0}`}
+              >
+                {facilitators.ourAttribution.operators[0]?.shareOfSettledTransfersPct ?? 0}% /{" "}
+                {facilitators.ourAttribution.operators.find((row) => row.operator === "FluxA")?.shareOfSettledTransfersPct ?? 0}%
+              </dd>
+            </div>
+            <div>
+              <dt>Payee-submitted · 12-19</dt>
+              <dd data-facilitators-payee={`${facilitators.ourAttribution.payeeTransfers7d}:${facilitators.ourAttribution.roleSplit.payee.pct}`}>
+                {usdTwo(facilitators.ourAttribution.payeeUsdc)}
               </dd>
             </div>
           </dl>
@@ -623,22 +639,32 @@ export default function BeforePayloadPage() {
               41-point swings in consecutive months mean these are dated snapshots, not a direction.
             </p>
             <p>
-              <strong>Our own line:</strong> our{" "}
-              <code>{facilitators.ourAttribution.sourceFile}</code> tx-sender join (read{" "}
+              <strong>Our own line:</strong> the committed{" "}
+              <code>{facilitators.ourAttribution.sourceFile.replace(/^.*\//, "").replace("facilitator-", "")}</code> tx-sender join (read{" "}
               <time dateTime={facilitators.ourAttribution.readOn}>{facilitators.ourAttribution.readOn}</time>, window{" "}
               {facilitators.ourAttribution.window}) covers {count(facilitators.ourAttribution.transfers7d)} transfers,{" "}
-              {usdTwo(facilitators.ourAttribution.usdc)} and {count(facilitators.ourAttribution.addresses)} addresses,
-              and attributes <strong>{facilitators.ourAttribution.attributedPct}%</strong> (
-              {count(facilitators.ourAttribution.attributedTransfers7d)} transfers) to a mapped facilitator by{" "}
-              <code>tx.from</code>; {facilitators.ourAttribution.selfSettledPct}% (
-              {count(facilitators.ourAttribution.selfSettledTransfers7d)}) are self-settled by the buyer and{" "}
-              {facilitators.ourAttribution.unattributedPct}% ({count(facilitators.ourAttribution.unattributedTransfers7d)},{" "}
-              {usdTwo(facilitators.ourAttribution.unattributedUsdc)}) unattributed. Coinbase is{" "}
-              {facilitators.ourAttribution.operators[0]?.shareOfTransfersPct ?? 0}% of counted transfers but{" "}
-              {facilitators.ourAttribution.operators[0]?.shareOfUsdcPct ?? 0}% of scanned value; FluxA is 0%, and{" "}
-              {facilitators.ourAttribution.unattributedShareOfUsdcPct}% of scanned value sits in the unattributed
-              remainder. That does not reproduce x402stats&apos; 30-day whole-market 70.6% / 24.6%, so that split stays a
-              single-source citation.
+              {usdTwo(facilitators.ourAttribution.usdc)} and {count(facilitators.ourAttribution.addresses)} addresses.
+              Every transfer is classified before any share is computed:{" "}
+              <strong>{facilitators.ourAttribution.roleSplit.settler.pct}%</strong> (
+              {count(facilitators.ourAttribution.roleSplit.settler.transfers7d)}) are settler-submitted to a mapped
+              facilitator by <code>tx.from</code>, {facilitators.ourAttribution.roleSplit.buyer.pct}% (
+              {count(facilitators.ourAttribution.roleSplit.buyer.transfers7d)}) are buyer-submitted,{" "}
+              {facilitators.ourAttribution.roleSplit.payee.pct}% (
+              {count(facilitators.ourAttribution.roleSplit.payee.transfers7d)}) are payee-submitted relays —{" "}
+              {usdTwo(facilitators.ourAttribution.roleSplit.payee.usdc)} ({facilitators.ourAttribution.payeeShareOfUsdcPct}% of
+              scanned value), never counted as facilitator-settled; and {facilitators.ourAttribution.roleSplit.other.pct}% (
+              {count(facilitators.ourAttribution.roleSplit.other.transfers7d)},{" "}
+              {usdTwo(facilitators.ourAttribution.roleSplit.other.usdc)}) are other. Coinbase is{" "}
+              {facilitators.ourAttribution.operators[0]?.shareOfTransfersPct ?? 0}% of scanned transfers /{" "}
+              {facilitators.ourAttribution.operators[0]?.shareOfSettledTransfersPct ?? 0}% of facilitator-settled
+              transfers and {facilitators.ourAttribution.operators[0]?.shareOfUsdcPct ?? 0}% of scanned value /{" "}
+              {facilitators.ourAttribution.operators[0]?.shareOfSettledUsdcPct ?? 0}% of settled value; FluxA is 0%,
+              and {facilitators.ourAttribution.unattributedShareOfUsdcPct}% of scanned value sits in the other
+              remainder.
+            </p>
+            <p data-facilitators-comparison>
+              <strong>Restated against x402stats&apos; 70.6% / 24.6% with payee-submitted transfers excluded:</strong>{" "}
+              {facilitators.ourAttribution.comparison.note}
             </p>
             <p>
               <strong>Check it:</strong> the three snapshots and our attribution totals are in{" "}

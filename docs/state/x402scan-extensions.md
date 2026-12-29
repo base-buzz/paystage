@@ -43,7 +43,7 @@ extension column in the scan database.
    stays in `accepts.outputSchema` and the raw `ResourceResponse`.
 3. **`apps/scan/src/lib/x402/v2/schema.test.ts`** — one regression test parses a v2 challenge
    carrying `bazaar`, `builder-code` and `paystage.provenance`
-   (`{source, datasetVersion, asOf, snapshotId}`), asserts all three survive, and asserts
+   (`{source, datasetVersion, as_of, snapshotId}`), asserts all three survive, and asserts
    `getCustomExtensions()` returns the two custom payloads.
 
 **Display layer:** no UI badge or column is added. Arbitrary extension objects have no stable

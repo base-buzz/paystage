@@ -156,6 +156,50 @@ test("a 429 is retried and the successful attempt number is recorded", async () 
   assert.equal(calls, 2);
 });
 
+test("a 429 that never clears is retried exactly once and labelled rate-limited, whatever the attempt budget", async () => {
+  let calls = 0;
+  const result = await fetchRecorded(URL_UNDER_TEST, {
+    attempts: 5,
+    retryDelayMs: 0,
+    fetchImpl: async () => {
+      calls += 1;
+      return response("slow down", 429, { "retry-after": "0", "x-ratelimit-limit": "120", "x-ratelimit-reset": "60" });
+    },
+  });
+
+  assert.equal(result.outcome, FETCH_OUTCOMES.RATE_LIMITED);
+  assert.equal(result.status, 429);
+  assert.equal(calls, 2, "one deferred retry, not five attempts at a limiter");
+  assert.equal(result.attempt, 2);
+  assert.deepEqual(
+    { limit: result.rateLimit.limit, reset: result.rateLimit.reset, retryAfter: result.rateLimit.retryAfter },
+    { limit: "120", reset: "60", retryAfter: "0" },
+  );
+  assert.match(result.error, /429 rate-limited/);
+});
+
+test("a host's rate-limit headers are kept on a 200, not only on a 429", async () => {
+  const result = await fetchRecorded(URL_UNDER_TEST, {
+    fetchImpl: async () =>
+      json({ ok: true }, 200, { "x-ratelimit-limit": "120", "x-ratelimit-remaining": "119", "x-ratelimit-reset": "60" }),
+  });
+
+  assert.equal(result.outcome, FETCH_OUTCOMES.OK);
+  assert.equal(result.rateLimit.limit, "120");
+  assert.equal(result.rateLimit.remaining, "119");
+  assert.equal(result.rateLimit.reset, "60");
+});
+
+test("a host that publishes no limits gets no rateLimit record, and the IETF form is read", async () => {
+  const quiet = await fetchRecorded(URL_UNDER_TEST, { fetchImpl: async () => json({ ok: true }) });
+  assert.equal(quiet.rateLimit, null);
+  const ietf = await fetchRecorded(URL_UNDER_TEST, {
+    fetchImpl: async () => json({ ok: true }, 200, { "ratelimit-policy": "200;w=10", "ratelimit-limit": "200" }),
+  });
+  assert.equal(ietf.rateLimit.policy, "200;w=10");
+  assert.equal(ietf.rateLimit.limit, "200");
+});
+
 test("a 5xx is retried, and exhaustion is a fetch_failure with the status and attempts", async () => {
   let calls = 0;
   const result = await fetchRecorded(URL_UNDER_TEST, {

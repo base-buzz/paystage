@@ -33,7 +33,7 @@ The canonical schema is [`packages/ask/ask.schema.json`](../../packages/ask/ask.
   "trust": { "verifiedPayee": true, "denyList": "clear", "boardRow": "https://402board.com/seller/0x..." },
   "issuer": { "kind": "stablecoin", "mandateEndpoint": "https://issuer.example/api/mandates" },
   "sellerRowUrl": "https://402board.com/api/board/seller/0x...",
-  "presentedAt": "2026-12-14T08:52:11Z"
+  "as_of": "2026-12-14T08:52:11Z"
 }
 ```
 
@@ -51,8 +51,12 @@ Field semantics that matter:
 - **`issuer.kind` is the extension point.** `stablecoin` today; `card` when a network credential
   arrives. **The person sees one card either way.** For `card`, the person is sent to the issuer's
   credential flow — the card never handles raw card data.
+- **`as_of` is the one date.** ISO-8601, the date the facts in the ask are true for. `fetchedAt` /
+  `generatedAt` are optional metadata and **must not substitute** for it (R850, #1863): a payload
+  carrying a fetch time alone is not counted as having a date. `presentedAt` is a legacy alias,
+  normalised into `as_of`.
 - **`grant.expiresAt` is required.** **An unbounded grant is a card asking for a blank cheque.** The
-  renderer derives it from `presentedAt` + `period` when a caller omitted it, rather than leaving
+  renderer derives it from `as_of` + `period` when a caller omitted it, rather than leaving
   it open.
 - **No endpoint owned by PayStage is assumed or contacted.** The component calls only the
   configured decision/mandate endpoint and (when trust is not inline) `sellerRowUrl`.

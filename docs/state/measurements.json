@@ -1525,6 +1525,36 @@
       "source": "apps/console/src/lib/mint/first-walk.json",
       "json_path": "challenge.payload.accepts.0.maxTimeoutSeconds",
       "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "demand-units.vapi.registeredAccounts",
+      "value": 200000,
+      "population": "vAPI's 2026-12-14 post: registered accounts (a free sign-up, not a buyer) quoted in docs/glossary.md Demand units",
+      "n": 200000,
+      "measured_at": "2026-12-14",
+      "command": "vAPI 2026-12-14 post (no repo script): the registered-account count quoted in the #1518 handoff note",
+      "refresh_days": 90,
+      "page": "docs/glossary.md"
+    },
+    {
+      "name": "demand-units.vapi.lifiRoutedCalls7d",
+      "value": 29517,
+      "population": "LI.FI vAPI-routed 7-day calls inside the 69,926-call public Call-stats sample read 2026-12-16, quoted in docs/glossary.md Demand units",
+      "n": 69926,
+      "measured_at": "2026-12-16",
+      "command": "public Call stats 2026-12-16 (no repo script): LI.FI vAPI-routed 7-day calls quoted in the #1518 handoff note",
+      "refresh_days": 90,
+      "page": "docs/glossary.md"
+    },
+    {
+      "name": "demand-units.vapi.routedCalls7d",
+      "value": 69926,
+      "population": "vAPI-routed 7-day Call transactions in the public Call stats read 2026-12-16, quoted in docs/glossary.md Demand units",
+      "n": 69926,
+      "measured_at": "2026-12-16",
+      "command": "public Call stats 2026-12-16 (no repo script): vAPI-routed 7-day calls quoted in the #1518 handoff note",
+      "refresh_days": 90,
+      "page": "docs/glossary.md"
     }
   ]
 }

@@ -358,7 +358,7 @@ describe("a VouchGuard pass id resolves on /m/<id>", () => {
 
     expect(html).not.toContain("not a serial");
     expect(html).toContain("$0.50");
-    expect(html).toContain("each purchase · $5.00 per 24h");
+    expect(html).toContain("each purchase · $5.00 per UTC day");
     expect(html).toContain("0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e");
     expect(html).toContain(`Pass ${UUID}`);
     expect(html).toContain("VouchGuard pass record");
@@ -422,7 +422,7 @@ describe("the pass row from PostgREST may carry numeric limits as numbers", () =
     ])));
     const html = await renderPage("5b686237-80a6-4f53-8c4c-3f8b01e6f818");
     expect(html).toContain("$0.5");
-    expect(html).toContain("each purchase · $5 per 24h");
+    expect(html).toContain("each purchase · $5 per UTC day");
     expect(html).not.toContain("Could not read the record");
   });
 });

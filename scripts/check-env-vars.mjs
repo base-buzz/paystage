@@ -12,15 +12,23 @@
  *
  * A variable read only under a test or a dev script does not count as a promise about production; the allowlist below
  * is for those, and each entry needs a reason beside it.
+ *
+ * **It reads code, not text (#2016).** The first version matched `process.env.X` anywhere in a file, so a buyer-facing
+ * code sample inside a template literal counted as a read by our process: `apps/console/src/lib/seller-pay.ts` prints
+ * `process.env.PAYER_PRIVATE_KEY` in the "how to pay" snippet, and CI failed asking us to document a variable the
+ * branch never touches. The scanner now blanks string literals, template literals and comments before matching, so
+ * only code that actually runs can contribute a name. `scripts/check-env-vars.test.mjs` pins both halves: the snippet
+ * fixture passes, and a real undocumented read still fails.
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Read but deliberately not published: internal wiring a reader has no way to set. */
-const INTERNAL = new Set([
+export const INTERNAL = new Set([
   "NODE_ENV", // set by the runtime, not by a caller
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
@@ -92,6 +100,13 @@ const INTERNAL = new Set([
    */
   "DEVELOPER_FIXTURES",
   /**
+   * #1633 dashboard screenshot fixture: renders the account state (usage, allowance, claimed wallet,
+   * apps, offers) with example rows so the shadcn dashboard can be screenshotted and read without a
+   * database or a sign-in. Same rule as DEVELOPER_FIXTURES: read only by the page, never set by the
+   * deployed app, and a reader cannot supply it.
+   */
+  "DASHBOARD_FIXTURES",
+  /**
    * #1293 MCP x402 superset generator/guard overrides: point the builder and its check at the ops artefacts, a
    * fixture directory or a narrower sweep. Read only by `scripts/gen-mcp-x402-superset.mjs` and
    * `scripts/check-mcp-x402-superset.mjs`; nothing deployed reads them and a reader cannot set them.
@@ -119,40 +134,145 @@ const INTERNAL = new Set([
   "PAYSTAGE_FACILITATOR_OUT",
 ]);
 
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (["node_modules", "dist", ".next", ".open-next", ".wrangler"].includes(entry.name)) continue;
-      walk(full, out);
-    } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) {
-      out.push(full);
+/**
+ * Blank the parts of a source file that are text, not code: `//` and `/* *\/` comments, `'…'`, `"…"` and
+ * `` `…` `` literals (with `${…}` interpolations kept, because they are code). Newlines are preserved so a
+ * line number in a later diagnostic still means what it said.
+ *
+ * A blanked span keeps its length only in spirit: the output is the same string with each text character
+ * replaced by a space. That is enough for the read patterns below and it keeps the whole thing a pure
+ * function a test can call without a filesystem.
+ *
+ * It is a scanner, not a parser: it knows the three literal forms and the two comment forms, and it treats
+ * an unterminated literal as running to end of file (which is what a broken file is). Regex literals are
+ * deliberately not special-cased: a `/` that starts a regex is left as code, which can only over-report a
+ * read, never hide one.
+ */
+export function stripText(source) {
+  let i = 0;
+  let out = "";
+  /** Append `source[start..end)` with every non-newline character turned into a space. */
+  const blank = (start, end) => {
+    for (let k = start; k < end && k < source.length; k += 1) out += source[k] === "\n" ? "\n" : " ";
+  };
+  /** Consume code until EOF, or until the `}` that closes a `${…}` hole when `inHole` is set. */
+  const consumeCode = (inHole) => {
+    let depth = 0;
+    while (i < source.length) {
+      const ch = source[i];
+      const next = source[i + 1];
+      if (ch === "/" && next === "/") {
+        const start = i;
+        while (i < source.length && source[i] !== "\n") i += 1;
+        blank(start, i);
+        continue;
+      }
+      if (ch === "/" && next === "*") {
+        const start = i;
+        i += 2;
+        while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
+        i = Math.min(i + 2, source.length);
+        blank(start, i);
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        const start = i;
+        const quote = ch;
+        i += 1;
+        while (i < source.length) {
+          if (source[i] === "\\") {
+            i += 2;
+            continue;
+          }
+          const c = source[i];
+          i += 1;
+          if (c === quote || c === "\n") break; // a newline ends a broken single-line literal
+        }
+        blank(start, i);
+        continue;
+      }
+      if (ch === "`") {
+        out += " ";
+        i += 1;
+        consumeTemplate();
+        continue;
+      }
+      if (ch === "{") {
+        depth += 1;
+      } else if (ch === "}") {
+        if (inHole && depth === 0) {
+          out += "}";
+          i += 1;
+          return;
+        }
+        depth -= 1;
+      }
+      out += ch;
+      i += 1;
     }
-  }
+  };
+  const consumeTemplate = () => {
+    while (i < source.length) {
+      const ch = source[i];
+      if (ch === "\\") {
+        const start = i;
+        i += 2;
+        blank(start, i);
+        continue;
+      }
+      if (ch === "`") {
+        out += " ";
+        i += 1;
+        return;
+      }
+      if (ch === "$" && source[i + 1] === "{") {
+        out += "${"; // the hole is code
+        i += 2;
+        consumeCode(true);
+        continue;
+      }
+      out += ch === "\n" ? "\n" : " ";
+      i += 1;
+    }
+  };
+  consumeCode(false);
   return out;
 }
 
-// Every surface that reads configuration: the workers, the console, the packages a reader runs, and the scripts that
-// document themselves through environment variables.
-const sources = [
-  ...walk(join(ROOT, "apps/hosted/src")),
-  ...walk(join(ROOT, "apps/console/src")),
-  // `apps/vouchguard` is deployed (deploy-vouchguard.yml) and reads its own secrets; leaving it out of this walk is how three pass-signing
-  // variables could be documented in SECURITY.md and never checked against the code that sets them (2026-12-13).
-  ...walk(join(ROOT, "apps/vouchguard/src")),
-  ...walk(join(ROOT, "packages")),
-  ...walk(join(ROOT, "scripts")),
-  ...walk(join(ROOT, "apps/hosted/scripts")),
-  ...walk(join(ROOT, "apps/console/scripts")),
-];
-const read = new Set();
-for (const file of sources) {
-  const text = readFileSync(file, "utf8");
-  for (const m of text.matchAll(/(?:process\.)?env\??\.\s*([A-Z][A-Z0-9_]{2,})/g)) read.add(m[1]);
-  for (const m of text.matchAll(/(?:process\.)?env\["([A-Z][A-Z0-9_]{2,})"\]/g)) read.add(m[1]);
+/**
+ * Every environment-variable name a source text reads, in the forms the tree uses:
+ *
+ *   process.env.NAME / process.env?.NAME / env.NAME / env?.NAME
+ *   process.env["NAME"] / env?.["NAME"]
+ *   env as { NAME?: string }                    (the cast form)
+ *   env[CONST] where `const CONST = "NAME"`      (indirection through a named constant)
+ *
+ * Text is stripped first (#2016), so a name that appears only inside a string, a template literal or a
+ * comment is not a read and does not count.
+ */
+export function envReads(source) {
+  const code = stripText(source);
+  /**
+   * `stripText` preserves length, so a match found in the raw text can be checked against it: the
+   * anchor (`env`, `const`, `env as`) must sit on a non-blanked character. That is what rejects the
+   * buyer snippet in `seller-pay.ts` (#2016) while still accepting `env["APPLE_PASS_CERT"]` — the
+   * name there is a string on purpose, but the `env` it indexes is real code.
+   */
+  const isCodeAt = (index) => code[index] !== undefined && !/[\s]/.test(code[index]);
+  const read = new Set();
+  const dot = /(?:process\.)?env\??\.\s*([A-Z][A-Z0-9_]{2,})/g;
+  for (const m of source.matchAll(dot)) {
+    const nameAt = m.index + m[0].length - m[1].length;
+    if (isCodeAt(m.index) && isCodeAt(nameAt)) read.add(m[1]);
+  }
+  const bracketLiteral = /(?:process\.)?env\??\.?\[\s*"([A-Z][A-Z0-9_]{2,})"\s*\]/g;
+  for (const m of source.matchAll(bracketLiteral)) {
+    if (isCodeAt(m.index)) read.add(m[1]);
+  }
   // `env as { NAME?: string }` — the cast form, which the dot pattern cannot see and which hid a real read.
-  for (const block of text.matchAll(/env as \{([^}]*)\}/g)) {
+  const cast = /env as \{([^}]*)\}/g;
+  for (const block of source.matchAll(cast)) {
+    if (!isCodeAt(block.index)) continue;
     for (const m of block[1].matchAll(/([A-Z][A-Z0-9_]{2,})\??:/g)) read.add(m[1]);
   }
   /**
@@ -164,53 +284,120 @@ for (const file of sources) {
    * So: collect quoted `const NAME = "…"` declarations in the same file, then resolve `env[NAME]` and `env?.[NAME]` through them.
    */
   const constants = new Map();
-  for (const m of text.matchAll(/(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*"([A-Z][A-Z0-9_]{2,})"/g)) {
-    constants.set(m[1], m[2]);
+  const constantDecl = /(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*"([A-Z][A-Z0-9_]{2,})"/g;
+  for (const m of source.matchAll(constantDecl)) {
+    if (isCodeAt(m.index)) constants.set(m[1], m[2]);
   }
-  for (const m of text.matchAll(/env\??\.?\[\s*([A-Za-z_$][\w$]*)\s*\]/g)) {
+  const bracketName = /env\??\.?\[\s*([A-Za-z_$][\w$]*)\s*\]/g;
+  for (const m of source.matchAll(bracketName)) {
+    if (!isCodeAt(m.index)) continue;
     const name = constants.get(m[1]);
     if (name) read.add(name);
   }
+  return read;
 }
-for (const name of INTERNAL) read.delete(name);
 
-/** Where we promise what is touched. Both are read; a name in either counts as documented. */
-const DOCS = ["SECURITY.md", "apps/hosted/README.md"];
-const documented = new Set();
-let readabledocs = 0;
-for (const doc of DOCS) {
-  const path = join(ROOT, doc);
-  if (!existsSync(path)) continue;
-  readabledocs += 1;
-  const text = readFileSync(path, "utf8");
-  for (const m of text.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)) {
+/** Every env name a set of source texts reads, minus the INTERNAL allowlist. */
+export function readNames(sources) {
+  const read = new Set();
+  for (const source of sources) for (const name of envReads(source)) read.add(name);
+  for (const name of INTERNAL) read.delete(name);
+  return read;
+}
+
+/**
+ * Every env-looking name a documentation text mentions that the code reads (or that has the
+ * UPPER_SNAKE shape of a real setting). The docs are prose, so this stays a broad word match on
+ * purpose: a documented name only counts when the read set already contains it.
+ */
+export function documentedNames(docText, read) {
+  const documented = new Set();
+  for (const m of docText.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)) {
     if (read.has(m[1]) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(m[1])) documented.add(m[1]);
   }
+  return documented;
 }
 
-if (readabledocs === 0) {
-  console.error("env-vars: neither SECURITY.md nor apps/hosted/README.md could be read — nothing to compare against");
-  process.exit(2);
+/**
+ * The two asymmetries, as the strings the check prints. Empty both ways = the access table and the
+ * code agree.
+ */
+export function problemsFor({ read, documented }) {
+  const undocumented = [...read].filter((name) => !documented.has(name)).sort();
+  const problems = [];
+  if (undocumented.length > 0) {
+    problems.push(
+      `read in code but not named in SECURITY.md or apps/hosted/README.md: ${undocumented.join(", ")}`,
+    );
+  }
+  // The other direction: a documented variable that no code reads is a claim about a setting that does nothing.
+  const stale = [...documented].filter((name) => !read.has(name)).sort();
+  if (stale.length > 0) {
+    problems.push(`documented but never read: ${stale.join(", ")} — a setting that does nothing is a wrong claim`);
+  }
+  return problems;
 }
 
-const undocumented = [...read].filter((name) => !documented.has(name)).sort();
-const problems = [];
+function walk(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      /**
+       * `fixtures` holds test inputs, not a surface that runs: a fixture deliberately contains the
+       * shapes a guard must refuse (see scripts/fixtures/env-vars/real-undocumented-read.ts, the
+       * reverse fixture for #2016), so counting its reads as production reads would make the guard
+       * fail on its own test data. Every real read lives in a non-fixture path.
+       */
+      if (["node_modules", "dist", ".next", ".open-next", ".wrangler", "fixtures"].includes(entry.name)) continue;
+      walk(full, out);
+    } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
 
-if (undocumented.length > 0) {
-  problems.push(
-    `read in code but not named in SECURITY.md or apps/hosted/README.md: ${undocumented.join(", ")}`,
-  );
-}
-// The other direction: a documented variable that no code reads is a claim about a setting that does nothing.
-const stale = [...documented].filter((name) => !read.has(name)).sort();
-if (stale.length > 0) {
-  problems.push(`documented but never read: ${stale.join(", ")} — a setting that does nothing is a wrong claim`);
+function main() {
+  // Every surface that reads configuration: the workers, the console, the packages a reader runs, and the scripts that
+  // document themselves through environment variables.
+  const sources = [
+    ...walk(join(ROOT, "apps/hosted/src")),
+    ...walk(join(ROOT, "apps/console/src")),
+    // `apps/vouchguard` is deployed (deploy-vouchguard.yml) and reads its own secrets; leaving it out of this walk is how three pass-signing
+    // variables could be documented in SECURITY.md and never checked against the code that sets them (2026-12-13).
+    ...walk(join(ROOT, "apps/vouchguard/src")),
+    ...walk(join(ROOT, "packages")),
+    ...walk(join(ROOT, "scripts")),
+    ...walk(join(ROOT, "apps/hosted/scripts")),
+    ...walk(join(ROOT, "apps/console/scripts")),
+  ];
+  const read = readNames(sources.map((file) => readFileSync(file, "utf8")));
+
+  /** Where we promise what is touched. Both are read; a name in either counts as documented. */
+  const DOCS = ["SECURITY.md", "apps/hosted/README.md"];
+  const documented = new Set();
+  let readabledocs = 0;
+  for (const doc of DOCS) {
+    const path = join(ROOT, doc);
+    if (!existsSync(path)) continue;
+    readabledocs += 1;
+    for (const name of documentedNames(readFileSync(path, "utf8"), read)) documented.add(name);
+  }
+
+  if (readabledocs === 0) {
+    console.error("env-vars: neither SECURITY.md nor apps/hosted/README.md could be read — nothing to compare against");
+    process.exit(2);
+  }
+
+  const problems = problemsFor({ read, documented });
+  if (problems.length === 0) {
+    console.log(`env-vars: ${read.size} variable(s) read, all documented and all live`);
+    process.exit(0);
+  }
+  console.error("env-vars: the access table and the code disagree:");
+  for (const p of problems) console.error(`  ${p}`);
+  process.exit(1);
 }
 
-if (problems.length === 0) {
-  console.log(`env-vars: ${read.size} variable(s) read, all documented and all live`);
-  process.exit(0);
-}
-console.error("env-vars: the access table and the code disagree:");
-for (const p of problems) console.error(`  ${p}`);
-process.exit(1);
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

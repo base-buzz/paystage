@@ -103,7 +103,7 @@ describe("#1368 /method states the rule, the coverage and the dated member list"
     expect(html).toContain('data-payout-address-attribution');
     expect(text).toContain("The unit is the payout address");
     expect(text).toContain("One address is one payee, not necessarily one seller.");
-    expect(text).toContain("A shared address’s income is counted once, and never summed per host.");
+    expect(text).toContain("A shared address’s 7-day USDC inflow is counted once, and never summed per host.");
     expect(text).toContain("not the grouping key and not the address set");
     expect(text).toContain("3,937 of the 5,801");
     expect(text).toContain("2,246");

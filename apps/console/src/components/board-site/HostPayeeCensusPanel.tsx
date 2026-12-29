@@ -10,6 +10,7 @@ import {
   topSharedPayees,
   type HostCensusRecord,
 } from "@/lib/host-census";
+import { ONE_SHOT_PAYEE_LABEL, oneShotPayeeFor } from "@/lib/one-shot-payees";
 
 /**
  * #1305 — the census host rows and the distinct payees each one lists.
@@ -40,6 +41,11 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
       <p className="board-note" data-host-census-boundary>
         {payoutAddressSharedBoundarySentence(record)}
       </p>
+      <p className="board-note" data-host-census-one-shot>
+        <strong>{ONE_SHOT_PAYEE_LABEL}.</strong> A host quoting a fresh payee on every 402 request shows the class and
+        its sample date in the payee field, not one address a reader would take for the seller&apos;s wallet. No wallet
+        family or account type is inferred from an address.
+      </p>
 
       <div className="board-table-wrap">
         <table className="board-table" data-host-census-table>
@@ -60,6 +66,7 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
             {hostRows.map((row) => {
               const preview = payeeSetPreview(row, 2);
               const set = row.payee_set ?? [];
+              const oneShot = oneShotPayeeFor(row.host);
               return (
                 <tr key={row.host} data-host-census-row={row.host}>
                   <td data-source="observatory" data-captured-at={record.at} data-label="Hostname">
@@ -72,18 +79,27 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
                   </td>
                   <td data-source="observatory" data-captured-at={record.at} data-label="Payee set">
                     <span className="board-payee-set" title={set.join(", ")}>
-                      {preview.shown.map((payee) => (
-                        <code className="board-payee-address" key={payee}>
-                          {payee}
-                        </code>
-                      ))}
-                      {preview.more > 0 ? (
+                      {oneShot ? (
+                        <span className="board-payee-class" data-one-shot-payee={row.host}>
+                          <strong>{ONE_SHOT_PAYEE_LABEL}</strong>
+                          <span className="board-dim">sampled {oneShot.sampleDate}</span>
+                        </span>
+                      ) : (
+                        preview.shown.map((payee) => (
+                          <code className="board-payee-address" key={payee}>
+                            {payee}
+                          </code>
+                        ))
+                      )}
+                      {!oneShot && preview.more > 0 ? (
                         <span className="board-payee-more">+{formatHostCensusCount(preview.more)} more payees</span>
                       ) : null}
                     </span>
                   </td>
                   <td data-source="observatory" data-captured-at={record.at} data-label="Top payee">
-                    {row.top_payee ? (
+                    {oneShot ? (
+                      <span className="board-dim">not one wallet</span>
+                    ) : row.top_payee ? (
                       <code className="board-payee-address" title={row.top_payee}>
                         {row.top_payee}
                       </code>

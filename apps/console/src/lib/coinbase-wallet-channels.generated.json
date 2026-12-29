@@ -1,0 +1,53 @@
+{
+  "schema": "paystage-coinbase-wallet-channels/1",
+  "at": "2026-12-18",
+  "subject": "Base App is now Coinbase Wallet, MiniKit and mini apps are sunset, and the wallet's x402 buyer channels are Wallet MCP, Coinbase MCP and a web app's useX402",
+  "naming": {
+    "baseAppRenamedTo": "Coinbase Wallet",
+    "miniKitAndMiniAppsStatus": "Sunset",
+    "baseAppDocsUrl": "https://docs.base.org/sdks/migrated-products",
+    "baseAppDocsReadAt": "2026-12-18T01:28:00Z",
+    "quote": "MiniKit and Mini Apps … Status: Sunset. Base App, now Coinbase Wallet, supports standard web apps in its in-app browser, so your app or site does not need a manifest, MiniKit, or any other special integration to work there."
+  },
+  "partnerLabel": "Coinbase Wallet app links (Base App; mini apps sunset)",
+  "channels": [
+    {
+      "key": "walletMcp",
+      "name": "Wallet MCP",
+      "paysFrom": "an agent from a Coinbase Wallet onchain",
+      "discovery": "search_x402_services filters Bazaar listings",
+      "gate": "a Bazaar listing",
+      "gateShort": "Bazaar listing",
+      "source": "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp",
+      "quote": "Use `search_x402_services` to filter Bazaar listings by query, network, scheme, maximum USD price, curated-only listings, or up to five tags."
+    },
+    {
+      "key": "coinbaseMcp",
+      "name": "Coinbase MCP",
+      "paysFrom": "an agent from a retail Coinbase USDC balance",
+      "discovery": "coinbase_x402_resources serves a curated catalog only",
+      "gate": "the curated catalog",
+      "gateShort": "curated catalog",
+      "catalogProviders": ["Arkham", "Dripstack", "Exa", "Glassnode", "Massive", "Nansen", "You.com"],
+      "source": "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/coinbase-mcp",
+      "quote": "Fetch accepts curated catalog resources and x402 v2 challenges. It is not an unrestricted web-fetch or Bazaar-discovery tool."
+    },
+    {
+      "key": "webAppUseX402",
+      "name": "Web app useX402",
+      "paysFrom": "the user from their CDP wallet in a standard web app",
+      "discovery": "the app's own URL; fetchWithPayment handles any 402",
+      "gate": "none",
+      "gateShort": "none",
+      "source": "https://docs.cdp.coinbase.com/wallets/using-wallets/x402-payments",
+      "quote": "With the `useX402` hook from `@coinbase/cdp-hooks`, you can integrate x402 payments into your user wallet application, allowing users to seamlessly pay for API access and services with their CDP wallets."
+    }
+  ],
+  "settlement": {
+    "miniAppX402Rail": false,
+    "inWalletSettlementsInOnchainCounts": true,
+    "walletAppTagOnchain": false,
+    "hiddenInWalletDemandPool": false,
+    "statement": "An in-wallet x402 settlement is an ordinary Base USDC transfer from the payer wallet to the seller's payee, so it is already in the on-chain counts; nothing tags it Coinbase Wallet or mini app, and there is no separate hidden in-wallet demand pool."
+  }
+}

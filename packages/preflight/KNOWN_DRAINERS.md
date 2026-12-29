@@ -6,16 +6,17 @@ checks it **before** `unknown_payee` review so listed payees return
 
 ## What is not on this list
 
-**Non-receivable sinks.** `0x…dEaD` and the zero address are refused — funds sent to them are destroyed —
-but they are not drainers, nobody collects from them, and listing them here made the refusal say "known
-drainer" about a placeholder. They live in `NON_RECEIVABLE` with their own reason (`non-receivable payee
-… funds are destroyed, not received`); the payment still returns `do_not_pay`.
+**Non-receivable sinks.** `0x…dEaD` and the zero address are refused, but they are not drainers, nobody
+collects from them, and listing them here made the refusal say "known drainer" about a placeholder. They
+live in `NON_RECEIVABLE`; `0x…dEaD` is refused with `non-receivable payee … (funds are destroyed, not
+received)` and the zero address with `accept.payee_placeholder` (`… is the zero-address placeholder (no
+payable payee was provided)`) — the facts differ, and the payment returns `do_not_pay` either way.
 
-The zero address is different again (#1709): it is a structural placeholder, not a payee. A payTo of
-`0x000…0000` is an unparsed field — the sweep found two hosts (one of them the top reported-income row)
-quoting it — and it never matches any list, the non-receivable list included. It returns `do_not_pay`
-with `accept.payee_unparsed`; the zero entry stays in `NON_RECEIVABLE` (counted in the list's 230
-addresses) and no payee is flagged through it. `0x…dEaD` remains an ordinary non-receivable refusal.
+The zero address is a structural placeholder (#1709, #1721), not a payee: it is in `NON_RECEIVABLE` as a
+structural entry, but `isNonReceivable` and `isKnownDrainer` never match it, so a payTo of `0x000…0000`
+never matches any list. A zero payTo is a parse failure — the sweep found two hosts (one of them the top
+reported-income row) quoting it — and returns `do_not_pay` with `accept.payee_placeholder`; no payee is
+flagged through it. `0x…dEaD` remains an ordinary non-receivable refusal.
 
 This was a published false claim, not a gap in coverage: `0x…dEaD` sat in `KNOWN_DRAINERS` until
 2026-11-17 and the demo described it as "curated list · known drainer".

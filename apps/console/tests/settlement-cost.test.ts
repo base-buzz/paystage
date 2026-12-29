@@ -155,6 +155,7 @@ describe("every sub-cent price on the rendered surfaces carries the fee", () => 
       route: "/api/check",
       verifiedOn: "2026-12-07",
       probeStatus: "verified",
+      mpp: null,
     });
     expect(priceBand(seller(0.001))).toBe(`$0.0010 · ${NOTE}`);
     expect(priceBand(seller(0.001, 0.02))).toBe(`$0.0010–$0.0200 · ${NOTE}`);

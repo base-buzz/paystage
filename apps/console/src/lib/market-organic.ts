@@ -15,8 +15,9 @@
  * carry, and applying them here would be a second correction nobody stated. The page says which subtraction it made.
  *
  * The exclusion list is data, not code: `data/exclusions/facilitator-addresses.json`. It is versioned, and every entry
- * must carry the address, the operator, the source URL that says the address belongs to that operator, and the date
- * that URL was read. `exclusionProblems` is the schema check; a test calls it with a missing source and a missing date.
+ * must carry the address (EVM or Solana), the operator, the chain, the source URL that says the address belongs to that
+ * operator, and the date that URL was read. `exclusionProblems` is the schema check; a test calls it with a missing
+ * source and a missing date.
  *
  * Pure apart from the two committed captures it reads. No network, no clock, no React.
  */
@@ -30,16 +31,33 @@ import watchlist from "@/lib/payto-watchlist.generated.json";
 export interface FacilitatorExclusionEntry {
   address: string;
   operator: string;
+  /** CAIP-2 chain id, or a list when one address is recorded on several chains. */
+  chain: string | string[];
   source: string;
+  /** x402-list's recorded origin for the address, when the source is x402-list. */
+  sourceOrigin?: string;
   readOn: string;
   /** A second public page that names the same address, when one exists. Never a substitute for `source`. */
   alsoCitedBy?: string;
+  /**
+   * Measured on chain (#1777): `live` when the address holds gas and submitted transfers in the
+   * sample, `idle` when it holds ~1e-8 ETH and submitted none. Absent on an operator we did not
+   * measure. An `idle` address stays on the map on purpose: a settlement it sent months ago must
+   * still attribute, and dropping it would move that money into the unattributed remainder.
+   */
+  activity?: "live" | "idle";
+  /** The date `activity` was measured. Never inferred from `readOn`, which dates the address source. */
+  observedOn?: string;
+  /** The measurement behind `activity`, in one sentence. */
+  activityBasis?: string;
 }
 
 export interface FacilitatorExclusionFile {
   schema: string;
   version: number;
   readOn: string;
+  /** The date the `activity` marks in `entries` were measured, when any are present. */
+  activityCheckedOn?: string;
   methodology: string;
   checked: {
     facilitators: string[];
@@ -54,6 +72,8 @@ export interface FacilitatorExclusionFile {
 export const EXCLUSIONS = exclusionFile as FacilitatorExclusionFile;
 
 const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,48}$/;
+const CAIP2 = /^[a-z0-9-]+:[0-9a-zA-Z]{1,64}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HTTP = /^https?:\/\//;
 
@@ -88,18 +108,37 @@ export function exclusionProblems(file: unknown): string[] {
       continue;
     }
     const e = entry as Partial<FacilitatorExclusionEntry>;
-    if (typeof e.address !== "string" || !EVM_ADDRESS.test(e.address.trim())) problems.push(`${at} has no 20-byte hex address`);
-    else {
+    if (typeof e.address !== "string" || !(EVM_ADDRESS.test(e.address.trim()) || SOLANA_ADDRESS.test(e.address.trim()))) {
+      problems.push(`${at} has no valid EVM or Solana address`);
+    } else {
       const address = normalizeAddress(e.address);
       if (seen.has(address)) problems.push(`${at} repeats address ${address}`);
       seen.add(address);
     }
     if (typeof e.operator !== "string" || e.operator.trim().length === 0) problems.push(`${at} has no operator`);
+    const chains = Array.isArray(e.chain) ? e.chain : typeof e.chain === "string" ? [e.chain] : [];
+    if (chains.length === 0) problems.push(`${at} has no chain`);
+    for (const chain of chains) {
+      if (typeof chain !== "string" || !CAIP2.test(chain)) problems.push(`${at} has an invalid chain`);
+    }
     if (typeof e.source !== "string" || !HTTP.test(e.source)) problems.push(`${at} has no http(s) source URL`);
     if (typeof e.readOn !== "string" || !ISO_DATE.test(e.readOn)) problems.push(`${at} has no YYYY-MM-DD read date`);
     if (e.alsoCitedBy !== undefined && (typeof e.alsoCitedBy !== "string" || !HTTP.test(e.alsoCitedBy))) {
       problems.push(`${at} has an \`alsoCitedBy\` that is not an http(s) URL`);
     }
+    if (e.activity !== undefined) {
+      if (e.activity !== "live" && e.activity !== "idle") problems.push(`${at} has an \`activity\` outside live/idle`);
+      if (typeof e.observedOn !== "string" || !ISO_DATE.test(e.observedOn)) {
+        problems.push(`${at} carries an \`activity\` with no YYYY-MM-DD \`observedOn\``);
+      }
+      if (typeof e.activityBasis !== "string" || e.activityBasis.trim().length === 0) {
+        problems.push(`${at} carries an \`activity\` with no basis`);
+      }
+    }
+  }
+
+  if (candidate.activityCheckedOn !== undefined && (typeof candidate.activityCheckedOn !== "string" || !ISO_DATE.test(candidate.activityCheckedOn))) {
+    problems.push("`activityCheckedOn` is not a YYYY-MM-DD date");
   }
 
   if (candidate.checked !== undefined) {
@@ -119,6 +158,30 @@ if (VALID_EXCLUSIONS.length > 0) {
 /** The address set the ranking filter uses. Lower-cased once, at import. */
 export const EXCLUDED_ADDRESSES: ReadonlySet<string> = new Set(EXCLUSIONS.entries.map((entry) => normalizeAddress(entry.address)));
 export const EXCLUDED_OPERATORS: readonly string[] = [...new Set(EXCLUSIONS.entries.map((entry) => entry.operator))];
+
+/** The measured activity of each settler address, lower-cased, for a surface that lists addresses (#1777). */
+export const SETTLER_ACTIVITY_BY_ADDRESS: ReadonlyMap<string, "live" | "idle"> = new Map(
+  EXCLUSIONS.entries.flatMap((entry) => (entry.activity ? ([[normalizeAddress(entry.address), entry.activity]] as const) : [])),
+);
+
+/**
+ * How many entries carry each measured `activity`, per operator (#1777). The map keeps an idle
+ * settler so old settlements attribute; this is the count that says which ones still send, so the
+ * published copy can name the live set instead of implying all of them are equally active.
+ */
+export function settlerActivityCounts(
+  file: FacilitatorExclusionFile = EXCLUSIONS,
+): Array<{ operator: string; live: number; idle: number; unmeasured: number; checkedOn: string | null }> {
+  const byOperator = new Map<string, { live: number; idle: number; unmeasured: number }>();
+  for (const entry of file.entries) {
+    const row = byOperator.get(entry.operator) ?? { live: 0, idle: 0, unmeasured: 0 };
+    if (entry.activity === "live") row.live += 1;
+    else if (entry.activity === "idle") row.idle += 1;
+    else row.unmeasured += 1;
+    byOperator.set(entry.operator, row);
+  }
+  return [...byOperator.entries()].map(([operator, row]) => ({ operator, ...row, checkedOn: file.activityCheckedOn ?? null }));
+}
 
 /** The two labels the page renders. One place, so the label and the rule cannot drift. */
 export const REPORTED_LABEL = "reported";

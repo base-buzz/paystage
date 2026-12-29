@@ -1,0 +1,39 @@
+{
+  "id": "#1561",
+  "source": "docs/state/unclaimed-missouri-2026-12-17.json",
+  "read_date": "2026-12-17",
+  "state": "MO",
+  "url": "https://treasurer.mo.gov/UnclaimedProperty/en/Property/SearchIndex?lastName=Smith&page=1&propertyId=&searchType=",
+  "per_page": 10,
+  "pages_for_smith": 25,
+  "match_cap": 250,
+  "cap_sentence": "Only the first 250 search result matches are listed.",
+  "page_26_empty": true,
+  "total_record_count_exposed": false,
+  "only_text_input": "lastName",
+  "fields": [
+    "propertyNo",
+    "name",
+    "address",
+    "amount",
+    "coOwner",
+    "claimId"
+  ],
+  "single_surname_search_is_full_list": false,
+  "partition": {
+    "enumerable_under_cap": false,
+    "bulk_source_needed": true,
+    "self_prefix_trap": true,
+    "reason": "a token that prefixes the surname (e.g. Sm for Smith) matches every record, so the cap's tail cannot be reached for names with no other token outside that prefix; the same-token AND cannot exclude the surname",
+    "narrowed_example": {
+      "query": "Smith Ab",
+      "pages": 11,
+      "rows": 105
+    },
+    "self_prefix_example": {
+      "query": "Smith Sm",
+      "pages": 25,
+      "same_as_parent": true
+    }
+  }
+}

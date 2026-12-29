@@ -163,9 +163,12 @@ type AskBody = {
     type: string;
     ref: string;
     date: string;
+    as_of?: string;
     resource?: string;
     fields?: string[];
   }>;
+  dates?: { as_of?: string; snapshot?: string; snapshot_generated_at?: string };
+  snapshot?: { as_of?: string; date?: string; generated_at?: string };
   model: { runtime_llm: boolean };
   key: { required: boolean; free: boolean; key_prefix: string; usage_scope: string };
 };
@@ -227,9 +230,12 @@ describe("#1638 x402 data ask endpoint", () => {
         if (expected.resourceContains) expect(found!.resource ?? "", testCase.id).toContain(expected.resourceContains);
         if (expected.date) expect(found!.date, testCase.id).toBe(expected.date);
       }
-      /* Every answer cites the snapshot with its date as the first citation. */
+      /* Every answer cites the snapshot with its date as the first citation, and the one date is as_of. */
       expect(body.citations[0]?.type, testCase.id).toBe("snapshot");
       expect(body.citations[0]?.date, testCase.id).toBe(fixture.snapshot.verified_on);
+      expect(body.citations[0]?.as_of, testCase.id).toBe(fixture.snapshot.verified_on);
+      expect(body.dates?.as_of, testCase.id).toBe(fixture.snapshot.verified_on);
+      expect(body.snapshot?.as_of, testCase.id).toBe(fixture.snapshot.verified_on);
       for (const text of testCase.answerContains ?? []) {
         expect(body.answer, `${testCase.id}: answer contains ${text}`).toContain(text);
       }

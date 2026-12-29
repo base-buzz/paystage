@@ -42,14 +42,14 @@ const writeFile = (name, text) => {
 };
 
 const FIXTURE_1 = `
-import { formatPopulation } from "./population-figure";
+import { formatPopulation } from "@/lib/population-figure";
 
 const populationSentence = () => \`1,394 payees across all networks — the catalogue read on 2026-12-05.\`;
 export { populationSentence };
 `;
 
 const FIXTURE_2 = `
-import { formatPopulation, populationFigure } from "./population-figure";
+import { formatPopulation, populationFigure } from "@/lib/population-figure";
 
 const payees = populationFigure({
   count: 1394,

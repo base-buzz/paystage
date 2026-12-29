@@ -397,6 +397,42 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
 };
 
 /**
+ * The property underwriting answer's public shape, published before payment. The route returns the
+ * joined records with provenance, the cross-county assessment trajectory, the 311 distress index and
+ * any owner litigation flags; this schema names those top-level fields without inlining the rows.
+ */
+const PROPERTY_BODY_EXAMPLE = { address: "123 Main St, Albany NY" };
+const PROPERTY_BODY = {
+  type: "object",
+  properties: {
+    address: { type: "string" },
+    parcel_id: { type: "string" },
+    owner: { type: "string" },
+  },
+};
+const PROPERTY_OUTPUT_SCHEMA = {
+  name: "property-underwrite",
+  example: { ok: true, properties: [] },
+  type: "object",
+  required: ["ok", "properties", "trajectory", "asOf"],
+  properties: {
+    ok: { type: "boolean" },
+    query: { type: "object" },
+    properties: { type: "array", items: { type: "object" } },
+    searched: { type: "object" },
+    truncated: { type: "boolean" },
+    trajectory: { type: "object" },
+    distress: { type: ["object", "null"] },
+    litigation: { type: ["object", "null"] },
+    refusals: { type: "array", items: { type: "object" } },
+    caveats: { type: "array", items: { type: "string" } },
+    asOf: { type: "string" },
+    snapshot: { type: "string" },
+    access: { type: "object" },
+  },
+};
+
+/**
  * The outstanding-authorisations answer, published before payment. It returns the listed
  * allowances and the policy's evaluation of each, so the challenge can name the shape
  * without inlining two large objects.
@@ -664,6 +700,22 @@ export function buildRoutesConfig(cfg: X402Config) {
         GLEIF_ENTITY_QUERY_EXAMPLE,
         { properties: GLEIF_ENTITY_QUERY, required: ["name"] },
         GLEIF_ENTITY_OUTPUT_SCHEMA,
+      ),
+    },
+    /**
+     * Cross-county property collateral underwriting: $0.05 per call, the middle of the plan's
+     * $0.02–$0.10 hypothesis band. For a body that names a lookup key the route answers 503 before
+     * payment when a deployment has no property serving store loaded, so nobody is charged for a
+     * missing dataset; a bare probe still receives this 402 challenge.
+     */
+    "POST /v1/property/underwrite": {
+      accepts: paymentOptions(cfg, "$0.05"),
+      description: "Cross-county property collateral underwriting",
+      extensions: bazaarInfo(
+        "What does this property's assessment, 311 and owner litigation look like?",
+        PROPERTY_BODY_EXAMPLE,
+        PROPERTY_BODY,
+        PROPERTY_OUTPUT_SCHEMA,
       ),
     },
     "POST /v1/evaluate_outstanding_auths": {

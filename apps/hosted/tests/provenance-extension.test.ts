@@ -17,7 +17,7 @@ import { PROVENANCE_JSON_SCHEMA, provenanceDescription } from "../src/provenance
 /**
  * #1824 — `paystage.provenance` on every derived-data challenge, plus its public JSON Schema.
  *
- * The four fields are `{source, datasetVersion, asOf, snapshotId}`. The challenge is what a buyer
+ * The four fields are `{source, datasetVersion, as_of, snapshotId}`. The challenge is what a buyer
  * reads before paying, so the test reads the actual `PAYMENT-REQUIRED` header from the app and
  * re-derives the id from the committed snapshot bytes — not from the exported constant.
  */
@@ -59,7 +59,7 @@ function expectedFromCommittedBytes() {
   return {
     source: SNAPSHOT_REL,
     datasetVersion: snapshot.schema,
-    asOf: snapshot.verifiedOn,
+    as_of: snapshot.verifiedOn,
     snapshotId: `${slug}@${snapshot.verifiedOn}#sha256:${hash}`,
   };
 }
@@ -79,7 +79,7 @@ describe("#1824 paystage.provenance on derived-data challenges", () => {
     ]);
   });
 
-  it("re-derives source, datasetVersion, asOf and snapshotId from the committed snapshot bytes", () => {
+  it("re-derives source, datasetVersion, as_of and snapshotId from the committed snapshot bytes", () => {
     const expected = expectedFromCommittedBytes();
     expect(INTEL402_PROVENANCE).toEqual(expected);
     expect(INTEL402_PROVENANCE.snapshotId).toMatch(
@@ -95,7 +95,7 @@ describe("#1824 paystage.provenance on derived-data challenges", () => {
       if ((DERIVED_DATA_ROUTES as readonly string[]).includes(key)) {
         expect(value, `${key} has no ${PROVENANCE_EXTENSION_KEY}`).toBeTruthy();
         expect(Object.keys(value as object).sort()).toEqual([
-          "asOf",
+          "as_of",
           "datasetVersion",
           "snapshotId",
           "source",
@@ -114,7 +114,7 @@ describe("#1824 paystage.provenance on derived-data challenges", () => {
       const description = table[key]?.description ?? "";
       expect(description, key).toContain("Derived from PayStage intel402 snapshot");
       expect(description, key).toContain(`datasetVersion ${expected.datasetVersion}`);
-      expect(description, key).toContain(`asOf ${expected.asOf}`);
+      expect(description, key).toContain(`as_of ${expected.as_of}`);
       expect(description, key).toContain(PROVENANCE_EXTENSION_KEY);
     }
   });
@@ -139,7 +139,7 @@ describe("#1824 paystage.provenance on derived-data challenges", () => {
       expect(challenge.extensions?.[PROVENANCE_EXTENSION_KEY], key).toEqual(expected);
       const description = challenge.resource?.description ?? "";
       expect(description, key).toContain(`datasetVersion ${expected.datasetVersion}`);
-      expect(description, key).toContain(`asOf ${expected.asOf}`);
+      expect(description, key).toContain(`as_of ${expected.as_of}`);
       expect(description, key).toContain(PROVENANCE_EXTENSION_KEY);
     }
   });
@@ -153,13 +153,13 @@ describe("#1824 paystage.provenance on derived-data challenges", () => {
     expect(served).toEqual(committed);
     expect(served).toEqual(PROVENANCE_JSON_SCHEMA);
     expect(served.$id).toBe("https://paystage.xyz/specs/paystage-provenance-1.schema.json");
-    expect(served.required).toEqual(["source", "datasetVersion", "asOf", "snapshotId"]);
+    expect(served.required).toEqual(["source", "datasetVersion", "as_of", "snapshotId"]);
     expect(served.additionalProperties).toBe(false);
   });
 
   it("keeps the description helper deterministic (no request-time clock)", () => {
     expect(provenanceDescription("Q?")).toBe(
-      "Q? Derived from PayStage intel402 snapshot (datasetVersion intel402-seller-snapshot/v2, asOf 2026-12-01); exact id in paystage.provenance.",
+      "Q? Derived from PayStage intel402 snapshot (datasetVersion intel402-seller-snapshot/v2, as_of 2026-12-01); exact id in paystage.provenance.",
     );
   });
 });

@@ -10,6 +10,8 @@
  * the same canonical object, so a teammate can send whichever one its code already has.
  */
 
+import { AS_OF_FIELD, parseAsOf } from "./as-of.js";
+
 export type Period = "day" | "week" | "month";
 export type IssuerKind = "stablecoin" | "card";
 export type AskDecision = "approve" | "deny" | "approve-for-period";
@@ -97,6 +99,13 @@ export interface AskInput {
   sellerRowUrl?: string;
   trust?: Partial<AskTrust> | null;
   sellerRow?: SellerBoardRow | null;
+  /**
+   * The one date the ask carries: the date the facts in it are true for (ISO-8601). It anchors a
+   * grant's expiry when none was supplied. `presentedAt` is accepted as a legacy alias of the same
+   * slot and normalised into `as_of`; `fetchedAt`/`generatedAt` are never read as a date.
+   */
+  as_of?: string;
+  /** @deprecated Legacy name for `as_of`; parsed into `as_of` and not returned. */
   presentedAt?: string;
   [key: string]: unknown;
 }
@@ -121,7 +130,8 @@ export interface Ask {
   decisionEndpoint: string | null;
   sellerRowUrl: string | null;
   trust: AskTrust | null;
-  presentedAt: string;
+  /** The one date: when the facts in this ask are true for. Never a fetch or generation time. */
+  as_of: string;
 }
 
 export interface AskResolution {
@@ -287,17 +297,22 @@ export class AskError extends Error {
  *
  * The returned object carries both the nested fields from the draft spec (`price`, `grant`) and the
  * flat aliases from the row (`currency`, `cap`, `period`, `expiresAt`), always equal to each other.
- * A missing `expiresAt` is derived from `presentedAt` (or `now`) and the period, so a grant is never
+ * A missing `expiresAt` is derived from `as_of` (or `now`) and the period, so a grant is never
  * unbounded. A missing `askId` is generated; pass one when the ask must be idempotent.
+ *
+ * `as_of` is the one date: the date the facts are true for. `presentedAt` is read as a legacy alias
+ * of the same slot; `fetchedAt`/`generatedAt`/`fetched_at`/`generated_at` are ignored, because a
+ * fetch or generation time is metadata and never the date the data is true for (R850, #1863).
  */
 export function parseAsk(input: unknown, options: { now?: Date } = {}): Ask {
   if (!isRecord(input)) throw new AskError("invalid-ask", "an ask must be a JSON object");
   const raw = input as AskInput;
   const now = options.now ?? new Date();
-  const presentedAt =
-    raw.presentedAt === undefined || raw.presentedAt === null
+  const asOfSource = raw[AS_OF_FIELD] ?? raw.presentedAt;
+  const asOf =
+    asOfSource === undefined || asOfSource === null
       ? now.toISOString()
-      : parseTimestamp(raw.presentedAt, "presentedAt");
+      : parseAsOf(asOfSource) ?? (() => { throw new AskError("invalid-ask", `${AS_OF_FIELD} must be an ISO 8601 date or timestamp: ${JSON.stringify(asOfSource)}`); })();
 
   const rawSeller = raw.seller;
   let seller: Ask["seller"];
@@ -363,7 +378,7 @@ export function parseAsk(input: unknown, options: { now?: Date } = {}): Ask {
   const period = parsePeriod(periodSource);
   const expiresAt =
     expiresSource === undefined || expiresSource === null || expiresSource === ""
-      ? addPeriod(presentedAt, period)
+      ? addPeriod(asOf, period)
       : parseTimestamp(expiresSource, "grant.expiresAt");
 
   const rawIssuer = raw.issuer;
@@ -417,7 +432,7 @@ export function parseAsk(input: unknown, options: { now?: Date } = {}): Ask {
     decisionEndpoint: parseEndpoint(raw.decisionEndpoint, "decisionEndpoint"),
     sellerRowUrl,
     trust,
-    presentedAt,
+    as_of: asOf,
   };
 }
 

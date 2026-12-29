@@ -99,6 +99,35 @@ CAIP-2 identifiers.
 | `review`      | Needs stronger attestation before paying: a `step_up` threshold, an unknown payee under `review`, or `require_human_above`. The reason names the rule; a step-up lists the principal's non-browser answers, with a person as the fallback. |
 | `do_not_pay`  | Violates policy (network, asset, payTo, amount, timeout, or malformed). |
 
+## Over-cap warning (#1854)
+
+A seller's documented request cap is not always enforced in the 402. R822 measured three
+`x402.orthogonal.com` routes quoting **past** their documented caps on 2026-12-21:
+
+| host | path | body field | documented cap | measured over-cap quote |
+|---|---|---|---:|---|
+| `x402.orthogonal.com` | `/scrapegraphai/api/search` | `numResults` | 20 | `numResults=200` → **$2.00** |
+| `x402.orthogonal.com` | `/tavily/map` | `limit` | 100 | `limit=200` → **$0.20** |
+| `x402.orthogonal.com` | `/crustdata/person/search` | `limit` | 1000 | `limit=2000` → **$9.375** (re-read 2026-12-26) |
+
+Call `overCapWarnings({ url, body, amountAtomic })` before signing. It returns a warning naming
+the field, its value, the cap and the quoted amount; `overCapWarning` is the first-match
+convenience and `DOCUMENTED_CAPS` is the dated table (host/path/field with source and date).
+
+**The cap is a caution, not a price change.** The 402 quotes the over-cap amount and the x402
+`exact` scheme settles at the signed `maxAmountRequired`, so **settlement equals the quote, with
+no refund in the exact scheme** (a refund would be a separate transfer, which the scheme does
+not do). The guard warns and never clamps the price; an over-cap warning never blocks an
+otherwise-allowed payment. `@paystage/x402-guard` exposes the same warnings through
+`onOverCap` (before signing), the verdict record's `overCapWarnings` and the
+`x-paystage-over-cap` response header.
+
+Crustdata is the exception in the measurement: R822's `limit=200` → $1.875 is **below** its cap
+of 1000, and a live re-read on 2026-12-26 saw `limit=1000`, `1001` and `2000` all quote $9.375
+(the price stops at the 1000-result cap while the body field can still exceed it). The warning
+still fires above the documented cap because the request field is over it; the quote it names is
+the amount the wire returns.
+
 ## Step-up (`step_up`)
 
 Risk-based friction: a payment that is small and to a payee the payer has paid before goes through; a large or

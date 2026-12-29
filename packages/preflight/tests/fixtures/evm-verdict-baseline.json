@@ -137,6 +137,14 @@
       },
       {
         "seq": 10,
+        "rule": "accept.payee_missing",
+        "scope": "accept",
+        "accept_index": 0,
+        "outcome": "pass",
+        "detail": "payTo is present (42 characters)"
+      },
+      {
+        "seq": 11,
         "rule": "accept.payee_shape",
         "scope": "accept",
         "accept_index": 0,
@@ -144,7 +152,15 @@
         "detail": "payTo 0x209693Bc6afc0C5328bA36FaF03C514EF312287C is a 20-byte hex address"
       },
       {
-        "seq": 11,
+        "seq": 12,
+        "rule": "accept.payee_placeholder",
+        "scope": "accept",
+        "accept_index": 0,
+        "outcome": "pass",
+        "detail": "payee is not the zero-address placeholder"
+      },
+      {
+        "seq": 13,
         "rule": "accept.known_drainer",
         "scope": "accept",
         "accept_index": 0,
@@ -152,7 +168,7 @@
         "detail": "payee is not on the known-drainer list"
       },
       {
-        "seq": 12,
+        "seq": 14,
         "rule": "accept.non_receivable",
         "scope": "accept",
         "accept_index": 0,
@@ -160,7 +176,7 @@
         "detail": "payee is not on the non-receivable list"
       },
       {
-        "seq": 13,
+        "seq": 15,
         "rule": "accept.sanctions",
         "scope": "accept",
         "accept_index": 0,
@@ -168,7 +184,7 @@
         "detail": "payee is not on the OFAC SDN list"
       },
       {
-        "seq": 14,
+        "seq": 16,
         "rule": "accept.payee_blacklisted_onchain",
         "scope": "accept",
         "accept_index": 0,
@@ -176,7 +192,7 @@
         "detail": "the Circle USDC blacklist in this package holds Base (eip155:8453) events; it was not applied to this eip155:84532 payee"
       },
       {
-        "seq": 15,
+        "seq": 17,
         "rule": "accept.payee_allowlist",
         "scope": "accept",
         "accept_index": 0,
@@ -184,7 +200,7 @@
         "detail": "payTo 0x209693Bc6afc0C5328bA36FaF03C514EF312287C is in allowed_pay_to"
       },
       {
-        "seq": 16,
+        "seq": 18,
         "rule": "accept.verified_payee",
         "scope": "accept",
         "accept_index": 0,
@@ -192,7 +208,7 @@
         "detail": "no verified-payee record for tool"
       },
       {
-        "seq": 17,
+        "seq": 19,
         "rule": "accept.require_human_above",
         "scope": "accept",
         "accept_index": 0,
@@ -200,7 +216,7 @@
         "detail": "amount 0.01 USDC is at or under require_human_above 0.50 USDC"
       },
       {
-        "seq": 18,
+        "seq": 20,
         "rule": "accept.result",
         "scope": "accept",
         "accept_index": 0,
@@ -208,28 +224,28 @@
         "detail": "all accept rules allowed this option"
       },
       {
-        "seq": 19,
+        "seq": 21,
         "rule": "result.select",
         "scope": "result",
         "outcome": "note",
         "detail": "accept #0 selected from the pay-tier options (cheapest first)"
       },
       {
-        "seq": 20,
+        "seq": 22,
         "rule": "result.daily_cap",
         "scope": "result",
         "outcome": "skip",
         "detail": "daily_cap 10.00 USDC (informational only); the evaluator keeps no cross-call history"
       },
       {
-        "seq": 21,
+        "seq": 23,
         "rule": "result.payment_identifier",
         "scope": "result",
         "outcome": "skip",
         "detail": "no payment_identifier supplied"
       },
       {
-        "seq": 22,
+        "seq": 24,
         "rule": "result.verdict",
         "scope": "result",
         "outcome": "pass",
@@ -339,6 +355,14 @@
       },
       {
         "seq": 10,
+        "rule": "accept.payee_missing",
+        "scope": "accept",
+        "accept_index": 0,
+        "outcome": "pass",
+        "detail": "payTo is present (42 characters)"
+      },
+      {
+        "seq": 11,
         "rule": "accept.payee_shape",
         "scope": "accept",
         "accept_index": 0,
@@ -346,7 +370,15 @@
         "detail": "payTo 0x209693Bc6afc0C5328bA36FaF03C514EF312287C is a 20-byte hex address"
       },
       {
-        "seq": 11,
+        "seq": 12,
+        "rule": "accept.payee_placeholder",
+        "scope": "accept",
+        "accept_index": 0,
+        "outcome": "pass",
+        "detail": "payee is not the zero-address placeholder"
+      },
+      {
+        "seq": 13,
         "rule": "accept.known_drainer",
         "scope": "accept",
         "accept_index": 0,
@@ -354,7 +386,7 @@
         "detail": "payee is not on the known-drainer list"
       },
       {
-        "seq": 12,
+        "seq": 14,
         "rule": "accept.non_receivable",
         "scope": "accept",
         "accept_index": 0,
@@ -362,7 +394,7 @@
         "detail": "payee is not on the non-receivable list"
       },
       {
-        "seq": 13,
+        "seq": 15,
         "rule": "accept.sanctions",
         "scope": "accept",
         "accept_index": 0,
@@ -370,7 +402,7 @@
         "detail": "payee is not on the OFAC SDN list"
       },
       {
-        "seq": 14,
+        "seq": 16,
         "rule": "accept.payee_blacklisted_onchain",
         "scope": "accept",
         "accept_index": 0,
@@ -378,7 +410,7 @@
         "detail": "the Circle USDC blacklist in this package holds Base (eip155:8453) events; it was not applied to this eip155:84532 payee"
       },
       {
-        "seq": 15,
+        "seq": 17,
         "rule": "accept.payee_allowlist",
         "scope": "accept",
         "accept_index": 0,
@@ -386,7 +418,7 @@
         "detail": "payTo 0x209693Bc6afc0C5328bA36FaF03C514EF312287C is in allowed_pay_to"
       },
       {
-        "seq": 16,
+        "seq": 18,
         "rule": "accept.verified_payee",
         "scope": "accept",
         "accept_index": 0,
@@ -394,7 +426,7 @@
         "detail": "no verified-payee record for tool"
       },
       {
-        "seq": 17,
+        "seq": 19,
         "rule": "accept.require_human_above",
         "scope": "accept",
         "accept_index": 0,
@@ -402,28 +434,28 @@
         "detail": "amount 0.6 USDC exceeds require_human_above 0.50 USDC"
       },
       {
-        "seq": 18,
+        "seq": 20,
         "rule": "result.select",
         "scope": "result",
         "outcome": "note",
         "detail": "accept #0 selected from the review-tier options (cheapest first)"
       },
       {
-        "seq": 19,
+        "seq": 21,
         "rule": "result.daily_cap",
         "scope": "result",
         "outcome": "skip",
         "detail": "daily_cap 10.00 USDC (informational only); the evaluator keeps no cross-call history"
       },
       {
-        "seq": 20,
+        "seq": 22,
         "rule": "result.payment_identifier",
         "scope": "result",
         "outcome": "skip",
         "detail": "no payment_identifier supplied"
       },
       {
-        "seq": 21,
+        "seq": 23,
         "rule": "result.verdict",
         "scope": "result",
         "outcome": "review",

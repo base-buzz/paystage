@@ -22,6 +22,14 @@ import { DIRECTORY, type DirectoryRow } from "@/lib/directory";
 import { PAYEE_MARKET, type PayeeMarketRow } from "@/lib/market-payees";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
+import {
+  ONE_SHOT_PAYEE_LABEL,
+  oneShotHosts,
+  oneShotPayeeByAddress,
+  oneShotPayeeFact,
+  oneShotPayeeFor,
+  type OneShotPayeeHost,
+} from "@/lib/one-shot-payees";
 import { PROVIDER_RESOURCES, type ProviderResourceRecord } from "@/lib/provider-resources";
 import volumeJson from "@/lib/market-payees.volume.json";
 
@@ -102,6 +110,7 @@ for (const row of PAYEE_SWEEP.rows) {
 }
 
 const SWEEP_DATE = PAYEE_SWEEP.sweepDate;
+const ONE_SHOT_HOSTS = oneShotHosts();
 const VOLUME_DATE = VOLUME.captureAt ?? PAYEE_MARKET.sources.volume.captureAt ?? "unstated";
 const PROVIDER_DATE = PROVIDER_RESOURCES.source.detailReadOn ?? "unstated";
 const DIRECTORY_DATE = DIRECTORY.verifiedOn ?? "unstated";
@@ -249,27 +258,91 @@ function notMeasuredPayeeResult(address: string): ScanResult {
   };
 }
 
+/**
+ * A sampled address of a one-shot host, searched by address.
+ *
+ * It is a payee result with no settlement figure: the address answered one challenge and the host quotes a
+ * different one next time, so the card names the class and the sample date instead of ranking a wallet.
+ */
+function oneShotSampledAddressResult(address: string, host: OneShotPayeeHost): ScanResult {
+  const fact = oneShotPayeeFact(host.host);
+  return {
+    id: `payee:${address}`,
+    kind: "payee",
+    basis: "not-measured",
+    title: host.host,
+    subtitle: address,
+    href: `/p/${address}`,
+    externalHref: null,
+    source: {
+      label: "census payee field — one-shot payee class",
+      date: host.sampleDate,
+      note: "one sampled address from a host that quotes a fresh payee per request; not a seller wallet",
+    },
+    facts: [
+      { label: "payee", value: fact?.value ?? ONE_SHOT_PAYEE_LABEL, note: fact?.note ?? `sampled ${host.sampleDate}` },
+      { label: "7-day volume", value: "not measured", note: "a per-request address is not a stable payee to measure" },
+    ],
+    score: 100,
+  };
+}
+
 function hostResult(row: (typeof PAYEE_SWEEP.rows)[number], score: number): ScanResult {
   const evmPayee = (row.payees ?? []).find((payee) => EVM_ADDRESS.test(payee) && !ZERO_ADDRESS.test(payee)) ?? null;
   const provider = providerByHost.get(row.host.trim().toLowerCase());
+  const oneShot = oneShotPayeeFor(row.host);
+  const oneShotFact = oneShotPayeeFact(row.host);
   return {
     id: `host:${row.host}`,
     kind: "host",
     basis: "listing",
     title: row.host,
     subtitle: `${row.method} ${row.path}`,
-    href: evmPayee ? `/p/${evmPayee.toLowerCase()}` : null,
+    href: oneShot ? null : evmPayee ? `/p/${evmPayee.toLowerCase()}` : null,
     externalHref: row.url,
     source: {
-      label: "payee sweep — challenge read",
-      date: SWEEP_DATE,
-      note: "a listing means the host answered a payment challenge; it does not mean anybody paid it",
+      label: oneShot ? "census payee field + payee sweep" : "payee sweep — challenge read",
+      date: oneShot ? oneShot.sampleDate : SWEEP_DATE,
+      joinedDate: oneShot ? SWEEP_DATE : null,
+      note: oneShot
+        ? "the payee field is the one-shot class: the host quotes a fresh EVM payee on every 402 request, so one sampled address is not its wallet"
+        : "a listing means the host answered a payment challenge; it does not mean anybody paid it",
     },
     facts: [
       { label: "quoted price", value: priceText(row.priceUsd, provider?.priceUsdText) },
       { label: "challenge", value: row.outcome === "ok" ? `x402 v${row.x402Version ?? "?"} · ${row.challengeSource ?? "unknown source"}` : row.outcome },
       { label: "HTTP status", value: row.status === null ? "no answer" : String(row.status) },
-      { label: "payee", value: evmPayee ? shortPayee(evmPayee) : (row.payees ?? [])[0] ?? "no readable payTo" },
+      oneShotFact
+        ? { label: "payee", value: oneShotFact.value, note: oneShotFact.note }
+        : { label: "payee", value: evmPayee ? shortPayee(evmPayee) : (row.payees ?? [])[0] ?? "no readable payTo" },
+    ],
+    score,
+  };
+}
+
+/** A one-shot host the sweep did not reach: the payee field is a class, so there is no address link to open. */
+function oneShotHostResult(host: OneShotPayeeHost, score: number): ScanResult {
+  const fact = oneShotPayeeFact(host.host);
+  return {
+    id: `host:${host.host}`,
+    kind: "host",
+    basis: "listing",
+    title: host.host,
+    subtitle: "402 challenge · one-shot payee",
+    href: null,
+    externalHref: `https://${host.host}`,
+    source: {
+      label: "census payee field — one-shot payee class",
+      date: host.sampleDate,
+      note: "the host quotes a fresh EVM payee on every 402 request; a listing is not a payment",
+    },
+    facts: [
+      {
+        label: "payee",
+        value: fact?.value ?? ONE_SHOT_PAYEE_LABEL,
+        note: fact?.note ?? `sampled ${host.sampleDate} · not a seller wallet`,
+      },
+      { label: "challenge", value: "402 · payee per request" },
     ],
     score,
   };
@@ -348,24 +421,39 @@ function cheapestTerm(raw: string): string | null {
 
 function hostMatches(query: string, limit: number): ScanResult[] {
   const needle = query.toLowerCase();
+  const results: ScanResult[] = [];
+  const seen = new Set<string>();
+
   const sweep = PAYEE_SWEEP.rows
     .map((row) => ({ row, score: matchScore(needle, row.host) }))
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.row.host.localeCompare(b.row.host))
-    .slice(0, limit)
-    .map((entry) => hostResult(entry.row, entry.score));
-  if (sweep.length > 0) return sweep;
+    .sort((a, b) => b.score - a.score || a.row.host.localeCompare(b.row.host));
+  for (const entry of sweep) {
+    const key = entry.row.host.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    results.push(hostResult(entry.row, entry.score));
+  }
 
-  const seen = new Set<string>();
-  const directory: ScanResult[] = [];
   for (const row of DIRECTORY.rows) {
-    if (seen.has(row.host)) continue;
+    const key = row.host.toLowerCase();
+    if (seen.has(key)) continue;
     const score = matchScore(needle, row.host);
     if (score === 0) continue;
-    seen.add(row.host);
-    directory.push(directoryHostResult(row, score));
+    seen.add(key);
+    results.push(directoryHostResult(row, score));
   }
-  return directory.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
+
+  for (const host of ONE_SHOT_HOSTS) {
+    const key = host.host.toLowerCase();
+    if (seen.has(key)) continue;
+    const score = matchScore(needle, host.host);
+    if (score === 0) continue;
+    seen.add(key);
+    results.push(oneShotHostResult(host, score));
+  }
+
+  return results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
 }
 
 function providerMatches(query: string, limit: number): ScanResult[] {
@@ -421,6 +509,8 @@ export function searchScan(raw: string, limit = 20): ScanResult[] {
 
   if (EVM_ADDRESS.test(query) && !ZERO_ADDRESS.test(query)) {
     const address = query.toLowerCase();
+    const oneShot = oneShotPayeeByAddress(address);
+    if (oneShot) return [oneShotSampledAddressResult(address, oneShot)];
     const market = marketByPayee.get(address);
     return [market ? settlementResult(address, market) : notMeasuredPayeeResult(address)];
   }

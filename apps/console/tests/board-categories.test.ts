@@ -86,7 +86,7 @@ describe("#1271 /categories renders the category, its 16 hosts and both dated vo
     expect(visible).toContain("16 hosts");
     expect(visible).toContain("0.28% of 5,635 providers");
     expect(visible).toContain("798 transfers in 7 days");
-    expect(visible).toContain("$47.80 reported income in 7 days");
+    expect(visible).toContain("$47.80 USDC inflow in 7 days");
     expect(visible).toContain("observatory capture 2026-12-13");
   });
 
@@ -125,6 +125,7 @@ describe("#1271 /categories renders the category, its 16 hosts and both dated vo
       host: "example.test",
       name: null,
       live: true,
+      checkedAt: "2026-12-07T00:00:00Z",
       priceUsd: null,
       transfers7d: 0,
       payers7d: 0,

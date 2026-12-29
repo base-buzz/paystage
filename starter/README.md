@@ -15,7 +15,7 @@ verdict:  do_not_pay — amount 12.5 USDC exceeds max_amount 0.05 USDC
 starter: endpoint answers, nine tools, one real verdict — no wallet needed for this much
 ```
 
-CI runs that file, so these instructions cannot quietly stop working.
+Push CI runs an offline fixture of that file (`starter/check.test.mjs`); the live run is the scheduled `live-checks` workflow, so a slow hosted endpoint cannot fail an unrelated push.
 
 ## 1. Claude Code
 

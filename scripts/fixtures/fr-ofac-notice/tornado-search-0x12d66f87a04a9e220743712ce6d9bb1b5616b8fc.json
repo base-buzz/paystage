@@ -1,0 +1,136 @@
+{
+  "_fixture": {
+    "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc",
+    "readDate": "2026-12-27",
+    "note": "Federal Register API search response, fetched once for #2127. conditions[term] is the Tornado Cash ETH address 0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc. The 4 results are the 2025-05096 removal notice and three 2022 Tornado Cash notices."
+  },
+  "description": "Documents matching '0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc'",
+  "count": 4,
+  "total_pages": 1,
+  "results": [
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the name of an entity whose property and interests in property have been unblocked and who has been removed from OFAC's Specially Designated Nationals and Blocked Persons List (\"SDN List\"). OFAC is also updating one individual's entry on the SDN List. All property and interests in property subject to U.S. jurisdiction of this individual remain blocked, and U.S. persons are generally prohibited from engaging in transactions with this individual.",
+      "document_number": "2025-05096",
+      "html_url": "https://www.federalregister.gov/documents/2025/03/26/2025-05096/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2025-03-26/pdf/2025-05096.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2025-05096.pdf?1742906717",
+      "publication_date": "2025-03-26",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "Respect to North Korea,\u201d 81 FR 14943, 3 CFR, 2016 Comp., p. 446 (E.O. 13722). This entity is no longer subject to the blocking provisions of E.O. 13694, as amended, or E.O. 13722. \n Entity \n \n TORNADO CASH; website tornado.cash; Digital Currency Address\u2014ETH <span class=\"match\">0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc</span>; alt. Digital Currency Address\u2014ETH 0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936; alt. Digital Currency Address\u2014ETH 0x910Cbd523D972eb0a6f4cAe4618aD62622b39DbF; alt. Digital Currency Address\u2014ETH 0xA160cdAB225685dA1d56aa342Ad8841c3b53f291; alt. Digital Currency"
+    },
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the name of one entity whose property and interests in property have been unblocked and removed from the Specially Designated Nationals and Blocked Persons List.",
+      "document_number": "2022-24794",
+      "html_url": "https://www.federalregister.gov/documents/2022/11/15/2022-24794/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2022-11-15/pdf/2022-24794.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2022-24794.pdf?1668433528",
+      "publication_date": "2022-11-15",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "Currency Address\u2014ETH 0x07687e702b410Fa43f4cB4Af7FA097918ffD2730; alt. Digital Currency Address\u2014ETH 0x94A1B5CdB22c43faab4AbEb5c74999895464Ddaf; alt. Digital Currency Address\u2014ETH 0xb541fc07bC7619fD4062A54d96268525cBC6FfEF; alt. Digital Currency Address\u2014ETH <span class=\"match\">0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc</span>; alt. Digital Currency Address\u2014ETH 0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936; alt. Digital Currency Address\u2014ETH 0x23773E65ed146A459791799d01336DB287f25334; alt. Digital Currency Address\u2014ETH 0xD21be7248e0197Ee08E0c20D4a96DEBdaC3D20Af; alt. Digital Currency"
+    },
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the name of one entity that has been placed on OFAC's Specially Designated Nationals and Blocked Persons List based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of this entity are blocked, and U.S. persons are generally prohibited from engaging in transactions with it.",
+      "document_number": "2022-24798",
+      "html_url": "https://www.federalregister.gov/documents/2022/11/15/2022-24798/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2022-11-15/pdf/2022-24798.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2022-24798.pdf?1668433529",
+      "publication_date": "2022-11-15",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "determined that the property and interests in property subject to U.S. jurisdiction of the following entity are blocked under the relevant sanctions authorities listed below. \n Entity \n \n 1. TORNADO CASH; website \n tornado.cash; \n Digital Currency Address\u2014ETH <span class=\"match\">0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc</span>; alt. Digital Currency Address\u2014ETH 0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936; alt. Digital Currency Address\u2014ETH 0x910Cbd523D972eb0a6f4cAe4618aD62622b39DbF; alt. Digital Currency Address\u2014ETH 0xA160cdAB225685dA1d56aa342Ad8841c3b53f291; alt. Digital Currency"
+    },
+    {
+      "title": "Notice of OFAC Sanctions Action",
+      "type": "Notice",
+      "abstract": "The U.S. Department of the Treasury's Office of Foreign Assets Control (OFAC) is publishing the name of one entity that has been placed on OFAC's Specially Designated Nationals and Blocked Persons List based on OFAC's determination that one or more applicable legal criteria were satisfied. All property and interests in property subject to U.S. jurisdiction of this entity is blocked, and U.S. persons are generally prohibited from engaging in transactions with it.",
+      "document_number": "2022-17272",
+      "html_url": "https://www.federalregister.gov/documents/2022/08/11/2022-17272/notice-of-ofac-sanctions-action",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2022-08-11/pdf/2022-17272.pdf",
+      "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2022-17272.pdf?1660135538",
+      "publication_date": "2022-08-11",
+      "agencies": [
+        {
+          "raw_name": "DEPARTMENT OF THE TREASURY",
+          "name": "Treasury Department",
+          "id": 497,
+          "url": "https://www.federalregister.gov/agencies/treasury-department",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/497",
+          "parent_id": null,
+          "slug": "treasury-department"
+        },
+        {
+          "raw_name": "Office of Foreign Assets Control",
+          "name": "Foreign Assets Control Office",
+          "id": 203,
+          "url": "https://www.federalregister.gov/agencies/foreign-assets-control-office",
+          "json_url": "https://www.federalregister.gov/api/v1/agencies/203",
+          "parent_id": 497,
+          "slug": "foreign-assets-control-office"
+        }
+      ],
+      "excerpts": "Currency Address\u2014ETH 0x07687e702b410Fa43f4cB4Af7FA097918ffD2730; alt. Digital Currency Address\u2014ETH 0x94A1B5CdB22c43faab4AbEb5c74999895464Ddaf; alt. Digital Currency Address\u2014ETH 0xb541fc07bC7619fD4062A54d96268525cBC6FfEF; alt. Digital Currency Address\u2014ETH <span class=\"match\">0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc</span>; alt. Digital Currency Address\u2014ETH 0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936; alt. Digital Currency Address\u2014ETH 0x23773E65ed146A459791799d01336DB287f25334; alt. Digital Currency Address\u2014ETH 0xD21be7248e0197Ee08E0c20D4a96DEBdaC3D20Af; alt. Digital Currency"
+    }
+  ]
+}

@@ -79,6 +79,10 @@ describe("#1178 the market shape curve", () => {
     expect(text).toContain("capture");
     expect(text).toContain("x402 is early");
     expect(text).toMatch(/not a forecast|never a forecast/);
+    // #1791: a host listing's income is the payee's income, repeated on each host sharing the payee.
+    expect(html).toContain("data-income-repeat-sentence");
+    expect(text).toContain("the payee's income");
+    expect(text).toContain("Income is the payee's total, repeated on each of its hosts");
     expect(SHAPE.series.length).toBeGreaterThan(1);
   });
 });

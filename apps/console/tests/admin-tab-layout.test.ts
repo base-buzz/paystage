@@ -68,7 +68,7 @@ const machineMissing: MachineData = {
   ci: { state: "rate_limited", token: false, note: "the unauthenticated GitHub allowance is exhausted" },
   deploy: { console: null, absent: "no deploy ledger is reachable from the Worker" },
   canary: { version: null, publishedAt: null, state: "unreachable" },
-  scheduler: { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null },
+  scheduler: { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null, hours: [] },
   oldestClaim: { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null },
   telemetryManager: { state: "not_configured", snapshot: null },
 };

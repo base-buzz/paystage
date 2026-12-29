@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import MARKET_TREND_JSON from "@/lib/market-trend.generated.json";
+import { thirtyDaySupportSentence } from "@/lib/market-thirty-day";
 
 /**
  * #1273 / rule 48 — the market trend beside the dated level.
@@ -146,6 +147,10 @@ export function MarketTrendPanel() {
           <MetricCard key={metric.key} metric={metric} />
         ))}
       </div>
+      {/* #1861 / R820 — the 7-day figure with its date is what the data supports; no 30-day sum is published. */}
+      <p className="board-note" data-market-window-support style={{ marginTop: 10, color: "var(--lp-dim, #9aa0b0)", fontSize: 13 }}>
+        {thirtyDaySupportSentence(TREND.asOf)}
+      </p>
       <p className="board-note" data-market-trend-span style={{ marginTop: 10, color: "var(--lp-dim, #9aa0b0)", fontSize: 13 }}>
         {TREND.note}
       </p>

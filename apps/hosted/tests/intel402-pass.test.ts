@@ -47,6 +47,7 @@ function pass(overrides: Partial<PassRecord> = {}): PassRecord {
     expiresAt: "2027-01-01T00:00:00.000Z",
     revokedAt: null,
     payees: ["api.paystage.xyz"],
+    todayUsageAtomic: "0",
     ...overrides,
   };
 }
@@ -85,6 +86,7 @@ describe("intel402 pass-authorised call", () => {
         per_purchase_cap_usdc: string;
         amount_usdc: string;
         merchant: string;
+        quote: { amountAtomic: string; amountUsdc: string; payee: string; resource: string; network: string | null };
         authorised_at: string;
         tx?: string;
       };
@@ -94,6 +96,14 @@ describe("intel402 pass-authorised call", () => {
     expect(body.receipt.per_purchase_cap_usdc).toBe("0.03");
     expect(body.receipt.amount_usdc).toBe("0.02");
     expect(body.receipt.merchant).toBe("api.paystage.xyz");
+    // #1904: the authorisation receipt joins to the 402 quote it faced.
+    expect(body.receipt.quote).toEqual({
+      amountAtomic: "20000",
+      amountUsdc: "0.02",
+      payee: "api.paystage.xyz",
+      resource: "/v1/intel402/seller",
+      network: "eip155:84532",
+    });
     expect(Number.isFinite(Date.parse(body.receipt.authorised_at))).toBe(true);
     // No money moved and no settlement rail was touched.
     expect(body.receipt.tx).toBeUndefined();
@@ -113,13 +123,27 @@ describe("intel402 pass-authorised call", () => {
     });
 
     expect(res.status).toBe(403);
-    const body = (await res.json()) as { error: string; reason: string; cap_usdc: string; amount_usdc: string };
+    const body = (await res.json()) as {
+      error: string;
+      reason: string;
+      cap_usdc: string;
+      amount_usdc: string;
+      quote: { amountAtomic: string; amountUsdc: string; payee: string; resource: string; network: string | null };
+    };
     expect(body.error).toBe("pass_cap_exceeded");
     expect(body.reason).toBe(
       "the /v1/intel402/category route costs $0.03, which is over this pass's $0.02 per-purchase cap; no call was authorised.",
     );
     expect(body.cap_usdc).toBe("0.02");
     expect(body.amount_usdc).toBe("0.03");
+    // The refusal records the 402 it saw; it does not replace it with a cheaper quote.
+    expect(body.quote).toEqual({
+      amountAtomic: "30000",
+      amountUsdc: "0.03",
+      payee: "api.paystage.xyz",
+      resource: "/v1/intel402/category",
+      network: "eip155:84532",
+    });
     expect(facilitator.verify).not.toHaveBeenCalled();
     expect(facilitator.settle).not.toHaveBeenCalled();
   });
@@ -211,6 +235,70 @@ describe("intel402 pass-authorised call", () => {
     expect(res.status).toBe(402);
     expect(store.lookup).not.toHaveBeenCalled();
     expect(facilitator.settle).not.toHaveBeenCalled();
+  });
+});
+
+describe("intel402 pass 24-hour (UTC day) cap", () => {
+  it("allows a call when today's usage plus the call is under the per-UTC-day cap", async () => {
+    const store = sourceFor([
+      pass({ todayUsageAtomic: "10000", maxPerDayUsdc: "1.00" }),
+    ]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { receipt: { pass_id: string } };
+    expect(body.receipt.pass_id).toBe(pass().id);
+  });
+
+  it("refuses a call that would exceed the per-UTC-day cap with a readable reason", async () => {
+    const store = sourceFor([
+      pass({ todayUsageAtomic: "990000", maxPerDayUsdc: "1.00" }),
+    ]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: string; reason: string; cap_usdc: string };
+    expect(body.error).toBe("pass_day_cap_exceeded");
+    expect(body.reason).toContain("per-UTC-day cap");
+    expect(body.cap_usdc).toBe("1.00");
+  });
+
+  it("refuses when the ledger is silent (todayUsageAtomic is null) rather than allowing without a guard", async () => {
+    const store = sourceFor([pass({ todayUsageAtomic: null as unknown as string })]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string; reason: string };
+    expect(body.error).toBe("pass_day_usage_unavailable");
+  });
+
+  it("refuses an unreadable usage string instead of reading it as zero", async () => {
+    const store = sourceFor([pass({ todayUsageAtomic: "not-a-number", maxPerDayUsdc: "1.00" })]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe("pass_malformed");
   });
 });
 

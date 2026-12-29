@@ -27,6 +27,7 @@ function seller(host: string, payee: string, price: number): Seller {
     route: "/x",
     verifiedOn: "2026-11-27",
     probeStatus: "verified",
+  mpp: null,
   };
 }
 

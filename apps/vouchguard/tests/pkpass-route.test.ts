@@ -49,11 +49,12 @@ function pass(overrides: Partial<OwnedPass> = {}): OwnedPass {
     maxPerCallUsdc: "0.50",
     maxPerDayUsdc: "5.00",
     expiresAt: "2027-01-12T00:00:00.000Z",
-    payees: ["api.vendor-a.example"],
+    payees: ["api.vendor-a.example", "api.vendor-b.example"],
     mandateSerial: null,
     createdAt: "2026-12-13T00:00:00.000Z",
     revokedAt: null,
     status: "active",
+    agentLabel: "research-bot-01",
     ...overrides,
   };
 }
@@ -166,4 +167,29 @@ test("a mandate-backed row puts that mandate's serial in the QR, not the row uui
   ) as Record<string, string>;
   assert.equal(back.verify, `https://paystage.xyz/m/${mandateSerial}`);
   assert.equal(back.mandate, mandateSerial);
+});
+
+test("a downloaded stored pass carries the vault face, every new asset and the row's agent label", async () => {
+  const built = await buildPkpass(pass(), { env: SIGNING_ENV });
+  assert.equal(built.ok, true);
+  if (!built.ok) return;
+  const { listZip, readZipEntry } = await import("@paystage/pass");
+  const names = listZip(built.bytes).map((entry) => entry.name);
+  for (const name of [
+    "background.png",
+    "background@2x.png",
+    "background@3x.png",
+    "logo@2x.png",
+    "strip@2x.png",
+  ]) {
+    assert.ok(names.includes(name), `archive misses ${name}`);
+  }
+  const passJson = JSON.parse(readZipEntry(built.bytes, "pass.json").toString("utf8"));
+  assert.equal(passJson.backgroundColor, "rgb(8, 10, 14)");
+  assert.equal(passJson.foregroundColor, "rgb(246, 238, 222)");
+  assert.equal(passJson.labelColor, "rgb(201, 169, 110)");
+  assert.equal(passJson.posterGeneric.headerFields[0].value, "RESEARCH-BOT-01");
+  assert.equal(passJson.posterGeneric.primaryFields[0].label, "DAILY CEILING (SNAPSHOT)");
+  assert.equal(passJson.storeCard.secondaryFields[1].value, "SNAPSHOT");
+  assert.equal(passJson.storeCard.backFields.find((f: { key: string }) => f.key === "payees").value, "api.vendor-a.example +1");
 });

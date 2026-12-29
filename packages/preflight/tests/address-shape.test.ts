@@ -30,7 +30,29 @@ describe("payee address shape", () => {
 
   it("names the reason so the caller can fix it, with the length it got", () => {
     const r = evaluatePayment(challenge("0xdeadbeef") as never, policy(["0xdeadbeef"]) as never);
-    expect(r.reasons.join(" ")).toMatch(/got 8/);
+    expect(r.decision).toBe("do_not_pay");
+    expect(r.steps.find((s) => s.outcome === "fail")?.rule).toBe("accept.payee_shape");
+    // The value's own length, `0x` included. It used to subtract 2 for a prefix, which printed "got -2" for "".
+    expect(r.reasons.join(" ")).toMatch(/got 10\b/);
+  });
+
+  it("refuses an empty payTo as missing, never with a negative character count", () => {
+    const r = evaluatePayment(challenge("") as never, policy([GOOD]) as never);
+    expect(r.decision).toBe("do_not_pay");
+    expect(r.steps.find((s) => s.outcome === "fail")?.rule).toBe("accept.payee_missing");
+    expect(r.reasons.join(" ")).toMatch(/^payTo is missing/);
+    expect(r.reasons.join(" ")).not.toMatch(/got -/);
+    expect(r.reasons.join(" ")).not.toMatch(/invalid payTo address/);
+  });
+
+  it("refuses an absent payTo the same way", () => {
+    const noPayTo = challenge(GOOD) as { accepts: Array<Record<string, unknown>> };
+    delete noPayTo.accepts[0].payTo;
+    const r = evaluatePayment(noPayTo as never, policy([GOOD]) as never);
+    expect(r.decision).toBe("do_not_pay");
+    expect(r.steps.find((s) => s.outcome === "fail")?.rule).toBe("accept.payee_missing");
+    expect(r.reasons.join(" ")).toMatch(/^payTo is missing/);
+    expect(r.reasons.join(" ")).not.toMatch(/got -/);
   });
 
   it("still pays a well-formed allowed payee", () => {

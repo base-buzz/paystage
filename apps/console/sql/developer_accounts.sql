@@ -78,3 +78,19 @@ begin
     on conflict (id) do nothing;
   end if;
 end $$;
+
+-- Offers, #1635: one counter row per (offer, account), clicks and conversions kept apart.
+-- An offer is never a market number; these counts are per account and are not summed into one.
+create table if not exists public.developer_offer_counters (
+  offer_id     text        not null,
+  account_id   text        not null references public.developer_accounts(id) on delete cascade,
+  clicks       integer     not null default 0 check (clicks >= 0),
+  conversions  integer     not null default 0 check (conversions >= 0),
+  updated_at   timestamptz not null default now(),
+  primary key (offer_id, account_id)
+);
+
+comment on table public.developer_offer_counters is
+  'Per-account offer interest (#1635): clicks and conversions for one offer id, never merged into a rate or a market total.';
+
+alter table public.developer_offer_counters enable row level security;

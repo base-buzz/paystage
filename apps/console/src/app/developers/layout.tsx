@@ -3,10 +3,11 @@ import Link from "next/link";
 
 import "../landing.css";
 import "./developers.css";
+import "./dashboard.css";
 
 /**
- * The developer program's three screens share one shell and one sub-navigation (#1171):
- * join, resources and apps. The site header still comes from the root layout.
+ * The developer program's four screens share one shell and one sub-navigation (#1171, #1633):
+ * join, resources, apps and the dashboard. The site header still comes from the root layout.
  */
 export default function DevelopersLayout({ children }: { children: ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export default function DevelopersLayout({ children }: { children: ReactNode }) 
         <Link href="/developers">Join</Link>
         <Link href="/developers/resources">Resources</Link>
         <Link href="/developers/apps">Apps</Link>
+        <Link href="/developers/dashboard">Dashboard</Link>
       </nav>
       {children}
     </main>

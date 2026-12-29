@@ -1,0 +1,1614 @@
+{
+  "schema": "paystage-mpp-offer/v1",
+  "at": "2026-12-18",
+  "probedAt": "2026-12-18T06:40:53.543Z",
+  "directory": "https://mpp.dev/api/services",
+  "census": {
+    "hosts": 6582,
+    "sources": [
+      "data/discovery-index/census-hosts-*.json",
+      "docs/state/census-payto-*.json"
+    ],
+    "exact": [
+      "agi.apify.com"
+    ],
+    "sibling": 45,
+    "missed": [
+      "api.onkernel.com",
+      "codestorage.mpp.tempo.xyz",
+      "goflightlabs.mpp.tempo.xyz",
+      "kicksdb.mpp.tempo.xyz",
+      "millionverifier.mpp.tempo.xyz",
+      "mpp.doma.xyz",
+      "rox.mpp.tempo.xyz",
+      "storage.mpp.tempo.xyz"
+    ]
+  },
+  "total": 143,
+  "hosts": 102,
+  "classes": {
+    "mpp-only": 54,
+    "both": 15,
+    "x402-only": 1,
+    "unclassified": 73
+  },
+  "host_classes": {
+    "mpp-only": 19,
+    "both": 15,
+    "x402-only": 1,
+    "unclassified": 67
+  },
+  "host_rows": [
+    {
+      "host": "agentfax.val.run",
+      "mpp": "unclassified",
+      "services": [
+        "agentfax"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "agents.allium.so",
+      "mpp": "unclassified",
+      "services": [
+        "allium"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "agents.martinestate.com",
+      "mpp": "unclassified",
+      "services": [
+        "martin-estate"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "agents.prospectbutcher.shop",
+      "mpp": "unclassified",
+      "services": [
+        "prospect-butcher"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "agents.sayerandstone.com",
+      "mpp": "unclassified",
+      "services": [
+        "sayer-and-stone"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "agi.apify.com",
+      "mpp": "mpp-only",
+      "services": [
+        "apify"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "alphavantage.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "alphavantage"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "anthropic.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "anthropic"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "api.aisa.one",
+      "mpp": "mpp-only",
+      "services": [
+        "aisa"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "api.auto.exchange",
+      "mpp": "unclassified",
+      "services": [
+        "autoexchange"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "api.dune.com",
+      "mpp": "unclassified",
+      "services": [
+        "dune"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "api.exa.ai",
+      "mpp": "both",
+      "services": [
+        "exa"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "api.inference.boundless.network",
+      "mpp": "unclassified",
+      "services": [
+        "boundless"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "api.molty.cash",
+      "mpp": "unclassified",
+      "services": [
+        "moltycash"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "api.nansen.ai",
+      "mpp": "x402-only",
+      "services": [
+        "nansen"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 1,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "api.onkernel.com",
+      "mpp": "mpp-only",
+      "services": [
+        "kernel"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "api.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "tempo-api"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "apollo.mpp.paywithlocus.com",
+      "mpp": "mpp-only",
+      "services": [
+        "apollo"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "assemblyai.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "assemblyai"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "billboard.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "billboard"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "brave.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "brave"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "brightdata.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "brightdata"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "builtwith.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "builtwith"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "clado.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "clado"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "climate.stripe.dev",
+      "mpp": "unclassified",
+      "services": [
+        "stripe-climate"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "codestorage.mpp.tempo.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "codestorage"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "coingecko.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "coingecko"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "console.mermail.app",
+      "mpp": "both",
+      "services": [
+        "mermail"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "deepgram.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "deepgram"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "deepl.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "deepl"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "deepseek.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "deepseek"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "diffbot-kg.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "diffbot-kg"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "diffbot-nl.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "diffbot-nl"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "diffbot.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "diffbot"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "dripstack.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "dripstack"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "edgar-search.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "edgar-search"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "edgar.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "edgar"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "elevenlabs.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "elevenlabs"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "fal-queue.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "fal-queue"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "fal.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "fal"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "firecrawl.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "firecrawl"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "fish-audio.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "fish-audio"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "glue.figtracer.com",
+      "mpp": "unclassified",
+      "services": [
+        "glue"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "goflightlabs.mpp.tempo.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "goflightlabs"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "govlaws.ai",
+      "mpp": "unclassified",
+      "services": [
+        "govlaws"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "graph.codex.io",
+      "mpp": "unclassified",
+      "services": [
+        "codex"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "grok.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "grok"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "groq.mpp.paywithlocus.com",
+      "mpp": "mpp-only",
+      "services": [
+        "groq"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "heygen.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "heygen"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "hunter.mpp.paywithlocus.com",
+      "mpp": "mpp-only",
+      "services": [
+        "hunter"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "ipinfo.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "ipinfo"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "judge0.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "judge0"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "kicksdb.mpp.tempo.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "kicksdb"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "kling.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "kling"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "laso.finance",
+      "mpp": "both",
+      "services": [
+        "laso-finance"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "livecheck.fly.dev",
+      "mpp": "both",
+      "services": [
+        "livecheck"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "locus-task.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "locus"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mapbox.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "mapbox"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mathpix.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "mathpix"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "megapot.mpp.paysponge.com",
+      "mpp": "unclassified",
+      "services": [
+        "megapot"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "microsoft-ai.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "microsoft-ai"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "millionverifier.mpp.tempo.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "millionverifier"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "mistral.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "mistral"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.alchemy.com",
+      "mpp": "mpp-only",
+      "services": [
+        "alchemy"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.api.agentmail.to",
+      "mpp": "mpp-only",
+      "services": [
+        "agentmail"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.browserbase.com",
+      "mpp": "mpp-only",
+      "services": [
+        "browserbase"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.buildwithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "buildwithlocus"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.conduit.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "conduit"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.doma.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "doma"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.orthogonal.com",
+      "mpp": "mpp-only",
+      "services": [
+        "orth-agentmail",
+        "orth-agentphone",
+        "orth-andi",
+        "orth-apollo",
+        "orth-aviato",
+        "orth-baseten",
+        "orth-brand-dev",
+        "orth-bytemine",
+        "orth-captaindata",
+        "orth-company-enrich",
+        "orth-contactout",
+        "orth-context-dev",
+        "orth-coresignal",
+        "orth-crustdata",
+        "orth-didit",
+        "orth-edges",
+        "orth-fantastic-jobs",
+        "orth-fiber",
+        "orth-fundable",
+        "orth-happenstance",
+        "orth-influencers-club",
+        "orth-linkup",
+        "orth-notte",
+        "orth-nyne",
+        "orth-ocean-io",
+        "orth-olostep",
+        "orth-openfunnel",
+        "orth-openmart",
+        "orth-peopledatalabs",
+        "orth-precip",
+        "orth-predictleads",
+        "orth-riveter",
+        "orth-scrapecreators",
+        "orth-scrapegraphai",
+        "orth-seltz",
+        "orth-serper",
+        "orth-serper-scrape",
+        "orth-sixtyfour",
+        "orth-tako",
+        "orth-tavily",
+        "orth-tomba",
+        "orth-voygr"
+      ],
+      "classes": {
+        "mpp-only": 36,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 6
+      },
+      "census_match": "sibling",
+      "service_count": 42
+    },
+    {
+      "host": "mpp.pinata.cloud",
+      "mpp": "mpp-only",
+      "services": [
+        "pinata"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "mpp.quicknode.com",
+      "mpp": "unclassified",
+      "services": [
+        "quicknode"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "openai.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "openai"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "openrouter.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "openrouter"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "openweather.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "openweather"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "papercut.lol",
+      "mpp": "unclassified",
+      "services": [
+        "papercut"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "parallelmpp.dev",
+      "mpp": "both",
+      "services": [
+        "parallel"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "perplexity.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "perplexity"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "postalform.com",
+      "mpp": "both",
+      "services": [
+        "postalform"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "registry.tempvpn.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "tempvpn"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "rentcast.mpp.paywithlocus.com",
+      "mpp": "mpp-only",
+      "services": [
+        "rentcast"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "replicate.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "replicate"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "router.inference.architect.co",
+      "mpp": "both",
+      "services": [
+        "architect-inference"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "rox.mpp.tempo.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "rox"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "rpc.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "rpc"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "screenshotone.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "screenshotone"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "serper.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "serper"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "stability-ai.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "stability-ai"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "stableemail.dev",
+      "mpp": "both",
+      "services": [
+        "stableemail"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "stableenrich.dev",
+      "mpp": "both",
+      "services": [
+        "stableenrich"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "stablephone.dev",
+      "mpp": "both",
+      "services": [
+        "stablephone"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "stablesocial.dev",
+      "mpp": "both",
+      "services": [
+        "stablesocial"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "stablestudio.dev",
+      "mpp": "both",
+      "services": [
+        "stablestudio"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "stabletravel.dev",
+      "mpp": "both",
+      "services": [
+        "stabletravel"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "stableupload.dev",
+      "mpp": "both",
+      "services": [
+        "stableupload"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "exact",
+      "service_count": 1
+    },
+    {
+      "host": "storage.mpp.tempo.xyz",
+      "mpp": "mpp-only",
+      "services": [
+        "storage"
+      ],
+      "classes": {
+        "mpp-only": 1,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "suno.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "suno"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "tako.com",
+      "mpp": "both",
+      "services": [
+        "tako"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 1,
+        "x402-only": 0,
+        "unclassified": 0
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "tavily.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "tavily"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "twocaptcha.mpp.tempo.xyz",
+      "mpp": "unclassified",
+      "services": [
+        "twocaptcha"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "absent",
+      "service_count": 1
+    },
+    {
+      "host": "wolframalpha.mpp.paywithlocus.com",
+      "mpp": "unclassified",
+      "services": [
+        "wolframalpha"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "sibling",
+      "service_count": 1
+    },
+    {
+      "host": "x402.telnyx.com",
+      "mpp": "unclassified",
+      "services": [
+        "telnyx-ai-audio"
+      ],
+      "classes": {
+        "mpp-only": 0,
+        "both": 0,
+        "x402-only": 0,
+        "unclassified": 1
+      },
+      "census_match": "exact",
+      "service_count": 1
+    }
+  ]
+}

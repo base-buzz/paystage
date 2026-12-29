@@ -51,6 +51,11 @@ export interface AskResult {
 
 export function askSnapshotMeta() {
   return {
+    /**
+     * #1863 / R850: `as_of` is the one date we ask for and publish -- the date the data is true
+     * for. It is the snapshot's own `verifiedOn`, never its generation time.
+     */
+    as_of: SNAPSHOT.verifiedOn,
     date: SNAPSHOT.verifiedOn,
     generated_at: SNAPSHOT.generatedAt,
     census: {
@@ -71,6 +76,8 @@ export function askSnapshotMeta() {
 
 function askDates() {
   return {
+    /** The one date (#1863/R850). `snapshot_generated_at` is metadata beside it, never a substitute. */
+    as_of: SNAPSHOT.verifiedOn,
     snapshot: SNAPSHOT.verifiedOn,
     snapshot_generated_at: SNAPSHOT.generatedAt,
     census: SNAPSHOT.snapshot.census.date,
@@ -84,6 +91,7 @@ function snapshotCitation() {
     type: "snapshot",
     ref: "intel402-seller-snapshot/v2",
     path: "apps/hosted/src/intel402-snapshot.generated.json",
+    as_of: SNAPSHOT.verifiedOn,
     date: SNAPSHOT.verifiedOn,
     generated_at: SNAPSHOT.generatedAt,
     sources: {

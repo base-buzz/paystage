@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { SNAPSHOT_ID_RE } from "./hosted-endpoints";
 import { MAX_UPSTREAM } from "./mint/limits";
 import { executeReviewQueryFromBytes, MAX_REVIEW_BYTES, REVIEW_OPS } from "./mint/review";
 import { sliceSnapshot, type SnapshotGetResult } from "./mint/snapshot";
@@ -32,8 +33,6 @@ export interface HostedHandlerDeps {
   /** Read a minted dataset snapshot by id; injected so the route owns the production store. */
   readSnapshot?: (id: string) => Promise<SnapshotGetResult>;
 }
-
-const SNAPSHOT_ID_RE = /^[a-z0-9-]{1,64}$/;
 
 function forbiddenHost(hostname: string): boolean {
   const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");

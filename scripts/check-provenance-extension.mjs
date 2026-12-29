@@ -12,7 +12,7 @@
  *   1. a derived-data route (`/v1/intel402/seller`, `/category`, `/cost`) whose challenge has no
  *      `extensions["paystage.provenance"]`, or whose value is missing one of the four fields, has an
  *      extra field, or has a malformed field;
- *   2. a `source`, `datasetVersion`, `asOf` or `snapshotId` that does not re-derive from
+ *   2. a `source`, `datasetVersion`, `as_of` or `snapshotId` that does not re-derive from
  *      `apps/hosted/src/intel402-snapshot.generated.json` (sha256 of the committed bytes, the
  *      snapshot's own schema and verifiedOn, and the #669 `<slug>@<date>#sha256:<hex>` id);
  *   3. a derived-data route whose readable `description` sentence omits the provenance sentence;
@@ -46,7 +46,7 @@ const SNAPSHOT = join(ROOT, "apps/hosted/src/intel402-snapshot.generated.json");
 const SNAPSHOT_REL = "apps/hosted/src/intel402-snapshot.generated.json";
 const KEY = "paystage.provenance";
 const DERIVED_ROUTES = ["POST /v1/intel402/seller", "POST /v1/intel402/category", "POST /v1/intel402/cost"];
-const FIELDS = ["asOf", "datasetVersion", "snapshotId", "source"];
+const FIELDS = ["as_of", "datasetVersion", "snapshotId", "source"];
 
 /** The subset of JSON Schema Draft 2020-12 used by the spec. */
 export function validateSchema(value, schema, path = "value") {
@@ -100,12 +100,12 @@ export function expectedProvenance(snapshotBytes, snapshot) {
   const hash = createHash("sha256").update(snapshotBytes).digest("hex");
   const schema = String(snapshot.schema ?? "");
   const slug = schema.split("/")[0];
-  const asOf = String(snapshot.verifiedOn ?? "");
+  const as_of = String(snapshot.verifiedOn ?? "");
   return {
     source: SNAPSHOT_REL,
     datasetVersion: schema,
-    asOf,
-    snapshotId: `${slug}@${asOf}#sha256:${hash}`,
+    as_of,
+    snapshotId: `${slug}@${as_of}#sha256:${hash}`,
   };
 }
 
@@ -220,8 +220,8 @@ export function evaluateProvenance({
       if (!description.includes(`datasetVersion ${expected.datasetVersion}`)) {
         problems.push(`${routeKey}: description omits datasetVersion ${expected.datasetVersion}`);
       }
-      if (!description.includes(`asOf ${expected.asOf}`)) {
-        problems.push(`${routeKey}: description omits asOf ${expected.asOf}`);
+      if (!description.includes(`as_of ${expected.as_of}`)) {
+        problems.push(`${routeKey}: description omits as_of ${expected.as_of}`);
       }
       if (!description.includes(KEY)) problems.push(`${routeKey}: description does not name ${KEY}`);
     }
@@ -323,24 +323,24 @@ function selfTest() {
     $id: "https://paystage.xyz/specs/paystage-provenance-1.schema.json",
     type: "object",
     additionalProperties: false,
-    required: ["source", "datasetVersion", "asOf", "snapshotId"],
+    required: ["source", "datasetVersion", "as_of", "snapshotId"],
     properties: {
       source: { type: "string", minLength: 1 },
       datasetVersion: { type: "string", minLength: 1 },
-      asOf: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+      as_of: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
       snapshotId: { type: "string", pattern: "^[a-z0-9][a-z0-9-]*@\\d{4}-\\d{2}-\\d{2}#sha256:[0-9a-f]{64}$" },
     },
   };
   const expected = {
     source: "apps/hosted/src/intel402-snapshot.generated.json",
     datasetVersion: "intel402-seller-snapshot/v2",
-    asOf: "2026-12-01",
+    as_of: "2026-12-01",
     snapshotId: `intel402-seller-snapshot@2026-12-01#sha256:${"a".repeat(64)}`,
   };
   const specText =
     "PayStage's own convention, not an x402 standard. R501: x402scan and vAPI Call read only bazaar, so the description carries the readable sentence. https://paystage.xyz/specs/paystage-provenance-1.schema.json";
   const goodRoute = {
-    description: `What is this? Derived from PayStage intel402 snapshot (datasetVersion ${expected.datasetVersion}, asOf ${expected.asOf}); exact id in paystage.provenance.`,
+    description: `What is this? Derived from PayStage intel402 snapshot (datasetVersion ${expected.datasetVersion}, as_of ${expected.as_of}); exact id in paystage.provenance.`,
     extensions: { [KEY]: expected },
   };
   const routes = Object.fromEntries(DERIVED_ROUTES.map((route) => [route, goodRoute]));
@@ -354,10 +354,24 @@ function selfTest() {
   }
   const partial = {
     ...routes,
-    "POST /v1/intel402/category": { ...goodRoute, extensions: { [KEY]: { ...expected, asOf: undefined } } },
+    "POST /v1/intel402/category": { ...goodRoute, extensions: { [KEY]: { ...expected, as_of: undefined } } },
   };
-  if (!evaluateProvenance({ ...base, routes: partial }).some((p) => /category.*asOf/.test(p))) {
-    throw new Error("self-test: a provenance value missing asOf did not fail");
+  if (!evaluateProvenance({ ...base, routes: partial }).some((p) => /category.*as_of/.test(p))) {
+    throw new Error("self-test: a provenance value missing as_of did not fail");
+  }
+  // #1863/R850: the one date is as_of. A payload carrying only a fetch or generation time is NOT
+  // counted as having a date, so a value whose as_of is replaced by generated_at must fail.
+  for (const metadata of ["generated_at", "fetched_at", "generatedAt", "fetchedAt"]) {
+    const metadataForDate = {
+      ...routes,
+      "POST /v1/intel402/seller": {
+        ...goodRoute,
+        extensions: { [KEY]: { ...expected, as_of: undefined, [metadata]: "2026-12-01T00:00:00.000Z" } },
+      },
+    };
+    if (!evaluateProvenance({ ...base, routes: metadataForDate }).some((p) => /seller.*as_of/.test(p))) {
+      throw new Error(`self-test: ${metadata} alone was counted as the as_of date`);
+    }
   }
   const extra = {
     ...routes,
@@ -386,6 +400,23 @@ function selfTest() {
   if (!evaluateProvenance({ ...base, schema: null }).some((p) => /no JSON Schema/.test(p))) {
     throw new Error("self-test: a missing schema did not fail");
   }
+  // #1863: the schema itself must keep `as_of` and must not grow a substitute key. Dropping the
+  // required field or adding a declared metadata key under `properties` has to fail this check.
+  const withoutAsOf = {
+    ...schema,
+    required: schema.required.filter((field) => field !== "as_of"),
+    properties: Object.fromEntries(Object.entries(schema.properties).filter(([field]) => field !== "as_of")),
+  };
+  if (!evaluateProvenance({ ...base, schema: withoutAsOf, hostedSchema: withoutAsOf, consoleSchema: withoutAsOf }).some((p) => /as_of/.test(p))) {
+    throw new Error("self-test: a schema without as_of did not fail");
+  }
+  const substitutePath = {
+    ...schema,
+    properties: { ...schema.properties, fetched_at: { type: "string" } },
+  };
+  if (!evaluateProvenance({ ...base, schema: substitutePath, hostedSchema: substitutePath, consoleSchema: substitutePath }).some((p) => /fetched_at|properties/.test(p))) {
+    throw new Error("self-test: a schema with a fetched_at substitute path did not fail");
+  }
   if (!evaluateProvenance({ ...base, specText: "PayStage provenance extension" }).some((p) => /not an x402 standard/.test(p))) {
     throw new Error("self-test: a spec omitting 'not an x402 standard' did not fail");
   }
@@ -400,7 +431,7 @@ function selfTest() {
     throw new Error("self-test: a non-derived route claiming the extension did not fail");
   }
   console.log(
-    "check-provenance-extension: self-test passed — missing extension, partial value, extra field, drifted snapshotId, missing sentence, missing schema, missing non-standard statement, drifted schema copy and non-derived claim all fail",
+    "check-provenance-extension: self-test passed — missing extension, partial value, metadata-only date (fetched_at/generated_at alone), schema without as_of, schema with a fetched_at substitute path, extra field, drifted snapshotId, missing sentence, missing schema, missing non-standard statement, drifted schema copy and non-derived claim all fail",
   );
 }
 
@@ -438,7 +469,7 @@ schema is publishable · 1 a violation · 2 cannot read / cannot verify.`);
     for (const problem of problems) console.error(`  - ${problem}`);
   } else {
     console.log(`provenance-extension: ${loaded.derivedRoutes.length} derived-data challenges carry paystage.provenance, re-derived from ${loaded.expected.source}`);
-    console.log(`  datasetVersion ${loaded.expected.datasetVersion} · asOf ${loaded.expected.asOf}`);
+    console.log(`  datasetVersion ${loaded.expected.datasetVersion} · as_of ${loaded.expected.as_of}`);
     console.log(`  snapshotId ${loaded.expected.snapshotId}`);
     console.log("  schema served at https://paystage.xyz/specs/paystage-provenance-1.schema.json and https://api.paystage.xyz/schema/paystage-provenance-1");
   }

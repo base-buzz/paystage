@@ -1,0 +1,49 @@
+{
+  "name": "@paystage/property-underwrite",
+  "version": "0.1.0",
+  "description": "Cross-county property collateral underwriting: five public-record schemas normalised to one record, an assessment trajectory, a 311 distress index and owner litigation flags, each with provenance.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "paystage",
+    "x402",
+    "property",
+    "underwriting",
+    "assessor",
+    "tax-roll",
+    "311",
+    "provenance"
+  ],
+  "homepage": "https://paystage.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/base-buzz/paystage.git",
+    "directory": "packages/property-underwrite"
+  },
+  "bugs": {
+    "url": "https://github.com/base-buzz/paystage/issues"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "private": true
+}

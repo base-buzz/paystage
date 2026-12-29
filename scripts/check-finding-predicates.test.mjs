@@ -80,6 +80,19 @@ test('the audit checks only existence of the cited subject', () => {
   assert.deepEqual(result.problems.map((p) => p.file), ['r902-second.md']);
 });
 
+test('an r808-shaped predicate citing committed paths passes (exit 0)', () => {
+  const result = fixture('r808-resolved');
+  assert.equal(result.code, 0, result.out);
+});
+
+test('an r808-shaped predicate citing missing R794 and R728 fails on both (exit 10)', () => {
+  const result = fixture('r808-missing');
+  assert.equal(result.code, 10, result.out);
+  assert.match(result.out, /r901-solana-leg\.md:3/);
+  assert.match(result.out, /predicate cites R794/);
+  assert.match(result.out, /predicate cites R728/);
+});
+
 test('the real tree passes', () => {
   const dir = join(ROOT, 'docs/research');
   if (existsSync(dir)) {

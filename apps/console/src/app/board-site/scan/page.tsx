@@ -88,7 +88,7 @@ export default async function ScanPage({ searchParams }: PageProps) {
         <section className="bs-section" aria-labelledby="scan-results-heading">
           <div className="scan-results-head">
             <h2 id="scan-results-heading">
-              {results.length === 0 ? "No result" : `${results.length} result${results.length === 1 ? "" : "s"}`}
+              {results.length === 0 ? "No matching entry" : results.length === 1 ? "1 matching entry" : `${results.length} matching entries`}
             </h2>
             <p className="scan-query">
               for <strong>{queryLabel}</strong> · ordered by match, not income

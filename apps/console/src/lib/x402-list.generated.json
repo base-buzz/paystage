@@ -372,6 +372,38 @@
       "dedupShareOfListVolumePct": 19
     }
   },
+  "settlement": {
+    "schema": "paystage-x402-list-settlement/v1",
+    "at": "2026-12-17",
+    "measuredAt": "2026-12-17T11:38:00.000Z",
+    "readAt": "2026-12-17T11:38:00.000Z",
+    "sourceUrl": "https://x402-list.com/",
+    "measuredServices": 1458,
+    "topServiceSharePct": 53,
+    "denominatorNote": "x402-list's own 'How we measure this' text (read 2026-12-17): the volume is counted net per address and never summed from per-service figures; the denominator is the settlement it measures across every facilitator snapshot it holds, enabled or not, over the same 30 days, a sum per facilitator, not deduplicated.",
+    "list": {
+      "numeratorUsd": 386979,
+      "sharePct": 15.1,
+      "denominatorUsd": 2562774.83,
+      "denominatorInferred": true
+    },
+    "x402stats": {
+      "numeratorUsd": 386979,
+      "sharePct": 18.3,
+      "denominatorUsd": 2114080,
+      "denominatorInferred": false,
+      "readAt": "2026-12-17T11:38:00.000Z"
+    },
+    "gapPct": 21.2,
+    "statsJson": {
+      "url": "https://x402-list.com/api/v1/stats",
+      "readAt": "2026-12-17T11:38:00.000Z",
+      "status": 402,
+      "error": "metering_fee_required",
+      "priceUsd": 0.01,
+      "metered": true
+    }
+  },
   "counts": {
     "services": 1888,
     "endpoints": 16432,

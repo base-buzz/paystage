@@ -2,8 +2,8 @@
  * The signing half of the pass-creation API (#1069).
  *
  * `@paystage/pass` already builds and signs a `.pkpass` from a verified mandate; this module supplies
- * the three things a Worker cannot get from a file: the PKCS#12 bytes, the password, and the five
- * pass images. The certificate and password are Wrangler secrets (`APPLE_PASS_CERT_B64`,
+ * the three things a Worker cannot get from a file: the PKCS#12 bytes, the password, and the ten
+ * vault pass images (#1521). The certificate and password are Wrangler secrets (`APPLE_PASS_CERT_B64`,
  * `APPLE_PASS_CERT_PASSWORD`); the images are inlined by `scripts/gen-pass-assets.mjs` from the
  * package copy, so the Worker's pass face is the same bytes the package renders.
  *
@@ -68,7 +68,12 @@ function assets(): PassAssets {
     icon2x: Buffer.from(decodeBase64(PASS_ASSETS.icon2x)),
     icon3x: Buffer.from(decodeBase64(PASS_ASSETS.icon3x)),
     logo: Buffer.from(decodeBase64(PASS_ASSETS.logo)),
+    logo2x: Buffer.from(decodeBase64(PASS_ASSETS.logo2x)),
     strip: Buffer.from(decodeBase64(PASS_ASSETS.strip)),
+    strip2x: Buffer.from(decodeBase64(PASS_ASSETS.strip2x)),
+    background: Buffer.from(decodeBase64(PASS_ASSETS.background)),
+    background2x: Buffer.from(decodeBase64(PASS_ASSETS.background2x)),
+    background3x: Buffer.from(decodeBase64(PASS_ASSETS.background3x)),
   };
 }
 

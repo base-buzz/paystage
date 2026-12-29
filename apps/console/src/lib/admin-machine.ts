@@ -1,7 +1,7 @@
 import "server-only";
 
 import { BUILD_INFO } from "@/lib/build-info.generated";
-import { readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
+import { readLoopTelemetry, type LoopHourRow, type LoopTelemetryRead } from "@/lib/admin-loop";
 import { readTelemetryManager, type TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import mergeHealthSnapshot from "@/lib/merge-health.generated.json";
 import { assertMergeHealthRecord, type MergeHealthRecord } from "@/lib/merge-health";
@@ -58,6 +58,8 @@ export interface SchedulerRead {
   newestHour: string | null;
   generatedAt: string | null;
   sessionCount: number | null;
+  /** The loop API's hourly rollup (newest first), so the charts draw the same rows the tab reads. */
+  hours: LoopHourRow[];
   /** The TM snapshot's loop mirror, used when the Worker cannot reach the loop API. */
   mirror?: { at: string | null; rows: number | null; states: Record<string, number> | null } | null;
 }
@@ -176,8 +178,8 @@ export function summariseScheduler(
 ): SchedulerRead {
   if (!read.ok) {
     // The loop API tunnel was retired (#1639); the TM snapshot's loop mirror is the reachable source.
-    if (mirror && mirror.at) return { state: "ok", lastTick: null, newestHour: mirror.at, generatedAt: mirror.at, sessionCount: null, mirror };
-    return { state: read.reason, lastTick: null, newestHour: null, generatedAt: null, sessionCount: null };
+    if (mirror && mirror.at) return { state: "ok", lastTick: null, newestHour: mirror.at, generatedAt: mirror.at, sessionCount: null, hours: [], mirror };
+    return { state: read.reason, lastTick: null, newestHour: null, generatedAt: null, sessionCount: null, hours: [] };
   }
   const dated = read.hours
     .map((row) => ({ row, at: Date.parse(row.hour) }))
@@ -189,6 +191,7 @@ export function summariseScheduler(
     newestHour: dated.length > 0 ? new Date(dated[0].at).toISOString() : null,
     generatedAt: read.generatedAt,
     sessionCount: read.sessions.length,
+    hours: read.hours,
   };
 }
 

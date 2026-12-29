@@ -3,6 +3,9 @@ import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_OBSERVATORY_COVERAGE } from "@/lib/network-coverage";
 import { PAYEE_CLUSTERS, type PayeeClustersRecord } from "@/lib/payee-clusters";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
+import { formatIncomeExclusion, wholeUsd } from "@/lib/non-receivable";
+import { IncomeLargeValueCaveat } from "@/components/IncomeLargeValueCaveat";
 
 /**
  * **The one quotable figure, at the top of the board (#1156), de-duplicated per payee (#1791).**
@@ -21,12 +24,23 @@ import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
  * The payee-cluster artefact collapses each payee's identical value to one figure. Every value
  * here is read from that committed artefact or the live market join; nothing is typed.
  */
+export interface HeadlineExcludedHost {
+  host: string;
+  payees: string[];
+  incomeUsd: number;
+}
+
 export interface HeadlineIncomeSnapshot {
   at: string;
   window: string;
   providers: number;
   withPayee: number;
   incomeUsd: number;
+  /** #1788 / R725: the non-receivable income left out of `incomeUsd`, and the rows that carried it. */
+  excludedUsd?: number;
+  rawHostSumUsd?: number;
+  excludedShareOfRawSum?: number | null;
+  excludedHosts?: HeadlineExcludedHost[];
 }
 
 /** The headline's inputs, derived from the committed payee-cluster artefact. */
@@ -40,6 +54,10 @@ export function headlineIncomeSnapshot(
     providers: record.population.volumeRows,
     withPayee: record.population.hostsWithReceivablePayee,
     incomeUsd: record.income7dUsd.totalUsd,
+    excludedUsd: record.income7dUsd.excludedUsd,
+    rawHostSumUsd: record.income7dUsd.rawHostSumUsd,
+    excludedShareOfRawSum: record.income7dUsd.excludedShareOfRawSum,
+    excludedHosts: record.excluded,
   };
 }
 
@@ -74,6 +92,12 @@ export function HeadlineFigure({
   const income = snapshot.incomeUsd;
   const providerCoverage = share(snapshot.withPayee, snapshot.providers);
   const joinCoverage = share(market.summary.withKnownPayee, market.summary.ranked);
+  const excludedHosts = snapshot.excludedHosts ?? [];
+  const hasExclusion =
+    typeof snapshot.excludedUsd === "number" &&
+    snapshot.excludedUsd > 0 &&
+    typeof snapshot.rawHostSumUsd === "number" &&
+    excludedHosts.length > 0;
 
   return (
     <section
@@ -92,8 +116,28 @@ export function HeadlineFigure({
         {usd(income)}
       </p>
       <p className="board-headline-label">
-        de-duplicated income across payees in the observatory&apos;s {windowPhrase(snapshot.window)} window
+        de-duplicated {INFLOW_LABEL} across payees in the observatory&apos;s {windowPhrase(snapshot.window)} window
       </p>
+      {hasExclusion ? (
+        <div className="board-headline-excluded" data-income-exclusion>
+          <p data-income-exclusion-line>
+            {formatIncomeExclusion({
+              totalUsd: income,
+              excludedUsd: snapshot.excludedUsd as number,
+              rawSumUsd: snapshot.rawHostSumUsd as number,
+              excludedShareOfRawSum: snapshot.excludedShareOfRawSum ?? null,
+              excludedHosts,
+            })}
+          </p>
+          <ul className="board-headline-excluded-list" data-income-excluded-list>
+            {excludedHosts.map((row) => (
+              <li key={row.host} data-excluded-host={row.host}>
+                <strong>{row.host}</strong> {wholeUsd(row.incomeUsd)} — non-receivable payee, excluded from the total above
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <dl className="board-headline-facts">
         <div>
           <dt>As of</dt>
@@ -129,11 +173,13 @@ export function HeadlineFigure({
           style={{ opacity: 1 }}
         />
       </p>
-      <p className="board-headline-caveat" data-income-repeat-sentence>
-        <strong>Each payee&apos;s income is counted once.</strong> {INCOME_REPEAT_WARNING} This figure de-duplicates
-        at the payee cluster; a host sum would count one seller per hostname. The window is the observatory&apos;s,
-        not our Base-mainnet index. <a href="#market-scope">Caveats below</a> · <a href="/method">method note</a>.
+      <p className="board-headline-caveat" data-income-repeat-sentence data-inflow-caveat>
+        <strong>Each payee&apos;s income is counted once.</strong> {INFLOW_CAVEAT}. {INCOME_REPEAT_WARNING} This figure
+        de-duplicates at the payee cluster; a host sum would count one seller per hostname. The window is the
+        observatory&apos;s, not our Base-mainnet index. <a href="#market-scope">Caveats below</a> ·{" "}
+        <a href="/method">method note</a>.
       </p>
+      <IncomeLargeValueCaveat className="board-headline-caveat" />
     </section>
   );
 }

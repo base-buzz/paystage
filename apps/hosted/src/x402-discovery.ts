@@ -38,6 +38,10 @@ export const X402_RESOURCES = [
   `${X402_BASE}/v1/evaluate_outstanding_auths`,
   `${X402_BASE}/v1/gleif/entity`,
   // intel402 (#594, #1277): separately priced intelligence routes. Documented here so an indexer
+  // Cross-county property underwriting (#2056). Advertised here; the route answers 503 before
+  // payment when a deployment has no property serving store loaded.
+  `${X402_BASE}/v1/property/underwrite`,
+  // intel402 (#594): three separately priced intelligence routes. Documented here so an indexer
   // finds all of them from one file; each still has to answer a real 402 to be payable.
   `${X402_BASE}/v1/intel402/seller`,
   `${X402_BASE}/v1/intel402/category`,

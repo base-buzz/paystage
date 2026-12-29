@@ -99,7 +99,7 @@ index b1eb608..1cac0fd 100644
 +        'paystage.provenance': {
 +          source: 'https://api.paystage.xyz/v1/intel402/seller',
 +          datasetVersion: '2026-12-16',
-+          asOf: '2026-12-16T12:00:00.000Z',
++          as_of: '2026-12-16T12:00:00.000Z',
 +          snapshotId: 'sha256:abc123',
 +        },
 +      },
@@ -117,7 +117,7 @@ index b1eb608..1cac0fd 100644
 +      expect(result.data.extensions?.['paystage.provenance']).toEqual({
 +        source: 'https://api.paystage.xyz/v1/intel402/seller',
 +        datasetVersion: '2026-12-16',
-+        asOf: '2026-12-16T12:00:00.000Z',
++        as_of: '2026-12-16T12:00:00.000Z',
 +        snapshotId: 'sha256:abc123',
 +      });
 +      expect(getCustomExtensions(result.data.extensions)).toEqual({
@@ -125,7 +125,7 @@ index b1eb608..1cac0fd 100644
 +        'paystage.provenance': {
 +          source: 'https://api.paystage.xyz/v1/intel402/seller',
 +          datasetVersion: '2026-12-16',
-+          asOf: '2026-12-16T12:00:00.000Z',
++          as_of: '2026-12-16T12:00:00.000Z',
 +          snapshotId: 'sha256:abc123',
 +        },
 +      });

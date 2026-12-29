@@ -19,6 +19,8 @@ vi.mock("@/lib/payee-live", () => ({
 
 import PayeePage, { generateMetadata } from "@/app/board-site/p/[payee]/page";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
+import { PayeeHeldPanel } from "@/components/board-site/PayeePanels";
+import { heldPayee } from "@/lib/scan";
 import {
   MAPPED_PAYEE_ADDRESSES,
   MAPPED_PAYEE_COUNT,
@@ -145,6 +147,18 @@ describe("#1164 the payee map covers every address we can map", () => {
     expect(profile).not.toBeNull();
     const html = renderToStaticMarkup(createElement(PayeeProfileView, { profile: profile! }));
     expect(html).toContain(profile!.displayAddress);
+  });
+});
+
+describe("#1164 the held payee panel labels income as the payee's, repeated per host", () => {
+  it("labels the per-host 7-day figure as the payee's income when a payee shares its hosts", () => {
+    const held = heldPayee(AX1);
+    expect(held.market).not.toBeNull();
+    expect(held.market?.hosts).toBeGreaterThan(1);
+    const html = renderToStaticMarkup(createElement(PayeeHeldPanel, { held }));
+    expect(html).toContain("data-income-repeat-sentence");
+    expect(html).toMatch(/the payee(?:&#x27;|')s income/);
+    expect(html).toContain("Income is the payee&#x27;s total, repeated on each of its hosts");
   });
 });
 

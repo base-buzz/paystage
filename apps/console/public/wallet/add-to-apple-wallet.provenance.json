@@ -1,0 +1,10 @@
+{
+  "artifact": "add-to-apple-wallet.svg",
+  "source": "https://commons.wikimedia.org/wiki/File:Add_to_Apple_Wallet_badge.svg",
+  "guidelines": "https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/",
+  "fetched": "2026-12-26",
+  "sha256": "197d8e89a9991633d9fc7a145c559692b8531c6182d5d5a7e9dfa1c6aced7d4f",
+  "why": "The Commons copy of Apple's Add to Apple Wallet badge, unmodified, as the row's source names it: the guidelines say to use the provided badge and never to create your own version. The sha256 is the downloaded file's, so a drift check can tell an edit from a refresh. Apple asks for a credit line wherever legal information is shown; the vouchguard footer carries it.",
+  "source_file": "https://upload.wikimedia.org/wikipedia/commons/3/30/Add_to_Apple_Wallet_badge.svg",
+  "license": "Public domain (PD-textlogo); Apple Wallet is a trademark of Apple Inc."
+}

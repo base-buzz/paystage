@@ -41,6 +41,7 @@ function row(host: string, rank = 1): MarketRow {
     valuePerTransferUsd: null,
     networks: ["eip155:8453"],
     base: true,
+    live: null,
     checkedAt: null,
     provenance: ["observatory"],
     payees: [],

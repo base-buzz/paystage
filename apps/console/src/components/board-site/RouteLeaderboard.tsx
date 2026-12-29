@@ -255,6 +255,13 @@ export function RouteLeaderboard({
           seller publishes in its own listing — a fact about the listing, not a settled payment and not income. A route
           here is a published price string, not a claim that the endpoint is live or that anyone has paid it.
         </p>
+        <p>
+          <Link href="/routes/prices">
+            Document price vs 402 challenge →
+          </Link>{" "}
+          reads each probed route&apos;s OpenAPI <code>x-payment-info</code> price beside the amount its 402 challenge
+          asks, and keeps the challenge as the authority.
+        </p>
       </header>
 
       <p className="bs-callout" data-sanity-rule>

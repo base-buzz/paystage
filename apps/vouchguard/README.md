@@ -15,7 +15,7 @@ components copied into `src/components/ui/`, Radix primitives, lucide icons.
 | `/` | Public, indexable lander: hero pass face, four-step sequence, "what it cannot do", hosted vs fork, conformance footer |
 | `/verify` | Public seller check: enter a serial or the pass's QR link, see active/revoked/expired/unknown, limits, expiry and holder principal. No login; reads the same API `.well-known/vouchguard.json` names |
 | `/dashboard` | Dashboard shell + passes list. **No auth.** `noindex`, disallowed in `robots.txt` |
-| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, **Add to Apple Wallet** when the card can be built, and the owner-only **Revoke pass** control |
+| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, **Add to Apple Wallet** when the card can be built, the owner-only **edit active pass** form, and the **Revoke pass** control |
 | `/dashboard/passes/[serial]/pkpass` | The signed `.pkpass` download (`application/vnd.apple.pkpass`), owner-scoped; a revoked row downloads as a voided card |
 | `/dashboard/activity` | Judgement list |
 | `/dashboard/settings` | Pass defaults / verification form (read-only) |

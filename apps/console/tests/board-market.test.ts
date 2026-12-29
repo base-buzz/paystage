@@ -68,6 +68,7 @@ const probeSeller = (host: string, payee: string): Seller => ({
   route: "/x",
   verifiedOn: "2026-11-27",
   probeStatus: "verified",
+  mpp: null,
 });
 
 describe("the committed market snapshot", () => {
@@ -86,7 +87,7 @@ describe("the committed market snapshot", () => {
     expect(topTen.every((row) => (row.settlements7d ?? 0) > 0)).toBe(true);
     // The board's default tab is the market, so at least one top row must be outside the probe's host list.
     expect(topTen.some((row) => row.indexed === null)).toBe(true);
-    expect(market.rows.length).toBe(3787); // the whole settled market, not the probe sample
+    expect(market.rows.length).toBe(3786); // the whole settled market, not the probe sample
   });
 
   it("reports listings that carry no transfer count instead of ranking them as zero", () => {

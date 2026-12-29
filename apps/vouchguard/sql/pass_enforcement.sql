@@ -27,6 +27,8 @@ create table if not exists public.vouchguard_pass_ledger (
   rule          text,
   request_id    text,
   tx            text,
+  -- #1904: the 402 quote this attempt faced; see pass_ledger_quote.sql for existing tables.
+  quote         jsonb,
   created_at    timestamptz not null default now()
 );
 

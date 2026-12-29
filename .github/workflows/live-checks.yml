@@ -1,0 +1,55 @@
+# Live checks — the network-dependent checks that must NOT gate a push.
+#
+# These checks call the deployed PayStage hosts, npm, the MCP registry and the model
+# context protocol registry.  In push CI they made every commit flaky: on 2026-12-27/28
+# main and six lane branches failed ci.yml because `mcp-registry-playback` timed out
+# (HTTP 524) and `starter-check` got no verdict from the hosted endpoint.  Push checks are
+# now offline and deterministic; the live half runs here on a schedule instead, and its
+# failure is visible in the scheduled run rather than blocking unrelated work.
+#
+# Operator/gb, 2026-12-28: live-network tests belong in scheduled uptime monitors, not push CI.
+name: live-checks
+
+on:
+  schedule:
+    - cron: "23 * * * *"   # hourly, off the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Registry playback (live)
+        run: node scripts/mcp-registry-playback.mjs
+      - name: Registry namespace (live)
+        run: node scripts/check-registry-namespace.mjs --accept-retired
+      - name: Registry remotes (live)
+        run: node scripts/check-registry-remotes.mjs
+      - name: Starter check (live)
+        run: node starter/check.mjs
+      - name: Copy external links (live)
+        run: node scripts/check-copy.mjs --network
+      - name: Seller index live probe (live)
+        run: node bin/check-seller-index.mjs
+      - name: MCP handshake via npx (live)
+        run: node scripts/mcp-handshake.mjs
+      - name: Published npm links (live)
+        run: node scripts/check-published-links.mjs
+      - name: Private manifests not published (live)
+        run: node scripts/check-private-published.mjs
+      - name: Package provenance on npm (live)
+        run: node scripts/check-provenance.mjs
+      - name: Published manifest parity (live)
+        run: node scripts/check-mcp-manifest-parity.mjs

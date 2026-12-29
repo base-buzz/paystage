@@ -1,0 +1,3372 @@
+{
+  "date": "2024-01-01",
+  "dateNote": "listedFrom/listedUntil use the Wayback request date 2024-01-01. The server served the capture of 2024-01-17T17:59:59Z; the SDN file itself carries no date, so the snapshot label is the request date and the capture time is recorded beside it. listedUntil here means the last snapshot the address was verified present in, not a removal date.",
+  "snapshot": {
+    "requestedUrl": "https://web.archive.org/web/20240101000000id_/https://www.treasury.gov/ofac/downloads/sdn.csv",
+    "redirectedTo": "https://web.archive.org/web/20240117175959id_/https://www.treasury.gov/ofac/downloads/sdn.csv",
+    "requestedDate": "2024-01-01",
+    "capturedAt": "2024-01-17T17:59:59Z",
+    "sha256": "e5b772eca7f7ed6a1dd5d1edc7e27faa6de84e3522f720b603cb207ae4acc070",
+    "sha256Decompressed": "1a0195c9cfae7af9006aeb4980205c6725148e34aa7c343096410c04cacc307e",
+    "bytes": 623005,
+    "bytesDecompressed": 3479996,
+    "clauses": 265,
+    "addresses": 257,
+    "entries": 49,
+    "note": "Wayback served gzip; sha256 is of the gzip response bytes and sha256Decompressed of the decompressed SDN.CSV parsed with parseOfacAddresses. Wayback request for 2024-01-01 redirected to the 2024-01-17T17:59:59Z capture. Diff against the 2026-12-27 SDN: 257 -> 514 unique addresses, 244 common, 13 removed (12 TORNADO CASH ETH + 1 FAYZIMATOV XBT), 270 added. The SDN has no removal date; removals are dated by first-seen-absent."
+  },
+  "removalNotices": {
+    "TORNADO CASH": {
+      "documentNumber": "2025-05096",
+      "actionDate": "2025-03-21",
+      "publicationDate": "2025-03-26",
+      "citation": "90 FR 13823",
+      "source": "https://www.federalregister.gov/documents/2025/03/26/2025-05096/notice-of-ofac-sanctions-action",
+      "note": "Notice of OFAC Sanctions Action: OFAC removed the entity TORNADO CASH from the SDN List on 2025-03-21 (35 ETH addresses in the notice; 12 of them were in the 2024-01 snapshot). The same notice updates one individual entry (SEMENOV, Roman) without removing him."
+    }
+  },
+  "removalNoticeGaps": {
+    "FAYZIMATOV, Farrukh Furkatovitch": "No removal or delisting notice found for this address or name in the Federal Register (R957: 3 of 15 removals have no notice). Removed without notice, dated by first-seen-absent."
+  },
+  "sdn": [
+    {
+      "address": "12QtD5BFwRsdNsAZY76UVE1xyCGNTojH9h",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "YAN, Xiaobing",
+      "entities": [
+        "YAN, Xiaobing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Kuf2Rd8mDyAViwBozGTNYnvWL8uYFrkVo",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "YAN, Xiaobing",
+      "entities": [
+        "YAN, Xiaobing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "13f59kUM5FU8MfTG7DCEugYarDhSD7XCoC",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "YAN, Xiaobing",
+      "entities": [
+        "YAN, Xiaobing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1P3ZfGFLezzYGg9k5SVzQmnjyh7nrUmF2y",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "YAN, Xiaobing",
+      "entities": [
+        "YAN, Xiaobing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1EpMiZkQVekM5ij12nMiEwttFPcDK9XhX6",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "YAN, Xiaobing",
+      "entities": [
+        "YAN, Xiaobing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1JREJdZupiFhE7ZzQPtASuMCvvpXC7wRsC",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "YAN, Xiaobing",
+      "entities": [
+        "YAN, Xiaobing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "149w62rY42aZBox8fGcmqNsXUzSStKeq8C",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KHORASHADIZADEH, Ali",
+      "entities": [
+        "KHORASHADIZADEH, Ali"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1AjZPMsnmpdK2Rv9KQNfMurTXinscVro9V",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GHORBANIYAN, Mohammad",
+      "entities": [
+        "GHORBANIYAN, Mohammad"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "17ezuJoT3XBbdcwFZbkTnrXbup11F4uhiy",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHENG, Fujing",
+      "entities": [
+        "ZHENG, Fujing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DH2xDH7TngrDU6LXciprKCBKNcPA1xX8A",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHENG, Fujing",
+      "entities": [
+        "ZHENG, Fujing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "33Kja69SQVc8kozpoP7Qw6HFtGxHkiWzTz",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHENG, Guanghua",
+      "entities": [
+        "ZHENG, Guanghua"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3MkUNScqf21EcfWq6T4x2MFgBeSTqhB5t6",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHENG, Guanghua",
+      "entities": [
+        "ZHENG, Guanghua"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "18uKfaUjgG52rVeXEi3wxnveww7zZuECtE",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHENG, Guanghua",
+      "entities": [
+        "ZHENG, Guanghua"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "LaizKtS5DUhPuP1nTQcc83MS7HwK6vk85z",
+      "chains": [
+        "LTC"
+      ],
+      "entity": "ZHENG, Guanghua",
+      "entities": [
+        "ZHENG, Guanghua"
+      ],
+      "inferredChains": [
+        "litecoin"
+      ]
+    },
+    {
+      "address": "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xa0e1c89ef1a489c9c7de96311ed5ce5d32c20e4b",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x3cffd56b47b7b41c56258d9c7731abadc360e073",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x53b6936513e738f44fb50d2b9476730c0ab3bfc1",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x35fb6f6db4fb05e6a4ce86f2c93691425626d4b1",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xf7b31119c2682c88d88d455dbb9d5932c65cf1be",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x3e37627deaa754090fbfbb8bd226c1ce66d255e9",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x08723392ed15743cc38513c4925f5e6be5c17243",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LAZARUS GROUP",
+      "entities": [
+        "LAZARUS GROUP"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "134r8iHv69xdT6p5qVKTsHrcUEuBVZAYak",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "15YK647qtoZQDzNrvY6HJL6QwXduLHfT28",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1PfwHNxUnkpfkK9MKjMqzR3Xq3KCtq9u17",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "14kqryJUxM3a7aEi117KX9hoLUw592WsMR",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1F2Gdug9ib9NQMhKMGGJczzMk5SuENoqrp",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3F2sZ4jbhvDKQdGbHYPC6ZxFXEau2m5Lqj",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1AXUTu9y3H8w4wYx4BjyFWgRhZKDhmcMrn",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Hn9ErTCPRP6j5UDBeuXPGuq5RtRjFJxJQ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TIAN, Yinyin",
+      "entities": [
+        "TIAN, Yinyin"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1EfMVkxQQuZfBdocpJu6RUsCJvenQWbQyE",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "39eboeqYNFe2VoLC3mUGx4dh6GNhLB3D2q",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "39fhoB2DohisGBbHvvfmkdPdShT75CNHdX",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3E6rY4dSCDW6y2bzJNwrjvTtdmMQjB6yeh",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3EeR8FbcPbkcGj77D6ttneJxmsr3Nu7KGV",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3HQRveQzPifZorZLDXHernc5zjoZax8U9f",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3JXKQ81JzBqVbB8VHdV9Jtd7auWokkdPgY",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3KHfXU24Bt3YD5Ef4J7uNp2buCuhrxfGen",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3LbDu1rUXHNyiz4i8eb3KwkSSBMf7C583D",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3MN8nYo1tt5hLxMwMbxDkXWd7Xu522hb9P",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3N6WeZ6i34taX8Ditser6LKWBcXmt2XXL4",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LI, Jiadong",
+      "entities": [
+        "LI, Jiadong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Q9UAQbcDezmyouFrzt94t4dSMxgsUfW1X",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POTEKHIN, Danil",
+      "entities": [
+        "POTEKHIN, Danil"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Kys8fqDen8NGFUJ6AFcXfFW5qquuTH4eh",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POTEKHIN, Danil",
+      "entities": [
+        "POTEKHIN, Danil"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x7f367cc41522ce07553e823bf3be79a889debe1b",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "POTEKHIN, Danil",
+      "entities": [
+        "POTEKHIN, Danil"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "1Q6saNmqKkyFB9mFR68Ck8F7Dp7dTopF2W",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DDA93oZPn7wte2eR1ABwcFoxUFxkKMwCf",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0xd882cfc20f52f2599d84b8e8d58c7fb62cfe344b",
+      "chains": [
+        "ETC",
+        "ETH"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "5be5543ff73456ab9f2d207887e2af87322c651ea1a873c5b25b7ffae456c320",
+      "chains": [
+        "XMR"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": []
+    },
+    {
+      "address": "LNwgtMxcKUQ51dw7bQL1yPQjBVZh6QEqsd",
+      "chains": [
+        "LTC"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": [
+        "litecoin"
+      ]
+    },
+    {
+      "address": "t1g7wowvQ8gn2v8jrU1biyJ26sieNqNsBJy",
+      "chains": [
+        "ZEC"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": [
+        "zcash"
+      ]
+    },
+    {
+      "address": "XnPFsRWTaSgiVauosEwQ6dEitGYXgwznz2",
+      "chains": [
+        "DASH"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": [
+        "dash"
+      ]
+    },
+    {
+      "address": "GPwg61XoHqQPNmAucFACuQ5H9sGCDv9TpS",
+      "chains": [
+        "BTG"
+      ],
+      "entity": "KARASAVIDI, Dmitrii",
+      "entities": [
+        "KARASAVIDI, Dmitrii"
+      ],
+      "inferredChains": []
+    },
+    {
+      "address": "12udabs2TkX7NXCSj6KpqXfakjE52ZPLhz",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LIFSHITS, Artem Mikhaylovich",
+      "entities": [
+        "LIFSHITS, Artem Mikhaylovich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DT3tenf14cxz9WFNxmYrXFbB6TFiVWA9U",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "LIFSHITS, Artem Mikhaylovich",
+      "entities": [
+        "LIFSHITS, Artem Mikhaylovich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x901bb9583b24d97e995513c6778dc6888ab6870e",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LIFSHITS, Artem Mikhaylovich",
+      "entities": [
+        "LIFSHITS, Artem Mikhaylovich"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xa7e5d5a720f06526557c513402f2e6b5fa20b008",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "LIFSHITS, Artem Mikhaylovich",
+      "entities": [
+        "LIFSHITS, Artem Mikhaylovich"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "Leo3j36nn1JcsUQruytQhFUdCdCH5YHMR3",
+      "chains": [
+        "LTC"
+      ],
+      "entity": "LIFSHITS, Artem Mikhaylovich",
+      "entities": [
+        "LIFSHITS, Artem Mikhaylovich"
+      ],
+      "inferredChains": [
+        "litecoin"
+      ]
+    },
+    {
+      "address": "Xs3vzQmNvAxRa3Xo8XzQqUb3BMgb9EogF4",
+      "chains": [
+        "DASH"
+      ],
+      "entity": "LIFSHITS, Artem Mikhaylovich",
+      "entities": [
+        "LIFSHITS, Artem Mikhaylovich"
+      ],
+      "inferredChains": [
+        "dash"
+      ]
+    },
+    {
+      "address": "1Fz29BQp82pE3vXXcsZoMNQ3KSHfMzfMe3",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1AeSq93WDNdLoEJ92sex7T8xQZoYYm8BtS",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1AoxtfiBQ22DvbhqAN9Ctb8sULMRhrdwTr",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "18Qj1THHuETfYhuRDZycXJbWwDMGw73Poa",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1MnbhWe5wr7Ut45ReyQsm96PwnM9jD7KaH",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DYFJ6CuBvrxyoQSuBzVsNcetY9tvdsrag",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "15Pt4NwZaUmMUwS2bQbyyncc7mzgWShtv8",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1PhqQpaGCrqSxQ6QDXcv14QCd1U98Zp34E",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "13YBQr2Cp1YY3xqq2qngaPb7ca1o4ugeq6",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1KgudqxMfYaGzqAA7MS4DcsqejtMteqhix",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1FRyL9gmFGbzfYDAB4iY9836DJe3KSnjP9",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DbShx4r8i2XesthoDBf5EkYWz5dsKEusV",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ANDREYEV, Anton Nikolaeyvich",
+      "entities": [
+        "ANDREYEV, Anton Nikolaeyvich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1NE2NiGhhbkFPSEyNWwj7hKGhGDedBtSrQ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "19D8PHBjZH29uS1uPZ4m3sVyqqfF8UFG9o",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1EYitrwBYNWuTBcjZFbEUdqHppe2raLpaF",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1G9CKRHA3mx22DoT1QyNYrh85VSQ19Y1em",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "182NGZbPJXwg2WDrhrPpR7tpiGQkNPF844",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1NayLEVF3bEEbDtdF2Cwso1VdEtvVNh2qX",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "16PhXY3hNNMTo8kpuJx2emh713KbWpkqci",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SECONDEYE SOLUTION",
+      "entities": [
+        "SECONDEYE SOLUTION"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1KSAbh5trMCTZwhiNsuUQvfTtSSTT8zqRk",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "RAZA, Mujtaba Ali",
+      "entities": [
+        "RAZA, Mujtaba Ali"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1BiUFjzH6wsT73U3tfy4aXHCQsYQHzjk5h",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "RAZA, Mujtaba Ali",
+      "entities": [
+        "RAZA, Mujtaba Ali"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "LeKvNdNEzgQkzVVnRdV3fAu2DSF1nLsNw6",
+      "chains": [
+        "LTC"
+      ],
+      "entity": "RAZA, Mujtaba Ali",
+      "entities": [
+        "RAZA, Mujtaba Ali"
+      ],
+      "inferredChains": [
+        "litecoin"
+      ]
+    },
+    {
+      "address": "DFFJhnQNZf8rf67tYnesPu7MuGUpYtzv7Z",
+      "chains": [
+        "XVG"
+      ],
+      "entity": "RAZA, Mujtaba Ali",
+      "entities": [
+        "RAZA, Mujtaba Ali"
+      ],
+      "inferredChains": [
+        "dogecoin"
+      ]
+    },
+    {
+      "address": "t1MMXtBrSp1XG38Lx9cePcNUCJj5vdWfUWL",
+      "chains": [
+        "ZEC"
+      ],
+      "entity": "ASSOCIATION FOR FREE RESEARCH AND INTERNATIONAL COOPERATION",
+      "entities": [
+        "ASSOCIATION FOR FREE RESEARCH AND INTERNATIONAL COOPERATION"
+      ],
+      "inferredChains": [
+        "zcash"
+      ]
+    },
+    {
+      "address": "XyARKoupuArYtToA2S6yMdnoquDCDaBsaT",
+      "chains": [
+        "DASH"
+      ],
+      "entity": "ASSOCIATION FOR FREE RESEARCH AND INTERNATIONAL COOPERATION",
+      "entities": [
+        "ASSOCIATION FOR FREE RESEARCH AND INTERNATIONAL COOPERATION"
+      ],
+      "inferredChains": [
+        "dash"
+      ]
+    },
+    {
+      "address": "3Gbs4rjcVUtQd8p3CiFUCxPLZwRqurezRZ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qv7k70u2zynvem59u88ctdlaw7hc735d8xep9rq",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qw4cxpe6sxa5dg6sdwxjph959cw6yztrzl4r54s",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x9f4cda013e354b8fc285bf4b9a60460cee7f7ea9",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x3cbded43efdaf0fc77b9c55f6fc9988fcc9b757d",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "884Bz8UH63aYsjVdkfWfScRYWZGGNbjFL7pztqvWNSrtYT4reFSwyvkCj9KEGUtheHhhMUj87ciTBFyzoesrMJ4L1FvSoxL",
+      "chains": [
+        "XMR"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": []
+    },
+    {
+      "address": "49HqitRzdnhYjgTEAhgGpCfsjdTeMbUTU6cyR4JV1R7k2Eej9rGT8JpFiYDa4tZM6RZiFrHmMzgSrhHEqpDYKBe5B2ufNsL",
+      "chains": [
+        "XMR"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": [
+        "monero"
+      ]
+    },
+    {
+      "address": "qpf2cphc5dkuclkqur7lhj2yuqq9pk3hmukle77vhq",
+      "chains": [
+        "BCH"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": []
+    },
+    {
+      "address": "qzjv8hrdvz6edu4gkzpnd4w6jc7zf296g5e9kkq4lx",
+      "chains": [
+        "BCH"
+      ],
+      "entity": "SOUTHFRONT",
+      "entities": [
+        "SOUTHFRONT"
+      ],
+      "inferredChains": []
+    },
+    {
+      "address": "17a5bpKvEp1j1Trs4qTbcNZrby53JbaS9C",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "FAYZIMATOV, Farrukh Furkatovitch",
+      "entities": [
+        "FAYZIMATOV, Farrukh Furkatovitch"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1JPfVv5cWRLx1js9NWxg46dG2CGbeRz4th",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HEBEI ATUN TRADING CO., LTD.",
+      "entities": [
+        "HEBEI ATUN TRADING CO., LTD."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "12HQDsicffSBaYdJ6BhnE22sfjTESmmzKx",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1L4ncif9hh9TnUveqWq77HfWWt6CJWtrnb",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "13mnk8SvDGqsQTHbiGiHBXqtaQCUKfcsnP",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Edue8XZCWNoDBNZgnQkCCivDyr9GEo4x6",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1ECeZBxCVJ8Wm2JSN3Cyc6rge2gnvD3W5K",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1J9oGoAiHeRfeMZeUnJ9W7RpV55CdKtgYE",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1295rkVyNfFpqZpXvKGhDqwhP1jZcNNDMV",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1LiNmTUPSJEd92ZgVJjAV3RT9BzUjvUCkx",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1LrxsRd7zNuxPJcL5rttnoeJFy1y4AffYY",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1KUUJPkyDhamZXgpsyXqNGc3x1QPXtdhgz",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1CF46Rfbp97absrs7zb7dFfZS6qBXUm9EP",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Df883c96LVauVsx9FEgnsourD8DELwCUQ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qdt3gml5z5n50y5hm04u2yjdphefkm0fl2zdj68",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SUEX OTC, S.R.O.",
+      "entities": [
+        "SUEX OTC, S.R.O."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3E7YbpXuhh3CWFks1jmvWoV8y5DvsfzE6n",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3NRJ8aXdUiZdHaiFX9ePX3DhGHzcEi14Fq",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3K7PMJyMNVnxqsfpmK9r9nJDtzDw9wNwNV",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3H3rh85qPaGLy2w6618yZNaH7i8asHv46B",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3MTrJTFhYK9v1C6pjHtuweZSopfZa4b1wb",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "347QFbejDBdMZFTxpmn6evvvqyXiqZTCd7",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "33xWfziVZesgo83U5izdNCBVTnrtBpSwK7",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "32wdqwX3zCEX3DhAVEcKwXCEGdzgBnx1R9",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3N9YcPBDky9UsMx1RTk33tL4jDkZfSnsPk",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1q90zrdysy4flyacw7hsury3ajs9yzwtwp6guqpypx94w0d3p58hysvz6pde",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qw7vfgv3r5vnehafl0y95sclg3uqsj87wxs9ad628yjjcq33cwessr6ndyw",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1q86tl9255vg5wldamfymaaz36uqxzm30gs7fhkljvzdlt9t38s3lqgdwdfq",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "CHATEX",
+      "entities": [
+        "CHATEX"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "158treVZBGMBThoaympxccPdZPtqUfYrT9",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "389Sft4nJFkPGhbagk9FN4jXncA9piYTuU",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "39Te8MbphSgs7npDJPj2hbNzhke61NTcnB",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "31p6woV4e55HUfC2aGynFhzQnGoJFW26cD",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3DNsaQnaUz7wkQny1ZDSmtz6QfbEShxoDD",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3AjyprBY5yhijiCjUC5NUJutGbwhd3AQdE",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0xfec8a60023265364d066a1212fde3930f6ae8da7",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "POLYANIN, Yevgeniy Igorevich",
+      "entities": [
+        "POLYANIN, Yevgeniy Igorevich"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "35QpLWYkvD3ALhjbge5bK2kd7HfHYcDMu3",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "VASINSKYI, Yaroslav",
+      "entities": [
+        "VASINSKYI, Yaroslav"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3NQ1aa9ceirMJ1JvRq3eXefvXj1L639fzX",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "VASINSKYI, Yaroslav",
+      "entities": [
+        "VASINSKYI, Yaroslav"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3BsyZ7qRFSi3NsaoV1Ff724qAgrEpjVUHm",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "VASINSKYI, Yaroslav",
+      "entities": [
+        "VASINSKYI, Yaroslav"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "372Wk9NLrMkJzKgqJdatWJy4bYRfxFjgat",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "VASINSKYI, Yaroslav",
+      "entities": [
+        "VASINSKYI, Yaroslav"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "Garantex",
+      "entities": [
+        "Garantex"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "Garantex",
+      "entities": [
+        "Garantex"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "Garantex",
+      "entities": [
+        "Garantex"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3K4rjdh8A5yi6LWvft2rbmyZvqEbPSSSX4",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "17mhyeBX617ABZ1ffThhUTJkHUcMvCkfd5",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "35qwVtMEohWDdBWRiCSR7azoP5cbY8SG1Q",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "35KAdTa2vqnJzitF2xiUzZn1Gmcas2Y465",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "35LScRJ8hzDvvWh9t9UA8bHGnGNVz3YEfa",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1PJp8diNa89cVHpiT1VPu7EQ8LxYM5HX6v",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "17V7THwHMiDJmDwZK4unhE5HgKFJKx7VCe",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3PiCnZrBvGfWAKQ9hr4cCpfaDjy64yNSpE",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "14gM1HuLVDELNHaFU22qpabjtiWek4HhV1",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1GYuu9d5HPikafbys3k5Q3DRJq6debGsoB",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3GXdtA6kbb4M5aqzZm5qqxcFDFRMW8LqdJ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "HYDRA MARKET",
+      "entities": [
+        "HYDRA MARKET"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3K35dyL85fR9ht7UgzPfd1gLRRXQtNTqE3",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3Q5dGfLKkWqWSwYtbMUyc8xGjN5LrRviK4",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3EPqGUw2q89pwPZ1UF8FJspE2AyojSTjdu",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3LhnVMcBq4gsR7aDaRr9XmUo17CuYBV4FN",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3F6bbvS1krsc1qR8FsbTDfYQyvkMm3QvmR",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3JHMz3mTna1gVCZSPp8NgRFiY7phkv5mA8",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "32DaxSzUhLBHY2WGSWQYiBSHnRsfQZrrRp",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3MTRvM5QrYZHKo8gh5qKcrPK3RLjxcDCZE",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "34pFGsSYbWEritXncW9unZtQQE9dKSvKku",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "38ncxqt932N9CcfNfYuHGZgCyR85hDkWBW",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3F6bbvS1krsc1qR8FsbTDfYQyvkMm",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BLENDER.IO",
+      "entities": [
+        "BLENDER.IO"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1H939dom7i4WDLCKyGbXUp3fs9CSTNRzgL",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KHATIBI AGHADA, Ahmad",
+      "entities": [
+        "KHATIBI AGHADA, Ahmad",
+        "NIKAEEN RAVARI, Amir Hossein"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1q3y5v2khlyvemcz042wl98dzflywr8ghglqws6s",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KHATIBI AGHADA, Ahmad",
+      "entities": [
+        "KHATIBI AGHADA, Ahmad"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qx3e2axj3wsfn0ndtvlwmkghmmgm4583nqg8ngk",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KHATIBI AGHADA, Ahmad",
+      "entities": [
+        "KHATIBI AGHADA, Ahmad"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qsxf77cvwcd6jv6j8d8j3uhh4g0xqw4meswmwuc",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "NIKAEEN RAVARI, Amir Hossein",
+      "entities": [
+        "NIKAEEN RAVARI, Amir Hossein"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1q9lvynkfpaw330uhqmunzdz6gmafsvapv7y3zty",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "NIKAEEN RAVARI, Amir Hossein",
+      "entities": [
+        "NIKAEEN RAVARI, Amir Hossein"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qpaly5nm7pfka9v92d6qvl4fc2l9xzee8a6ys3s",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "NIKAEEN RAVARI, Amir Hossein",
+      "entities": [
+        "NIKAEEN RAVARI, Amir Hossein"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1ql7dlyh8xz6tpqk92vztrhqh88dmjvcwrmsemrm",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TASK FORCE RUSICH",
+      "entities": [
+        "TASK FORCE RUSICH"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1q2lpgjntr348pfvxhfy33ehmdzy3gmx8w4052z6",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "TASK FORCE RUSICH",
+      "entities": [
+        "TASK FORCE RUSICH"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0xc2a3829f459b3edd87791c74cd45402ba0a20be3",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TASK FORCE RUSICH",
+      "entities": [
+        "TASK FORCE RUSICH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x3ad9db589d201a710ed237c829c7860ba86510fc",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TASK FORCE RUSICH",
+      "entities": [
+        "TASK FORCE RUSICH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "TX5GV4DyfxNB3rPkzZJhmqZ1efVmL4rEqG",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "TASK FORCE RUSICH",
+      "entities": [
+        "TASK FORCE RUSICH"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "1DbvK8P6imBuLcwh2Vruis4xsUb8YAwJQF",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1G6DuwDKNHiUWqks2Lgu44cesu7ffFbLK7",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3AQSmMk5n3c6TKEg9B2WyzYAPm33gJJAA4",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "129zKFLoVad9JtxSmDKeJoLCsjhGR7b3vr",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "12YyR9EpvHxBjjKjTWqfKqeyoWnvcraxpW",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1KctQENEX5QkQMpnMC3Zh9yRAzkMBLpPcr",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3HqA7i3ttECLvgqvq69HNxxUP5BL7Z5YgA",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1G9A8WRjGXdnYY4TNEVRrcaHsMtana4ncF",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Js6goCey2NaqPQptiLANLQGuk4d6mowjP",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "13RH4JaFhaCxDGPyYE9emjp2aDxdX18uBA",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1FE2cuvkq8n5VGwj5hi8YYQxskwJpovPyV",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DJoEMvp95yJYWyxAZy8DDBzuvjnrTVrsN",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "PEIJNENBURG, Alex Adrianus Martinus",
+      "entities": [
+        "PEIJNENBURG, Alex Adrianus Martinus"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1LpYKb3SXZPve9hsH2QEJZFX279wJVGowi",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "15uqdxqNXQwVf5H7yZPz4TmEGeSccCwdor",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1FjubFHV4mpYjBmvjsEhZssyiiA4TNmnm2",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1LAh7PQwpd1uGiLHae5C5Xz9QXse3y2phq",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "15yqWQ4sqr7jzCwDtZ3U1KaCa8WMEy7Mm2",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "19GrL5jnUkGmHXVcraB1Etv5rXCANeLWpq",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "39NG2LcGRHXxSr1irpEVnJMw4ydL231sEn",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3He6EyDaCUgmdr4GXqhxbeTQukaGLCByU2",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "12NpCkhddSNiDkD9rRYUCHsTT9ReMNiJjG",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "32jgFkZsTEjMFaBvxJnYvJEeTNKTmq5b32",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Hpj6qm9i7nMF3VkKfBFtjhEDpEjxHWvgv",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "GRIMM, Matthew Simon",
+      "entities": [
+        "GRIMM, Matthew Simon"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x47ce0c6ed5b0ce3d3a51fdb1c52dc66a7c3c2936",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x910cbd523d972eb0a6f4cae4618ad62622b39dbf",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xa160cdab225685da1d56aa342ad8841c3b53f291",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xd4b88df4d29f5cedd6857912842cff3b20c8cfa3",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xfd8610d20aa15b7b2e3be39b396a1bc3516c7144",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x07687e702b410fa43f4cb4af7fa097918ffd2730",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x23773e65ed146a459791799d01336db287f25334",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x22aaa7720ddd5388a3c0a3333430953c68f1849b",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x03893a7c7463ae47d46bc7f091665f1893656003",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x2717c5e28cf931547b621a5dddb772ab6a35b701",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xd21be7248e0197ee08e0c20d4a96debdac3d20af",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "TORNADO CASH",
+      "entities": [
+        "TORNADO CASH"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "bc1qfg4gfg0y6t6xjnpmlhuwx5k0wlw6nmfzxn2psc",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZIMENKOV, Jonatan",
+      "entities": [
+        "ZIMENKOV, Jonatan"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x39d908dac893cbcb53cc86e0ecc369aa4def1a29",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "ZIMENKOV, Jonatan",
+      "entities": [
+        "ZIMENKOV, Jonatan"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "3PKiHs4GY4rFg8dpppNVPXGPqMX6K2cBML",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WANG, Hongfei",
+      "entities": [
+        "WANG, Hongfei"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1986rYHckYbJpGQJy6ornuMyD2N5MTqwDt",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "125W5ek3DT6Zqy5S2iPt4FHQdNMCbZA3FU",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1Kc6egXevyLEaeTxLFA1Zyw7GuhCN8jQtt",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "12w6v1qAaBc4W8h8C2Cu5SKFaKDSv3erUW",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1CPJak9ZyddbawMGJPyEhCiJLXXb4sYv8N",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1DJoVLgn1foJHHngduRPJvRbwpaFEKxvxd",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "15kZobLkD6HZgEECtz4oS2Vz21XHTnNfSg",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "15qyVrZvvVGvB7GWiAZ82TNcZ6QWMKu3kx",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "12YCfVAEzkEZXBYhUTyJJaRkgMXiFxJgcu",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1MkCnCa9agS5t6V1B15bzusBgYECB4LfWp",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1NuBZQXJPyYQGfoBib8wWBDpZmbtkJa5Ba",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "14rjAD8ZP5xaL571cMRE98qgxxbg1S8mAN",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "18yWCu6agTxYqAerMxiz9sgHrK3ViezzGa",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WU, Huihui",
+      "entities": [
+        "WU, Huihui"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+      "chains": [
+        "ARB",
+        "BSC",
+        "ETH"
+      ],
+      "entity": "SIM, Hyon Sop",
+      "entities": [
+        "SIM, Hyon Sop"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x38735f03b30fbc022ddd06abed01f0ca823c6a94",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "HANAFIN, John Desmond",
+      "entities": [
+        "HANAFIN, John Desmond"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "1D6gG9iKEhPitTcWRJiniuj1jYM2hNeAfJ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KIM, Sang Man",
+      "entities": [
+        "KIM, Sang Man"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1FCNgfZWpYMeYhy9t18AAkTBu8AsdoAc1Z",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "KIM, Sang Man",
+      "entities": [
+        "KIM, Sang Man"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x97b1043abd9e6fc31681635166d430a458d14f9c",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "KIM, Sang Man",
+      "entities": [
+        "KIM, Sang Man"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xb6f5ec1a0a9cd1526536d3f0426c429529471f40",
+      "chains": [
+        "ETH",
+        "USDC",
+        "USDT"
+      ],
+      "entity": "KIM, Sang Man",
+      "entities": [
+        "KIM, Sang Man"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x9c2bc757b66f24d60f016b6237f8cdd414a879fa",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "JIMENEZ CASTRO, Mario Alberto",
+      "entities": [
+        "JIMENEZ CASTRO, Mario Alberto"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "bc1qq7p0es3dv5hcynjjf40f2xjjr6qp5py47d2f6n847vduuq9gvnyq7y9ecd",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SINBAD",
+      "entities": [
+        "SINBAD"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "1JHdQHkBZiim1cb4hyUh2PbzEbbg6z2TrF",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SINBAD",
+      "entities": [
+        "SINBAD"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "TVacWx7F5wgMgn49L5frDf9KLgdYy8nPHL",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "SHAFIU, Ali",
+      "entities": [
+        "SHAFIU, Ali"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "0xdcbeffbecce100cce9e4b153c4e15cb885643193",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x5f48c2a71b2cc96e3f0ccae4e39318ff0dc375b2",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x5a7a51bfb49f190e5a6060a5bc6052ac14a3b59f",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0xed6e0a7e4ac94d976eebfb82ccf777a3c6bad921",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x797d7ae72ebddcdea2a346c1834e04d1f8df102b",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x931546d9e66836abf687d2bc64b30407bac8c568",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x43fa21d92141ba9db43052492e0deee5aa5f0a93",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "0x6be0ae71e6c41f2f9d0d1a3b8d0f75e6f6a0b46e",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SEMENOV, Roman",
+      "entities": [
+        "SEMENOV, Roman"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "1Ljk8RNNabkZ9bfDYQBn98XfFozJhTjqcZ",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHDANOVA, Ekaterina Valeryevna",
+      "entities": [
+        "ZHDANOVA, Ekaterina Valeryevna"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3685sEusmTwZBiKJ4cgV73EAhpVD1nbgbe",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHDANOVA, Ekaterina Valeryevna",
+      "entities": [
+        "ZHDANOVA, Ekaterina Valeryevna"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "39p8qWp1bkBNhi4vPpFTetKPtH7goqNDZf",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHDANOVA, Ekaterina Valeryevna",
+      "entities": [
+        "ZHDANOVA, Ekaterina Valeryevna"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3B7S6zrgxQVQUHTU8wstM23tB9afE7ojuX",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "SHEN, Xingbiao",
+      "entities": [
+        "SHEN, Xingbiao"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x530a64c0ce595026a4a556b703644228179e2d57",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "SHEN, Xingbiao",
+      "entities": [
+        "SHEN, Xingbiao"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "TEAqwfMhXLaomXhZ8KeMhx3njGmQEDnsUR",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "SHEN, Xingbiao",
+      "entities": [
+        "SHEN, Xingbiao"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "bc1qardcxz845jw83vgfvcmewhuxa0ag9gchjwmcfd",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "VALERIAN LABS, INC.",
+      "entities": [
+        "VALERIAN LABS, INC."
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x983a81ca6fb1e441266d2fbcb7d8e530ac2e05a2",
+      "chains": [
+        "ETH",
+        "USDC",
+        "USDT"
+      ],
+      "entity": "VALERIAN LABS, INC.",
+      "entities": [
+        "VALERIAN LABS, INC."
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "3NNcbBcMZokPB2JC2dxYuZrpgcetvyGeJn",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WANG, Jiantong",
+      "entities": [
+        "WANG, Jiantong"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "TMStbg5fgb4uTV7fK1gEYF9hKAzP3siPsG",
+      "chains": [
+        "TRX"
+      ],
+      "entity": "WANG, Jiantong",
+      "entities": [
+        "WANG, Jiantong"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "38TftW1heYPqvKbiAhT4ttNBqkUPpooXad",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "XIA, Fengbing",
+      "entities": [
+        "XIA, Fengbing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "bc1qkfqh5p2qsakseg5gnwen6zh5xf3elmku2xaup29mw3l0wnncy3es880dss",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "XIA, Fengbing",
+      "entities": [
+        "XIA, Fengbing"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "TTKnV2S1295UrPr7N67Tp9ykNL7xX2Z4Uj",
+      "chains": [
+        "TRX"
+      ],
+      "entity": "XIA, Fengbing",
+      "entities": [
+        "XIA, Fengbing"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "3NU9zkD8CCVGVmYnNNSN7PbU9sSFQBm5UV",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "ZHANG, Wei",
+      "entities": [
+        "ZHANG, Wei"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "0x961c5be54a2ffc17cf4cb021d863c42dacd47fc1",
+      "chains": [
+        "ETH"
+      ],
+      "entity": "ZHANG, Wei",
+      "entities": [
+        "ZHANG, Wei"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "TRBACioxdrdsYEZHvJWiUDZcMdBPpEe5Ub",
+      "chains": [
+        "TRX"
+      ],
+      "entity": "ZHANG, Wei",
+      "entities": [
+        "ZHANG, Wei"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "1MLPqwaFFUBZePTjpR3nxRoK19Cv9mPCc7",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WANG, Mingming",
+      "entities": [
+        "WANG, Mingming"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "3HePkztPU6UsdENxnyQHFrdZA6eVKeMtvz",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WANG, Mingming",
+      "entities": [
+        "WANG, Mingming"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    },
+    {
+      "address": "TUCsTq7TofTCJRRoHk6RvhMoS2mJLm5Yzq",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "WANG, Mingming",
+      "entities": [
+        "WANG, Mingming"
+      ],
+      "inferredChains": [
+        "tron"
+      ]
+    },
+    {
+      "address": "0xfac583c0cf07ea434052c49115a4682172ab6b4f",
+      "chains": [
+        "USDT"
+      ],
+      "entity": "WANG, Mingming",
+      "entities": [
+        "WANG, Mingming"
+      ],
+      "inferredChains": [
+        "evm"
+      ]
+    },
+    {
+      "address": "19D1iGzDr7FyAdiy3ZZdxMd6ttHj1kj6WW",
+      "chains": [
+        "XBT"
+      ],
+      "entity": "BUY CASH MONEY AND MONEY TRANSFER COMPANY",
+      "entities": [
+        "BUY CASH MONEY AND MONEY TRANSFER COMPANY"
+      ],
+      "inferredChains": [
+        "bitcoin"
+      ]
+    }
+  ]
+}

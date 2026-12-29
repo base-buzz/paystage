@@ -209,6 +209,7 @@ export function apiKeyMiddleware(options: { store?: ApiKeyStore | null } = {}): 
     const free =
       c.get("paystageFree") === true ||
       c.get("nzEntityFree") === true ||
+      c.get("propertyFree" as never) === true ||
       c.get("intel402Free" as never) === true;
     const decision =
       status === 402

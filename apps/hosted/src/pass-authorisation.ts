@@ -24,6 +24,10 @@ export interface PassRecord {
   expiresAt: string;
   revokedAt: string | null;
   payees: string[];
+  /** Atomic USDC spent by this pass in the current UTC day, from the pass ledger. Null when the
+   *  ledger could not be read — the per-day cap is then not enforceable and the call is refused
+   *  rather than allowed without a guard. */
+  todayUsageAtomic: string | null;
 }
 
 export type PassLookup =
@@ -48,11 +52,28 @@ const INTEL402_PASS_ROUTES: Record<string, "seller" | "category" | "cost"> = {
 
 export type Intel402PassPrices = Record<"seller" | "category" | "cost", string>;
 
+/**
+ * The 402 quote this pass attempt faced (#1904): amount, payee, resource and network.
+ *
+ * The pass layer runs above x402, so it never answers a 402 itself. Copying the quote it would
+ * have seen is what lets the authorisation receipt or the refusal join to that offer. The cap
+ * refuses an over-cap call; it never lowers the amount or offers a cheaper alternative.
+ */
+export interface PassCallQuote {
+  amountAtomic: string;
+  amountUsdc: string;
+  payee: string;
+  resource: string;
+  network: string | null;
+}
+
 export interface PassAuthorisation {
   passId: string;
   capUsdc: string;
   amountUsdc: string;
   merchant: string;
+  /** The 402 quote this call faced (#1904). */
+  quote: PassCallQuote;
 }
 
 export interface PassRefusal {
@@ -64,6 +85,8 @@ export interface PassRefusal {
   capUsdc?: string;
   amountUsdc?: string;
   merchant?: string;
+  /** The 402 quote this attempt faced (#1904); absent only when the amount was unreadable. */
+  quote?: PassCallQuote;
 }
 
 export type PassCallDecision = { allowed: true; authorisation: PassAuthorisation } | PassRefusal;
@@ -113,8 +136,20 @@ export function evaluatePassCall(input: {
   path: string;
   amountAtomic: string;
   now: Date;
+  network?: string;
 }): PassCallDecision {
   const { lookup, passId, merchant, path, now } = input;
+  // #1904: the quote the attempt faced. It is copied from the route's price and the request,
+  // never synthesised as a cheaper offer; the refusal returns the same route price.
+  const quote: PassCallQuote | undefined = /^\d+$/.test(input.amountAtomic)
+    ? {
+        amountAtomic: input.amountAtomic,
+        amountUsdc: atomicUsdcDecimal(input.amountAtomic),
+        payee: merchant,
+        resource: path,
+        network: input.network ?? null,
+      }
+    : undefined;
 
   if (!lookup.ok) {
     return {
@@ -127,6 +162,7 @@ export function evaluatePassCall(input: {
           : "the VouchGuard pass store answered with a shape this service does not understand, so the pass could not be checked; no call was authorised.",
       passId,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -139,6 +175,7 @@ export function evaluatePassCall(input: {
       reason: `no VouchGuard pass matches this token; no call was authorised.`,
       passId,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -150,6 +187,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} was revoked at ${pass.revokedAt}; a revoked pass cannot authorise a call.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -162,6 +200,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} has an expiry this service cannot read, so the call could not be authorised.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
   if (expiresAt <= now.getTime()) {
@@ -172,6 +211,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} expired at ${pass.expiresAt}; an expired pass cannot authorise a call.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -185,6 +225,7 @@ export function evaluatePassCall(input: {
       reason: `${merchant} is not in pass ${pass.id}'s approved payees (${listed}); no call was authorised.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -199,6 +240,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} has a price or cap this service cannot read, so the call could not be authorised.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -212,6 +254,51 @@ export function evaluatePassCall(input: {
       capUsdc: pass.maxPerCallUsdc,
       amountUsdc: atomicUsdcDecimal(input.amountAtomic),
       merchant,
+      ...(quote === undefined ? {} : { quote }),
+    };
+  }
+
+  // --- 24-hour (UTC day) cap ---
+  // The pass ledger records one row per attempt (allowed or refused). The guard window is the
+  // fixed UTC day (midnight → midnight UTC), the same window the pass-ledger summariser uses, so
+  // the settler and the card agree. "per 24h" on the card was ambiguous; see MandateCard.tsx.
+  if (pass.todayUsageAtomic === null) {
+    return {
+      allowed: false,
+      status: 503,
+      error: "pass_day_usage_unavailable",
+      reason:
+        `the pass ledger could not be read for pass ${pass.id}, so the 24-hour cap could not be checked; no call was authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+  const perDayCap = usdcToAtomic(pass.maxPerDayUsdc);
+  // A usage string this service cannot read is not zero: treating it as zero would skip the cap.
+  const todayUsage = /^\d+$/.test(pass.todayUsageAtomic) ? BigInt(pass.todayUsageAtomic) : null;
+  if (perDayCap === null || todayUsage === null) {
+    return {
+      allowed: false,
+      status: 503,
+      error: "pass_malformed",
+      reason: `pass ${pass.id} has a 24-hour cap or usage this service cannot read, so the call could not be authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+  if (todayUsage + amount > perDayCap) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_day_cap_exceeded",
+      reason:
+        `this pass has spent $${atomicUsdcDecimal(pass.todayUsageAtomic)} in the current UTC day, ` +
+        `and the ${path} route costs ${atomicUsdcLabel(input.amountAtomic)}; ` +
+        `that would exceed this pass's $${pass.maxPerDayUsdc} per-UTC-day cap. No call was authorised.`,
+      passId: pass.id,
+      capUsdc: pass.maxPerDayUsdc,
+      amountUsdc: atomicUsdcDecimal(input.amountAtomic),
+      merchant,
     };
   }
 
@@ -222,6 +309,13 @@ export function evaluatePassCall(input: {
       capUsdc: pass.maxPerCallUsdc,
       amountUsdc: atomicUsdcDecimal(input.amountAtomic),
       merchant,
+      quote: quote ?? {
+        amountAtomic: input.amountAtomic,
+        amountUsdc: atomicUsdcDecimal(input.amountAtomic),
+        payee: merchant,
+        resource: path,
+        network: input.network ?? null,
+      },
     },
   };
 }
@@ -266,6 +360,7 @@ function rowToPass(row: PassRow): PassRecord | null {
     expiresAt,
     revokedAt: typeof row.revoked_at === "string" ? row.revoked_at : null,
     payees,
+    todayUsageAtomic: null,
   };
 }
 
@@ -297,7 +392,49 @@ export function supabasePassSource(env: SupabaseEnv): PassSource | null {
         const row = (rows as PassRow[]).find((entry) => entry && entry.id === id);
         if (!row) return { ok: true, pass: null };
         const pass = rowToPass(row);
-        return pass === null ? { ok: false, reason: "pass_store_invalid_response" } : { ok: true, pass };
+        if (pass === null) return { ok: false, reason: "pass_store_invalid_response" };
+        // Attach today's UTC-day usage from the pass ledger, or null when the ledger is silent.
+        // The window is the fixed UTC day (midnight → midnight UTC), the same one the guard
+        // enforces (`utcDayStartMs`) and the pass dashboard reduces the ledger by.
+        const dayStartMs = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+        const dayStartISO = new Date(dayStartMs).toISOString();
+        const dayEndISO = new Date(dayStartMs + 86_400_000).toISOString();
+        // Rows, not a PostgREST aggregate: `select=sum(...)` is refused on this project
+        // (`PGRST123: Use of aggregate functions is not allowed`, see admin-overview.ts), and a
+        // refused aggregate would read as "no usage" instead of "ledger unreadable".
+        const ledgerParams = new URLSearchParams({
+          select: "amount_atomic",
+          pass_id: `eq.${id}`,
+          outcome: "eq.allowed",
+          at: `gte.${dayStartISO},lt.${dayEndISO}`,
+        });
+        let todayUsageAtomic: string | null = null;
+        try {
+          const ledgerResponse = await fetch(`${base}/rest/v1/vouchguard_pass_ledger?${ledgerParams.toString()}`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+            cache: "no-store",
+          });
+          if (ledgerResponse.ok) {
+            const ledgerRows = (await ledgerResponse.json()) as unknown;
+            if (Array.isArray(ledgerRows)) {
+              let total = 0n;
+              let readable = true;
+              for (const row of ledgerRows) {
+                const amount = (row as { amount_atomic?: unknown } | null)?.amount_atomic;
+                if (typeof amount !== "string" || !/^\d+$/.test(amount)) {
+                  readable = false;
+                  break;
+                }
+                total += BigInt(amount);
+              }
+              // An empty day is a measured zero; an unreadable row is not, and stays null.
+              if (readable) todayUsageAtomic = total.toString();
+            }
+          }
+        } catch {
+          // Ledger read failed: leave todayUsageAtomic null so evaluatePassCall refuses.
+        }
+        return { ok: true, pass: { ...pass, todayUsageAtomic } };
       } catch {
         return { ok: false, reason: "pass_store_unreachable" };
       }
@@ -328,6 +465,7 @@ function refusalBody(refusal: PassRefusal) {
     ...(refusal.capUsdc ? { cap_usdc: refusal.capUsdc } : {}),
     ...(refusal.amountUsdc ? { amount_usdc: refusal.amountUsdc } : {}),
     ...(refusal.merchant ? { merchant: refusal.merchant } : {}),
+    ...(refusal.quote === undefined ? {} : { quote: refusal.quote }),
     is_retriable: false,
   };
 }
@@ -337,6 +475,8 @@ export interface Intel402PassOptions {
   prices: Intel402PassPrices;
   merchant?: string;
   now?: () => Date;
+  /** The 402 network these routes settle on, copied into every quote (#1904). */
+  network?: string;
 }
 
 export function intel402PassMiddleware(options: Intel402PassOptions): MiddlewareHandler {
@@ -396,6 +536,7 @@ export function intel402PassMiddleware(options: Intel402PassOptions): Middleware
       path: c.req.path,
       amountAtomic: options.prices[route],
       now: now(),
+      ...(options.network === undefined ? {} : { network: options.network }),
     });
 
     if (!decision.allowed) {

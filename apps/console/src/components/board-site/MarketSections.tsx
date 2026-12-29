@@ -9,18 +9,27 @@ import {
 } from "@/lib/board-model";
 import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
-import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import { MARKET, MARKET_NOTE, marketCounts, marketSources } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { MARKET_LIVENESS, marketLivenessSentences } from "@/lib/market-liveness";
+import {
+  liveFlag,
+  liveFlagLabel,
+  liveFlagSentence,
+  livenessLabel,
+  livenessVerdict,
+  staleCohortShort,
+  type LivenessVerdict,
+} from "@/lib/observatory-freshness";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
-import { marketSources } from "@/lib/listings";
 import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
+import { X402StatsParityPanel } from "@/components/X402StatsParityPanel";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
@@ -28,13 +37,19 @@ import { CoverageLine } from "@/components/board-site/CoverageLine";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
+import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
+import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { InflowBandPanel } from "@/components/board-site/InflowBandPanel";
 import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
@@ -42,6 +57,7 @@ import {
   indexPathCoverage,
   sellerCoverage,
 } from "@/lib/network-coverage";
+import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
 
 /**
  * **#1093: the market tab's complete content, legend first.**
@@ -73,11 +89,15 @@ export function MarketTabContent({
       <DiscoveryIndexPanel />
       <CoverageLine />
       <MarketRankings />
+      <InflowBandPanel />
+      <PayerOverlapTop8 />
       <MarketShapeCurve />
       <LastHourStrip market={market} />
       <RaceStrip market={market} />
       <MarketTable market={market} order={order} />
       <DirectoryIncomeTable />
+      {/* #1851 / R810: the non-fleet buyers as a market class — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
       <FacilitatorSettlingPanel methodHref="/method" />
       <DemandGapsSection />
       <MarketCoverage market={market} />
@@ -85,6 +105,7 @@ export function MarketTabContent({
   );
 }
 import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
+import { partnerAppRelationSentence } from "@/lib/partner-apps";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -204,13 +225,23 @@ const COMMITTED_ORGANIC: OrganicFigures | null =
     ? organicForCommittedCapture((SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd, SNAPSHOT_WINDOW_SECONDS)
     : null;
 
-export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
+export function MarketTable({
+  market,
+  order = "settlements",
+  captureDate = MARKET.generatedAt.slice(0, 10),
+}: {
+  market: MarketView;
+  order?: "settlements" | "networks";
+  /** The listings capture the live flags are read against. */
+  captureDate?: string;
+}) {
   const rows =
     order === "networks"
       ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
       : market.rows.slice(0, 25);
   /** The request-time read date for our settlements join — not an observatory capture. */
   const readOn = formatUtc(market.now).slice(0, 10);
+  const liveFlags = market.rows.map((row) => liveFlag(row.live, row.checkedAt, captureDate));
   /**
    * **The pair is printed together, or not at all (#1083).** `marketHostOperatorHeader` returns `null` when the operator count is missing, so the header can
    * never fall back to a host count alone — a number that reads as a seller count on its own, which is the defect #625 fixed one level up.
@@ -235,7 +266,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             {operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
-                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
+                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} hostname{o.hostnames === 1 ? "" : "s"}
               </span>
             ))}
           </span>
@@ -284,18 +315,25 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
+      <p className="board-note" data-live-check-age data-check-age-not-risk>
+        <strong>Read the flag with the age of its check.</strong> {liveFlagSentence(liveFlags, captureDate)}
+      </p>
       <p className="board-note" data-value-per-transfer>
-        <strong>Value per transfer is not size.</strong> It is income ÷ transfers for the same host listing. Ranking by
+        <strong>USDC inflow per transfer is not size.</strong> It is USDC inflow ÷ transfers for the same host listing. Ranking by
         transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
         — so the top of this table can be a metered utility rather than a large business. <strong>$0.001</strong> is a
         metered utility, <strong>$0.02</strong> a normal API, <strong>$1.15</strong> a product; the column says which kind
         of business a row looks like, not how big it is. APIs and hosts are different units — a host's price is what one
         caller pays per request, and a host count is how many sellers we probed; they are not the same measure. A row with
-        no transfers has no value per transfer and says <strong>unknown</strong> rather than <strong>$0.00</strong>.
+        no transfers has no inflow per transfer and says <strong>unknown</strong> rather than <strong>$0.00</strong>.
+      </p>
+      <p className="board-note" data-inflow-caveat>
+        <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}.
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <X402ShareSeries />
+      <X402StatsParityPanel />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
@@ -320,14 +358,14 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
                   <span style={{ display: "block" }}>6-hour sample to {REPEAT_SOURCE.captureDate}</span>
                 </span>
               </th>
-              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Payee&apos;s income 7d
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's inflow shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s {INFLOW_LABEL} 7d
               </th>
               <th
                 scope="col"
-                title="Income 7d ÷ transfers 7d for the same host listing. A price-shaped figure, not a size measure: $0.001 is a metered utility, $0.02 a normal API, $1.15 a product. unknown when there were no transfers."
+                title="USDC inflow 7d ÷ transfers 7d for the same host listing. A price-shaped figure, not a size measure: $0.001 is a metered utility, $0.02 a normal API, $1.15 a product. Above the advertised price, the inflow is larger than x402 payments at that price. unknown when there were no transfers."
               >
-                Value / transfer
+                {INFLOW_LABEL} / transfer
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -341,17 +379,36 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               >
                 Our index 7d · Base only
               </th>
-              <th scope="col">Checked</th>
+              <th
+                scope="col"
+                title={`The observatory's live flag at its last check, with the age of that check. ${staleCohortShort()} It is not a prediction of what the host answers now; a check older than 7 days is a stale confidence marker, never a down state. Down is only a failed probe or a 5xx last check.`}
+              >
+                Live · checked
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <MarketRowView key={row.host} row={row} now={market.now} capturedOn={market.source.capturedOn} readOn={readOn} />
+              <MarketRowView
+                key={row.host}
+                row={row}
+                now={market.now}
+                capturedOn={market.source.capturedOn}
+                readOn={readOn}
+                liveCaptureDate={captureDate}
+              />
             ))}
           </tbody>
         </table>
       </div>
       <p className="board-note">{MARKET_NOTE}</p>
+      {market.summary.sellerCohorts ? (
+        <p className="board-note" data-partner-apps>
+          <strong>Seller cohorts.</strong> {market.summary.sellerCohorts.hostListings.toLocaleString("en-US")} settled host
+          listings = {market.summary.sellerCohorts.cohorts.toLocaleString("en-US")} independent seller cohorts — partner
+          apps count in their Console&apos;s cohort once, not as a second independent seller. {partnerAppRelationSentence()}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -459,16 +516,79 @@ function AddressMixCell({ host }: { host: string }) {
   );
 }
 
+/**
+ * The live flag with the age of its check, stacked so the column stays narrow (#1912 / R819,
+ * #1916 / R878).
+ *
+ * The flag is never printed alone. Three short lines share one cell: the verdict, the check date
+ * with its age in days, and a `stale check` badge when the check is older than seven days. A stale
+ * check is a **confidence marker**: `live (checked 30d ago)` is dimmed and carries the badge, never
+ * `down`/`dead`. A row is `down` only when a probe failed or the last check answered 5xx. The badge
+ * is words, not colour, so the warning survives a text browser and a greyscale screenshot; the
+ * whole label is also in the `title` for a reader who only hovers.
+ */
+function LiveCheckCell({ verdict }: { verdict: LivenessVerdict }) {
+  const flag = verdict.flag;
+  const age =
+    flag.ageDays === null ? null : flag.ageDays === 0 ? "same day" : flag.ageDays > 0 ? `${flag.ageDays}d old` : `${-flag.ageDays}d newer`;
+  const flagLabel = liveFlagLabel(flag);
+  const title = verdict.down
+    ? `${flagLabel} · down: ${verdict.downReason === "probe-failed" ? "probe failed" : "last check 5xx"}`
+    : flagLabel;
+  return (
+    <span
+      className={`board-dim${flag.state === "stale" ? " board-live-stale" : ""}${verdict.down ? " board-live-down" : ""}`}
+      data-live-flag={flag.live === null ? "none" : flag.live ? "true" : "false"}
+      data-check-state={flag.state}
+      data-checked-at={flag.checkedOn ?? ""}
+      data-check-age-days={flag.ageDays ?? ""}
+      data-stale-check={flag.state === "stale" ? "true" : "false"}
+      data-liveness-state={verdict.state}
+      data-down-reason={verdict.downReason ?? ""}
+      title={title}
+      style={{ display: "block", maxWidth: "20ch" }}
+    >
+      <span style={{ display: "block", whiteSpace: "nowrap" }}>{livenessLabel(verdict)}</span>
+      <span style={{ display: "block", fontSize: 10.5, opacity: 0.8 }}>
+        {flag.checkedOn ? `last checked ${flag.checkedOn}` : "no check date"}
+        {age ? ` · ${age}` : ""}
+      </span>
+      {flag.state === "stale" ? (
+        <span
+          data-stale-check-badge="true"
+          style={{
+            display: "inline-block",
+            marginTop: 2,
+            padding: "0 4px",
+            border: "1px solid currentColor",
+            borderRadius: 3,
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            color: "#ffd08a",
+          }}
+        >
+          stale check
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function MarketRowView({
   row,
   now,
   capturedOn,
   readOn,
+  liveCaptureDate,
 }: {
   row: MarketRow;
   now: number;
   capturedOn: string;
   readOn: string;
+  liveCaptureDate: string;
 }) {
   return (
     <tr data-row-key={row.host}>
@@ -483,6 +603,14 @@ function MarketRowView({
           advertised route prices →
         </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
+        {row.partnerApp ? (
+          <>
+            <span className="board-badge board-partner-badge" data-partner-app={row.partnerApp.cohort}>
+              {row.partnerApp.label}
+            </span>
+            <span className="board-route">{row.partnerApp.sharedPayersSentence}</span>
+          </>
+        ) : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
           * settlements — because an absolute threshold only ever badges the biggest sellers. First blood is the earliest settlement we can attribute, which is
@@ -522,9 +650,6 @@ function MarketRowView({
         >
           {publishedRoutesSentence(row.host)}
         </span>
-      </td>
-      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
-        {count(row.settlements7d)}
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}
@@ -577,7 +702,9 @@ function MarketRowView({
         )}
       </td>
       <td data-source="observatory" data-captured-at={row.checkedAt ? row.checkedAt.slice(0, 10) : capturedOn}>
-        {row.checkedAt ? <span className="board-dim">{formatUtc(Date.parse(row.checkedAt))}</span> : <span className="board-dim">unknown</span>}
+        <LiveCheckCell
+          verdict={livenessVerdict(row.live, row.checkedAt, liveCaptureDate, row.lastCheck, row.probe)}
+        />
       </td>
     </tr>
   );
@@ -593,12 +720,12 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   return (
     <>
       <p className="board-summary" data-market-scope id="market-scope">
-        This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
+        This tab ranks <strong>market host listings</strong>, not the hostnames we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} hostnames in the observatory&apos;s own capture on{" "}
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
         its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
         listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
@@ -623,6 +750,9 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         ) : null}
       </p>
       <HostPayeeCensusPanel />
+      <HostCoveragePanel />
+      <OperatorPayeeViewPanel />
+      <MppOfferPanel />
     </>
   );
 }
@@ -733,7 +863,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </p>
       ) : null}
       <p className="board-note">
-        The probe&apos;s own 27–30 hosts are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
+        The probe&apos;s own 27–30 hostnames are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
         their own method note. The two populations are kept apart rather than blended.
       </p>
     </section>

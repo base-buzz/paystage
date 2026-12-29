@@ -16,9 +16,12 @@
  *   4. a sampled payee has `observation_count === 0` (or an empty `observations` array) after a run;
  *   5. a sampled address's newest `observations[].observed_at` is missing/unparseable or older than
  *      `--max-age-hours`, even when the store-wide `last_collected_at` is fresh (#1694);
- *   6. the route or store could not be read (non-200 / invalid JSON).
+ *   6. the route or store could not be read (non-200 / invalid JSON);
+ *   7. the store's distinct address coverage is below all EVM payees in the committed set (#1553), or the
+ *      store coverage cannot be read (live Supabase REST via `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`,
+ *      or a `--coverage-json` fixture for offline checks). A check that cannot see coverage is not a pass.
  *
- * Exit 0 fresh · 1 stale/zero/missing/unreadable response · 2 bad usage or unreadable address set.
+ * Exit 0 fresh and fully covered · 1 stale/zero/missing/unreadable/below-coverage · 2 bad usage or unreadable address set.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
@@ -59,6 +62,7 @@ export function parseFreshnessArgs(argv = process.argv.slice(2)) {
     json: argv.includes("--json"),
     baseUrl: (argValue("--base-url", "https://api.paystage.xyz")).replace(/\/+$/, ""),
     addressesFile: argValue("--addresses", "docs/state/payee-collection.json"),
+    coverageJson: argValue("--coverage-json"),
     sample: numberArg("--sample", 5, { min: 1 }),
     maxAgeHours: numberArg("--max-age-hours", 48, { min: 0 }),
     timeoutMs: numberArg("--timeout-ms", 20_000, { min: 1 }),
@@ -98,6 +102,161 @@ export function readPayeeSet(text, source = "address set") {
 
 export function readPayeeAddresses(text, source = "address set") {
   return readPayeeSet(text, source).evm;
+}
+
+/**
+ * Summarise the store rows the coverage check reads (#1553). Pure: the route passes REST rows, fixtures pass
+ * the same shape. Duplicate rows are counted, not silently collapsed, because five duplicated addresses are
+ * part of the real day's 16,020 rows and are explained on `/wallets`.
+ */
+export function summariseStoreRows(rows) {
+  if (!Array.isArray(rows)) throw new Error("store rows are not an array");
+  const addresses = new Set();
+  const sources = new Set();
+  const groups = new Map();
+  let nullValues = 0;
+  let firstObservedAt = null;
+  let lastObservedAt = null;
+  for (const row of rows) {
+    if (row === null || typeof row !== "object" || Array.isArray(row)) throw new Error("store row is not an object");
+    const address = typeof row.address === "string" ? row.address.toLowerCase() : "";
+    const source = typeof row.source === "string" ? row.source : "";
+    const field = typeof row.field === "string" ? row.field : "";
+    const observedAt = typeof row.observed_at === "string" ? row.observed_at : "";
+    if (!address || !source || !field || !observedAt) nullValues += 1;
+    if (address) addresses.add(address);
+    if (source) sources.add(source);
+    if (observedAt) {
+      if (firstObservedAt === null || Date.parse(observedAt) < Date.parse(firstObservedAt)) firstObservedAt = observedAt;
+      if (lastObservedAt === null || Date.parse(observedAt) > Date.parse(lastObservedAt)) lastObservedAt = observedAt;
+    }
+    const key = `${address}|${source}|${field}`;
+    groups.set(key, (groups.get(key) ?? 0) + 1);
+  }
+  const duplicateGroups = [...groups.values()].filter((count) => count > 1);
+  return {
+    rows: rows.length,
+    addresses: addresses.size,
+    address_list: [...addresses].sort(),
+    sources: [...sources].sort(),
+    source_count: sources.size,
+    first_observed_at: firstObservedAt,
+    last_observed_at: lastObservedAt,
+    null_values: nullValues,
+    duplicate_groups: duplicateGroups.length,
+    duplicate_extra_rows: duplicateGroups.reduce((sum, count) => sum + count - 1, 0),
+  };
+}
+
+/** Read a coverage summary from a JSON fixture (a bare summary or a state file's `store_coverage`). */
+export function readCoverageSummary(text, source = "coverage") {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${source} is not valid JSON: ${error instanceof Error ? error.message : error}`);
+  }
+  const coverage = data?.store_coverage ?? data;
+  const covered = Number(coverage?.distinct_addresses ?? coverage?.addresses ?? coverage?.evm_payees_covered);
+  if (!Number.isInteger(covered) || covered < 0) {
+    throw new Error(`${source} has no non-negative integer address coverage`);
+  }
+  const sources = Array.isArray(coverage.sources)
+    ? coverage.sources.map(String)
+    : Array.isArray(coverage.per_source)
+      ? coverage.per_source.map((entry) => String(entry?.source ?? "")).filter(Boolean)
+      : null;
+  const sourceCount = Number.isInteger(coverage.source_count)
+    ? coverage.source_count
+    : Array.isArray(sources)
+      ? sources.length
+      : Number.isInteger(coverage.sources)
+        ? coverage.sources
+        : null;
+  const rows = Number.isInteger(coverage.rows) ? coverage.rows : null;
+  return {
+    rows,
+    addresses: covered,
+    distinct_addresses: covered,
+    ...(sources ? { sources, source_count: sourceCount } : { source_count: sourceCount }),
+    first_observed_at: coverage.first_observed_at ?? coverage.observed_at?.from ?? null,
+    last_observed_at: coverage.last_observed_at ?? coverage.observed_at?.to ?? null,
+    null_values: Number.isInteger(coverage.null_values) ? coverage.null_values : 0,
+    duplicate_groups: Number.isInteger(coverage.duplicate_groups)
+      ? coverage.duplicate_groups
+      : Number.isInteger(coverage.duplicates?.duplicate_groups)
+        ? coverage.duplicates.duplicate_groups
+        : null,
+    duplicate_extra_rows: Number.isInteger(coverage.duplicate_extra_rows)
+      ? coverage.duplicate_extra_rows
+      : Number.isInteger(coverage.duplicates?.extra_rows)
+        ? coverage.duplicates.extra_rows
+        : null,
+  };
+}
+
+/** Read every `payee_observations` row from Supabase REST and summarise coverage (#1553). */
+export async function readStoreCoverageFromRest({
+  supabaseUrl,
+  serviceKey,
+  fetchImpl = fetch,
+  pageSize = 1000,
+  timeoutMs = 30_000,
+}) {
+  if (!supabaseUrl || !serviceKey) throw new Error("store coverage needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+  const endpoint = `${String(supabaseUrl).replace(/\/+$/, "")}/rest/v1/payee_observations`;
+  const rows = [];
+  for (let page = 0; page < 200; page += 1) {
+    const offset = rows.length;
+    const res = await fetchImpl(
+      `${endpoint}?select=address,source,field,observed_at&order=id.asc&limit=${pageSize}&offset=${offset}`,
+      {
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    );
+    if (!res.ok) throw new Error(`store coverage read failed (HTTP ${res.status})`);
+    const batch = await res.json();
+    if (!Array.isArray(batch)) throw new Error("store coverage read returned a non-array body");
+    rows.push(...batch);
+    if (batch.length < pageSize) return summariseStoreRows(rows);
+  }
+  throw new Error("store coverage read exceeded 200 pages");
+}
+
+/** Fail when the store's distinct address coverage is below every EVM payee in the committed set (#1553). */
+export function evaluateCoverage({ coverage, universe, expectedEvmAddresses = null }) {
+  const problems = [];
+  const expectedEvm = Number(universe?.evm);
+  if (!Number.isInteger(expectedEvm) || expectedEvm <= 0) {
+    problems.push("coverage cannot be checked: the address set has no EVM payee count");
+  }
+  const covered = Number(coverage?.distinct_addresses ?? coverage?.addresses);
+  if (!Number.isInteger(covered) || covered < 0) {
+    problems.push("store coverage has no non-negative integer address count");
+  } else if (Number.isInteger(expectedEvm) && expectedEvm > 0 && covered < expectedEvm) {
+    problems.push(`store coverage covers ${covered} addresses, below all ${expectedEvm} EVM payees`);
+  }
+  if (Array.isArray(coverage?.address_list) && Array.isArray(expectedEvmAddresses)) {
+    const present = new Set(coverage.address_list.map((address) => String(address).toLowerCase()));
+    const missing = expectedEvmAddresses.filter((address) => !present.has(String(address).toLowerCase()));
+    if (missing.length > 0) {
+      problems.push(`store coverage is missing ${missing.length} EVM payee(s), first: ${missing[0]}`);
+    }
+  }
+  if (Number(coverage?.null_values) > 0) {
+    problems.push(`store coverage has ${Number(coverage.null_values)} observation row(s) with a null field`);
+  }
+  return {
+    ok: problems.length === 0,
+    covered_addresses: Number.isInteger(covered) ? covered : null,
+    expected_evm_payees: Number.isInteger(expectedEvm) ? expectedEvm : null,
+    problems,
+  };
 }
 
 /** Deterministic spread across the sorted set; the first and last addresses are always included. */
@@ -258,7 +417,17 @@ export function evaluateFreshness({ probes, now, maxAgeHours = 48 }) {
 
 export async function checkFreshness(options) {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const setPath = isAbsolute(options.addressesFile)
+    ? options.addressesFile
+    : resolve(repoRoot, options.addressesFile);
   let universe = null;
+  let expectedEvmAddresses = [];
+  let set = null;
+  if (existsSync(setPath)) {
+    set = readPayeeSet(readFileSync(setPath, "utf8"), setPath);
+    universe = { total: set.evm.length + set.nonEvm.length, evm: set.evm.length, non_evm_skipped: set.nonEvm.length };
+    expectedEvmAddresses = set.evm;
+  }
   const addresses = options.addresses.length > 0
     ? options.addresses
     : (() => {
@@ -281,6 +450,36 @@ export async function checkFreshness(options) {
     probes.push(await probeOne(options.baseUrl, address, options.timeoutMs));
   }
   const evaluation = evaluateFreshness({ probes, now: options.now, maxAgeHours: options.maxAgeHours });
+
+  let coverage = null;
+  let coverageEvaluation;
+  try {
+    if (options.coverageJson) {
+      const coveragePath = isAbsolute(options.coverageJson)
+        ? options.coverageJson
+        : resolve(repoRoot, options.coverageJson);
+      if (!existsSync(coveragePath)) throw new Error(`coverage file not found: ${coveragePath}`);
+      coverage = readCoverageSummary(readFileSync(coveragePath, "utf8"), coveragePath);
+    } else if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      coverage = await readStoreCoverageFromRest({
+        supabaseUrl: process.env.SUPABASE_URL,
+        serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+        fetchImpl: options.fetchImpl,
+      });
+    } else {
+      throw new Error("coverage not checked: set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY or pass --coverage-json");
+    }
+    coverageEvaluation = evaluateCoverage({ coverage, universe, expectedEvmAddresses });
+  } catch (error) {
+    coverageEvaluation = {
+      ok: false,
+      covered_addresses: null,
+      expected_evm_payees: universe?.evm ?? null,
+      problems: [error instanceof Error ? error.message : String(error)],
+    };
+  }
+  const { address_list: _addressList, ...coverageSummary } = coverage ?? {};
+  const problems = [...evaluation.problems, ...coverageEvaluation.problems];
   return {
     schema: "paystage-payee-freshness/v1",
     checked_at: (options.now instanceof Date ? options.now : new Date(options.now)).toISOString(),
@@ -297,6 +496,10 @@ export async function checkFreshness(options) {
       error: probes[index]?.error ?? null,
     })),
     ...evaluation,
+    coverage: coverage ? coverageSummary : null,
+    coverage_check: coverageEvaluation,
+    problems,
+    ok: evaluation.ok && coverageEvaluation.ok,
   };
 }
 
@@ -310,10 +513,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   if (options.help) {
     console.log(
-      "usage: check-payee-freshness.mjs [--base-url URL] [--addresses FILE | --address 0x… ...]\\n" +
-        "                                 [--sample N] [--max-age-hours 48] [--now ISO] [--json]\\n" +
+      "usage: check-payee-freshness.mjs [--base-url URL] [--addresses FILE | --address 0x… ...]\n" +
+        "                                 [--coverage-json FILE] [--sample N] [--max-age-hours 48] [--now ISO] [--json]\n" +
         "  Fails when last_collected_at is missing, older than 48h, not store-level, a sampled payee has zero rows,\n" +
-        "  or a sampled address's newest observed_at is older than 48h.",
+        "  a sampled address's newest observed_at is older than 48h, or store coverage is below all EVM payees.\n" +
+        "  Coverage is read live from Supabase REST under SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY, or from\n" +
+        "  --coverage-json for an offline check.",
     );
     process.exit(0);
   }
@@ -326,7 +531,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         `check-payee-freshness: ok — last_collected_at=${report.last_collected_at} ` +
           `(${report.age_hours.toFixed(1)}h old, limit ${report.max_age_hours}h) · ` +
           `oldest_address_newest_observed_at=${report.oldest_address_newest_observed_at} · ` +
-          `${report.sampled} sampled payee(s) with observations`,
+          `${report.sampled} sampled payee(s) with observations · ` +
+          `coverage ${report.coverage_check.covered_addresses}/${report.coverage_check.expected_evm_payees} EVM payees`,
       );
     } else {
       for (const problem of report.problems) console.error(`  FAIL  ${problem}`);

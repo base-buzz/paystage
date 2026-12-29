@@ -13,7 +13,7 @@
 
 import type { Mandate, Revocation } from "@paystage/mandate";
 import { InactiveMandateError, MissingGoogleIssuerError } from "./errors.js";
-import { assertSignedMandate, mandateState, passFace, type PassFace } from "./face.js";
+import { assertSignedMandate, formatPayees, mandateState, passFace, type PassFace } from "./face.js";
 
 export const GOOGLE_ISSUER_ENV = "GOOGLE_WALLET_ISSUER_ID";
 
@@ -58,24 +58,27 @@ function genericObject(face: PassFace, classId: string, id: string) {
     classId,
     state: "ACTIVE",
     genericType: "GENERIC_TYPE_UNSPECIFIED",
-    hexBackgroundColor: "#1A1F71",
+    hexBackgroundColor: "#080A0E",
     cardTitle: localized(face.brand),
-    header: localized(`spends up to ${face.perPayment} per purchase`),
-    subheader: localized(face.principal),
+    header: localized(`Daily ceiling ${face.windowAmount} (snapshot)`),
+    subheader: localized(`${face.agent} · ${face.principal}`),
     logo: {
       sourceUri: { uri: "https://paystage.xyz/pass/logo.png" },
       contentDescription: localized(face.brand),
     },
     textModulesData: [
+      textModule("agent", "AGENT", face.agent),
       textModule("principal", "PRINCIPAL", face.principal),
       textModule("per_payment", "PER PURCHASE", face.perPayment),
       textModule("window", "WINDOW", `${face.windowAmount} ${face.windowLabel}`),
       ...(face.totalCapLabel === null ? [] : [textModule("total_cap", "LIFETIME CAP", face.totalCapLabel)]),
+      textModule("daily_ceiling", "DAILY CEILING (SNAPSHOT)", face.windowAmount),
+      textModule("status", "STATUS", face.status),
       textModule("expires", "EXPIRES", face.expiryLabel),
       ...(face.networkLine === null ? [] : [textModule("networks", "NETWORKS", face.networkLine)]),
-      ...(face.payees.length === 0 ? [] : [textModule("payees", "ALLOWED PAYEES", face.payees.join(", "))]),
+      textModule("payees", "PAYEES", formatPayees(face.payees)),
       textModule("serial", "SERIAL", face.serial),
-      textModule("mandate", "MANDATE ID", face.serial),
+      textModule("mandate", "PASS ID", face.serial),
     ],
     barcode: {
       type: "QR_CODE",

@@ -1,0 +1,132 @@
+{
+  "schema": "paystage-shared-payee-overlap/v1",
+  "row": 1949,
+  "subject": "R807",
+  "measured_on": "2026-12-24",
+  "captured_at": "2026-12-24T13:18:49.469762+00:00",
+  "window": "7 days: Base blocks 70,162,727–73,186,731 = 2026-12-14T04:35:21Z–2026-12-21T04:35:21Z, Base USDC Transfer logs, topics[2] = payee",
+  "source": {
+    "file": "ops-run/docs/research/r807-overlap-senders-2026-12-24.json",
+    "note": "ops-run/docs/research/r807-overlap-senders-multi-seller-buyers.md",
+    "sha256": "38ddddf2122c61640e217712984f868fbb275b794f4c21e283ca2c91b2a87d99",
+    "read_on": "2026-12-24",
+    "question": "R807 — the 6 senders paying both payees (27 of the 1,482 shared transfers): do they name moonbeam or bitrefill in x402scan — and which sellers do the 46 listed buyers of the shared address name?",
+    "method": "eth_getLogs on Base USDC transfers for both payees; joined to the x402scan buyer list and seller rows. Base blocks 70,162,727..73,186,731 = 2026-12-14T04:35:21Z..2026-12-21T04:35:21Z (7d), USDC 0x8335..., topics[2] payee",
+    "address_source": "R793 base_7d (full addresses) and R241 payees (the shared row's host grouping)"
+  },
+  "addresses": {
+    "shared": {
+      "short": "0x480cd4",
+      "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "hosts": [
+        "next.moonbeam.network",
+        "api.bitrefill.com"
+      ],
+      "host_grouping_source": "R241 payer overlap (our host sweep): next.moonbeam.network and api.bitrefill.com share this Base payee"
+    },
+    "own": {
+      "short": "0x3574",
+      "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+      "hosts": [
+        "next.moonbeam.network"
+      ],
+      "host_grouping_source": "R793: next.moonbeam.network's 402 challenge names 0x3574"
+    }
+  },
+  "overlap_six": {
+    "senders": 6,
+    "all_listed_x402scan_buyers": true,
+    "unique_sellers": [
+      24,
+      45,
+      45,
+      120,
+      145,
+      352
+    ],
+    "unique_sellers_min": 24,
+    "unique_sellers_max": 352,
+    "addresses": [
+      "0x679ecda12e6a1f9fbe16dd91f73c43b86a1f54b2",
+      "0x8ec901f7e2710163387d70950f680f1ea2269d15",
+      "0xeda6e1203f26d0e68a0d57c10317ae03a093d776",
+      "0x4c29ec4f680ca88d0019edbfe3a8ff5c80499494",
+      "0x79f896ff38691931fc2494610c106ad755e6f758",
+      "0xfd4203a38997ae8032083a1c3da383b347f1e82e"
+    ],
+    "transfers_7d": 15912,
+    "distinct_payees": 1374,
+    "to_shared": 27,
+    "to_own": 11,
+    "x402scan_seller_payees": 744,
+    "transfers_to_sellers": 13423
+  },
+  "forty_six": {
+    "listed_buyers": 46,
+    "unique_sellers_distribution": {
+      "1": 5,
+      "2": 3,
+      "3": 7,
+      "4": 5,
+      "5": 3,
+      "6": 4,
+      "7": 4,
+      "8": 4,
+      "9": 1,
+      "16": 1,
+      "22": 1,
+      "24": 1,
+      "26": 1,
+      "27": 1,
+      "45": 2,
+      "120": 1,
+      "145": 1,
+      "352": 1
+    },
+    "transfers_7d": 18262,
+    "distinct_payees": 1436,
+    "to_shared": 188,
+    "to_own": 11,
+    "x402scan_seller_payees": 765,
+    "transfers_to_sellers": 15357
+  },
+  "x402scan_seller_rows": {
+    "address_only": true,
+    "host_name_field": false,
+    "rows": [
+      {
+        "short": "0x480cd4",
+        "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+        "tx_count": 24,
+        "unique_buyers": 10,
+        "total_amount_usd": 23.662
+      },
+      {
+        "short": "0x3574",
+        "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+        "tx_count": 5,
+        "unique_buyers": 4,
+        "total_amount_usd": 0.007028
+      }
+    ],
+    "note": "x402scan seller rows are keyed by recipient address only — no host/name field in the API payload"
+  },
+  "ratios": {
+    "six_to_seller_pct": 84,
+    "six_to_seller_pct_exact": "84.36",
+    "forty_six_to_seller_pct": 84,
+    "overlap_to_shared_pct_of_six_transfers": "0.17"
+  },
+  "labels": {
+    "headline": "The overlap is not the shared payee's demand — the 6 senders paying both payees are multi-seller x402scan buyers (unique_sellers 24–352), and only 27 of their 15,912 transfers go to the shared address.",
+    "six_buyers": "The 6 overlapping senders are all listed x402scan buyers and multi-seller buyers (unique_sellers 24, 45, 45, 120, 145, 352). In 7 days they made 15,912 Base USDC transfers to 1,374 payees: 27 to the shared 0x480cd4, 11 to 0x3574, and 13,423 (84%) to 744 x402scan seller payees.",
+    "seller_rows": "x402scan seller rows are address-only — keyed by recipient address with no host/name field. 0x480cd4 = 24 tx · 10 buyers · $23.66; 0x3574 = 5 tx · 4 buyers · $0.007. x402scan names neither moonbeam nor bitrefill for these rows.",
+    "listed_buyers": "The 46 listed buyers of the shared address made 18,262 transfers to 1,436 payees: 188 to the shared address and 84% (15,357) to 765 other x402scan seller rows.",
+    "rule": "The overlap is not the shared payee's demand: 27 of the 6 buyers' 15,912 transfers (about 0.17%) go to the shared address. The 6 are general multi-seller buyers, not moonbeam or bitrefill customers."
+  },
+  "limits": [
+    "A sender is a wallet, not a buyer or a person; the x402scan join says a sender is listed as a buyer there, not that a transfer was x402.",
+    "x402scan's seller row for 0x480cd4 in this capture is 24 tx / 10 buyers; the 46 listed buyers are the 7-day buyer list at the read date, not a separate cohort.",
+    "The host grouping on the shared payee (next.moonbeam.network and api.bitrefill.com) is our host sweep (R241), not x402scan: x402scan's seller rows are address-only."
+  ]
+}

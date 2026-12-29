@@ -70,10 +70,11 @@ export default function SettingsPage() {
               <Input id="expiry" name="expiry" type="date" defaultValue={DEMO_SETTINGS.defaultExpiry} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="window">Rolling window</Label>
-              <Input id="window" name="window" defaultValue="24h" readOnly aria-readonly="true" />
+              <Label htmlFor="window">Spend window</Label>
+              <Input id="window" name="window" defaultValue="24h (fixed UTC day)" readOnly aria-readonly="true" />
               <p className="text-[11px] text-muted">
-                A windowed cap, not a lifetime allowance — the policy schema has no total.
+                A windowed cap, not a lifetime allowance. The window renews at 00:00 UTC, the same window the payment
+                guard enforces.
               </p>
             </div>
           </CardContent>

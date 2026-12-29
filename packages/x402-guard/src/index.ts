@@ -22,8 +22,10 @@ import { createRequire } from "node:module";
 import {
   evaluatePayment,
   normalizePaymentRequired,
+  overCapWarnings,
   resolveCategoryAttestation,
   type CategoryAttestation,
+  type OverCapWarning,
   type ReviewPacket,
   type StepUpRequirement,
 } from "@paystage/preflight";
@@ -36,7 +38,7 @@ import {
   type StepUpAuthorisation,
   type StepUpCredential,
 } from "./step-up.js";
-import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
+import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type PassQuoteDetails, type VouchPassSpec } from "./pass.js";
 import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
 import {
   atomicAmount,
@@ -175,6 +177,15 @@ export interface GuardOptions {
    * and `onProofMismatch` are fixed to `"free"`, `true` and `"block"`.
    */
   trustGuard?: boolean | TrustGuardCheckOptions;
+  /**
+   * Called with a request-body field above the seller's documented cap, **before the wallet signs** (#1854).
+   *
+   * The warning is advisory: it never changes the verdict and never blocks an allowed payment. The 402
+   * amount is the price signed under the x402 `exact` scheme (settlement equals the quote; a refund is a
+   * separate transfer the scheme does not make), so the guard's warning is a caution, not a price change.
+   * The same warnings ride on the verdict record as `overCapWarnings`. A throw from this callback is ignored.
+   */
+  onOverCap?: (warnings: readonly OverCapWarning[]) => void;
   /** Injected for tests; defaults to `x402-fetch`'s wrapFetchWithPayment. */
   wrap?: (
     fetchImpl: typeof fetch,
@@ -207,6 +218,17 @@ export interface GuardVerdict extends SettlementAmounts {
   stepUpAnswer?: StepUpAuthorisation;
   /** The plain-text refusal, including the packet and the line that would authorise it. */
   refusal?: string;
+  /**
+   * Request-body fields above the seller's documented cap (#1854). Advisory only: a warning never
+   * changes the verdict, and the 402 amount remains the price signed (settlement equals the quote;
+   * no refund in the exact scheme).
+   */
+  overCapWarnings?: OverCapWarning[];
+  /**
+   * The 402 quote the VouchGuard pass judged (#1904), when a pass was enforced. It is the quote
+   * the attempt faced — copied, never lowered — so an allowed or refused verdict joins to its 402.
+   */
+  passQuote?: PassQuoteDetails;
 }
 
 export interface GuardResult {
@@ -224,6 +246,10 @@ export interface GuardResult {
   stepUpAnswer?: StepUpAuthorisation;
   /** Present when a review was refused: the refusal text with packet and authorisation line. */
   refusal?: string;
+  /** Request-body fields above the seller's documented cap (#1854). Advisory; never blocks. */
+  overCapWarnings?: OverCapWarning[];
+  /** The 402 quote the VouchGuard pass judged (#1904); absent when no pass was enforced. */
+  passQuote?: PassQuoteDetails;
 }
 
 /** Decode the x402 v2 `payment-required` header without taking a dependency on x402-fetch. */
@@ -296,10 +322,11 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     verdict: Verdict,
     reasonCodes: string[],
     payTo?: string,
-    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal"> & {
+    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal" | "passQuote"> & {
       ceiling?: unknown;
       settled?: unknown;
     } = {},
+    overCap: readonly OverCapWarning[] = [],
   ) => {
     const record: GuardVerdict = {
       verdict,
@@ -311,6 +338,8 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       ...(extra.packet !== undefined ? { packet: extra.packet } : {}),
       ...(extra.stepUpAnswer !== undefined ? { stepUpAnswer: extra.stepUpAnswer } : {}),
       ...(extra.refusal !== undefined ? { refusal: extra.refusal } : {}),
+      ...(extra.passQuote !== undefined ? { passQuote: extra.passQuote } : {}),
+      ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
       // A refusal has a ceiling and no settlement; a paid call has both. `settledAtomic` is
       // `null` whenever the final response carried no readable amount — never the ceiling.
       ...settlementFields(extra.ceiling, extra.settled),
@@ -375,6 +404,25 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const payTo = accepted?.payTo ?? undefined;
       const ceilingAtomic = accepted?.amount ?? accepted?.maxAmountRequired;
 
+      // #1854: a request-body field above the seller's documented cap is a buyer caution before the
+      // wallet signs. The guard does not clamp the 402 — the quote is what gets signed, and under the
+      // exact scheme settlement equals the quote with no refund. Advisory: never changes the verdict.
+      const challengeResource = (challenge as { resource?: { url?: string } | string } | null)?.resource;
+      const warningUrl =
+        (typeof challengeResource === "string" ? challengeResource : challengeResource?.url) ?? requestUrl(input);
+      const overCap = overCapWarnings({
+        url: warningUrl,
+        body: init?.body,
+        amountAtomic: ceilingAtomic,
+      });
+      if (overCap.length > 0) {
+        try {
+          options.onOverCap?.(overCap);
+        } catch {
+          // A caller's warner must never change whether a payment is allowed.
+        }
+      }
+
       // Opt-in payout-proof check, before policy evaluation. A seller's signed `_x402-payto` DNS
       // proof that does not list the quoted payTo is a refusal with its own reason; an unreadable
       // quote (no URL) fails closed when the caller asked for this check.
@@ -407,8 +455,9 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             response: first,
             verdict: "do_not_pay",
             reasonCodes: refusal.reasons,
+            ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
           };
-          announce("do_not_pay", refusal.reasons, refusal.payTo ?? payTo, { ceiling: ceilingAtomic });
+          announce("do_not_pay", refusal.reasons, refusal.payTo ?? payTo, { ceiling: ceilingAtomic }, overCap);
           return withVerdict(first, "do_not_pay", refusal.reasons);
         }
       }
@@ -421,9 +470,10 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         category?: CategoryAttestation;
         stepUp?: StepUpRequirement;
         packet?: ReviewPacket;
-        selectedAccept?: { payTo?: string; network?: string; amount?: string; asset?: string; maxTimeoutSeconds?: number };
+        selectedAccept?: { payTo?: string; network?: string; amount?: string; asset?: string; scheme?: string; maxTimeoutSeconds?: number };
       };
       let attested: CategoryAttestation | undefined;
+      let passQuote: PassQuoteDetails | undefined;
       let normalized: ReturnType<typeof normalizePaymentRequired>;
       try {
         normalized = normalizePaymentRequired(challenge as never);
@@ -457,8 +507,13 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
-        lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-        announce("do_not_pay", ["evaluation_failed"], payTo, { ceiling: ceilingAtomic });
+        lastResult.current = {
+          response: first,
+          verdict: "do_not_pay",
+          reasonCodes: ["evaluation_failed"],
+          ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
+        };
+        announce("do_not_pay", ["evaluation_failed"], payTo, { ceiling: ceilingAtomic }, overCap);
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
@@ -498,6 +553,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             ...(stepUp !== undefined ? { stepUp } : {}),
             ...(packet !== undefined ? { packet } : {}),
             refusal,
+            ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
           };
           announce("review", refusalCodes, payTo, {
             ...(attested === undefined ? {} : { category: attested }),
@@ -505,7 +561,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             ...(packet !== undefined ? { packet } : {}),
             refusal,
             ceiling: ceilingAtomic,
-          });
+          }, overCap);
           return withVerdict(first, "review", refusalCodes, attested);
         }
         stepUpAnswer = resolution.authorisation;
@@ -515,8 +571,9 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
           verdict,
           reasonCodes: codes,
           ...(attested === undefined ? {} : { category: attested }),
+          ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
         };
-        announce(verdict, codes, payTo, { ...(attested === undefined ? {} : { category: attested }), ceiling: ceilingAtomic });
+        announce(verdict, codes, payTo, { ...(attested === undefined ? {} : { category: attested }), ceiling: ceilingAtomic }, overCap);
         return withVerdict(first, verdict, codes, attested);
       }
 
@@ -541,6 +598,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
           ...(accept.payTo === undefined ? {} : { payTo: accept.payTo, payee: accept.payTo }),
           ...(accept.network === undefined ? {} : { network: accept.network }),
           ...(accept.asset === undefined ? {} : { asset: accept.asset }),
+          ...(accept.scheme === undefined ? {} : { scheme: accept.scheme }),
           ...(accept.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: accept.maxTimeoutSeconds }),
         }));
         let passResult: Awaited<ReturnType<typeof evaluatePassOptions>>;
@@ -552,6 +610,9 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             ...(now === undefined ? {} : { now }),
             ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
             ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+            // #1904: the quote the attempt faced, so the ledger entry and verdict join to that 402.
+            ...(warningUrl === undefined ? {} : { resource: warningUrl }),
+            ...(normalized.x402Version === undefined ? {} : { x402Version: normalized.x402Version }),
           });
         } catch (error) {
           passResult = {
@@ -563,10 +624,24 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         }
         if (!passResult.allowed) {
           const passCodes = passResult.reasonCodes.length > 0 ? passResult.reasonCodes : [PASS_RULES.malformed];
-          lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: passCodes };
-          announce("do_not_pay", passCodes, payTo, { ceiling: ceilingAtomic });
+          passQuote = passResult.quote;
+          lastResult.current = {
+            response: first,
+            verdict: "do_not_pay",
+            reasonCodes: passCodes,
+            ...(passQuote === undefined ? {} : { passQuote }),
+            ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
+          };
+          announce(
+            "do_not_pay",
+            passCodes,
+            payTo,
+            { ceiling: ceilingAtomic, ...(passQuote === undefined ? {} : { passQuote }) },
+            overCap,
+          );
           return withVerdict(first, "do_not_pay", passCodes);
         }
+        passQuote = passResult.quote;
       }
 
       // A v2 client is the right object for a different surface. Naming that here costs one check and saves the
@@ -601,23 +676,31 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         ...(stepUp !== undefined ? { stepUp } : {}),
         ...(packet !== undefined ? { packet } : {}),
         ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+        ...(passQuote === undefined ? {} : { passQuote }),
+        ...(overCap.length > 0 ? { overCapWarnings: [...overCap] } : {}),
       };
       announce(verdict, codes, payTo, {
         ...(attested === undefined ? {} : { category: attested }),
         ...(stepUp !== undefined ? { stepUp } : {}),
         ...(packet !== undefined ? { packet } : {}),
         ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+        ...(passQuote === undefined ? {} : { passQuote }),
         ceiling: ceilingAtomic,
         settled: settledAtomic,
-      });
+      }, overCap);
       return withVerdict(
         paid,
         verdict,
         codes,
         attested,
-        stepUpAnswer !== undefined
-          ? { "x-paystage-step-up-answer": `${stepUpAnswer.answer}:${stepUpAnswer.instrumentId}` }
-          : undefined,
+        {
+          ...(stepUpAnswer !== undefined
+            ? { "x-paystage-step-up-answer": `${stepUpAnswer.answer}:${stepUpAnswer.instrumentId}` }
+            : {}),
+          ...(overCap.length > 0
+            ? { "x-paystage-over-cap": headerSafe(overCap.map((warning) => warning.message).join(" | ")) }
+            : {}),
+        },
       );
     },
     { lastResult },
@@ -717,6 +800,7 @@ export {
   type VouchPassSpec,
   type PassLedger,
   type PassLedgerEntry,
+  type PassQuoteDetails,
   type PassEvaluation,
   type EvaluatePassInput,
   type PassOptionsInput,

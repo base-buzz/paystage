@@ -3628,6 +3628,43 @@ html[data-theme="light"] .lp-aurora span,
   font-size: 12.5px;
 }
 
+/* The price cell's note carries the quote date (and the unreadable cause), so it is the cell's
+   second fact, not decoration: it keeps a readable contrast instead of the page's faintest tone. */
+.directory-page td.directory-price .lp-note {
+  color: color-mix(in oklab, var(--lp-text) 82%, transparent);
+}
+
+.directory-page td.directory-price-dynamic strong {
+  font-weight: 600;
+}
+
+/* Dates and short codes must not split mid-value: the mobile card gave each of them half a column and
+   "2026-11-24" wrapped into "2026-" / "11-24" (both vision models named it on 2026-12-22). */
+.directory-page td {
+  text-wrap: pretty;
+}
+
+.directory-page td[data-label="First verified"],
+.directory-page td[data-label="Last verified"],
+.directory-page td[data-label="Method"],
+.directory-page td[data-label="Chain"],
+.directory-page td[data-label="First verified"],
+.directory-page td[data-label="Last verified"],
+.directory-page td[data-label="Demand (x402scan)"] .lp-note {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* The short columns are what the header row was clumping together: with the values now on one line
+   each header gets its own width instead of "Method Chain Challenge" reading as one string. */
+.directory-page th {
+  padding-right: 20px;
+}
+
+.directory-page .directory-nowrap {
+  white-space: nowrap;
+}
+
 .directory-page td a {
   text-decoration: underline;
   text-underline-offset: 2px;

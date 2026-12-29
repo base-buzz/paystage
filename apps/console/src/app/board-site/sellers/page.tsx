@@ -14,10 +14,15 @@ import {
 } from "@/lib/board-model";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
+import { PayeeFleetPanel } from "@/components/board-site/PayeeFleetPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
+import { CensusFunnel } from "@/components/board-site/CensusFunnel";
 import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
+import { countSellerCohorts, partnerAppRelationSentence } from "@/lib/partner-apps";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -60,6 +65,7 @@ export default async function SellersPage() {
   }
   const categories = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const ranked = sellers.filter((seller) => rowsByHost.has(seller.host)).length;
+  const cohorts = countSellerCohorts(sellers.map((seller) => seller.host));
 
   return (
     <main className="board bs-page">
@@ -70,7 +76,7 @@ export default async function SellersPage() {
           {PROBE_SNAPSHOT_DATE}.{" "}
           {read.ok ? (
             <>
-              {ranked} have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
+              {ranked} hostnames have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
               here with <strong>{STATUS.noSettlement}</strong>. That label is a fact about our index, not a verdict on
               the seller.
             </>
@@ -81,10 +87,31 @@ export default async function SellersPage() {
               none.
             </>
           )}
+          {cohorts.collapsed > 0 ? (
+            <>
+              {" "}The {cohorts.hostListings.toLocaleString("en-US")} host listings collapse to{" "}
+              {cohorts.cohorts.toLocaleString("en-US")} independent seller cohorts: partner apps count in their
+              Console&apos;s cohort once, not as a second independent seller. {partnerAppRelationSentence()}
+            </>
+          ) : null}
         </p>
       </header>
 
+      <CensusFunnel />
+
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
+
+      {/*
+        #1616: the 402 count's compatibility line. It sits with the seller list because that list is
+        every host our probe saw answer - the count and its exception are one statement.
+      */}
+      <div className="bs-callout" data-seller-402-count>
+        <p>
+          <strong>{sellers.length.toLocaleString("en-US")}</strong> probed host listings answered our payment
+          challenge on {PROBE_SNAPSHOT_DATE}.
+        </p>
+        <EnvelopeCompatibility />
+      </div>
       <p className="bs-callout" data-refund-probe>
         {refundProbeSentence()}
       </p>
@@ -107,6 +134,11 @@ export default async function SellersPage() {
         different units.
       </p>
 
+      <PayeeFleetPanel />
+
+      {/* #1851 / R810: the payer-side class beside the payee-side fleets — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
+
       {!read.ok ? (
         <p className="bs-callout">
           The settlement index could not be read for this request, so the settlement columns below are unavailable rather
@@ -127,6 +159,16 @@ export default async function SellersPage() {
                       {seller.host}
                     </a>
                     <span className="bs-seller-meta"> · {seller.routes} route{seller.routes === 1 ? "" : "s"}</span>
+                    {seller.partnerApp ? (
+                      <span className="bs-seller-partner">
+                        <span className="bs-fleet-badge bs-partner-badge" data-partner-app={seller.partnerApp.cohort}>
+                          {seller.partnerApp.label}
+                        </span>
+                        <span className="bs-seller-meta" data-partner-app-sentence>
+                          {seller.partnerApp.sharedPayersSentence}
+                        </span>
+                      </span>
+                    ) : null}
                   </span>
                   <span className="bs-seller-meta">
                     <span className="bs-seller-meta-line">{priceBand(seller)}</span>
@@ -134,6 +176,7 @@ export default async function SellersPage() {
                       · {seller.probeStatus}
                       {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
                     </span>
+                    <SellerEnvelope host={seller.host} />
                     <RefundTermInline term={refundTermForHost(seller.host)} host={seller.host} />
                   </span>
                   {row ? (
@@ -184,7 +227,7 @@ export default async function SellersPage() {
         <section className="bs-section" aria-labelledby="excluded-heading">
           <h2 id="excluded-heading">Not rankable on a Base board</h2>
           <p className="bs-prose">
-            {excluded.length} host{excluded.length === 1 ? "" : "s"} list only a non-Base payee. The board is Base
+            {excluded.length} hostname{excluded.length === 1 ? "" : "s"} list only a non-Base payee. The board is Base
             mainnet (eip155:8453) USDC only, so it cannot rank them — a coverage limit, stated rather than hidden.
           </p>
           <ul className="bs-sellers">

@@ -79,6 +79,7 @@ export function loadHostStateSite(root = ROOT) {
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
     rowsSource: read("apps/console/src/components/board-site/LivenessHostRows.tsx"),
     libSource: read("apps/console/src/lib/host-liveness.ts"),
+    buyerGuide: read("docs/seller-protection.md"),
     inventory: parse("apps/console/src/lib/board-site.json"),
     config: read("apps/console/next.config.ts") ?? "",
     snapshotRelative,
@@ -89,7 +90,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -493,6 +494,9 @@ export function evaluateHostState(site) {
     if (!pageSource.includes("handlerProbe") || !pageSource.includes("HANDLER_STATE_DEFINITIONS")) {
       fail("the liveness page does not print the handler sub-state definitions and the recorded census handler probe");
     }
+    if (!pageSource.includes("NOT_A_CHALLENGE_RULE")) {
+      fail("the liveness page does not print the 402-is-not-a-challenge rule (#1519)");
+    }
     if (/\bfetch\s*\(/.test(pageSource)) fail("the liveness page calls fetch() — it must read the committed view");
   }
   if (!libSource) fail("apps/console/src/lib/host-liveness.ts is missing or unreadable");
@@ -508,6 +512,27 @@ export function evaluateHostState(site) {
     }
     if (!/live:\s*"[^"]*402 challenge answered[^"]*not the handler/.test(libSource)) {
       fail("HOST_STATE_DEFINITIONS.live does not say live = the 402 challenge answered, not the handler");
+    }
+    if (!libSource.includes("NOT_A_CHALLENGE_RULE")) {
+      fail("host-liveness.ts does not carry the 402-is-not-a-challenge rule (#1519)");
+    }
+    if (!/PAYMENT-REQUIRED/.test(libSource) || !/platform 402/i.test(libSource)) {
+      fail("host-liveness.ts does not say a platform 402 without PAYMENT-REQUIRED is not a challenge");
+    }
+  }
+  if (!buyerGuide) fail("docs/seller-protection.md is missing or unreadable");
+  else {
+    if (!/A 402 is not a challenge/i.test(buyerGuide)) {
+      fail("the buyer guide (docs/seller-protection.md) does not state the 402-is-not-a-challenge rule (#1519)");
+    }
+    if (!/PAYMENT-REQUIRED/.test(buyerGuide) || !/payTo/.test(buyerGuide)) {
+      fail("the buyer guide does not name PAYMENT-REQUIRED and payTo as the challenge requirement");
+    }
+    if (!/10 returned a platform\s+402/i.test(buyerGuide)) {
+      fail("the buyer guide does not carry the 10-of-20 outage-seller evidence");
+    }
+    if (!/2026-12-16/.test(buyerGuide)) {
+      fail("the buyer guide does not date the 10-of-20 outage-seller evidence");
     }
   }
   const sentence = generated?.probedUrlSentence ?? "";

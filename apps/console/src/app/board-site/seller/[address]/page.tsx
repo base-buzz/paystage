@@ -24,11 +24,13 @@ import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermSection } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
+import { mppClassLabel, mppRowsForDomain } from "@/lib/mpp-offer";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
 import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
@@ -41,6 +43,11 @@ import {
   sharedPayeeSplitSentence,
   type SharedPayeeRecord,
 } from "@/lib/shared-payee-attribution";
+import {
+  partnerAppForPayee,
+  partnerAppRelationSentence,
+  partnerAppsForConsoleHost,
+} from "@/lib/partner-apps";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -119,6 +126,8 @@ export default async function SellerPage({ params }: PageProps) {
   // #1291: how many routes the tools atlas holds for this host, and the link to its published route list.
   const publishedRoutes = seller ? await readHostRouteCount(seller.host) : null;
   const fleet = shared ? null : fleetForPayee(clean);
+  const partnerApp = seller ? (seller.partnerApp ?? null) : partnerAppForPayee(clean);
+  const consolePartnerApps = seller && !partnerApp ? partnerAppsForConsoleHost(seller.host) : [];
   const settlements = read.ok ? read.settlements.filter((settlement) => settlement.payee === clean) : [];
   const now = read.ok ? read.board.now : Date.now();
   const dayAgo = now - 86_400_000;
@@ -147,6 +156,8 @@ export default async function SellerPage({ params }: PageProps) {
     seller?.host ??
     (shared && shared.candidate_hosts.length === 1 ? shared.candidate_hosts[0].host : null) ??
     (operatorCluster && operatorCluster.hosts.length === 1 ? operatorCluster.hosts[0] : null);
+  // #1623: the MPP directory's class for this host (exact host) and any MPP host on its domain.
+  const mppNeighbours = seller ? mppRowsForDomain(seller.host) : [];
 
   return (
     <main className="board bs-page">
@@ -271,6 +282,29 @@ export default async function SellerPage({ params }: PageProps) {
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 
       {shared ? <SharedPayeeAttributionCard address={clean} /> : null}
+      {partnerApp ? (
+        <p className="bs-callout bs-partner-callout" data-partner-app={partnerApp.cohort}>
+          <strong>{partnerApp.label}.</strong> {partnerApp.sharedPayersSentence} Clash of Coins keeps its own payee{" "}
+          (<span className="bs-seller-mono">{shortAddress(partnerApp.payees[0])}</span>) while AX1 Console&apos;s payee
+          is <span className="bs-seller-mono">{shortAddress(partnerApp.consolePayees[0])}</span>, so it is a shared
+          Console payer base, not a reseller or proxy. {partnerAppRelationSentence()}
+        </p>
+      ) : null}
+      {consolePartnerApps.length > 0 ? (
+        <p className="bs-callout bs-partner-callout" data-partner-app-console={consolePartnerApps[0].cohort}>
+          <strong>{consolePartnerApps[0].console} partner apps:</strong>{" "}
+          {consolePartnerApps.map((app, index) => (
+            <span key={app.host}>
+              {index > 0 ? " · " : ""}
+              <a href={`https://${app.host}`} rel="nofollow noopener">
+                {app.name}
+              </a>{" "}
+              ({app.label})
+            </span>
+          ))}{" "}
+          — they count in the {consolePartnerApps[0].cohortLabel} once, not as second independent sellers.
+        </p>
+      ) : null}
 
       {fleet ? <FleetSellerCard fleet={fleet} /> : null}
 
@@ -312,6 +346,25 @@ export default async function SellerPage({ params }: PageProps) {
                   <dt>Price band</dt>
                   <dd>{priceBand(seller)}</dd>
                 </div>
+                {seller.mpp !== null || mppNeighbours.length > 0 ? (
+                  <div data-seller-mpp={seller.mpp ?? "sibling"}>
+                    <dt>MPP offer</dt>
+                    <dd>
+                      {seller.mpp !== null ? (
+                        <>
+                          <code>{seller.mpp}</code> ({mppClassLabel(seller.mpp)}) at {seller.host}, from the dated MPP
+                          probe. A class is what the service answered to an unauthenticated probe, not a verdict on
+                          the service.
+                        </>
+                      ) : (
+                        <>
+                          This exact host is not in the MPP services directory; it lists{" "}
+                          {mppNeighbours.map((entry) => entry.host).join(", ")} on the same registrable domain.
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Value per transfer</dt>
                   <dd>
@@ -330,6 +383,13 @@ export default async function SellerPage({ params }: PageProps) {
                     {seller.probeStatus}
                     {seller.verifiedOn ? ` — last answered ${seller.verifiedOn}` : ""}. This is a fact about our probe,
                     not about sales.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Envelope class</dt>
+                  <dd>
+                    {/* #1616: which 402 shape the seller sent, from a dated probe - never a default. */}
+                    <SellerEnvelope host={seller.host} />
                   </dd>
                 </div>
                 <div>

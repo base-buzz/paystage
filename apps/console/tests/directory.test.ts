@@ -7,13 +7,18 @@ import { GET as schemaGET } from "@/app/directory.schema.json/route";
 import { DirectoryTable } from "@/components/DirectoryTable";
 import {
   DIRECTORY,
+  DYNAMIC_PRICE_LABEL,
   LISTING_MEANING,
   ORDER_EXPLANATION,
+  PRICE_LIMITS,
   UPSTREAM_UNSTATED,
   type DirectorySnapshot,
   demandLabel,
   directoryPayload,
   directoryView,
+  priceCell,
+  priceCounts,
+  priceSentence,
 } from "@/lib/directory";
 import upstreamFixture from "./fixtures/directory-upstream.json";
 
@@ -114,6 +119,36 @@ describe("/directory and /directory.json", () => {
     }
     // `unstated` is rendered as a visible cell, not an empty one.
     expect(html).toContain(`<td data-label="Upstream" class="directory-upstream directory-upstream-unstated">${UPSTREAM_UNSTATED}</td>`);
+  });
+
+  it("dates every price and marks a dynamic row instead of showing a flat amount (#1910)", () => {
+    for (const row of view.rows) {
+      expect(typeof row.quotedAt).toBe("string");
+      expect(Number.isNaN(Date.parse(row.quotedAt))).toBe(false);
+      expect(typeof row.dynamic).toBe("boolean");
+      const cell = priceCell(row);
+      expect(cell.text).toContain(row.dynamic ? DYNAMIC_PRICE_LABEL : row.priceUsd.toFixed(4));
+      expect(cell.note ?? "").toMatch(/\d{4}-\d{2}-\d{2}/);
+    }
+    const dynamic = view.rows.filter((row) => row.dynamic);
+    expect(dynamic.length).toBe(priceCounts(DIRECTORY).dynamic);
+    expect(dynamic.length).toBeGreaterThan(0);
+    for (const row of dynamic) {
+      expect(html).toContain(DYNAMIC_PRICE_LABEL);
+      expect(priceCell(row).text).not.toMatch(/^\$\d/);
+    }
+    // A fixed stale price is the failure: the snapshot's own check refuses a readable 402 that disagrees.
+    for (const row of view.rows.filter((entry) => entry.live.verdict === "agrees" || entry.live.verdict === "refreshed")) {
+      expect(Math.round(row.priceUsd * 1e6)).toBe(Math.round(row.live.amountUsd! * 1e6));
+    }
+  });
+
+  it("states the price provenance, the dynamic count and the limits in the page's own words (#1910)", () => {
+    // The rendered markup escapes apostrophes; compare the reader-visible text.
+    const text = html.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+    expect(text).toContain(priceSentence(DIRECTORY));
+    expect(html).toContain("the live 402 is the authority");
+    for (const limit of PRICE_LIMITS) expect(text).toContain(limit);
   });
 
   it("renders a named vendor and unstated from the fixture (#1253)", () => {

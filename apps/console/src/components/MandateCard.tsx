@@ -150,7 +150,7 @@ export function MandateCard({ state }: { state: MandateViewState }) {
           <section className="mandate-fields" aria-label="Caps">
             <p className="mandate-label">UP TO</p>
             <p className="mandate-limit">${record.perPayment}</p>
-            <p className="mandate-caption">each purchase · ${record.windowAmount} per 24h</p>
+            <p className="mandate-caption">each purchase · ${record.windowAmount} per UTC day</p>
             <div className="mandate-field-row">
               <FieldRow label="EXPIRES" value={formatInstant(record.expiresAt)} />
               <FieldRow label="HELD BY" value={record.holderAddress ?? "not bound to a wallet"} />

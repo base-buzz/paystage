@@ -30,6 +30,9 @@ import {
   diffOutsideCensus,
   normalizeAgreement,
   normalizeService,
+  MissingDenominatorError,
+  normalizeSettlement,
+  normalizeSettlementShare,
   normalizeTraction,
   pageUrl,
   seriesLineFromSummary,
@@ -542,6 +545,58 @@ test("the R656 traction reconciliation derives chain/host shares, top-service sh
   );
 });
 
+test("the settlement share carries both denominators and is refused without one", () => {
+  const input = {
+    schema: "paystage-x402-list-settlement/v1",
+    at: "2026-12-17",
+    measuredAt: "2026-12-17T11:38:00.000Z",
+    readAt: "2026-12-17T11:38:00.000Z",
+    sourceUrl: "https://x402-list.com/",
+    paidToServicesUsd30d: 386979,
+    shareOfFacilitatorPct: 15.1,
+    measuredServices: 1458,
+    topServiceSharePct: 53,
+    denominatorNote: "sum per facilitator, not deduplicated",
+    x402stats: { volumeUsd30d: 2114080, readAt: "2026-12-17T11:38:00.000Z" },
+    statsJson: { url: "https://x402-list.com/api/v1/stats", readAt: "2026-12-17T11:38:00.000Z", status: 402, error: "metering_fee_required", priceUsd: 0.01 },
+  };
+  const s = normalizeSettlement(input, { x402statsRawVolumeUsd30d: 2114080 });
+  // Both denominators are present, each with the share that belongs to it.
+  assert.equal(s.list.sharePct, 15.1);
+  assert.equal(Math.round(s.list.denominatorUsd), 2562775);
+  assert.equal(s.x402stats.sharePct, 18.3);
+  assert.equal(s.x402stats.denominatorUsd, 2114080);
+  assert.equal(s.gapPct, 21.2);
+  assert.equal(s.statsJson.metered, true);
+  assert.equal(s.statsJson.error, "metering_fee_required");
+  // A share with no denominator is refused rather than printed.
+  assert.throws(
+    () => normalizeSettlementShare({ numeratorUsd: 386979, sharePct: 15.1, denominatorUsd: undefined }),
+    (error) => error instanceof MissingDenominatorError,
+  );
+  assert.throws(
+    () => normalizeSettlementShare({ numeratorUsd: 386979, sharePct: 15.1, denominatorUsd: 0 }),
+    (error) => error instanceof MissingDenominatorError,
+  );
+  // A share that does not re-derive from its numerator/denominator is refused.
+  assert.throws(
+    () => normalizeSettlementShare({ numeratorUsd: 386979, sharePct: 15.1, denominatorUsd: 2114080 }),
+    /does not re-derive/,
+  );
+  // The x402stats denominator is required too: no share without it.
+  assert.throws(() => normalizeSettlement({ ...input, x402stats: undefined }, {}), /no x402stats block/);
+  // Two values for one denominator are refused, not silently preferred.
+  assert.throws(
+    () => normalizeSettlement(input, { x402statsRawVolumeUsd30d: 2000000 }),
+    /one denominator, two values/,
+  );
+  // A stats JSON that is not the metered 402 is not accepted as the metered one.
+  assert.throws(
+    () => normalizeSettlement({ ...input, statsJson: { ...input.statsJson, status: 200 } }, { x402statsRawVolumeUsd30d: 2114080 }),
+    /statsJson.status/,
+  );
+});
+
 test("the copy guard refuses positive independent verification, confirms, 1,811 measured and typed audit numbers", () => {
   assert.deepEqual(copyGuardProblems("a second observation, not independent verification", "ok"), []);
   for (const bad of [
@@ -558,6 +613,8 @@ test("the copy guard refuses positive independent verification, confirms, 1,811 
     "$205,161 from laso",
     "$639,216 Base inflow",
     "$2,114,080 raw",
+    "$386,979 paid to listed services",
+    "15.1% of all facilitator settlement",
     "compared like-for-like with our Base-USDC count",
   ]) {
     assert.ok(copyGuardProblems(bad, "bad").length > 0, `expected a failure for ${JSON.stringify(bad)}`);

@@ -165,6 +165,376 @@
         "upto_normalized": true,
         "path_form": "upto"
       }
+    },
+    {
+      "name": "catalog alias — xfuel top-level aliases map declares the quoted target",
+      "input": {
+        "calledId": "akash/openai/gpt-oss-120b",
+        "quoteDescription": "Served model gpt-4.1 (OpenAI-compatible).",
+        "catalog": {
+          "aliases": {
+            "akash/openai/gpt-oss-120b": "gpt-4.1"
+          },
+          "data": [
+            {
+              "id": "akash/openai/gpt-oss-120b"
+            }
+          ]
+        },
+        "calledUrl": "https://api.xfuel.app/v1/chat/completions",
+        "resourceUrl": "https://api.xfuel.app/v1/chat/completions"
+      },
+      "expect": {
+        "class": "alias",
+        "declared_alias": null,
+        "quoted_model": "gpt-4.1",
+        "same_family": true,
+        "flagged": false,
+        "wrong_model": false,
+        "path_matches": true,
+        "path_form": "same",
+        "resolved_model": "gpt-4.1",
+        "declared_targets": [
+          "gpt-4.1"
+        ],
+        "path_class": "same"
+      }
+    },
+    {
+      "name": "catalog variant-diff — routes[].model target is the same family with a tier suffix",
+      "input": {
+        "calledId": "@cf/cloudflare/clef",
+        "quoteDescription": "Model @cf/cloudflare/clef-flash-0731 via Cloudflare.",
+        "catalog": {
+          "routes": [
+            {
+              "path": "/v1/decision/clef",
+              "model": "@cf/cloudflare/clef"
+            }
+          ]
+        },
+        "calledUrl": "https://llm.gedx402.com/v1/decision/clef",
+        "resourceUrl": "https://llm.gedx402.com/v1/decision/clef"
+      },
+      "expect": {
+        "class": "variant-diff",
+        "declared_alias": null,
+        "quoted_model": "@cf/cloudflare/clef-flash-0731",
+        "same_family": true,
+        "flagged": true,
+        "wrong_model": false,
+        "path_matches": true,
+        "path_form": "same",
+        "resolved_model": "@cf/cloudflare/clef",
+        "declared_targets": [
+          "@cf/cloudflare/clef"
+        ],
+        "path_class": "same"
+      }
+    },
+    {
+      "name": "catalog different-family — the quote names an unrelated base family",
+      "input": {
+        "calledId": "glm-5.3",
+        "quoteDescription": "Model anthropic/claude-sonnet-5 (OpenAI-compatible).",
+        "catalog": {
+          "data": [
+            {
+              "id": "glm-5.3",
+              "upstream": "@cf/zai-org/glm-5.3"
+            }
+          ]
+        },
+        "calledUrl": "https://aifoundry-inference-payai/production.timastras9.workers.dev/v1/chat/completions",
+        "resourceUrl": "https://aifoundry-inference-payai/production.timastras9.workers.dev/v1/chat/completions"
+      },
+      "expect": {
+        "class": "different-family",
+        "declared_alias": null,
+        "quoted_model": "anthropic/claude-sonnet-5",
+        "same_family": false,
+        "flagged": true,
+        "wrong_model": true,
+        "path_matches": true,
+        "path_form": "same",
+        "resolved_model": "@cf/zai-org/glm-5.3",
+        "declared_targets": [
+          "@cf/zai-org/glm-5.3"
+        ],
+        "path_class": "same"
+      }
+    },
+    {
+      "name": "catalog match with path-diff — Telnyx's _t/<slug> tier route, both paths kept",
+      "input": {
+        "calledId": "moonshotai/Kimi-K3.1-Pro",
+        "quotedModel": "moonshotai/Kimi-K3.1-Pro",
+        "calledUrl": "https://x402.telnyx.com/v1/chat/completions",
+        "resourceUrl": "https://x402.telnyx.com/v1/chat/completions/_t/kimi-k3.1-pro"
+      },
+      "expect": {
+        "class": "match",
+        "declared_alias": null,
+        "quoted_model": "moonshotai/Kimi-K3.1-Pro",
+        "same_family": true,
+        "flagged": false,
+        "wrong_model": false,
+        "path_matches": false,
+        "path_form": "mismatch",
+        "path_class": "path-diff"
+      }
+    },
+    {
+      "name": "catalog alias with path-diff — the alias resolves and the path still differs",
+      "input": {
+        "calledId": "mid",
+        "declaredAlias": "moonshotai/Kimi-K2.6",
+        "quotedModel": "moonshotai/Kimi-K2.6",
+        "calledUrl": "https://x402.telnyx.com/v1/chat/completions",
+        "resourceUrl": "https://x402.telnyx.com/v1/chat/completions/_t/mid"
+      },
+      "expect": {
+        "class": "alias",
+        "declared_alias": "moonshotai/Kimi-K2.6",
+        "quoted_model": "moonshotai/Kimi-K2.6",
+        "same_family": true,
+        "flagged": false,
+        "wrong_model": false,
+        "path_matches": false,
+        "path_form": "mismatch",
+        "path_class": "path-diff"
+      }
+    }
+  ],
+  "catalogs": [
+    {
+      "name": "top-level aliases map + alias_patterns (xfuel / chit402)",
+      "host": "api.xfuel.app",
+      "shape": "aliases",
+      "payload": {
+        "object": "list",
+        "aliases": {
+          "xfuel/auto": "gpt-4o",
+          "akash/openai/gpt-oss-120b": "gpt-4.1"
+        },
+        "alias_patterns": [
+          "gpt-*",
+          "claude-*"
+        ],
+        "data": [
+          {
+            "id": "xfuel/auto",
+            "object": "model"
+          },
+          {
+            "id": "akash/openai/gpt-oss-120b",
+            "object": "model"
+          }
+        ]
+      },
+      "expect_map": {
+        "akash/openai/gpt-oss-120b": [
+          "gpt-4.1"
+        ],
+        "xfuel/auto": [
+          "gpt-4o"
+        ]
+      },
+      "expect_shapes": [
+        "alias_patterns",
+        "aliases"
+      ]
+    },
+    {
+      "name": "per-entry aliases list (Telnyx)",
+      "host": "x402.telnyx.com",
+      "shape": "aliases",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "openai/whisper-large-v3-turbo",
+            "aliases": [
+              "whisper-1",
+              "whisper-large-v3-turbo"
+            ]
+          },
+          {
+            "id": "moonshotai/Kimi-K2.6",
+            "aliases": [
+              "mid"
+            ]
+          }
+        ]
+      },
+      "expect_map": {
+        "moonshotai/Kimi-K2.6": [
+          "mid"
+        ],
+        "openai/whisper-large-v3-turbo": [
+          "whisper-1",
+          "whisper-large-v3-turbo"
+        ]
+      },
+      "expect_shapes": [
+        "aliases"
+      ]
+    },
+    {
+      "name": "per-entry upstream (AI Foundry)",
+      "host": "aifoundry-inference-payai/production.timastras9.workers.dev",
+      "shape": "upstream",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "glm-5.3",
+            "upstream": "@cf/zai-org/glm-5.3"
+          },
+          {
+            "id": "llama-4-scout",
+            "upstream": "@cf/meta/llama-4-scout-17b-16e-instruct"
+          }
+        ]
+      },
+      "expect_map": {
+        "glm-5.3": [
+          "@cf/zai-org/glm-5.3"
+        ],
+        "llama-4-scout": [
+          "@cf/meta/llama-4-scout-17b-16e-instruct"
+        ]
+      },
+      "expect_shapes": [
+        "upstream"
+      ]
+    },
+    {
+      "name": "per-entry root (chat.madebydevx)",
+      "host": "chat.madebydevx.com",
+      "shape": "root",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "madebydevx-chat",
+            "root": "devx/chat-base"
+          }
+        ]
+      },
+      "expect_map": {
+        "madebydevx-chat": [
+          "devx/chat-base"
+        ]
+      },
+      "expect_shapes": [
+        "root"
+      ]
+    },
+    {
+      "name": "per-entry root + parent (agents.ai-rook)",
+      "host": "agents.ai-rook.com",
+      "shape": "root+parent",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "rook-ops",
+            "root": "ai-rook/ops-base",
+            "parent": "ai-rook/base"
+          }
+        ]
+      },
+      "expect_map": {
+        "rook-ops": [
+          "ai-rook/base",
+          "ai-rook/ops-base"
+        ]
+      },
+      "expect_shapes": [
+        "parent",
+        "root"
+      ]
+    },
+    {
+      "name": "per-entry alias (agent-data-tools)",
+      "host": "agent-data-tools.revmesh2074.workers.dev",
+      "shape": "alias",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "scout",
+            "alias": "@cf/meta/llama-4-scout-17b-16e-instruct"
+          }
+        ]
+      },
+      "expect_map": {
+        "scout": [
+          "@cf/meta/llama-4-scout-17b-16e-instruct"
+        ]
+      },
+      "expect_shapes": [
+        "alias"
+      ]
+    },
+    {
+      "name": "routes[].model route map (GEDX402 shard)",
+      "host": "llm.gedx402.com",
+      "shape": "routes[].model",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "@cf/cloudflare/clef"
+          }
+        ],
+        "routes": [
+          {
+            "path": "/v1/decision/clef",
+            "method": "POST",
+            "model": "@cf/cloudflare/clef"
+          },
+          {
+            "path": "/v1/llm/deepseek-v4-flash-0731",
+            "method": "POST",
+            "model": "@cf/deepseek-ai/deepseek-v4-flash-0731"
+          }
+        ]
+      },
+      "expect_map": {
+        "/v1/decision/clef": [
+          "@cf/cloudflare/clef"
+        ],
+        "/v1/llm/deepseek-v4-flash-0731": [
+          "@cf/deepseek-ai/deepseek-v4-flash-0731"
+        ]
+      },
+      "expect_shapes": [
+        "routes[].model"
+      ]
+    },
+    {
+      "name": "reference_model (Taifoon)",
+      "host": "inference.taifoon.dev",
+      "shape": "reference_model",
+      "payload": {
+        "object": "list",
+        "data": [
+          {
+            "id": "z-ai-glm-5-3",
+            "reference_model": "glm-5.3"
+          }
+        ]
+      },
+      "expect_map": {
+        "z-ai-glm-5-3": [
+          "glm-5.3"
+        ]
+      },
+      "expect_shapes": [
+        "reference_model"
+      ]
     }
   ]
 }

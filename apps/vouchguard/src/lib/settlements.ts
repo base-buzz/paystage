@@ -21,6 +21,7 @@
 import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
 import { runtimeEnv } from "./runtime-env.ts";
 import { passLimits, type PassLimitsInput } from "./pass-limits.ts";
+import { utcDayStartMs } from "./day-window.ts";
 
 /** The only network whose settled payments are money in this ledger. */
 export const SETTLEMENT_NETWORK = "eip155:8453";
@@ -241,9 +242,9 @@ export function computePassUsage(
 
   // The guard's daily cap is the fixed UTC day aligned to the Unix epoch (#1319, `utcDayStartMs`),
   // not a rolling 24 hours. Sum the same interval here so the dashboard and the guard agree on which
-  // spend counts toward today.
+  // spend counts toward today. day-window.ts is the one definition shared with pass-ledger.ts (#1827).
   const nowMs = now.getTime();
-  const dayStartMs = Math.floor(nowMs / 86_400_000) * 86_400_000;
+  const dayStartMs = utcDayStartMs(nowMs);
   let total = 0n;
   let daily = 0n;
   let count = 0;

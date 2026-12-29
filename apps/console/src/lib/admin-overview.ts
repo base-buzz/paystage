@@ -284,18 +284,28 @@ export function seriesBuckets(
     hourCycle: "h23",
     timeZone: "UTC",
   });
-  return Array.from({ length: count }, (_, index) => {
-    const start = bounds.start + index * width;
-    const end = bounds.start + (index + 1) * width;
-    if (window === "24h") {
-      const d = new Date(end);
+  /**
+   * **The 24h buckets are whole UTC hours, not a window divided by 24.** A rolling window that starts at
+   * 04:18 puts the 04:00 event in a bucket labelled 05:00, so the hour a row fell in was off by up to an
+   * hour and the same event changed bucket as the page's read time advanced. The hour in progress is the
+   * last bucket; every key is a real hour boundary.
+   */
+  if (window === "24h") {
+    const end = Math.floor(now / HOUR_MS) * HOUR_MS + HOUR_MS;
+    return Array.from({ length: count }, (_, index) => {
+      const start = end - (count - index) * HOUR_MS;
+      const d = new Date(start);
       return {
         key: `${d.toISOString().slice(0, 13).replace("T", " ")}:00 UTC`,
         label: `${hourFmt.format(d)} UTC`,
         start,
-        end,
+        end: start + HOUR_MS,
       };
-    }
+    });
+  }
+  return Array.from({ length: count }, (_, index) => {
+    const start = bounds.start + index * width;
+    const end = bounds.start + (index + 1) * width;
     const d = new Date(end);
     return { key: d.toISOString().slice(0, 10), label: dayFmt.format(d), start, end };
   });

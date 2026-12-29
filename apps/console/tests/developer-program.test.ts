@@ -745,6 +745,8 @@ describe("the resources list covers every hosted endpoint", () => {
     expect(byId.get("intel402-cost-paid")!.price).toBe("$0.01 USDC per call");
     expect(byId.get("gleif-entity")!.price).toBe("$0.05 USDC per resolved entity");
     expect(byId.get("gleif-entity")!.freeAllowance).toContain("before payment");
+    expect(byId.get("property-underwrite")!.price).toBe("$0.05 USDC per call");
+    expect(byId.get("property-underwrite")!.freeAllowance).toContain("25 calls/day");
     expect(paidResourceCount()).toBeGreaterThanOrEqual(7);
   });
 
