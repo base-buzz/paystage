@@ -180,6 +180,7 @@
           "check-security",
           "check-hosted-deps",
           "check-staged-secrets",
+          "check-staged-secrets.test",
           "check-manifests",
           "check-manifest-packages",
           "check-dep-pins",
@@ -1128,6 +1129,11 @@
     {
       "id": "check-staged-secrets",
       "run": "node scripts/check-staged-secrets.mjs --all",
+      "cwd": "."
+    },
+    {
+      "id": "check-staged-secrets.test",
+      "run": "node --test scripts/check-staged-secrets.test.mjs",
       "cwd": "."
     },
     {

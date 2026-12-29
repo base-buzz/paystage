@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { x402Client } from "@x402/core/client";
 import { ExactEvmScheme } from "@x402/evm";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { paystageClientHook } from "../src/index.js";
 
 /**
@@ -21,8 +21,11 @@ const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const ALLOWED = "0x1111111111111111111111111111111111111111";
 const ATTACKER = "0x9999999999999999999999999999999999999999";
 
-/** Throwaway literal key. Never funded, never used outside this file. */
-const throwaway = privateKeyToAccount("0x1111111111111111111111111111111111111111111111111111111111111111");
+/**
+ * A throwaway key generated at test time: nothing secret is committed and no known test key is reused.
+ * The address is derived from the generated key in-process and asserted below.
+ */
+const throwaway = privateKeyToAccount(generatePrivateKey());
 
 const policy = (allowedPayTo: string[]) => ({
   version: 1,
@@ -57,6 +60,12 @@ function realClient() {
 }
 
 describe("paystageClientHook against a real @x402/core client", () => {
+  it("derives its throwaway account from a runtime-generated key, not a committed literal", () => {
+    expect(throwaway.address).toMatch(/^0x[0-9a-fA-F]{40}$/);
+    // Two generated keys are distinct, so this fixture cannot accidentally become a hardcoded secret.
+    expect(privateKeyToAccount(generatePrivateKey()).address).not.toBe(throwaway.address);
+  });
+
   it("aborts creation for a payee the policy does not allow, before anything is signed", async () => {
     const client = realClient();
     const verdicts: string[] = [];

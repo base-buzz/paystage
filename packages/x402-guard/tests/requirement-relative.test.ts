@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { verifyTypedData } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { PERMIT2_ADDRESS, permit2WitnessTypes } from "@x402/evm";
 import { evaluateBeforeCreation } from "../src/client-hook.js";
 import type { PaymentRequirementsLike } from "../src/client-hook.js";
@@ -24,7 +24,8 @@ const ASKED_PROXY = "0x3333333333333333333333333333333333333333"; // the settlem
 const WEAK_PROXY = "0x4444444444444444444444444444444444444444"; // a proxy the challenge does not name
 
 const chainId = 8453;
-const throwaway = privateKeyToAccount("0x2222222222222222222222222222222222222222222222222222222222222222");
+// A throwaway key generated at test time: nothing secret is committed and no known test key is reused.
+const throwaway = privateKeyToAccount(generatePrivateKey());
 
 const policy = {
   version: 1,

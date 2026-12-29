@@ -5,6 +5,6 @@
     "payer": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "amount_usdc": "0.002",
     "source": "dev-loadgen",
-    "tx_hash": "0x1111111111111111111111111111111111111111111111111111111111111111"
+    "tx_hash": "fixture-settlement-no-tx"
   }
 ]

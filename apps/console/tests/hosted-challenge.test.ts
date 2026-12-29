@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
 import { x402Client } from "@x402/core/client";
 import { ExactEvmScheme } from "@x402/evm";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import { buildHostedChallenge, HOSTED_USDC_EIP712 } from "@/lib/hosted-challenge";
 import { HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "@/lib/hosted-endpoints";
@@ -86,8 +86,10 @@ describe("hosted 402 challenge", () => {
     expect(accept.extra).toMatchObject({ name: HOSTED_USDC_EIP712.name, version: HOSTED_USDC_EIP712.version });
     expect(HOSTED_USDC_EIP712).toEqual({ name: "USD Coin", version: "2" });
 
-    // Throwaway literal key, never funded, never used outside this test.
-    const wallet = privateKeyToAccount("0x1111111111111111111111111111111111111111111111111111111111111111");
+    // A throwaway key generated at test time: nothing secret is committed and no known test key is reused.
+    // The address is derived from the generated key in-process and asserted in the payload below.
+    const wallet = privateKeyToAccount(generatePrivateKey());
+    expect(wallet.address).toMatch(/^0x[0-9a-fA-F]{40}$/);
     const client = x402Client.fromConfig({
       schemes: [{ network: HOSTED_NETWORK, client: new ExactEvmScheme(wallet) }],
     });
