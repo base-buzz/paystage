@@ -193,7 +193,8 @@
           "test-check-ci-parity",
           "fr-ofac-notice.test",
           "mcp-registry-playback-offline",
-          "starter-check-offline"
+          "starter-check-offline",
+          "recordseal-test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1251,6 +1252,11 @@
       "id": "hosted-test",
       "run": "npx vitest run",
       "cwd": "apps/hosted"
+    },
+    {
+      "id": "recordseal-test",
+      "run": "node --test apps/recordseal/api/tests/*.test.mjs apps/recordseal/mcp/tests/*.test.mjs",
+      "cwd": "."
     },
     {
       "id": "check-facilitator-settler-map",
