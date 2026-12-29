@@ -8,6 +8,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   # **What must this push prove? (#1254)** No path filters meant a docs row paid the full 165 s, while rule 31 has always said a docs change needs only the fast pass. This job answers
   # with `scripts/classify-ci-scope.mjs`, whose rule is conservative: source, packages, scripts, workflows, lockfiles, specs and anything unrecognised are `heavy`; a change that cannot
