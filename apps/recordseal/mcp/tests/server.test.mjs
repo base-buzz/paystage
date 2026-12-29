@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { createServer, SERVER_NAME, SERVER_VERSION } from "../src/server.js";
+
+const SAMPLE_ANSWER = {
+  schema: "recordseal.answer.v1",
+  answer: {
+    status: "incomplete-coverage",
+    facts: [],
+    conclusion: null,
+    coverage: {
+      checked_sources: [],
+      unchecked_sources: ["property", "court", "traffic", "sanctions", "registry"],
+      limitations: ["No data source is ingested yet."],
+    },
+  },
+  credits_used: 1,
+  credits_remaining: 49,
+  _provenance: {
+    schema: "recordseal.receipt.v1",
+    rid: "rsr_" + "a".repeat(24),
+    iss: "recordseal.app",
+    iat: "2026-12-30T00:00:00.000Z",
+    exp: "2026-12-31T00:00:00.000Z",
+    subject: { entity: "parcel", id: "3924181007", jurisdiction: "US-CO-Larimer" },
+    answer_sha256: "b".repeat(64),
+    sources: [],
+    coverage: { checked_sources: [], unchecked_sources: ["property"], limitations: ["No data source is ingested yet."] },
+    licence_check: { status: "no-sources-checked", sources: [] },
+    signature: { alg: "HMAC-SHA256", kid: "hmac-v1", value: "c".repeat(64) },
+  },
+};
+
+/**
+ * Call an MCP method through the SDK's HTTP handler and return the JSON-RPC result.
+ * Mirrors packages/mcp/tests/tools.test.ts: the handler streams over SSE, so the frame
+ * is read from the `data:` line.
+ */
+async function rpc(fetchImpl, method, params) {
+  const handler = createMcpHandler(() => createServer({ apiUrl: "http://127.0.0.1:8787", fetch: fetchImpl }));
+  const res = await handler.fetch(
+    new Request("http://localhost/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }),
+  );
+  const text = await res.text();
+  const frame = text
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line.startsWith("data: "));
+  if (!frame) throw new Error(`no SSE frame: ${text.slice(0, 300)}`);
+  return JSON.parse(frame.slice(6));
+}
+
+function fakeFetch(handler) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init, body: init?.body ? JSON.parse(init.body) : null });
+    return handler(url, init);
+  };
+  return { calls, fetchImpl };
+}
+
+function jsonResponse(status, body) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+test("tools/list advertises the two RecordSeal tools with honest annotations", async () => {
+  const { fetchImpl } = fakeFetch(() => jsonResponse(200, {}));
+  const response = await rpc(fetchImpl, "tools/list", {});
+  const names = response.result.tools.map((tool) => tool.name);
+  assert.deepEqual(names.sort(), ["recordseal_query_entity", "recordseal_trial_key"].sort());
+  for (const tool of response.result.tools) {
+    assert.equal(tool.annotations.readOnlyHint, false, `${tool.name} spends or creates state, so it is not read-only`);
+    assert.equal(tool.annotations.destructiveHint, false);
+    assert.equal(tool.annotations.openWorldHint, true);
+    assert.ok(tool.description.length > 50);
+  }
+});
+
+test("recordseal_trial_key posts to the trial endpoint and returns the key", async () => {
+  const { calls, fetchImpl } = fakeFetch((url) => {
+    assert.equal(url, "http://127.0.0.1:8787/v1/keys/trial");
+    return jsonResponse(201, { api_key: `rsk_${"d".repeat(48)}`, credits: 50, trial: true });
+  });
+  const response = await rpc(fetchImpl, "tools/call", {
+    name: "recordseal_trial_key",
+    arguments: { email: "agent@example.com", use_case: "test" },
+  });
+  assert.equal(response.result.isError, undefined);
+  const payload = JSON.parse(response.result.content[0].text);
+  assert.equal(payload.credits, 50);
+  assert.match(payload.api_key, /^rsk_[0-9a-f]{48}$/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.headers.authorization, undefined);
+});
+
+test("recordseal_query_entity forwards the key and returns the answer with its receipt", async () => {
+  const key = `rsk_${"e".repeat(48)}`;
+  const { calls, fetchImpl } = fakeFetch((url, init) => {
+    assert.equal(url, "http://127.0.0.1:8787/v1/query/entity");
+    assert.equal(init.headers.authorization, `Bearer ${key}`);
+    return jsonResponse(200, SAMPLE_ANSWER);
+  });
+  const response = await rpc(fetchImpl, "tools/call", {
+    name: "recordseal_query_entity",
+    arguments: { entity: "parcel", id: "3924181007", jurisdiction: "US-CO-Larimer", api_key: key },
+  });
+  const payload = JSON.parse(response.result.content[0].text);
+  assert.equal(payload.schema, "recordseal.answer.v1");
+  assert.equal(payload.answer.status, "incomplete-coverage");
+  assert.equal(payload.answer.conclusion, null);
+  assert.equal(payload._provenance.signature.alg, "HMAC-SHA256");
+  assert.deepEqual(calls[0].body, { entity: "parcel", id: "3924181007", jurisdiction: "US-CO-Larimer" });
+});
+
+test("a missing API key is a tool error with a code, not a crash", async () => {
+  const { calls, fetchImpl } = fakeFetch(() => jsonResponse(200, SAMPLE_ANSWER));
+  const previous = process.env.RECORDSEAL_API_KEY;
+  delete process.env.RECORDSEAL_API_KEY;
+  try {
+    const response = await rpc(fetchImpl, "tools/call", {
+      name: "recordseal_query_entity",
+      arguments: { entity: "parcel", id: "3924181007" },
+    });
+    assert.equal(response.result.isError, true);
+    const payload = JSON.parse(response.result.content[0].text);
+    assert.equal(payload.error.code, "missing_api_key");
+    assert.equal(calls.length, 0, "no network call is made without a key");
+  } finally {
+    if (previous !== undefined) process.env.RECORDSEAL_API_KEY = previous;
+  }
+});
+
+test("an API 402 is surfaced as an error with the API's code", async () => {
+  const { fetchImpl } = fakeFetch(() =>
+    jsonResponse(402, { error: { code: "insufficient_credits", message: "The trial balance is exhausted." } }),
+  );
+  const response = await rpc(fetchImpl, "tools/call", {
+    name: "recordseal_query_entity",
+    arguments: { entity: "parcel", id: "3924181007", api_key: `rsk_${"f".repeat(48)}` },
+  });
+  assert.equal(response.result.isError, true);
+  const payload = JSON.parse(response.result.content[0].text);
+  assert.equal(payload.error.status, 402);
+  assert.equal(payload.error.code, "insufficient_credits");
+  assert.match(payload.error.message, /HTTP 402/);
+});
+
+test("server identity is the package name and version", () => {
+  assert.equal(SERVER_NAME, "recordseal");
+  assert.equal(SERVER_VERSION, JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
+});

@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { call, json, makeEnv } from "./helpers/env.mjs";
+
+test("GET /health is 200 and reports the contract and the unimplemented surface", async () => {
+  const env = makeEnv();
+  const response = await call(env, "/health");
+  assert.equal(response.status, 200);
+  const body = await json(response);
+  assert.equal(body.ok, true);
+  assert.equal(body.service, "recordseal-api");
+  assert.equal(body.contract.answer_schema, "recordseal.answer.v1");
+  assert.equal(body.contract.receipt_schema, "recordseal.receipt.v1");
+  assert.equal(body.contract.trial_credits, 50);
+  assert.equal(body.contract.query_cost_credits, 1);
+  assert.equal(body.contract.conclusion, null);
+  assert.equal(body.receipt.alg, "HMAC-SHA256");
+  assert.equal(body.receipt.configured, true);
+  assert.equal(body.storage.configured, true);
+  // The health body must never carry the secret value.
+  assert.ok(!JSON.stringify(body).includes(env.RECORDSEAL_RECEIPT_SECRET));
+  // The unimplemented surface is named, not hidden.
+  const notImplemented = body.not_implemented.join(" | ");
+  assert.match(notImplemented, /data ingestion/);
+  assert.match(notImplemented, /Stripe/);
+  assert.match(notImplemented, /\/v1\/synthesize/);
+});
+
+test("GET /health reports an unconfigured secret and storage as booleans", async () => {
+  const response = await call({}, "/health");
+  assert.equal(response.status, 200);
+  const body = await json(response);
+  assert.equal(body.receipt.configured, false);
+  assert.equal(body.storage.configured, false);
+});
+
+test("unknown routes and wrong methods are JSON errors", async () => {
+  const env = makeEnv();
+  const missing = await call(env, "/v1/nope");
+  assert.equal(missing.status, 404);
+  assert.equal((await json(missing)).error.code, "not_found");
+
+  const wrong = await call(env, "/v1/query/entity", { method: "GET" });
+  assert.equal(wrong.status, 405);
+  assert.equal(wrong.headers.get("allow"), "POST");
+  assert.equal((await json(wrong)).error.code, "method_not_allowed");
+});
+
+test("POST /v1/keys/trial issues a 50-credit key, returns it once, and stores only its hash", async () => {
+  const env = makeEnv();
+  const response = await call(env, "/v1/keys/trial", {
+    method: "POST",
+    body: { email: "agent@example.com", use_case: "commercial real estate underwriting" },
+  });
+  assert.equal(response.status, 201);
+  const body = await json(response);
+  assert.match(body.api_key, /^rsk_[0-9a-f]{48}$/);
+  assert.equal(body.credits, 50);
+  assert.equal(body.credits_granted, 50);
+  assert.equal(body.trial, true);
+  assert.equal(body.key_prefix, body.api_key.slice(0, 12));
+
+  // The store holds the hash and the balance, never the plaintext key.
+  const stored = [...env.RECORDSEAL_KEYS.map.entries()];
+  assert.equal(stored.length, 1);
+  const [storeKey, storeValue] = stored[0];
+  assert.match(storeKey, /^key:[0-9a-f]{64}$/);
+  assert.ok(!storeValue.includes(body.api_key), "the plaintext key must not be stored");
+  const record = JSON.parse(storeValue);
+  assert.equal(record.credits_remaining, 50);
+  assert.equal(record.use_case, "commercial real estate underwriting");
+  assert.equal(record.revoked_at, null);
+});
+
+test("POST /v1/keys/trial rejects a malformed email and a non-object body", async () => {
+  const env = makeEnv();
+  const badEmail = await call(env, "/v1/keys/trial", { method: "POST", body: { email: "not-an-email" } });
+  assert.equal(badEmail.status, 400);
+  assert.equal((await json(badEmail)).error.code, "invalid_request");
+
+  const arrayBody = await call(env, "/v1/keys/trial", { method: "POST", rawBody: "[]" });
+  assert.equal(arrayBody.status, 400);
+  assert.equal((await json(arrayBody)).error.code, "invalid_request");
+
+  const badJson = await call(env, "/v1/keys/trial", { method: "POST", rawBody: "{not json" });
+  assert.equal(badJson.status, 400);
+  assert.equal((await json(badJson)).error.code, "invalid_json");
+});
+
+test("POST /v1/keys/trial without storage is 503, not a key that cannot be used", async () => {
+  const response = await call({ RECORDSEAL_RECEIPT_SECRET: "x".repeat(32) }, "/v1/keys/trial", { method: "POST", body: {} });
+  assert.equal(response.status, 503);
+  assert.equal((await json(response)).error.code, "storage_unavailable");
+});
+
+test("POST /v1/query/entity without a key is 401 with WWW-Authenticate", async () => {
+  const env = makeEnv();
+  const response = await call(env, "/v1/query/entity", { method: "POST", body: { entity: "parcel", id: "3924181007" } });
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.get("www-authenticate"), "Bearer");
+  assert.equal((await json(response)).error.code, "unauthorized");
+});
+
+test("POST /v1/query/entity with an unknown or malformed key is 401", async () => {
+  const env = makeEnv();
+  const unknown = await call(env, "/v1/query/entity", {
+    method: "POST",
+    headers: { authorization: `Bearer rsk_${"0".repeat(48)}` },
+    body: { entity: "parcel", id: "3924181007" },
+  });
+  assert.equal(unknown.status, 401);
+
+  const malformed = await call(env, "/v1/query/entity", {
+    method: "POST",
+    headers: { authorization: "Bearer rsk_short" },
+    body: { entity: "parcel", id: "3924181007" },
+  });
+  assert.equal(malformed.status, 401);
+
+  const otherScheme = await call(env, "/v1/query/entity", {
+    method: "POST",
+    headers: { authorization: "Bearer psk_" + "a".repeat(48) },
+    body: { entity: "parcel", id: "3924181007" },
+  });
+  assert.equal(otherScheme.status, 401);
+});
+
+test("POST /v1/query/entity validates the request body before spending a credit", async () => {
+  const env = makeEnv();
+  const trial = await call(env, "/v1/keys/trial", { method: "POST", body: {} });
+  const { api_key: key } = await json(trial);
+  const headers = { authorization: `Bearer ${key}` };
+
+  const badEntity = await call(env, "/v1/query/entity", { method: "POST", headers, body: { entity: "spaceship", id: "x" } });
+  assert.equal(badEntity.status, 400);
+  assert.equal((await json(badEntity)).error.code, "invalid_request");
+
+  const noId = await call(env, "/v1/query/entity", { method: "POST", headers, body: { entity: "parcel", id: "" } });
+  assert.equal(noId.status, 400);
+
+  // The balance is untouched by the rejected requests.
+  const health = await json(await call(env, "/health"));
+  assert.equal(health.ok, true);
+  const stored = JSON.parse([...env.RECORDSEAL_KEYS.map.values()][0]);
+  assert.equal(stored.credits_remaining, 50);
+});

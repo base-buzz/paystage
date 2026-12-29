@@ -1,0 +1,110 @@
+# @recordseal/mcp-server
+
+RecordSeal MCP server (stdio): issue a trial API key and query entity answers with a
+signed provenance receipt from the RecordSeal API.
+
+**Status: not published to npm, and the API is not deployed.** The package is staged
+(`private: false`, `publishConfig.access: "public"`) so the operator can publish it
+after the API is live. Until then it runs against a local `wrangler dev`:
+
+```sh
+# terminal 1: the API (see ../api/README.md for the secret)
+cd ../api && npx wrangler dev
+
+# terminal 2: this server
+RECORDSEAL_API_URL=http://127.0.0.1:8787 node src/cli.js
+```
+
+## Tools
+
+| Tool | What it does | Cost |
+|---|---|---|
+| `recordseal_trial_key` | `POST /v1/keys/trial` — issues a trial key, 50 credits, no card. The key is shown once; the API stores only its hash. | free |
+| `recordseal_query_entity` | `POST /v1/query/entity` — returns the locked answer/receipt contract for one entity. | 1 credit |
+
+Both tools are `readOnlyHint: false` (one creates a key, one spends a credit) and
+`destructiveHint: false`, `openWorldHint: true`.
+
+### What a query returns today
+
+No data source is ingested yet, so a query returns:
+
+```json
+{
+  "schema": "recordseal.answer.v1",
+  "answer": {
+    "status": "incomplete-coverage",
+    "facts": [],
+    "conclusion": null,
+    "coverage": {
+      "checked_sources": [],
+      "unchecked_sources": ["property", "court", "traffic", "sanctions", "registry"],
+      "limitations": ["No data source is ingested yet; ...", "..."]
+    }
+  },
+  "credits_used": 1,
+  "credits_remaining": 49,
+  "_provenance": {
+    "schema": "recordseal.receipt.v1",
+    "rid": "rsr_…",
+    "iss": "recordseal.app",
+    "iat": "…",
+    "exp": "…",
+    "subject": { "entity": "parcel", "id": "3924181007", "jurisdiction": "US-CO-Larimer" },
+    "answer_sha256": "…",
+    "sources": [],
+    "coverage": { "checked_sources": [], "unchecked_sources": ["…"], "limitations": ["…"] },
+    "licence_check": { "status": "no-sources-checked", "sources": [] },
+    "signature": { "alg": "HMAC-SHA256", "kid": "hmac-v1", "value": "…" }
+  }
+}
+```
+
+That is an honest empty answer, not a finding. The receipt proves the issuer signed
+that answer; it does not prove the source data are true or complete, and `conclusion`
+is always `null` — RecordSeal reports what was found and which sources were checked,
+never a safety, lien-free, credit, eligibility or dispatch verdict.
+
+## Configuration
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `RECORDSEAL_API_URL` | `https://api.recordseal.app` (not deployed yet) | API origin. Point at `http://127.0.0.1:8787` for a local `wrangler dev`. |
+| `RECORDSEAL_API_KEY` | none | Trial key used by `recordseal_query_entity` when the tool call does not pass `api_key`. |
+
+An MCP host entry looks like:
+
+```json
+{
+  "mcpServers": {
+    "recordseal": {
+      "command": "node",
+      "args": ["/path/to/apps/recordseal/mcp/src/cli.js"],
+      "env": { "RECORDSEAL_API_URL": "http://127.0.0.1:8787" }
+    }
+  }
+}
+```
+
+After the package is published, `npx @recordseal/mcp-server` is the same entry point
+(`bin`: `mcp-server`, `recordseal-mcp`).
+
+## Tests
+
+```sh
+npm install
+npm test        # node --test tests/*.test.mjs — no network
+```
+
+The tests drive the MCP server through the SDK's handler with a fake `fetch`: tool
+listing, both tools, the bearer header, a missing key (no network call), an API 402 and
+a network failure. The client never puts the key in an error message.
+
+## What is not done
+
+- Not published. `npm publish` is the operator's step after the API is live.
+- The API has no data ingestion, no Stripe top-up and no stored licence checks; see
+  [../README.md](../README.md).
+- No receipt verifier is shipped here: the receipt is HMAC-SHA256 with a shared secret,
+  so verification is for a secret holder, not a public consumer. The Ed25519/JWS
+  verifier is the next step.

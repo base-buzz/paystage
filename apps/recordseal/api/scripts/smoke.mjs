@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+/**
+ * Local smoke test for the RecordSeal API Worker, through `wrangler dev`.
+ *
+ *   npm run smoke                 # expects a dev server on http://127.0.0.1:8787
+ *   npm run smoke -- --url http://127.0.0.1:8787
+ *
+ * It exercises the same three calls a human or an agent makes: health, trial key,
+ * query. It needs no secret: a local `wrangler dev` supplies its own dev secret, and
+ * the smoke only checks that the receipt is present and shaped, not that it verifies.
+ */
+
+const argUrl = process.argv.indexOf("--url");
+const BASE = (argUrl >= 0 ? process.argv[argUrl + 1] : process.env.RECORDSEAL_API_URL || "http://127.0.0.1:8787").replace(/\/+$/, "");
+
+function fail(message) {
+  console.error(`smoke: FAIL — ${message}`);
+  process.exit(1);
+}
+
+async function main() {
+  const health = await fetch(`${BASE}/health`);
+  if (!health.ok) fail(`GET /health -> ${health.status}`);
+  const healthBody = await health.json();
+  if (healthBody.ok !== true) fail("health body is not ok");
+  console.log(`smoke: health ok — contract ${healthBody.contract.answer_schema}, receipt ${healthBody.receipt.alg}`);
+
+  const trial = await fetch(`${BASE}/v1/keys/trial`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ use_case: "smoke" }),
+  });
+  if (trial.status !== 201) fail(`POST /v1/keys/trial -> ${trial.status}: ${await trial.text()}`);
+  const trialBody = await trial.json();
+  if (!/^rsk_[0-9a-f]{48}$/.test(trialBody.api_key ?? "")) fail("trial key has the wrong shape");
+  if (trialBody.credits !== 50) fail(`trial credits ${trialBody.credits}, expected 50`);
+  console.log(`smoke: trial key issued — ${trialBody.key_prefix}…, ${trialBody.credits} credits`);
+
+  const query = await fetch(`${BASE}/v1/query/entity`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${trialBody.api_key}` },
+    body: JSON.stringify({ entity: "parcel", id: "3924181007", jurisdiction: "US-CO-Larimer" }),
+  });
+  if (query.status !== 200) fail(`POST /v1/query/entity -> ${query.status}: ${await query.text()}`);
+  const answer = await query.json();
+  if (answer.schema !== "recordseal.answer.v1") fail(`answer schema ${answer.schema}`);
+  if (answer.answer?.conclusion !== null) fail("conclusion must be null");
+  if (answer.credits_remaining !== 49) fail(`credits_remaining ${answer.credits_remaining}, expected 49`);
+  const receipt = answer._provenance;
+  if (!receipt || receipt.signature?.alg !== "HMAC-SHA256" || !/^[0-9a-f]{64}$/.test(receipt.signature?.value ?? "")) {
+    fail("receipt is missing or unsigned");
+  }
+  console.log(
+    `smoke: query ok — status ${answer.answer.status}, ${answer.answer.facts.length} facts, ` +
+      `${answer.answer.coverage.checked_sources.length} checked / ${answer.answer.coverage.unchecked_sources.length} unchecked, ` +
+      `receipt ${receipt.rid} (${receipt.signature.alg})`,
+  );
+  console.log("smoke: PASS");
+}
+
+main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
