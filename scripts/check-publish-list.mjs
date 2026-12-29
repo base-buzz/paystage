@@ -74,15 +74,27 @@ for (const rel of WORKFLOWS) {
 const problems = [];
 
 /**
- * **Names that are publishable in the repo but do not exist on npm yet** — so listing them would kill the release job.
+ * **Names that are publishable in the repo but cannot be published by CI yet** — so listing them would kill the release job.
  *
  * There is a real order to this and it cannot be short-circuited: a brand-new scoped package cannot be published by a Trusted Publisher, because npm has nothing to
- * attach the publisher to. Manual bootstrap → publisher entry → list. Until the bootstrap happens these names are excluded from every list, and
- * `scripts/check-release-list.mjs` is the check on the other side: it fails if a listed name answers 404 on the registry.
+ * attach the publisher to. Manual bootstrap → publisher entry → list. Until **both** the bootstrap and the publisher entry happen these names are excluded from
+ * every list, and `scripts/check-release-list.mjs` is the check on the other side: it fails if a listed name answers 404 on the registry. `ask` is on npm at 0.1.0
+ * (manual bootstrap, 2026-12-18) but has no Trusted Publisher yet, so `npm publish` still answers 404 (release run 52434786351).
  *
- * Emptying this list is the done-when of the bootstrap row.
+ * Removing a name from this list is the done-when of its publisher row.
  */
 const PENDING_BOOTSTRAP = new Set(["ask"]);
+
+// 0. A pending-publisher name must not be listed anywhere: the publish job would attempt it and fail with E404.
+for (const list of lists) {
+  for (const name of list.pkgs) {
+    if (PENDING_BOOTSTRAP.has(name)) {
+      problems.push(
+        `${list.file}:${list.line} lists "${name}" while it is in PENDING_BOOTSTRAP — its npm Trusted Publisher is not attached yet, so the publish job would fail with E404`,
+      );
+    }
+  }
+}
 
 // 1. The lists must agree with each other. Different orders are fine; different sets are not.
 const first = lists[0];
