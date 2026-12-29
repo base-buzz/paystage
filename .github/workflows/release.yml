@@ -406,7 +406,24 @@ jobs:
       # happened on the first attempt.
       - name: Install the publisher
         run: |
-          curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          set -euo pipefail
+          # Pinned to modelcontextprotocol/registry v1.8.48 (released 2026-12-29) so `latest`
+          # cannot run an unreviewed upstream build in this job. SHA-256 values are from the
+          # checksums file published with that release —
+          #   https://github.com/modelcontextprotocol/registry/releases/download/v1.8.48/registry_1.8.48_checksums.txt
+          # (fetched 2026-12-29; linux_amd64 verified against the downloaded asset). Bump the
+          # version and every architecture's checksum together.
+          MCP_PUBLISHER_VERSION=v1.8.48
+          case "$(uname -s)-$(uname -m)" in
+            Linux-x86_64)  asset=mcp-publisher_linux_amd64.tar.gz; sha256=480095a6fff36b0e55ab1298098d998460af706dc290d35be22629b81abb0f7d ;;
+            Linux-aarch64) asset=mcp-publisher_linux_arm64.tar.gz; sha256=c9c0e41e4bdad80ed65b5edd4c7c6297176d426120b32ebdb375e6dba835904f ;;
+            *) echo "no pinned mcp-publisher asset for $(uname -s)/$(uname -m)" >&2; exit 1 ;;
+          esac
+          dest="${RUNNER_TEMP:-/tmp}/${asset}"
+          curl -fsSL --retry 3 "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${asset}" -o "$dest"
+          printf '%s  %s\n' "$sha256" "$dest" | sha256sum -c -
+          tar xzf "$dest" -C . mcp-publisher
+          rm -f "$dest"
           ./mcp-publisher --version || ./mcp-publisher --help | head -5
       - name: Authenticate with GitHub OIDC
         run: ./mcp-publisher login github-oidc

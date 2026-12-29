@@ -882,6 +882,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1339: the MANIFEST_KEY guard's fixtures — the pre-deploy order, a versions secret put with no deploy,
      a hex-parsed uuid and an unmatched no-versions error must each fail. Offline; reads workflow bytes. */
   runFast("test scripts/check-manifest-key-step", "node", ["--test", "scripts/check-manifest-key-step.test.mjs"], ROOT);
+  /* LOW-5: a workflow release download must use a pinned tag, be saved to a file and pass sha256sum -c
+     before extraction — `releases/latest | tar` must fail. Offline; reads workflow bytes. */
+  runFast("test scripts/check-workflows download guard", "node", ["--test", "scripts/check-workflows.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the

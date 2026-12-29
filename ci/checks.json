@@ -164,6 +164,7 @@
           "check-env-vars",
           "check-env-vars.test",
           "check-workflows",
+          "check-workflows.test",
           "check-console-sourcemap-budget-wiring",
           "check-console-sourcemap-budget.test",
           "check-manifest-key-step",
@@ -1054,6 +1055,11 @@
     {
       "id": "check-workflows",
       "run": "node scripts/check-workflows.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-workflows.test",
+      "run": "node --test scripts/check-workflows.test.mjs",
       "cwd": "."
     },
     {
