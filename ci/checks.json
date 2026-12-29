@@ -17,6 +17,7 @@
           "check-provenance-wording",
           "check-count-claims",
           "check-claims",
+          "check-copy",
           "check-numeric-boundary",
           "check-examples",
           "check-strikes",
@@ -33,6 +34,7 @@
           "root-test",
           "package-first-call-alert.test",
           "check-doc-links",
+          "check-copy",
           "check-channel-links",
           "check-channel-links.test",
           "check-intel402-site",
@@ -359,6 +361,11 @@
     {
       "id": "package-first-call-alert.test",
       "run": "node --test scripts/package-first-call-alert.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-copy",
+      "run": "node scripts/check-copy.mjs",
       "cwd": "."
     },
     {
