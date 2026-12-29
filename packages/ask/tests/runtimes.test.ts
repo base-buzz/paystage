@@ -351,7 +351,9 @@ describe("npm pack --json compatibility and release npm pin", () => {
       ? ["pack", "--pack-destination", pinnedDir, "--json"]
       : ["exec", "--yes", `--package=npm@${pinned}`, "--", "npm", "pack", "--pack-destination", pinnedDir, "--json"];
     const entry = packEntry(runNpm(packArgs, PACKAGES_ASK, cacheDir));
-    expect(entry.filename).toBe("paystage-ask-0.1.0.tgz");
+    const { version: packageVersion } = JSON.parse(readFileSync(join(PACKAGES_ASK, "package.json"), "utf8")) as { version: string };
+    const expectedFilename = `${PACKAGE_NAME.replace(/^@/, "").replace("/", "-")}-${packageVersion}.tgz`;
+    expect(entry.filename).toBe(expectedFilename);
     expect(existsSync(join(pinnedDir, entry.filename))).toBe(true);
     expect(entry.files.map((file) => file.path)).toEqual(
       expect.arrayContaining(["dist/index.js", "dist/index.d.ts", "dist/browser.js", "README.md", "ask.schema.json"]),
