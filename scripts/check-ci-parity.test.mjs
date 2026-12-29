@@ -207,14 +207,13 @@ test("absent or unreadable changed paths fall back to the full set instead of sk
   assert.deepEqual(full.ids.slice().sort(), all);
 });
 
-test("docs-only changes take the ci.yml fast set, not the heavy console checks", () => {
+test("docs-only changes still select every ci.yml check, so local can never skip a check GitHub runs", () => {
   const manifest = readManifest(ROOT);
   const selection = selectChecksForPaths(manifest, ["docs/backlog.md"]);
   assert.equal(selection.scope, "fast");
-  assert.ok(selection.ids.includes("check-claims"));
-  assert.ok(!selection.ids.includes("console-build"));
-  assert.ok(!selection.ids.includes("console-opennext"));
-  assert.ok(!selection.ids.includes("root-typecheck"));
+  for (const id of workflowCheckIds(manifest, "ci.yml")) {
+    assert.ok(selection.ids.includes(id), `docs-only selection skipped ci.yml check ${id}`);
+  }
 });
 
 test("a package change selects the missing root/hosted/console typechecks, console build, OpenNext and sourcemap checks", () => {

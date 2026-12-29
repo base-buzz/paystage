@@ -20,12 +20,26 @@ import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSyn
  * A first version wrote it under the repo's `docs/state`, which meant two sessions could each hold a "window" and neither would see the other's.
  * `MERGE_WINDOW_FILE` exists for tests; production uses the shared path.
  */
-const FILE = process.env.MERGE_WINDOW_FILE || "/work/ops/docs/state/merge-window";
-const STATE = FILE.slice(0, FILE.lastIndexOf("/")) || "/work/ops/docs/state";
+/**
+ * The live ops tree, not the retired `/work/ops` path. The 2026-12-17 repoint moved the tree to
+ * `/work/.wt/ops-run`; this file kept the old path, so every main push's `--status` created an
+ * empty `/work/ops/docs/state` that then made `gen-payer-alert --check` redden the gate.
+ */
+const OPS_ROOT = process.env.OPS_ROOT || "/work/.wt/ops-run";
+const FILE = process.env.MERGE_WINDOW_FILE || `${OPS_ROOT}/docs/state/merge-window`;
+const STATE = FILE.slice(0, FILE.lastIndexOf("/")) || `${OPS_ROOT}/docs/state`;
 const DEFAULT_MINUTES = 15;
 
 const args = process.argv.slice(2);
-mkdirSync(STATE, { recursive: true });
+/**
+ * **The state directory is created only by the command that writes the marker** (2026-12-29).
+ * `--status` runs from the pre-push hook on every push and from `merge-batch`; creating the
+ * directory there made an empty `/work/ops/docs/state` on a host whose ops tree is not at
+ * `/work/ops`, which then made `gen-payer-alert --check` compare `committed none` with
+ * `ops unknown` and reddened the gate. A read must not create the tree it reads.
+ */
+const WRITES = args.includes("--acquire") || args.includes("--release") || args.includes("--force");
+if (WRITES) mkdirSync(STATE, { recursive: true });
 
 /** Who this process is: the session id when the harness provides one, then the pid — never a person's name. */
 /** The checkout a session is gating from — the second half of "who", because a session id does not tell you which tree to avoid. */

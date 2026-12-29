@@ -17,6 +17,7 @@
  * Exit 0 every check passed · 1 a protocol/value check failed · 2 the entry or endpoint could not be read.
  */
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const DEFAULT_NAME = "xyz.paystage/mcp";
 const REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers";
@@ -127,15 +128,46 @@ async function loadServer({ entry, name }) {
   return { server, source: url };
 }
 
-function parseRpcBody(text) {
-  const trimmed = text.trim();
-  if (trimmed.startsWith("event:") || trimmed.startsWith("data:")) {
-    const data = trimmed
-      .split("\n")
-      .filter((line) => line.startsWith("data:"))
-      .map((line) => line.slice(5).trim())
-      .join("");
-    return JSON.parse(data);
+export function parseRpcBody(text) {
+  const trimmed = String(text ?? "").trim();
+  const lines = trimmed.split(/\r?\n/);
+  const contentLines = lines.filter((line) => line.trim() !== "" && !line.startsWith(":"));
+  if (contentLines.length > 0 && (contentLines[0].startsWith("event:") || contentLines[0].startsWith("data:"))) {
+    // SSE: comment lines (`: keepalive`) are ignored; events are separated by blank lines and
+    // their data lines are concatenated before JSON parsing, as the SSE stream format specifies.
+    const events = [];
+    let dataLines = [];
+    const flush = () => {
+      if (dataLines.length > 0) events.push(dataLines.join(""));
+      dataLines = [];
+    };
+    for (const line of lines) {
+      if (line.trim() === "") {
+        flush();
+        continue;
+      }
+      if (line.startsWith(":")) continue;
+      if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).trim());
+        continue;
+      }
+      if (line.startsWith("event:") || line.startsWith("id:") || line.startsWith("retry:")) continue;
+    }
+    flush();
+    let firstParsed = null;
+    let firstError = null;
+    for (const payload of events) {
+      try {
+        const parsed = JSON.parse(payload);
+        if (parsed && typeof parsed === "object" && ("result" in parsed || "error" in parsed)) return parsed;
+        if (firstParsed === null) firstParsed = parsed;
+      } catch (error) {
+        if (firstError === null) firstError = error;
+      }
+    }
+    if (firstParsed !== null) return firstParsed;
+    if (firstError !== null) throw firstError;
+    throw new Error("SSE response body carried no data: line");
   }
   return JSON.parse(trimmed);
 }
@@ -257,4 +289,6 @@ async function main() {
   process.exit(failed.length === 0 ? 0 : checks[0]?.name === "reachable" ? 2 : 1);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main();
+}

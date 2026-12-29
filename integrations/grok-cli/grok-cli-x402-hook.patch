@@ -15,9 +15,10 @@ new file mode 100644
 index 0000000..0f4a00d
 --- /dev/null
 +++ b/src/payments/agentkit-loader.test.ts
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,98 @@
 +import { createServer, type Server } from "node:http";
 +import { afterEach, describe, expect, it } from "vitest";
++import { generatePrivateKey } from "viem/accounts";
 +import { createX402Fetch } from "./agentkit-loader";
 +
 +/**
@@ -29,8 +30,8 @@ index 0000000..0f4a00d
 +
 +const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 +const PAY_TO = "0x9999999999999999999999999999999999999999";
-+/** Throwaway literal key. Never funded, never used outside tests. */
-+const THROWAWAY = "0x1111111111111111111111111111111111111111111111111111111111111111";
++/** Throwaway key generated at test time: never funded, never committed as a literal. */
++const THROWAWAY = generatePrivateKey();
 +
 +const policy = {
 +  version: 1 as const,

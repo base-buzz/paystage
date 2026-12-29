@@ -32,7 +32,12 @@ fi
 #
 # Missing marker is a warning, not a block: a fresh clone has no ops tree, and a hook that refuses to run without one would be
 # removed the first time it was inconvenient.
-identity_file="${PUSH_IDENTITY_FILE:-/work/ops/docs/state/push-identity}"
+# The ops tree this host mounts (a container may put it at /work/ops or /work/.wt/ops-run).
+ops_state_dir=""
+for candidate in "${OPS_STATE_DIR:-}" /work/ops/docs/state /work/.wt/ops-run/docs/state; do
+  if [ -n "$candidate" ] && [ -d "$candidate" ]; then ops_state_dir="$candidate"; break; fi
+done
+identity_file="${PUSH_IDENTITY_FILE:-${ops_state_dir:+$ops_state_dir/push-identity}}"
 if [ -f "$identity_file" ]; then
   expected=$(tr -d '[:space:]' < "$identity_file")
   if [ -n "${DSH_SESSION_ID:-}" ] && [ "$expected" != "${DSH_SESSION_ID}" ]; then
@@ -244,9 +249,14 @@ fi
 # carry no `ci-local` trace, and `bin/tick-report.mjs` counts pushes whose subject says so. The honest version is a wrapper, `bin/push.sh`, that logs the
 # invocation and then calls git — and the tick ledger records it. Refusing `--no-verify` is not possible; making it countable is.
 if [ -n "${PUSH_BYPASS_REASON:-}" ]; then
-  printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" "$PUSH_BYPASS_REASON" \
-    >> /work/ops/docs/state/push-bypasses.jsonl 2>/dev/null || true
-  note "a bypass reason was provided and recorded in the ops ledger"
+  bypass_log="${ops_state_dir:+$ops_state_dir/push-bypasses.jsonl}"
+  if [ -n "$bypass_log" ]; then
+    printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" "$PUSH_BYPASS_REASON" \
+      >> "$bypass_log" 2>/dev/null || true
+    note "a bypass reason was provided and recorded in the ops ledger ($bypass_log)"
+  else
+    note "a bypass reason was provided but no ops state directory was found (set OPS_STATE_DIR); not recorded"
+  fi
 fi
 
 # 12. Boundaries: credential-shaped files by path, write permissions on pull_request workflows, install scripts on

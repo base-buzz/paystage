@@ -163,17 +163,19 @@ export function samplePathForGlob(pattern) {
     .replace(/\?/g, "x");
 }
 
-function orderedChecksForWorkflow(manifest, workflowFile, { fastOnly = false } = {}) {
+function orderedChecksForWorkflow(manifest, workflowFile) {
   const meta = manifest.workflows?.[workflowFile];
   if (!meta) return [];
   const byId = checkById(manifest);
-  const setNames = fastOnly && Array.isArray(meta.fastSets) && meta.fastSets.length > 0 ? meta.fastSets : Object.keys(meta.sets ?? {});
   const ids = [];
   const add = (id) => {
     if (!ids.includes(id)) ids.push(id);
   };
-  for (const setName of setNames) for (const id of meta.sets?.[setName] ?? []) add(id);
-  if (!fastOnly) for (const id of meta.literalChecks ?? []) add(id);
+  // Every set of a triggered workflow is selected, never a narrowed fast subset: a lane branch is a
+  // new branch, so GitHub has no usable base and runs the heavy set even for a docs-only change.
+  // Local CI must not run fewer blocking checks than GitHub (gb 2026-12-28).
+  for (const setName of Object.keys(meta.sets ?? {})) for (const id of meta.sets?.[setName] ?? []) add(id);
+  for (const id of meta.literalChecks ?? []) add(id);
   return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
@@ -186,8 +188,8 @@ function allChecks(manifest) {
 /**
  * Which checks must local CI run for this change?
  *
- * - A path that triggers a workflow triggers all of its checks (or the `fast` sets for a docs-only
- *   change to `ci.yml`, matching the GitHub classifier).
+ * - A path that triggers a workflow triggers all of its checks, never a narrowed fast subset:
+ *   local CI must run every blocking check GitHub can run for that change (gb 2026-12-28).
  * - A workflow whose trigger paths cannot be read, an empty/absent path list, a malformed manifest,
  *   or `--full` falls back to the full union of every workflow's checks — never to a smaller set.
  */
@@ -217,8 +219,7 @@ export function selectChecksForPaths(manifest, changedPaths, { full = false } = 
     const triggered = patterns.includes("**") || pathsMatch(patterns, paths);
     if (!triggered) continue;
     triggeredWorkflows.push(workflow);
-    const fastOnly = workflow === "ci.yml" && scope === "fast";
-    for (const check of orderedChecksForWorkflow(manifest, workflow, { fastOnly })) {
+    for (const check of orderedChecksForWorkflow(manifest, workflow)) {
       if (seen.has(check.id)) continue;
       seen.add(check.id);
       selected.push(check);

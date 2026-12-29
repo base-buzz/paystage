@@ -72,6 +72,12 @@ export const EXTERNAL_SERVICE_CHECK_REASONS = Object.freeze({
   "check-tarballs.mjs": "queries registry.npmjs.org and tarball URLs",
   "check-release-list.mjs": "queries registry.npmjs.org for every release-list package",
   "check-facilitator-gas.mjs": "reads the gas wallet balance from Base's RPC",
+  "mcp-registry-playback.mjs": "reads the live MCP registry entry and the hosted api.paystage.xyz/mcp endpoint",
+  "mcp-handshake.mjs": "runs npx against the published @paystage/mcp package from npm",
+  "check-registry-namespace.mjs": "queries registry.modelcontextprotocol.io for the published namespace",
+  "check-registry-remotes.mjs": "queries registry.modelcontextprotocol.io for the published remotes",
+  "check-mcp-manifest-parity.mjs": "reads the published @paystage/mcp version and tarball from npm",
+  "starter/check.mjs": "calls the live api.paystage.xyz MCP and evaluate endpoints",
 });
 
 /** Checks that only become external-service checks when a live/network flag is present. */
@@ -271,6 +277,7 @@ export function externalServiceReason(check, { root = MODULE_ROOT } = {}) {
   }
   const parts = commandParts(check);
   if (parts.length === 0) return null;
+  const rawScript = String(parts[0] ?? "").replace(/^\.\//, "");
   const basename = scriptBasename(parts[0]);
   const args = parts.slice(1);
   if (basename === "check-seller-index.mjs") {
@@ -280,7 +287,7 @@ export function externalServiceReason(check, { root = MODULE_ROOT } = {}) {
     if (args.includes("--no-probe") || args.includes("--probe")) return null;
     return "live 402 probe over listed seller hosts";
   }
-  const always = EXTERNAL_SERVICE_CHECK_REASONS[basename];
+  const always = EXTERNAL_SERVICE_CHECK_REASONS[rawScript] ?? EXTERNAL_SERVICE_CHECK_REASONS[basename];
   if (always) return always;
   const rule = EXTERNAL_SERVICE_FLAG_CHECKS.find((candidate) => candidate.script === basename && args.includes(candidate.flag));
   return rule ? rule.reason : null;

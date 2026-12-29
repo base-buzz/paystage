@@ -17,6 +17,7 @@
           "check-provenance-wording",
           "check-count-claims",
           "check-claims",
+          "check-copy",
           "check-numeric-boundary",
           "check-examples",
           "check-strikes",
@@ -32,9 +33,8 @@
           "root-typecheck",
           "root-test",
           "package-first-call-alert.test",
-          "check-copy-network",
           "check-doc-links",
-          "check-published-links",
+          "check-copy",
           "check-channel-links",
           "check-channel-links.test",
           "check-intel402-site",
@@ -83,14 +83,9 @@
           "check-install-config",
           "emit-mcp-manifest",
           "check-mcp-manifest-parity.test",
-          "check-mcp-manifest-parity",
           "check-publish-list",
-          "check-private-published",
           "check-private-published.test",
-          "check-registry-namespace-accept-retired",
-          "check-registry-remotes",
           "check-registry-remotes.test",
-          "mcp-registry-playback",
           "check-count-claims",
           "check-network-claims",
           "check-drainer-citations",
@@ -100,12 +95,10 @@
           "check-listing-audit",
           "check-privacy",
           "check-contrast",
-          "starter-check",
           "sync-glossary-check",
           "examples-run",
           "examples-guarded-client",
           "examples-seller-test",
-          "mcp-handshake",
           "check-bins",
           "check-registry-probe",
           "check-changelog",
@@ -149,7 +142,6 @@
           "check-fleet-sellers",
           "check-fleet-sellers.test",
           "check-seller-index.test",
-          "check-seller-index",
           "check-board-hosts",
           "check-route-leaderboard",
           "gen-atlas-route-prices-check",
@@ -163,7 +155,6 @@
           "gen-refund-terms-check",
           "gen-refund-terms.test",
           "check-refund-convention.test",
-          "check-provenance",
           "check-mint402-corpus",
           "mint402-corpus.test",
           "check-new-deps",
@@ -173,6 +164,7 @@
           "check-env-vars",
           "check-env-vars.test",
           "check-workflows",
+          "check-workflows.test",
           "check-console-sourcemap-budget-wiring",
           "check-console-sourcemap-budget.test",
           "check-manifest-key-step",
@@ -189,6 +181,7 @@
           "check-security",
           "check-hosted-deps",
           "check-staged-secrets",
+          "check-staged-secrets.test",
           "check-manifests",
           "check-manifest-packages",
           "check-dep-pins",
@@ -198,7 +191,9 @@
           "check-pypi-package",
           "check-ci-parity",
           "test-check-ci-parity",
-          "fr-ofac-notice.test"
+          "fr-ofac-notice.test",
+          "mcp-registry-playback-offline",
+          "starter-check-offline"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -371,9 +366,15 @@
       "cwd": "."
     },
     {
+      "id": "check-copy",
+      "run": "node scripts/check-copy.mjs",
+      "cwd": "."
+    },
+    {
       "id": "check-copy-network",
       "run": "node scripts/check-copy.mjs --network",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-doc-links",
@@ -383,7 +384,8 @@
     {
       "id": "check-published-links",
       "run": "node scripts/check-published-links.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-channel-links",
@@ -609,7 +611,8 @@
       "id": "check-mcp-manifest-parity",
       "run": "node scripts/check-mcp-manifest-parity.mjs",
       "cwd": ".",
-      "allowExit2": true
+      "allowExit2": true,
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-publish-list",
@@ -619,7 +622,8 @@
     {
       "id": "check-private-published",
       "run": "node scripts/check-private-published.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-private-published.test",
@@ -629,12 +633,14 @@
     {
       "id": "check-registry-namespace-accept-retired",
       "run": "node scripts/check-registry-namespace.mjs --accept-retired",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-registry-remotes",
       "run": "node scripts/check-registry-remotes.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-registry-remotes.test",
@@ -644,7 +650,8 @@
     {
       "id": "mcp-registry-playback",
       "run": "node scripts/mcp-registry-playback.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-network-claims",
@@ -689,7 +696,8 @@
     {
       "id": "starter-check",
       "run": "node starter/check.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "sync-glossary-check",
@@ -714,7 +722,8 @@
     {
       "id": "mcp-handshake",
       "run": "node scripts/mcp-handshake.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-bins",
@@ -929,7 +938,8 @@
     {
       "id": "check-seller-index",
       "run": "node bin/check-seller-index.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-board-hosts",
@@ -999,7 +1009,8 @@
     {
       "id": "check-provenance",
       "run": "node scripts/check-provenance.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "localOnlyReason": "live-network check: moved out of push CI to the scheduled live-checks.yml monitor"
     },
     {
       "id": "check-mint402-corpus",
@@ -1044,6 +1055,11 @@
     {
       "id": "check-workflows",
       "run": "node scripts/check-workflows.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-workflows.test",
+      "run": "node --test scripts/check-workflows.test.mjs",
       "cwd": "."
     },
     {
@@ -1119,6 +1135,11 @@
     {
       "id": "check-staged-secrets",
       "run": "node scripts/check-staged-secrets.mjs --all",
+      "cwd": "."
+    },
+    {
+      "id": "check-staged-secrets.test",
+      "run": "node --test scripts/check-staged-secrets.test.mjs",
       "cwd": "."
     },
     {
@@ -1234,6 +1255,16 @@
     {
       "id": "check-facilitator-settler-map",
       "run": "node scripts/check-facilitator-settler-map.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "mcp-registry-playback-offline",
+      "run": "node --test scripts/mcp-registry-playback.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "starter-check-offline",
+      "run": "node --test starter/check.test.mjs",
       "cwd": "."
     }
   ]

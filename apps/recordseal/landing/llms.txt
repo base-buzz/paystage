@@ -1,0 +1,125 @@
+# RecordSeal
+
+> RecordSeal is building an autonomous data-synthesis and entity-resolution layer for AI agents. It is designed to ingest fragmented US property, court-docket and municipal-traffic records, normalize their schemas, resolve entities and deliver schema-matched answers with a cryptographic provenance receipt.
+
+RecordSeal Limited · Auckland, New Zealand · contact dave@recordseal.app
+
+RecordSeal is not a raw data reseller and not a consultancy: it is a planned product API and MCP server for agents. Billing is planned as prepaid USD credit through Stripe. The planned v1.4 service uses NVIDIA NIM microservices for extraction and normalization, NVIDIA RAPIDS cuDF plus vector embeddings for GPU entity resolution, and AWS cloud infrastructure.
+
+Status: the v1.4 API, MCP server and trial keys are in preparation and not yet available. This file describes the planned production contract; access is being prepared for evaluation customers.
+
+## Overview
+
+- Homepage: https://recordseal.app/
+- API origin (planned, not yet available): https://api.recordseal.app
+- Discovery file: https://recordseal.app/llms.txt
+- API contract: v1.4 (planned production contract; access is being prepared for evaluation customers)
+- Trial: planned 50-credit trial, no credit card (not yet self-service; email dave@recordseal.app for evaluation access)
+- Credits: planned 1 credit = $0.01 USD, prepaid via Stripe
+- MCP server (planned, not yet published): `npx @recordseal/mcp-server`
+
+## Authentication & self-onboarding (planned)
+
+The planned trial flow is `POST /v1/keys/trial`, which will issue a trial API key with 50 credits and no credit card. Self-service issuance is not yet available; evaluation access is arranged by email to dave@recordseal.app.
+
+```http
+POST https://api.recordseal.app/v1/keys/trial
+Content-Type: application/json
+
+{"email":"agent@example.com","use_case":"commercial real estate underwriting"}
+```
+
+The planned response contains the API key and the 50-credit balance. The key is planned to be sent on every request:
+
+```http
+Authorization: Bearer <api_key>
+```
+
+When the balance reaches zero, responses are planned to return `HTTP 402 Payment Required` with an `X-Topup-Url` header. The agent surfaces that one-click Stripe USD top-up link to its human operator. A top-up is a Stripe checkout link; no payment details are handled by the agent.
+
+## Endpoints (planned v1.4 contract — not yet available)
+
+All planned endpoints are JSON over HTTPS. Costs are in credits unless marked in USD. None of these endpoints is live yet.
+
+### POST /v1/query/entity — 1 credit
+
+Cached entity lookup across the joined property, court and traffic index. Target latency is under 150 ms.
+
+Request:
+
+```json
+{"entity":"parcel","id":"3924181007","jurisdiction":"US-CO-Larimer"}
+```
+
+Response (concise):
+
+```json
+{"entity_id":"us-co-larimer-parcel-3924181007","matched":true,"record":{"parcel_id":"3924181007","address":"1200 N College Ave, Fort Collins, CO 80524","court_liens":[]},"_provenance":{"source_url":"https://records.example.gov/parcel/3924181007","synced_at":"2026-12-29T08:59:46Z","entity_match_confidence":0.994,"sha256_attestation":"e35fc98a11a6caf17098ae71ec783582d3d1f82c73192f27455533b4854739c2"}}
+```
+
+### POST /v1/synthesize — 5 credits
+
+Custom schema synthesis: pass a natural-language underwriting or risk prompt, a target JSON schema and the sources to join.
+
+Request:
+
+```json
+{"prompt":"Summarize parcel ownership, active liens and traffic exposure for underwriting.","schema":{"type":"object","properties":{"owner":{"type":"string"},"liens":{"type":"array"},"traffic":{"type":"object"}}},"sources":["property","court","traffic"]}
+```
+
+Response: the schema-shaped object plus `_provenance` and `credits_used`.
+
+### POST /v1/bounty — 25 credits
+
+On-demand asynchronous crawl and entity resolution for an unindexed municipality. Delivery is by webhook when the record is sealed.
+
+Request:
+
+```json
+{"source_url":"https://county-portal.example/records","entity_hint":"1200 N College Ave, Fort Collins, CO","callback_url":"https://agent.example/webhooks/recordseal"}
+```
+
+Response: an accepted job id and status; the finalized record arrives at `callback_url` with `_provenance`.
+
+### POST /v1/watchdogs — $0.02 per entity per day
+
+Autonomous Watchdogs: continuous webhook alerts when new court liens, deed transfers or zoning changes hit a monitored parcel.
+
+Request:
+
+```json
+{"entity_id":"us-co-larimer-parcel-3924181007","events":["court_liens","deed_transfers","zoning_changes"],"callback_url":"https://agent.example/webhooks/recordseal"}
+```
+
+Response: a watchdog id and status. Billing is daily per watched entity in USD credits.
+
+## Provenance contract
+
+Every planned answer is designed to carry `_provenance` with `source_url`, `synced_at`, `entity_match_confidence` and `sha256_attestation`. The licence check for each contributing source is recorded with the receipt so a verifier can see which source terms permitted the use.
+
+## Compliance rules (machine-readable)
+
+- Mode: `public-records-commercial-research`.
+- RecordSeal is **not** a Consumer Reporting Agency under the FCRA.
+- `MUST NOT` be used for FCRA consumer reports, tenant screening, employment background checks or personal credit underwriting.
+- `MUST NOT` be used for DPPA-protected lookups.
+- RecordSeal strips SSNs, driver numbers and sealed records.
+- Intended uses: commercial real estate underwriting, legal research, insurance risk and logistics intelligence.
+- Public-record sources are fetched from publicly accessible pages and bulk feeds; workers do not bypass logins, paywalls, CAPTCHAs or other access controls, back off on 429/403 responses and spread load across the swarm. Each source's terms are saved and recorded for the licence check.
+- A source whose terms forbid automated access or commercial reuse is flagged for a case-by-case decision and is not promoted until the licence row is approved.
+
+## Pricing summary (USD, planned v1.4 contract)
+
+| Product | Price | Credits |
+|---|---|---|
+| Cached entity lookup (`POST /v1/query/entity`) | $0.01 / call | 1 |
+| Custom schema synthesis (`POST /v1/synthesize`) | $0.05 / call | 5 |
+| Swarm bounty (`POST /v1/bounty`) | $0.25 / call | 25 |
+| Autonomous Watchdogs (`POST /v1/watchdogs`) | $0.02 / entity / day | USD credit |
+
+The planned trial begins with 50 credits. Pricing and latency figures describe the planned v1.4 service; the sample response above is illustrative.
+
+## Support
+
+- Email: dave@recordseal.app
+- Company: RecordSeal Limited, Auckland, New Zealand
