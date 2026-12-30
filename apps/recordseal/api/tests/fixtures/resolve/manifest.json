@@ -1,0 +1,44 @@
+{
+  "description": "Fixture subset of the Recordseal staged US slices (NY property assessment, Chicago traffic crashes, CourtListener dockets), one JSONL record per raw CSV line with sha256 of the exact CSV line bytes.",
+  "derived_from": "/srv/warehouse/datasets/recordseal/raw (staged 2026-12-30); licence rows copied from lane/2177 register licence-records.jsonl",
+  "sources": {
+    "ny-property-assessment-rolls": {
+      "slice": "ny-property-assessment-slice-1000.csv",
+      "slice_sha256": "5459b57fc85378ef3dd553a12e70210270ede6d1ee4d88cf759bea0aa1c94077",
+      "rows_selected": [
+        1,
+        2,
+        11,
+        3,
+        352,
+        353,
+        541,
+        582
+      ]
+    },
+    "chicago-traffic-crashes": {
+      "slice": "chicago-traffic-crashes-slice-500.csv",
+      "slice_sha256": "d829e60dfcaa9db23df7390b8244f510c69a0af32fea79d18bdaae28d006e5c8",
+      "rows_selected": [
+        23,
+        45,
+        88,
+        1
+      ]
+    },
+    "courtlistener-dockets-2026-09-30": {
+      "slice": "courtlistener-dockets-slice-500.csv",
+      "slice_sha256": "5dbefd7d69b7a36af73ebcf56c9455d3c0f12eb50c2cbe191d666a6daf9e6523",
+      "rows_selected": [
+        12,
+        310,
+        250,
+        310,
+        388,
+        407,
+        29,
+        142
+      ]
+    }
+  }
+}
