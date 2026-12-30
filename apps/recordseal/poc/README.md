@@ -20,6 +20,15 @@ functions are not invocable:
 | `nvidia/embed-qa-4` | HTTP 404 `Not found for account` |
 | `snowflake/arctic-embed-l` | HTTP 404 `Not found for account` |
 
+Re-probed at 2026-12-30 11:35 UTC with every NVIDIA key alias in the vault
+(`NVIDIA_API_KEY`, `NVIDIA_NEMOTRON_3_5_BOLT_E4B`, `RC_NVIDIA_DEVELOPER`) and every
+one of the 33 model ids listed by `GET /v1/models` (three calls 5 s apart): the
+result is unchanged. Only `nvidia/nemotron-3.5-embed-1b` and
+`nvidia/nemotron-3.5-embed-8b` are provisioned for embeddings and both still return
+HTTP 400 `DEGRADED function cannot be invoked`; every other catalogue id returns
+HTTP 404 on `/v1/embeddings`. No live embedding vector can be produced until NVIDIA
+enables the embedding function on the account.
+
 Run the script against the live endpoint once an embedding function is enabled on the
 account (or pass `--model <enabled-model-id>`), with `NVIDIA_API_KEY` in the environment
 (in the team container a vault wrapper can inject it without printing it):
