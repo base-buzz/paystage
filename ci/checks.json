@@ -1255,7 +1255,7 @@
     },
     {
       "id": "recordseal-test",
-      "run": "node --test apps/recordseal/api/tests/*.test.mjs apps/recordseal/mcp/tests/*.test.mjs",
+      "run": "node --test apps/recordseal/api/tests/*.test.mjs apps/recordseal/mcp/tests/*.test.mjs apps/recordseal/ingest/tests/*.test.mjs",
       "cwd": "."
     },
     {
