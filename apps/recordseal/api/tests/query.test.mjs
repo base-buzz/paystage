@@ -302,6 +302,8 @@ test("an approved licence row allows a signed Ed25519 receipt carrying the compa
   assert.deepEqual(validate(SCHEMA, body), []);
   assert.deepEqual(validateAnswer(body), []);
   assert.equal(body.answer.status, "found");
+  assert.deepEqual(body.answer.coverage.checked_sources, ["property"]);
+  assert.deepEqual(body.answer.coverage.unchecked_sources, ["court", "traffic", "sanctions", "registry"]);
   assert.equal(body.credits_remaining, 49);
   const receipt = body._provenance;
   assert.equal(receipt.licence_check.status, "all-sources-approved");

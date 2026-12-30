@@ -42,6 +42,8 @@ export const V1_UNCHECKED_SOURCES = [...SOURCE_CLASSES];
  * "checked" — it is listed as unchecked with the reason.
  */
 export function buildAnswer({ entity, id, jurisdiction, matched, sources = [], checkedSources = [], uncheckedSources = V1_UNCHECKED_SOURCES, limitations = V1_LIMITATIONS }) {
+  const checked = [...new Set(checkedSources)];
+  const unchecked = [...new Set(uncheckedSources)].filter((value) => !checked.includes(value));
   const facts = [];
   for (const source of sources) {
     for (const fact of source.facts ?? []) {
@@ -62,8 +64,8 @@ export function buildAnswer({ entity, id, jurisdiction, matched, sources = [], c
       facts,
       conclusion: null,
       coverage: {
-        checked_sources: [...checkedSources],
-        unchecked_sources: [...uncheckedSources],
+        checked_sources: checked,
+        unchecked_sources: unchecked,
         limitations: [...limitations],
       },
     },
