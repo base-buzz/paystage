@@ -3,6 +3,7 @@
  *
  * Routes (all JSON over HTTPS):
  *   GET  /health                                  — liveness and configuration booleans (never a secret value)
+ *   GET  /openapi.json                            — OpenAPI 3 specification for the API
  *   GET  /.well-known/recordseal-receipt-key.json — public JWKS for Ed25519 receipt verification
  *   POST /v1/keys/trial                           — issue a trial API key (50 credits, no card)
  *   GET  /v1/credits/balance                      — read this key's credit balance and ledger
@@ -23,6 +24,7 @@
 
 import { buildAnswer, contractSummary, ENTITY_TYPES, validateAnswer } from "./schema.js";
 import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
+import { buildOpenApi, OPENAPI_PATH } from "./openapi.js";
 import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST, readBalance } from "./keys.js";
 import { checkLicences, createLicenceStore } from "./licence.js";
 import { JWKS_PATH, RECEIPT_KID_DEFAULT, publishedJwks, signingKeyFromEnv } from "./signing.js";
@@ -440,6 +442,11 @@ export async function handle(request, env) {
       request.method === "GET"
         ? await handleJwks(env)
         : error(405, "method_not_allowed", `Use GET ${JWKS_PATH}.`, {}, { allow: "GET" });
+  } else if (path === OPENAPI_PATH) {
+    response =
+      request.method === "GET"
+        ? json(200, buildOpenApi(), { "cache-control": "public, max-age=300" })
+        : error(405, "method_not_allowed", `Use GET ${OPENAPI_PATH}.`, {}, { allow: "GET" });
   } else if (path === "/v1/keys/trial") {
     response = request.method === "POST" ? await handleTrialKey(request, env) : error(405, "method_not_allowed", "Use POST /v1/keys/trial.", {}, { allow: "POST" });
   } else if (path === "/v1/credits/balance") {
@@ -450,10 +457,10 @@ export async function handle(request, env) {
     response = request.method === "POST" ? await handleStripeWebhook(request, env) : error(405, "method_not_allowed", "Use POST /v1/credits/webhook.", {}, { allow: "POST" });
   } else if (path === "/v1/query/entity") {
     response = request.method === "POST" ? await handleQueryEntity(request, env) : error(405, "method_not_allowed", "Use POST /v1/query/entity.", {}, { allow: "POST" });
-  } else if (["/", "/v1", "/v1/", "/openapi.json", "/llms.txt"].includes(path)) {
+  } else if (["/", "/v1", "/v1/", "/llms.txt"].includes(path)) {
     response = error(404, "not_found", "See GET /health for the implemented routes and the contract.");
   } else {
-    response = error(404, "not_found", `Unknown route. Implemented: GET /health, GET ${JWKS_PATH}, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.`);
+    response = error(404, "not_found", `Unknown route. Implemented: GET /health, GET ${OPENAPI_PATH}, GET ${JWKS_PATH}, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.`);
   }
 
   for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
