@@ -51,8 +51,9 @@ export const DATASET = {
   page_url: "https://www.dallascad.org/DataProducts.aspx",
   gis_page_url: "https://www.dallascad.org/GISDataProducts.aspx",
   account_detail_url: "https://www.dallascad.org/AcctDetail.aspx",
-  access_method: "bulk-download",
-  format: "csv-in-zip",
+  // catalogue.v1 enum values (the ZIP holds the relational CSV tables).
+  access_method: "http-bulk",
+  format: "zip",
   update_frequency: "annual",
   appraisal_year: "2026",
   row_count: 806563,

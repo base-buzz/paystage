@@ -36,6 +36,85 @@ const fixtureUrl = new URL(
   import.meta.url,
 );
 const fixture = JSON.parse(readFileSync(fixtureUrl, "utf8"));
+const catalogueSchema = JSON.parse(
+  readFileSync(
+    new URL("../../../catalog/catalogue.v1.schema.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+function jsonType(value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
+  return typeof value;
+}
+
+/** Minimal catalogue.v1 validator (type/enum/pattern/minLength/minimum/required/const/allOf/if/anyOf). */
+function validateSchema(schema, value, path = "$") {
+  const errors = [];
+  if (schema.type) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+    const actual = jsonType(value);
+    const ok = types.some(
+      (type) => type === actual || (type === "number" && actual === "integer"),
+    );
+    if (!ok) {
+      errors.push(`${path}: expected ${types.join("|")}, got ${actual}`);
+      return errors;
+    }
+  }
+  if ("const" in schema && value !== schema.const) {
+    errors.push(`${path}: expected const ${JSON.stringify(schema.const)}`);
+  }
+  if (schema.enum && !schema.enum.includes(value)) {
+    errors.push(`${path}: ${JSON.stringify(value)} is not in enum`);
+  }
+  if (typeof value === "string") {
+    if (schema.minLength !== undefined && value.length < schema.minLength) {
+      errors.push(`${path}: shorter than ${schema.minLength}`);
+    }
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) {
+      errors.push(`${path}: does not match ${schema.pattern}`);
+    }
+  }
+  if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum) {
+    errors.push(`${path}: below minimum ${schema.minimum}`);
+  }
+  if (jsonType(value) === "object") {
+    const properties = schema.properties ?? {};
+    for (const key of schema.required ?? []) {
+      if (!(key in value)) errors.push(`${path}: missing ${key}`);
+    }
+    if (schema.additionalProperties === false) {
+      for (const key of Object.keys(value)) {
+        if (!(key in properties)) errors.push(`${path}: unexpected property ${key}`);
+      }
+    }
+    for (const [key, propertySchema] of Object.entries(properties)) {
+      if (key in value) {
+        errors.push(...validateSchema(propertySchema, value[key], `${path}.${key}`));
+      }
+    }
+  }
+  for (const sub of schema.allOf ?? []) {
+    if (sub.if) {
+      const matches = validateSchema(sub.if, value, path).length === 0;
+      const branch = matches ? sub.then : sub.else;
+      if (branch) errors.push(...validateSchema(branch, value, path));
+    } else {
+      errors.push(...validateSchema(sub, value, path));
+    }
+  }
+  if (schema.anyOf) {
+    const any = schema.anyOf.some(
+      (sub) => validateSchema(sub, value, path).length === 0,
+    );
+    if (!any) errors.push(`${path}: matches none of anyOf`);
+  }
+  return errors;
+}
+
 const rawRecords = parseDcadCertifiedRoll(fixture);
 const records = rawRecords.map(normaliseAccountRecord);
 const byAccount = Object.fromEntries(
@@ -518,6 +597,11 @@ test("catalogue entry matches catalogue.v1 fields and the fixture on disk", () =
     "notes",
   ];
   assert.deepEqual(Object.keys(CATALOGUE_ENTRY), requiredKeys);
+  assert.deepEqual(
+    validateSchema(catalogueSchema, CATALOGUE_ENTRY),
+    [],
+    "catalogue entry must validate against catalogue.v1.schema.json",
+  );
   assert.match(CATALOGUE_ENTRY.source_id, /^[a-z0-9][a-z0-9._-]*$/);
   assert.equal(CATALOGUE_ENTRY.source_id, SOURCE_ID);
   assert.equal(CATALOGUE_ENTRY.jurisdiction, "Dallas County, Texas");
@@ -525,8 +609,10 @@ test("catalogue entry matches catalogue.v1 fields and the fixture on disk", () =
   assert.equal(CATALOGUE_ENTRY.fips, "48113");
   assert.equal(CATALOGUE_ENTRY.fips_level, "county");
   assert.equal(CATALOGUE_ENTRY.category, "property");
-  assert.equal(CATALOGUE_ENTRY.access_method, "bulk-download");
-  assert.equal(CATALOGUE_ENTRY.format, "csv-in-zip");
+  assert.equal(CATALOGUE_ENTRY.access_method, "http-bulk");
+  assert.equal(CATALOGUE_ENTRY.format, "zip");
+  assert.equal(CATALOGUE_ENTRY.access_method, DATASET.access_method);
+  assert.equal(CATALOGUE_ENTRY.format, DATASET.format);
   assert.equal(CATALOGUE_ENTRY.update_frequency, "annual");
   assert.equal(CATALOGUE_ENTRY.licence_status, "terms_not_read");
   assert.equal(CATALOGUE_ENTRY.staged_status, "slice_staged");

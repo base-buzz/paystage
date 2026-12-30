@@ -150,7 +150,10 @@ read on 2026-12-30. The readme disclaimer says:
 No express commercial-use, redistribution or derivative licence grant was
 found. The catalogue therefore records `licence_status: "terms_not_read"` and
 `staged_status: "slice_staged"`; no licence-register row exists yet (#2167), so
-`licence_record_id` stays `null` and promotion is not allowed.
+`licence_record_id` stays `null` and promotion is not allowed. Its
+`access_method: "http-bulk"` and `format: "zip"` are `catalogue.v1` enum values
+(the ZIP contains the relational CSV tables), and the test validates the entry
+against `apps/recordseal/catalog/catalogue.v1.schema.json`.
 
 Only a 4-account slice is committed as a fixture; the full 193 MB archive is
 not staged under `/srv/warehouse`. The archive sha256, byte size and account
