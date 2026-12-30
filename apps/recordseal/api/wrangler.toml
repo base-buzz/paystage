@@ -4,6 +4,9 @@
 #   npx wrangler secret put RECORDSEAL_RECEIPT_SECRET
 # Optional:
 #   npx wrangler secret put RECORDSEAL_RECEIPT_KID
+# Stripe prepaid credit checkout (test-mode or live key; webhook signing secret):
+#   npx wrangler secret put RECORDSEAL_STRIPE_SECRET_KEY
+#   npx wrangler secret put RECORDSEAL_STRIPE_WEBHOOK_SECRET
 #
 # The key store is the RECORDSEAL_KEYS Durable Object namespace: one Durable Object per
 # key hash (idFromName(sha256(key))). The object holds the account record and performs
