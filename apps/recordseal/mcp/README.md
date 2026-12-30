@@ -104,7 +104,8 @@ a network failure. The client never puts the key in an error message.
 ## What is not done
 
 - Not published. `npm publish` is the operator's step after the API is live.
-- The API has no data ingestion, no Stripe top-up and no stored licence checks; see
+- The API has no data ingestion and no stored licence checks; its Stripe test-mode
+  checkout and per-key credit ledger are API-only (no MCP billing tool yet). See
   [../README.md](../README.md).
 - No receipt verifier is shipped here: the API signs receipts with Ed25519 as a compact
   JWS (`alg: EdDSA`) and publishes its public JWKS at

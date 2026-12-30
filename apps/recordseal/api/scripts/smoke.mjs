@@ -66,6 +66,15 @@ async function main() {
       `${answer.answer.coverage.checked_sources.length} checked / ${answer.answer.coverage.unchecked_sources.length} unchecked, ` +
       `receipt ${receipt.rid} (${receipt.signature.alg}, verified against JWKS)`,
   );
+
+  const balanceResponse = await fetch(`${BASE}/v1/credits/balance`, {
+    headers: { authorization: `Bearer ${trialBody.api_key}` },
+  });
+  if (balanceResponse.status !== 200) fail(`GET /v1/credits/balance -> ${balanceResponse.status}: ${await balanceResponse.text()}`);
+  const balance = await balanceResponse.json();
+  if (balance.credits_remaining !== 49) fail(`balance credits_remaining ${balance.credits_remaining}, expected 49`);
+  if (!Array.isArray(balance.ledger) || balance.ledger.length !== 2) fail("balance ledger should hold the trial grant and one query debit");
+  console.log(`smoke: balance ok — ${balance.credits_remaining} credits, ${balance.ledger.length} ledger entries`);
   console.log("smoke: PASS");
 }
 

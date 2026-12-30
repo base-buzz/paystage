@@ -175,6 +175,49 @@ test("each query spends one credit and the balance is persisted", async () => {
   assert.equal(stored.credits_remaining, 48);
 });
 
+test("the 50-credit trial is spent one credit per query and the 51st is refused with 402", async () => {
+  const env = makeEnv();
+  const key = await issueKey(env);
+  for (let i = 0; i < 50; i += 1) {
+    const { response, body } = await query(env, key);
+    assert.equal(response.status, 200, `query ${i + 1} should succeed`);
+    assert.equal(body.credits_used, 1);
+    assert.equal(body.credits_remaining, 49 - i);
+  }
+  const exhausted = await query(env, key);
+  assert.equal(exhausted.response.status, 402);
+  assert.equal(exhausted.body.error.code, "insufficient_credits");
+  assert.equal(exhausted.body._provenance, undefined);
+  const stored = JSON.parse([...env.RECORDSEAL_KEYS.map.values()][0]);
+  assert.equal(stored.credits_remaining, 0);
+});
+
+test("concurrent queries cannot over-spend the same key", async () => {
+  const env = makeEnv();
+  const key = await issueKey(env);
+  const [storeKey, storeValue] = [...env.RECORDSEAL_KEYS.map.entries()][0];
+  const record = JSON.parse(storeValue);
+  record.credits_remaining = 3;
+  env.RECORDSEAL_KEYS.map.set(storeKey, JSON.stringify(record));
+
+  const results = await Promise.all(Array.from({ length: 10 }, () => query(env, key)));
+  const succeeded = results.filter((result) => result.response.status === 200);
+  const refused = results.filter((result) => result.response.status === 402);
+  assert.equal(succeeded.length, 3, "exactly three credits are available");
+  assert.equal(refused.length, 7, "the other seven concurrent queries are refused");
+  assert.deepEqual(
+    succeeded.map((result) => result.body.credits_remaining).sort((a, b) => a - b),
+    [0, 1, 2],
+    "each successful query gets a distinct remaining balance",
+  );
+  for (const result of refused) {
+    assert.equal(result.body.error.code, "insufficient_credits");
+    assert.equal(result.body._provenance, undefined);
+  }
+  const stored = JSON.parse(env.RECORDSEAL_KEYS.map.get(storeKey));
+  assert.equal(stored.credits_remaining, 0);
+});
+
 test("an exhausted balance returns 402 and does not spend or sign", async () => {
   const env = makeEnv();
   const key = await issueKey(env);
