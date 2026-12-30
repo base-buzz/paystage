@@ -300,6 +300,20 @@
           </article>
         </div>
         <p class="mt-5 text-[11px] leading-5 text-slate-600">Coverage and latency figures describe the v1.4 service; the design uses NVIDIA NIM microservices for extraction, NVIDIA RAPIDS cuDF for entity resolution, and AWS GPU infrastructure.</p>
+
+        <div class="mt-8 rounded-2xl border border-line bg-[#0B1220] p-5">
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Technology</p>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">Today</p>
+              <p class="mt-2 text-xs leading-5 text-slate-400">CPU-based Parquet and Postgres: the catalogue, the staged bulk data and the entity-join queries run on CPU today.</p>
+            </div>
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-amber-200/80">Planned — not in production</p>
+              <p class="mt-2 text-xs leading-5 text-slate-400">NVIDIA NIM for entity resolution, and NVIDIA RAPIDS cuDF for GPU joins at scale. These are planned; no GPU component is in production yet.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

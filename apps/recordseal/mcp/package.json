@@ -33,7 +33,7 @@
   "homepage": "https://recordseal.app/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/base-buzz/paystage.git",
+    "url": "https://github.com/base-buzz/paystage",
     "directory": "apps/recordseal/mcp"
   },
   "publishConfig": {
