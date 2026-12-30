@@ -31,11 +31,6 @@
     "ai-agents"
   ],
   "homepage": "https://recordseal.app/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/base-buzz/paystage",
-    "directory": "apps/recordseal/mcp"
-  },
   "publishConfig": {
     "access": "public"
   },
