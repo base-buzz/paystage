@@ -50,8 +50,7 @@ export function createServer(options = {}) {
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
       // Declaring resources/prompts with no entries makes the SDK answer resources/list
-      // and prompts/list with empty results instead of "method not found" (same reason as
-      // the PayStage MCP server).
+      // and prompts/list with empty results instead of "method not found".
       capabilities: { resources: {}, prompts: {} },
       instructions: SERVER_INSTRUCTIONS,
     },

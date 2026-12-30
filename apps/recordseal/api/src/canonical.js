@@ -12,7 +12,7 @@
  *   - numbers in JSON.stringify form; non-finite numbers are refused
  *   - arrays in order; null, true, false as JSON literals
  *
- * This is the same canonicalisation the PayStage receipt uses: the verifier re-serialises
+ * This is the canonicalisation the receipt verifier uses: the verifier re-serialises
  * the parsed payload, so key order in the transmitted JSON does not matter.
  */
 
