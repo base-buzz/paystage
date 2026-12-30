@@ -19,8 +19,8 @@ workers_dev = false
 # The public surface is api.recordseal.app only; there is no workers.dev route.
 [[kv_namespaces]]
 binding = "RECORDSEAL_KEYS"
-id = "00000000000000000000000000000000"
-preview_id = "00000000000000000000000000000000"
+id = "787569206a964294ab77f27babfb04c7"
+preview_id = "787569206a964294ab77f27babfb04c7"
 
 # Deploying this route makes Cloudflare create the api.recordseal.app DNS record in the
 # existing recordseal.app zone. The zone exists; the record does not yet. No DNS change is
