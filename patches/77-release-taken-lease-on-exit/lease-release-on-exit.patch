@@ -1,0 +1,884 @@
+From 8a18e413564a0330154ffb9a88c0032a032034b0 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Wed, 30 Dec 2026 19:44:22 +0000
+Subject: [PATCH] lanes: release a taken lease automatically when the lane
+ exits or is killed (#77)
+
+A lane that finished or was killed left its row in state=taken with a
+120-minute lease until loop-reclaim expired it, so stale taken rows kept
+reporting against the lane cap (v_claims / queue health) and holding file
+leases. The lease watchdog detected the dead pid and then only stopped.
+
+- bin/lib/lane-lease.mjs: laneExitState() gives the positive exit verdict
+  (dead recorded pid, final log with no live pid, or quiet log with no pid);
+  releaseLease() releases through loop.transition('queued') inside a
+  transaction locked on the row, guarded by taken_at and holder so a late
+  watcher cannot clear a later attempt, and writes a released lane event;
+  watchLease() polls exit every pollMs and releases when the lane is gone.
+- bin/lane-lease-watch.mjs: checks exit every 20s (--poll-sec) while
+  renewing on the 10m interval, and passes the claim's taken_at as the guard.
+- bin/lane-collect.mjs: sweeps gone lanes (including killed lanes whose log
+  has no final event) and releases their leases on every failure path that
+  leaves a finished lane taken.
+- bin/lane-spawn.mjs: a dead recorded pid means the previous lane is not
+  still running, so a released killed row can be claimed again.
+- bin/lib/lane-pool.mjs: a killed lane's dead recorded pid frees its slot
+  immediately instead of holding the cap until the TTL expires.
+- tests and check-finished-lane-handoff/lane-pool updated for the new path.
+
+Verified on the ops origin/main tree: node --test bin/lib/lane-lease.test.mjs
+-> 16 pass, 0 fail; lane-collect/lane-collect-final -> 22 pass, 0 fail;
+check-lane-pool, check-lane-spawn-schema, lane-spawn tests pass; real
+Postgres throwaway-schema run of releaseLease moved taken -> queued with
+taken_by/lease_expires_at null, cleared file_leases and refused a re-taken
+claim.
+---
+ bin/check-finished-lane-handoff.mjs |  10 +-
+ bin/check-lane-pool.mjs             |   8 ++
+ bin/lane-collect-final.test.mjs     |  26 ++++
+ bin/lane-collect.mjs                | 101 +++++++++++++--
+ bin/lane-lease-watch.mjs            |  21 +--
+ bin/lane-spawn.mjs                  |   8 +-
+ bin/lib/lane-lease.mjs              | 135 +++++++++++++++++---
+ bin/lib/lane-lease.test.mjs         | 190 +++++++++++++++++++++++++++-
+ bin/lib/lane-pool.mjs               |  23 +++-
+ 9 files changed, 475 insertions(+), 47 deletions(-)
+
+diff --git a/bin/check-finished-lane-handoff.mjs b/bin/check-finished-lane-handoff.mjs
+index da71fb4..506f897 100644
+--- a/bin/check-finished-lane-handoff.mjs
++++ b/bin/check-finished-lane-handoff.mjs
+@@ -90,8 +90,14 @@ if (process.env.LOOP_DB_URL) {
+       const taken = Number(partition.taken);
+       const unaccounted = Number(partition.unaccounted);
+       const closed = Number((await db.query(`select count(distinct row_id)::int n from loop.events where kind='transition' and to_state='closed' and at > now() - interval '24 hours'`)).rows[0].n);
+-      const afterFinal = Number((await db.query(`select count(*)::int n from loop.events where kind='lane_spawn' and outcome='released' and reason like 'lane finished%' and at > now() - interval '24 hours'`)).rows[0].n);
+-      const afterFinalUnheld = Number((await db.query(`select count(*)::int n from loop.events where kind='lane_spawn' and outcome='released' and reason like 'lane finished%' and reason not like '%held 120m without a propose%' and at > now() - interval '24 hours'`)).rows[0].n);
++      /**
++       * #77 adds a second, deliberate release path: the lease watchdog and lane-collect release a taken lease when the
++       * lane process is positively gone (finished or killed) instead of waiting for the 120m TTL. Those releases are
++       * counted in the released-after-final total, and excluded from the "unheld" leak — the old expiry-only hold stays
++       * intact for rows a lane still holds through a lease expiry.
++       */
++      const afterFinal = Number((await db.query(`select count(*)::int n from loop.events where kind='lane_spawn' and outcome='released' and (reason like 'lane finished%' or reason like '%lease released automatically to queued%') and at > now() - interval '24 hours'`)).rows[0].n);
++      const afterFinalUnheld = Number((await db.query(`select count(*)::int n from loop.events where kind='lane_spawn' and outcome='released' and (reason like 'lane finished%' or reason like '%lease released automatically to queued%') and reason not like '%held 120m without a propose%' and reason not like '%lease released automatically to queued%' and at > now() - interval '24 hours'`)).rows[0].n);
+       const heldNow = Number((await db.query(`select count(*)::int n from loop.items where state='taken' and reason like 'finished lane held for collect%'`)).rows[0].n);
+       const both = Number((await db.query(`with s as (select distinct row_id from loop.events where kind='lane_spawn' and outcome in ('spawned','started') and row_id is not null and at > now() - interval '24 hours'), r as (select distinct row_id from loop.events where kind='lane_spawn' and outcome='released' and at > now() - interval '24 hours'), p as (select distinct row_id from loop.events where kind='transition' and to_state='proposed' and at > now() - interval '24 hours') select count(*)::int n from s join r using (row_id) join p using (row_id)`)).rows[0].n);
+       const rec = reconcileLaneCounts({ started, proposed, released, taken, waiting: Number(partition.waiting), closed, releasedAfterFinal: afterFinal, releasedAfterFinalUnheld: afterFinalUnheld });
+diff --git a/bin/check-lane-pool.mjs b/bin/check-lane-pool.mjs
+index 8bfcc36..334d739 100644
+--- a/bin/check-lane-pool.mjs
++++ b/bin/check-lane-pool.mjs
+@@ -57,6 +57,14 @@ const onlyAlive = buildLaneOccupancy(rows.slice(0, 78), {
+ });
+ check(onlyAlive.occupied === 2 && cap - onlyAlive.occupied === 98, `78 taken / 2 alive / cap ${cap}: expected 98 admitted, got ${cap - onlyAlive.occupied}`);
+ 
++/** #77: a killed lane's recorded pid is gone — it frees its slot immediately even with an unfinished log. */
++const killed = buildLaneOccupancy([{ row_id: 3, lease_expires_at: new Date(NOW + MIN).toISOString(), worktree: "/fixture/ops-3" }], {
++  now: NOW,
++  alive: () => ({ alive: false, pid: 4242, known: true, why: "agent pid 4242 is gone" }),
++  logState: () => ({ known: true, final: false, advancing: false, mtimeMs: NOW - 60_000, reason: "lane-run.jsonl quiet for 1m" }),
++});
++check(killed.occupied === 0 && killed.free === 1, `a dead recorded pid must free the slot before the TTL expires: ${JSON.stringify(killed)}`);
++
+ /** A final log inside the grace window still holds the slot; the collect pass has not had its window yet. */
+ const fresh = buildLaneOccupancy([{ row_id: 1, lease_expires_at: new Date(NOW + MIN).toISOString(), worktree: "/fixture/ops-1" }], {
+   now: NOW,
+diff --git a/bin/lane-collect-final.test.mjs b/bin/lane-collect-final.test.mjs
+index a255fcd..f268fe1 100644
+--- a/bin/lane-collect-final.test.mjs
++++ b/bin/lane-collect-final.test.mjs
+@@ -51,3 +51,29 @@ test("lane-spawn does not claim a queued row while its earlier lane log is not f
+   assert.match(src, /laneLogFinal\(text, \{ agentPid: pid \}\)/, "candidates must be filtered by the lane log's final event and pid");
+   assert.match(src, /still running \(lane-run\.jsonl does not end in a final event\)/);
+ });
++
++
++test("#77 a killed lane's unfinished log is not a running lane; a live pid still is", () => {
++  mkdirSync(TEST_TMP, { recursive: true });
++  const dir = mkdtempSync(join(TEST_TMP, "lane-killed-fixture-"));
++  try {
++    mkdirSync(join(dir, "artefacts"), { recursive: true });
++    writeFileSync(join(dir, "artefacts", "lane-run.jsonl"), '{"type":"status","phase":"step_end"}\n');
++    writeFileSync(join(dir, ".loop-agent-pid"), "999999\n");
++    assert.equal(laneStillRunning(dir), false, "a dead recorded pid releases the queued row to be claimed again");
++    writeFileSync(join(dir, ".loop-agent-pid"), `${process.pid}\n`);
++    assert.equal(laneStillRunning(dir), true, "a live recorded pid keeps the queue from starting a second lane in the worktree");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("#77 lane-collect releases a gone lane's lease, and guards it by the claim", () => {
++  const collect = readFileSync(new URL("./lane-collect.mjs", import.meta.url), "utf8");
++  assert.match(collect, /import \{[^}]*laneExitState[^}]*releaseLease[^}]*\} from "\.\/lib\/lane-lease\.mjs"/);
++  assert.match(collect, /taken_at, lease_expires_at/, "collect reads the claim's taken_at for the release guard");
++  assert.match(collect, /releaseGoneLane\(laneRow, laneExit/, "a gone lane's row is released from the collect pass");
++  assert.match(collect, /expectTakenAt: rowInfo\.takenAt/, "the release is guarded against a re-take");
++  const spawn = readFileSync(new URL("./lane-spawn.mjs", import.meta.url), "utf8");
++  assert.match(spawn, /laneAlive\(\{ worktree, pid \}\)\.alive/, "lane-spawn judges a recorded pid with the shared liveness rule");
++});
+diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
+index 7f9b125..651c380 100644
+--- a/bin/lane-collect.mjs
++++ b/bin/lane-collect.mjs
+@@ -12,7 +12,8 @@
+  *   node bin/lane-collect.mjs --dry-run          # what it would push and propose
+  *   node bin/lane-collect.mjs --repo ops         # the default; paystage lanes need their own repo
+  *
+- * A lane with no commits is dead, not finished: it is reported and left for `loop-reclaim.mjs`, because releasing a lease is the reclaimer's decision.
++ * A lane with no commits is dead, not finished: it is reported, and when the lane process is gone its lease is
++ * released to queued (#77) rather than held until the TTL expiry. The reclaimer still owns expired and orphaned claims.
+  */
+ import { execFileSync } from "node:child_process";
+ import { existsSync, readFileSync, readdirSync } from "node:fs";
+@@ -22,7 +23,7 @@ import { archiveFinishedLaneSessions, preserveLaneLogs } from "./lib/lane-archiv
+ import { needsRebaseReason, rebaseOntoMain } from "./lib/lane-rebase.mjs";
+ import { laneReportPath, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { laneLogFinal } from "./lib/lane-state.mjs";
+-import { agentPidOf } from "./lib/lane-lease.mjs";
++import { agentPidOf, laneExitState, releaseLease } from "./lib/lane-lease.mjs";
+ import { authCookie, rpc } from "./handover-manager.mjs";
+ import { mainCheckout, recordGateVerdict, repoName } from "./lib/pre-push-ci.mjs";
+ import { gatePushAsync, pushRefOrThrowAsync } from "./lib/lane-collect-async.mjs";
+@@ -114,14 +115,15 @@ async function takenLeases() {
+      * is never collected, expired or not.
+      */
+     const r = await client.query(
+-      `select row_id, repo, coalesce(title,'') as title, taken_by, lease_expires_at, lease_expires_at is not null and lease_expires_at <= now() as lease_expired
++      `select row_id, repo, coalesce(title,'') as title, taken_by, taken_at, lease_expires_at,
++              lease_expires_at is not null and lease_expires_at <= now() as lease_expired
+          from loop.items where state = 'taken' order by row_id`,
+     );
+     /**
+      * **The repo comes from the row, not from the flag (#1267).** `--repo` defaults to `ops`, so a paystage lane was looked up at `/work/.wt/ops-<id>` and reported "no worktree" while its
+      * worktree sat beside it at `paystage-<id>` — twelve finished paystage lanes were stuck as `taken` by that single default, holding the cap at 16 when only 4 lanes were really running.
+      */
+-    return r.rows.map((x) => ({ row: Number(x.row_id), repo: x.repo || repo, title: x.title || '', takenBy: x.taken_by ?? null, leaseExpired: Boolean(x.lease_expired) }));
++    return r.rows.map((x) => ({ row: Number(x.row_id), repo: x.repo || repo, title: x.title || '', takenBy: x.taken_by ?? null, takenAt: x.taken_at ?? null, leaseExpired: Boolean(x.lease_expired) }));
+   } finally {
+     await client.end().catch(() => {});
+   }
+@@ -158,6 +160,38 @@ async function adoptLease(row, from, to) {
+   } finally { await client.end().catch(() => {}); }
+ }
+ 
++/**
++ * **A lane that exited or was killed releases its taken lease (#77).** The watchdog does this per lane while it is
++ * alive; this is the sweep for the rows whose watchdog is gone or whose lane process ended between watchdog ticks.
++ * The release is guarded by the claim's `taken_at`, so a row another lane has re-taken is never cleared here.
++ */
++async function releaseGoneLane(rowInfo, laneExit, why, { session = rowInfo.takenBy, evidence = null } = {}) {
++  const reason = `${why} — lease released automatically to queued`;
++  if (dry) { console.log(`would release #${rowInfo.row} — ${reason}`); return { released: false, wouldRelease: true }; }
++  if (!session) { console.log(`note   #${rowInfo.row} — no lease holder recorded; left for loop-reclaim`); return { released: false, why: "no holder recorded" }; }
++  const dsn = adminDsn();
++  if (!dsn) return { released: false, error: "no admin DSN" };
++  const client = connectPg(dsn);
++  await client.connect();
++  try {
++    const r = await releaseLease(client, {
++      session, row: rowInfo.row, reason, expectTakenAt: rowInfo.takenAt,
++      evidence: { lane: rowInfo.row, repo: rowInfo.repo, worktree: rowInfo.worktree ?? null, automatic: true, by: "lane-collect", lane_exit: laneExit?.reason ?? laneExit?.why ?? null, ...(evidence ?? {}) },
++    });
++    if (r.released) {
++      summary.leaseReleased += 1;
++      console.log(`released #${rowInfo.row} — ${reason}`);
++    } else if (r.why && r.why !== "row is not taken") {
++      console.log(`note   #${rowInfo.row} — lease not released: ${r.why}`);
++    } else if (r.error) {
++      console.log(`note   #${rowInfo.row} — lease not released: ${r.error}`);
++    }
++    return r;
++  } finally {
++    await client.end().catch(() => {});
++  }
++}
++
+ /**
+  * **A real conflict is recorded against the exact files (#1802).** "origin/main conflicts" with no file names is what
+  * made seven rows wait on someone to re-run the rebase and guess. The reason goes on the row itself (the next reader's
+@@ -311,7 +345,7 @@ async function ensureLaneSessionRegistered(worktree, row) {
+   }
+ }
+ 
+-const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0 };
++const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0, leaseReleased: 0 };
+ 
+ /** Which push path wrote a ledger line; the check itself may be run under another name. */
+ const pushGateSource = "lane-collect";
+@@ -347,7 +381,7 @@ async function noteFn(kind, evidence) {
+ 
+ const TOP = (worktree) => { try { return git(worktree, ["rev-parse", "--show-toplevel"]); } catch { return worktree; } };
+ 
+-for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTakenBy, leaseExpired }] of collectRows.entries()) {
++for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTakenBy, takenAt: rowTakenAt, leaseExpired }] of collectRows.entries()) {
+   beat("row", { row, stage: "start", index: collectIndex + 1 });
+   let worktree = join(WORKTREE_ROOT, `${rowRepo || repo}-${row}`);
+   if (!existsSync(worktree)) {
+@@ -361,12 +395,24 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+     summary.skipped++;
+     continue;
+   }
++  const laneRow = { row, repo: rowRepo || repo, title: rowTitle, takenBy: rowTakenBy, takenAt: rowTakenAt, worktree };
++  /**
++   * **A gone lane releases its lease, not just its pid (#77).** `laneExitState` is the same positive evidence the
++   * watchdog uses: a dead recorded pid is decisive, a final log with no live pid is finished, and a quiet log with
++   * no pid is gone. A lane whose pid is alive or whose log is still advancing is never released.
++   */
++  const laneExit = laneExitState({ worktree, now: Date.now() });
+ 
+   let laneFinal = true;
+   {
+     const laneLog = join(worktree, "artefacts", "lane-run.jsonl");
+     if (existsSync(laneLog)) laneFinal = laneLogFinal(readFileSync(laneLog, "utf8"), { agentPid: agentPidOf(worktree) });
+     if (!laneFinal) {
++      if (laneExit.gone) {
++        await releaseGoneLane(laneRow, laneExit, laneExit.why);
++        summary.skipped++;
++        continue;
++      }
+       console.log(`skip   #${row} — lane session still running (its lane-run.jsonl does not end in a final event)`);
+       summary.skipped++;
+       continue;
+@@ -382,7 +428,8 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+     const claim = await leaseReason(row);
+     const handoff = finishedLaneAction({ final: laneFinal, leaseExpired: true, alreadyHeld: alreadyHeld(claim.reason, { takenAt: claim.takenAt }) });
+     if (handoff.action === "release") {
+-      console.log(`skip   #${row} — ${handoff.reason}; left for loop-reclaim`);
++      if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, `${handoff.reason}; lane process gone`);
++      else console.log(`skip   #${row} — ${handoff.reason}; left for loop-reclaim`);
+       summary.skipped++;
+       continue;
+     }
+@@ -399,13 +446,24 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+     branch = git(worktree, ["rev-parse", "--abbrev-ref", "HEAD"]);
+     ahead = Number(git(worktree, ["rev-list", "--count", "origin/main..HEAD"]));
+   } catch (e) {
++    if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, "worktree branch unreadable and lane process gone");
+     console.log(`skip   #${row} — cannot read the worktree branch (${String(e.message).split("\n")[0].slice(0, 60)})`);
+     summary.skipped++;
+     continue;
+   }
+-  if (branch === "HEAD") { console.log(`skip   #${row} — detached HEAD at ${worktree} (no branch to push)`); summary.skipped++; continue; }
++  if (branch === "HEAD") {
++    if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, "detached HEAD and lane process gone");
++    console.log(`skip   #${row} — detached HEAD at ${worktree} (no branch to push)`);
++    summary.skipped++;
++    continue;
++  }
+ 
+-  if (ahead === 0) { console.log(`dead   #${row} — ${branch} has no commits; left for loop-reclaim`); summary.dead++; continue; }
++  if (ahead === 0) {
++    if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, "lane exited with no commits");
++    console.log(`dead   #${row} — ${branch} has no commits; ${laneExit.gone ? "lease released" : "left for loop-reclaim"}`);
++    summary.dead++;
++    continue;
++  }
+ 
+   /**
+    * **Rebase the finished lane onto origin/main before proposing (#1802).** Measured 2026-12-21: 20 of 24 finished
+@@ -429,10 +487,12 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+         await recordNeedsRebase(row, { branch, files: result.files, sha: git(worktree, ["rev-parse", "HEAD"]) });
+         console.log(`FAIL   #${row} — ${needsRebaseReason({ branch, files: result.files })}`);
+         summary.failed++; canProceed = false;
++        if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, needsRebaseReason({ branch, files: result.files }));
+       }
+     } catch (e) {
+       console.log(`skip   #${row} — cannot fetch/rebase origin/main (${String(e.message).split("\n")[0].slice(0, 60)})`);
+       summary.skipped++; canProceed = false;
++      if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, "cannot fetch/rebase origin/main and lane process gone");
+     }
+     if (!canProceed) continue;
+     const claimCheck = join(worktree, "scripts", "check-claims.mjs");
+@@ -442,7 +502,9 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+       catch (e) {
+         const out = `${String(e.stdout ?? "")}${String(e.stderr ?? "")}`.trim().split("\n").slice(-2).join(" · ");
+         console.log(`FAIL   #${row} — check-claims fails after rebasing onto main (${out.slice(0, 130)}); left for a retry lane`);
+-        summary.failed++; continue;
++        summary.failed++;
++        if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, "check-claims failed after rebase and lane process gone");
++        continue;
+       }
+     }
+   }
+@@ -482,6 +544,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+         });
+         console.log(`skip   #${row} — ${laneHold.reason}`);
+         summary.skipped++;
++        if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, laneHold.reason);
+         continue;
+       }
+       /**
+@@ -501,6 +564,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+         });
+         console.log(`skip   #${row} — pre-push CI: ${gate.line}`);
+         summary.skipped++;
++        if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, `pre-push CI: ${gate.line}`);
+         continue;
+       }
+       if (gate.exempt === "main-fix") {
+@@ -534,20 +598,30 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+         });
+         summary.pushed++;
+       }
+-      catch (e) { console.log(`FAIL   #${row} — push refused: ${String(e.message).split("\n").slice(-1)[0].slice(0, 100)}`); summary.failed++; continue; }
++      catch (e) {
++        const why = String(e.message).split("\n").slice(-1)[0].slice(0, 100);
++        console.log(`FAIL   #${row} — push refused: ${why}`);
++        summary.failed++;
++        if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, `push refused: ${why}`);
++        continue;
++      }
+       remoteSha = (() => { try { return git(worktree, ["rev-parse", "--verify", "--quiet", `origin/${branch}`]); } catch { return null; } })();
+     }
+   }
+ 
+   if (dry) { summary.proposed++; continue; }
+ 
++  let leaseHolder = rowTakenBy;
+   if (collector && rowTakenBy && rowTakenBy !== collector) {
+     try {
+       await adoptLease(row, rowTakenBy, collector);
++      leaseHolder = collector;
+       console.log(`adopted #${row} — lease from ${String(rowTakenBy).slice(8, 16)} to collector ${String(collector).slice(8, 16)}`);
+     } catch (e) {
+       console.log(`FAIL   #${row} — could not adopt the lease: ${String(e.message).split("\n")[0].slice(0, 100)}`);
+-      summary.failed++; continue;
++      summary.failed++;
++      if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, "could not adopt the lease and lane process gone");
++      continue;
+     }
+   }
+   beat("row", { row, stage: "propose" });
+@@ -569,6 +643,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+     if (fetchError) missing.push(`fetch failed: ${fetchError} (origin state may be stale)`);
+     if (missing.length) console.log(`       missing: ${missing.join(" · ")}`);
+     summary.failed++;
++    if (laneExit.gone) await releaseGoneLane(laneRow, laneExit, `lane-propose refused (${out.slice(0, 120)})`, { session: leaseHolder });
+   }
+ 
+   if (recordNote) {
+@@ -623,4 +698,4 @@ const archivedAlready = allArchived.filter((a) => a.archive?.status === "already
+ const archivedErrors = allArchived.filter((a) => a.archive?.status === "archive-error").length;
+ beat("done");
+ 
+-console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.failed} failed · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
++console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.failed} failed · ${summary.leaseReleased} lease(s) released · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
+diff --git a/bin/lane-lease-watch.mjs b/bin/lane-lease-watch.mjs
+index c4a9112..03d4088 100644
+--- a/bin/lane-lease-watch.mjs
++++ b/bin/lane-lease-watch.mjs
+@@ -5,8 +5,11 @@
+  *   node bin/lane-lease-watch.mjs --row 1790 --worktree /work/.wt/ops-1790 [--session <holder>] [--interval-min 10]
+  *
+  * `bin/lane-start.mjs` starts this detached after a lane begins, so the lease is renewed by the runner rather than by the
+- * agent remembering to call `loop.heartbeat`. It stops on its own when the lane's agent pid is gone and its
+- * `artefacts/lane-run.jsonl` has stopped advancing, or when the renewal is refused (the row was reclaimed or moved).
++ * agent remembering to call `loop.heartbeat`. When the lane's agent pid is gone and its `artefacts/lane-run.jsonl` has
++ * stopped advancing, it releases the taken lease back to `queued` (#77) and stops. A refused renewal still stops
++ * without releasing: the row was reclaimed, moved or changed holder, so its new owner keeps it.
++ *
++ * `--poll-sec` (default 20) is how often exit is checked; the lease itself is renewed only every `--interval-min`.
+  *
+  * The holder session defaults to the one recorded on the row: the lane runs as a different session than the
+  * dispatcher, but the lease belongs to whoever `loop.items.taken_by` names, and that is the session that may renew it.
+@@ -24,6 +27,7 @@ const row = Number(flag("row", null));
+ const worktree = flag("worktree", null);
+ let session = flag("session", null);
+ const intervalMin = Number(flag("interval-min", "10"));
++const pollSec = Number(flag("poll-sec", "20"));
+ const leaseMin = Number(flag("lease-min", String(LEASE_RENEW_MIN)));
+ const maxTicks = Number(flag("max-ticks", "Infinity"));
+ 
+@@ -35,15 +39,16 @@ guardSchema({ dsn: url });
+ const client = new pg.Client({ connectionString: url, statement_timeout: 20_000 });
+ await client.connect();
+ try {
+-  if (!session) {
+-    const r = await client.query(rewriteSchema("select taken_by from loop.items where row_id = $1 and state = 'taken'"), [row]);
+-    session = r.rows[0]?.taken_by ?? null;
+-  }
++  let takenAt = null;
++  const claimed = await client.query(rewriteSchema("select taken_by, taken_at from loop.items where row_id = $1 and state = 'taken'"), [row]);
++  takenAt = claimed.rows[0]?.taken_at ?? null;
++  if (!session) session = claimed.rows[0]?.taken_by ?? null;
+   if (!session) { console.error(`lane-lease-watch: #${row} is not taken by anyone — nothing to renew`); process.exit(3); }
+-  log(`lane-lease: watching #${row} for ${session} (worktree ${worktree ?? "unrecorded"}), renewing every ${intervalMin}m`);
++  log(`lane-lease: watching #${row} for ${session} (worktree ${worktree ?? "unrecorded"}), renewing every ${intervalMin}m, checking exit every ${Math.max(1, pollSec)}s`);
+   const out = await watchLease({
+-    db: client, session, row, worktree, leaseMin,
++    db: client, session, row, worktree, leaseMin, expectTakenAt: takenAt,
+     intervalMs: Math.max(1, intervalMin) * 60_000,
++    pollMs: Math.max(1, pollSec) * 1000,
+     maxTicks: Number.isFinite(maxTicks) ? maxTicks : Infinity,
+     log,
+   });
+diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
+index f04e7e7..bc465b1 100644
+--- a/bin/lane-spawn.mjs
++++ b/bin/lane-spawn.mjs
+@@ -53,7 +53,7 @@ import { RESULT_TEMPLATE } from "./lib/result-contract.mjs";
+ import { laneReportCandidates, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { readRows as readDependencyRows, openDependenciesOf, readRowBlock } from "./lib/row-deps.mjs";
+ import { laneLogFinal } from "./lib/lane-state.mjs";
+-import { agentPidOf } from "./lib/lane-lease.mjs";
++import { agentPidOf, laneAlive } from "./lib/lane-lease.mjs";
+ import { livePoolFromStore } from "./lib/lane-pool.mjs";
+ import { MEM_PER_LANE_BYTES, deriveLaneCap, worktreeHeadroom } from "./lib/lane-cap.mjs";
+ import {
+@@ -443,6 +443,9 @@ export function rowTextOf(rowId, opsRoot = OPS_ROOT) {
+ /**
+  * Is the previous attempt in this worktree still running? `laneLogFinal` decides a `final` line or a terminal
+  * `error` whose recorded agent pid is gone; a missing/unreadable log is not a running lane (#2065).
++ * #77: a recorded pid that is gone is also not a running lane, even when the log has no final event — a killed
++ * lane's log stops mid-turn, and after its lease is released to `queued` the next dispatcher must be allowed to
++ * claim it. Without a pid the log's advancing state decides, the same answer the lease watchdog uses.
+  */
+ export function laneStillRunning(worktree, { read = readFileSync, exists = existsSync, agentPid = undefined } = {}) {
+   const laneLog = join(worktree, "artefacts", "lane-run.jsonl");
+@@ -450,7 +453,8 @@ export function laneStillRunning(worktree, { read = readFileSync, exists = exist
+   let text = null;
+   try { text = read(laneLog, "utf8"); } catch { return false; /* unreadable log is not a completed lane */ }
+   const pid = agentPid === undefined ? agentPidOf(worktree) : agentPid;
+-  return text !== null && !laneLogFinal(text, { agentPid: pid });
++  if (text === null || laneLogFinal(text, { agentPid: pid })) return false;
++  return laneAlive({ worktree, pid }).alive;
+ }
+ 
+ /**
+diff --git a/bin/lib/lane-lease.mjs b/bin/lib/lane-lease.mjs
+index 34152df..eaaeae5 100644
+--- a/bin/lib/lane-lease.mjs
++++ b/bin/lib/lane-lease.mjs
+@@ -11,6 +11,14 @@
+  * `bin/lane-start.mjs` renews the lease from a detached watchdog while that answer is yes, and `bin/lib/reclaim.mjs`
+  * uses the same answer to excuse an expiry instead of counting it. One definition, two callers — a second copy of
+  * "alive" is how the two would disagree.
++ *
++ * **A lane that exits or is killed releases its taken lease automatically (#77).** The watchdog used to stop when
++ * the agent pid was gone and leave the row `taken` until its two-hour lease expired (or reclaim ran), so the queue
++ * reported stale taken rows against the lane cap. The same liveness evidence now drives `releaseLease`: when the
++ * lane process is positively gone (dead recorded pid, a final log with no live pid, or a quiet log with no pid), the
++ * row goes back to `queued` with `taken_by` and `lease_expires_at` cleared, guarded by the claim's `taken_at` so a
++ * late watcher can never release a later attempt. A renewal refusal still stops the watchdog without a release,
++ * because a row that moved or changed holders belongs to its new owner.
+  */
+ import { existsSync, readFileSync, statSync } from "node:fs";
+ import { join } from "node:path";
+@@ -69,11 +77,11 @@ export function laneAlive({ worktree, now = Date.now(), freshMs = LANE_LOG_FRESH
+   const agentPid = pid === undefined ? agentPidOf(worktree) : pid;
+   if (agentPid != null) {
+     return pidAlive(agentPid)
+-      ? { alive: true, why: `agent pid ${agentPid} is running`, pid: agentPid, log: null }
+-      : { alive: false, why: `agent pid ${agentPid} is gone`, pid: agentPid, log: null };
++      ? { alive: true, why: `agent pid ${agentPid} is running`, pid: agentPid, log: null, known: true }
++      : { alive: false, why: `agent pid ${agentPid} is gone`, pid: agentPid, log: null, known: true };
+   }
+   const state = (log ?? laneLogState)(worktree, { now, freshMs });
+-  return { alive: Boolean(state.advancing), why: state.reason, pid: null, log: state };
++  return { alive: Boolean(state.advancing), why: state.reason, pid: null, log: state, known: Boolean(state.known) };
+ }
+ 
+ function defaultPidAlive(pid) {
+@@ -82,6 +90,28 @@ function defaultPidAlive(pid) {
+   try { process.kill(n, 0); return true; } catch { return false; }
+ }
+ 
++/**
++ * Positive evidence that the lane process is gone (#77). `known: false` means there is neither a pid nor a log to
++ * judge: an absent worktree is `not gone`, never a dead lane (the reclaimer's both-gone rule owns that case).
++ * A recorded pid is decisive both ways — a final log with a live pid is still a live process, so it is not released.
++ */
++export function laneExitState({ worktree, now = Date.now(), freshMs = LANE_LOG_FRESH_MS, pidAlive = defaultPidAlive, pid = undefined, log = undefined } = {}) {
++  if (!worktree) return { gone: false, known: false, final: false, pid: null, why: "no worktree recorded for this lane" };
++  const agentPid = pid === undefined ? agentPidOf(worktree) : pid;
++  const state = (log ?? laneLogState)(worktree, { now, freshMs });
++  if (agentPid != null) {
++    if (pidAlive(agentPid)) return { gone: false, known: true, final: Boolean(state.final), pid: agentPid, why: `agent pid ${agentPid} is running` };
++    return {
++      gone: true, known: true, final: Boolean(state.final), pid: agentPid,
++      why: state.final ? `agent pid ${agentPid} is gone after a final lane-run.jsonl` : `agent pid ${agentPid} is gone (lane exited or was killed)`,
++    };
++  }
++  if (!state.known) return { gone: false, known: false, final: false, pid: null, why: state.reason ?? "no lane pid or lane-run.jsonl to judge" };
++  if (state.final) return { gone: true, known: true, final: true, pid: null, why: state.reason };
++  if (!state.advancing) return { gone: true, known: true, final: false, pid: null, why: state.reason };
++  return { gone: false, known: true, final: false, pid: null, why: state.reason };
++}
++
+ /**
+  * Renew the lease through the existing writer, `loop.heartbeat` (which also writes the heartbeat tick the close gate
+  * looks for). A refusal is returned, not thrown: it usually means the row was reclaimed or moved, and the watchdog's
+@@ -97,30 +127,101 @@ export async function renewLease(db, { session, row, leaseMin = LEASE_RENEW_MIN
+   }
+ }
+ 
++/**
++ * Release a taken lease back to `queued` (#77). The row is locked and checked against the claim the caller observed
++ * (`expectTakenAt`, and the holder session) before `loop.transition` runs, so a watcher that wakes up after the row
++ * was re-taken cannot clear the new attempt's lease. A refusal is returned, never thrown: the reclaimer still owns
++ * any failure here, and a watchdog must stop, not crash.
++ */
++export async function releaseLease(db, { session, row, reason = null, expectTakenAt = null, evidence = null } = {}) {
++  let open = false;
++  try {
++    await db.query("begin");
++    open = true;
++    const look = await db.query(rewriteSchema("select state, taken_by, taken_at from loop.items where row_id = $1 for update"), [row]);
++    const item = look.rows?.[0] ?? null;
++    if (!item || item.state !== "taken") {
++      await db.query("rollback");
++      return { released: false, why: "row is not taken" };
++    }
++    if (session && item.taken_by && item.taken_by !== session) {
++      await db.query("rollback");
++      return { released: false, why: `lease holder changed to ${String(item.taken_by).slice(0, 26)}` };
++    }
++    if (expectTakenAt != null) {
++      const want = Date.parse(expectTakenAt);
++      const got = Date.parse(item.taken_at);
++      if (Number.isFinite(want) && Number.isFinite(got) && want !== got) {
++        await db.query("rollback");
++        return { released: false, why: "row was re-taken after this lane" };
++      }
++    }
++    const r = await db.query(rewriteSchema("select * from loop.transition($1,'queued',$2,null,$3)"), [row, session, reason]);
++    await db.query("commit");
++    open = false;
++    if (evidence != null) {
++      try {
++        await db.query(rewriteSchema("select loop.lane_event($1,$2,'released',$3,$4::jsonb) as id"), [
++          session, row, reason, JSON.stringify(evidence),
++        ]);
++      } catch { /* the row moved; the event is telemetry, the release already happened */ }
++    }
++    return { released: true, row: r.rows?.[0] ?? null, reason };
++  } catch (error) {
++    if (open) { try { await db.query("rollback"); } catch { /* already closed */ } }
++    return { released: false, error: String(error?.message ?? error).slice(0, 180), code: error?.code ?? null };
++  }
++}
++
+ /**
+  * Renew while the lane is alive, then stop. This loop is the watchdog's whole behaviour, kept pure enough to test with
+  * a stub clock: `alive` decides, `renew` writes, `sleep` waits. It stops on the first of: the lane is gone, the lease
+  * is refused, or `maxTicks` renewals happened (a runaway guard, not the normal exit).
+  */
+ export async function watchLease({
+-  db, session, row, worktree, leaseMin = LEASE_RENEW_MIN, intervalMs = 10 * 60_000,
+-  alive = laneAlive, renew = renewLease, sleep = defaultSleep, log = () => {}, maxTicks = Infinity, now = Date.now,
++  db, session, row, worktree, leaseMin = LEASE_RENEW_MIN, intervalMs = 10 * 60_000, pollMs = null,
++  alive = laneAlive, renew = renewLease, release = releaseLease, releaseOnExit = true,
++  expectTakenAt = null, sleep = defaultSleep, log = () => {}, maxTicks = Infinity, now = Date.now,
+ }) {
+   let renewals = 0;
+-  for (let i = 0; i < maxTicks; i++) {
+-    const a = alive({ worktree, now: now() });
+-    if (!a.alive) {
+-      log(`lane-lease: #${row} ${a.why} — watchdog stopping after ${renewals} renewal(s)`);
+-      return { renewals, stopped: "lane not alive", why: a.why };
++  let lastRenewAt = -Infinity;
++  const exitInfo = () => {
++    try { return laneExitState({ worktree, now: now() }); } catch { return { gone: false, known: false, final: false, why: "liveness unreadable" }; }
++  };
++  const stopGone = async (a) => {
++    let released = null;
++    if (releaseOnExit && a.known !== false) {
++      const exit = exitInfo();
++      const final = Boolean(a.log?.final || exit.final);
++      const why = final ? "lane exited after a final lane-run.jsonl" : "lane exited or was killed";
++      const reason = `${why} — lease released automatically to queued (#77)`;
++      const evidence = { automatic: true, lane_ended: why, worktree, final, released_at: new Date(now()).toISOString() };
++      released = await release(db, { session, row, reason, expectTakenAt, evidence });
++      if (released?.released) log(`lane-lease: #${row} ${why} — lease released to queued`);
++      else if (released?.why === "row is not taken") log(`lane-lease: #${row} ${why} — row already left taken`);
++      else log(`lane-lease: #${row} ${why} — lease not released (${released?.why ?? released?.error ?? "unknown"}); the reclaimer still owns it`);
+     }
+-    const r = await renew(db, { session, row, leaseMin });
+-    if (!r.renewed) {
+-      log(`lane-lease: #${row} renewal refused (${r.error ?? "unknown"}) — watchdog stopping; the lane keeps its work`);
+-      return { renewals, stopped: "renewal refused", error: r.error ?? null, code: r.code ?? null };
++    log(`lane-lease: #${row} ${a.why} — watchdog stopping after ${renewals} renewal(s)`);
++    return { renewals, stopped: "lane not alive", why: a.why, released: Boolean(released?.released), release: released };
++  };
++  const poll = pollMs == null ? null : Math.max(1, Number(pollMs));
++  while (renewals < maxTicks) {
++    const at = now();
++    const a = alive({ worktree, now: at });
++    if (!a.alive) return stopGone(a);
++    const due = poll == null || lastRenewAt === -Infinity || at - lastRenewAt >= intervalMs;
++    if (due) {
++      const r = await renew(db, { session, row, leaseMin });
++      if (!r.renewed) {
++        log(`lane-lease: #${row} renewal refused (${r.error ?? "unknown"}) — watchdog stopping; the lane keeps its work`);
++        return { renewals, stopped: "renewal refused", error: r.error ?? null, code: r.code ?? null };
++      }
++      renewals += 1;
++      lastRenewAt = at;
++      log(`lane-lease: #${row} renewed to ${r.lease_expires_at ?? `now+${leaseMin}m`} (${a.why})`);
+     }
+-    renewals += 1;
+-    log(`lane-lease: #${row} renewed to ${r.lease_expires_at ?? `now+${leaseMin}m`} (${a.why})`);
+-    if (i + 1 < maxTicks) await sleep(intervalMs);
++    if (renewals >= maxTicks) break;
++    await sleep(poll ?? intervalMs);
+   }
+   return { renewals, stopped: "max ticks" };
+ }
+diff --git a/bin/lib/lane-lease.test.mjs b/bin/lib/lane-lease.test.mjs
+index 4d7c035..24dfea9 100644
+--- a/bin/lib/lane-lease.test.mjs
++++ b/bin/lib/lane-lease.test.mjs
+@@ -12,7 +12,7 @@ import test from "node:test";
+ import assert from "node:assert/strict";
+ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+-import { laneAlive, laneLogState, watchLease } from "./lane-lease.mjs";
++import { laneAlive, laneExitState, laneLogState, releaseLease, watchLease } from "./lane-lease.mjs";
+ import { reclaimExpired } from "./reclaim.mjs";
+ 
+ /** Temp dirs stay in the worktree: the session TMPDIR (/work/tmp) is not writable by this user. */
+@@ -161,3 +161,191 @@ test("a lane that is gone and quiet is still parked at the second counted death"
+   assert.equal(result.parked, 1);
+   assert.equal(result.excusedLive, 0);
+ });
++
++
++/* ── #77: a lane that exits or is killed releases its taken lease ───────────────────────────────────────────── */
++
++test("laneExitState: a dead recorded pid is gone even when the log is unfinished; a live pid is not gone", () => {
++  const now = at("2026-12-31T03:00:00Z");
++  const dir = laneDir('{"type":"status","phase":"step_end"}\n', { mtimeMs: now - 60_000 });
++  try {
++    const dead = laneExitState({ worktree: dir, now, pid: 4242, pidAlive: () => false });
++    assert.equal(dead.gone, true, "killed lane with no final event is positively gone");
++    assert.equal(dead.known, true);
++    assert.equal(dead.final, false);
++    const live = laneExitState({ worktree: dir, now, pid: 4242, pidAlive: () => true });
++    assert.equal(live.gone, false, "a running pid owns the lane and must not be released");
++    const noPidRunning = laneExitState({ worktree: dir, now, pid: null });
++    assert.equal(noPidRunning.gone, false, "an advancing log with no pid is alive");
++    const missing = laneExitState({ worktree: join(dir, "nope"), now, pid: null });
++    assert.equal(missing.gone, false, "nothing to judge is unknown, never a dead lane");
++    assert.equal(missing.known, false);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("laneExitState: a final log with no live pid is gone; a final log with a live pid is not", () => {
++  const now = at("2026-12-31T03:00:00Z");
++  const dir = laneDir('{"type":"final"}\n', { mtimeMs: now - 60_000 });
++  try {
++    assert.equal(laneExitState({ worktree: dir, now, pid: null }).gone, true);
++    assert.equal(laneExitState({ worktree: dir, now, pid: null }).final, true);
++    assert.equal(laneExitState({ worktree: dir, now, pid: 4242, pidAlive: () => true }).gone, false);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++function releaseDb(item, { transitionError = null } = {}) {
++  const calls = [];
++  return {
++    calls,
++    async query(text, params) {
++      calls.push({ text, params });
++      if (/^\s*begin$/i.test(text) || /^\s*commit$/i.test(text) || /^\s*rollback$/i.test(text)) return { rows: [], rowCount: 0 };
++      if (/from loop\.items/i.test(text)) return { rows: item ? [item] : [], rowCount: item ? 1 : 0 };
++      if (/loop\.transition\(/i.test(text)) {
++        if (transitionError) throw transitionError;
++        return { rows: [{ row_id: params[0], state: "queued", taken_by: null, lease_expires_at: null }], rowCount: 1 };
++      }
++      if (/loop\.lane_event\(/i.test(text)) return { rows: [{ id: 1 }], rowCount: 1 };
++      return { rows: [], rowCount: 0 };
++    },
++  };
++}
++
++const TAKEN = (over = {}) => ({
++  state: "taken", taken_by: "session-holder-0000", taken_at: "2026-12-31T03:00:00.000Z", ...over,
++});
++
++test("releaseLease transitions a matching taken row to queued and records the lane event", async () => {
++  const db = releaseDb(TAKEN());
++  const r = await releaseLease(db, {
++    session: "session-holder-0000", row: 77, reason: "agent pid 4242 is gone — lease released automatically to queued",
++    expectTakenAt: "2026-12-31T03:00:00.000Z", evidence: { automatic: true },
++  });
++  assert.equal(r.released, true);
++  const transition = db.calls.find((c) => /loop\.transition\(/i.test(c.text));
++  assert.ok(transition, "the release goes through loop.transition");
++  assert.equal(transition.params[0], 77);
++  assert.match(transition.text, /'queued'/);
++  assert.match(db.calls.find((c) => /^\s*commit$/i.test(c.text))?.text ?? "", /commit/);
++  assert.ok(db.calls.some((c) => /loop\.lane_event\(/i.test(c.text)), "the release is recorded as a released lane event");
++});
++
++test("releaseLease refuses a row that was re-taken after this attempt (taken_at differs)", async () => {
++  const db = releaseDb(TAKEN({ taken_at: "2026-12-31T04:00:00.000Z" }));
++  const r = await releaseLease(db, {
++    session: "session-holder-0000", row: 77, reason: "x",
++    expectTakenAt: "2026-12-31T03:00:00.000Z",
++  });
++  assert.equal(r.released, false);
++  assert.match(r.why, /re-taken/);
++  assert.equal(db.calls.filter((c) => /loop\.transition\(/i.test(c.text)).length, 0, "a later attempt keeps its lease");
++  assert.ok(db.calls.some((c) => /^\s*rollback$/i.test(c.text)));
++});
++
++test("releaseLease refuses when the holder changed or the row already left taken", async () => {
++  const moved = await releaseLease(releaseDb(TAKEN({ taken_by: "session-other-0000" })), {
++    session: "session-holder-0000", row: 77, reason: "x",
++  });
++  assert.equal(moved.released, false);
++  assert.match(moved.why, /holder changed/);
++  const proposed = await releaseLease(releaseDb(TAKEN({ state: "proposed" })), {
++    session: "session-holder-0000", row: 77, reason: "x",
++  });
++  assert.equal(proposed.released, false);
++  assert.equal(proposed.why, "row is not taken");
++});
++
++test("releaseLease returns a store refusal instead of throwing", async () => {
++  const r = await releaseLease(releaseDb(TAKEN(), { transitionError: Object.assign(new Error("loop: illegal transition"), { code: "LO004" }) }), {
++    session: "session-holder-0000", row: 77, reason: "x",
++  });
++  assert.equal(r.released, false);
++  assert.match(r.error, /illegal transition/);
++  assert.equal(r.code, "LO004");
++});
++
++test("watchLease releases the lease when the lane pid is gone (killed lane)", async () => {
++  const now = at("2026-12-31T03:00:00Z");
++  const dir = laneDir('{"type":"status","phase":"step_end"}\n', { mtimeMs: now - 60_000 });
++  writeFileSync(join(dir, ".loop-agent-pid"), "999999\n");
++  const releases = [];
++  try {
++    const out = await watchLease({
++      db: {}, session: "session-holder-0000", row: 77, worktree: dir,
++      expectTakenAt: "2026-12-31T03:00:00.000Z",
++      release: async (_db, args) => { releases.push(args); return { released: true }; },
++      renew: async () => ({ renewed: true, lease_expires_at: "2026-12-31T05:00:00Z" }),
++      sleep: async () => {}, now: () => now,
++    });
++    assert.equal(releases.length, 1, "the dead lane's lease is released without waiting for the 120m TTL");
++    assert.equal(releases[0].session, "session-holder-0000");
++    assert.equal(releases[0].row, 77);
++    assert.equal(releases[0].expectTakenAt, "2026-12-31T03:00:00.000Z", "the release is guarded by the claim it observed");
++    assert.match(releases[0].reason, /lease released automatically to queued/);
++    assert.equal(out.released, true);
++    assert.equal(out.stopped, "lane not alive");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("watchLease releases a finished lane and does not release an unknown or live lane", async () => {
++  const now = at("2026-12-31T03:00:00Z");
++  const finished = laneDir('{"type":"final"}\n', { mtimeMs: now - 60_000 });
++  const live = laneDir('{"type":"status"}\n', { mtimeMs: now - 60_000 });
++  writeFileSync(join(live, ".loop-agent-pid"), `${process.pid}\n`);
++  const releases = [];
++  try {
++    const out = await watchLease({
++      db: {}, session: "session-holder-0000", row: 78, worktree: finished,
++      release: async (_db, args) => { releases.push(args); return { released: true }; },
++      sleep: async () => {}, now: () => now,
++    });
++    assert.equal(out.released, true);
++    assert.equal(releases.length, 1);
++    assert.match(releases[0].reason, /final lane-run\.jsonl/);
++
++    const unknownRelease = [];
++    await watchLease({
++      db: {}, session: "session-holder-0000", row: 79, worktree: join(live, "missing"),
++      alive: () => ({ alive: false, why: "no log", known: false }),
++      release: async (_db, args) => { unknownRelease.push(args); return { released: true }; },
++      sleep: async () => {}, now: () => now,
++    });
++    assert.equal(unknownRelease.length, 0, "no pid and no log is unknown, not proof to release");
++
++    const liveRelease = [];
++    const liveOut = await watchLease({
++      db: {}, session: "session-holder-0000", row: 80, worktree: live,
++      release: async (_db, args) => { liveRelease.push(args); return { released: true }; },
++      renew: async () => ({ renewed: true, lease_expires_at: "2026-12-31T05:00:00Z" }),
++      maxTicks: 1, sleep: async () => {}, now: () => now,
++    });
++    assert.equal(liveOut.renewals, 1);
++    assert.equal(liveRelease.length, 0, "a live pid keeps its lease");
++  } finally {
++    rmSync(finished, { recursive: true, force: true });
++    rmSync(live, { recursive: true, force: true });
++  }
++});
++
++test("watchLease polls exit between renewal intervals and releases within one poll", async () => {
++  let clock = 0;
++  const releases = [];
++  const out = await watchLease({
++    db: {}, session: "session-holder-0000", row: 81, worktree: "/unused",
++    intervalMs: 600_000, pollMs: 20_000, now: () => clock,
++    sleep: async (ms) => { clock += ms; },
++    alive: () => clock < 50_000 ? { alive: true, why: "pid running" } : { alive: false, why: "pid gone", known: true },
++    renew: async () => ({ renewed: true, lease_expires_at: "2026-12-31T05:00:00Z" }),
++    release: async (_db, args) => { releases.push(args); return { released: true }; },
++  });
++  assert.equal(out.renewals, 1, "the renewal cadence stays 10m");
++  assert.equal(out.released, true);
++  assert.equal(releases.length, 1, "the exit is noticed on the next 20s poll instead of the next 10m renewal");
++  assert.equal(clock, 60_000, "the watchdog stopped after the poll that saw the exit");
++});
+diff --git a/bin/lib/lane-pool.mjs b/bin/lib/lane-pool.mjs
+index 05450fb..305e223 100644
+--- a/bin/lib/lane-pool.mjs
++++ b/bin/lib/lane-pool.mjs
+@@ -11,9 +11,11 @@
+  * This module is that answer, shared by both admission paths:
+  *
+  *   build lane   alive when its agent pid is a live headless lane, or its lane-run log is still advancing;
+- *                a taken row whose lane-run ended in `final` more than GRACE ago is a **free slot** (the collect
+- *                pass has had its grace window to propose it); anything else is occupied, because an
+- *                unprovable claim is not evidence of death (the same rule `liveClaimsFrom` has).
++ *                a taken row whose recorded agent pid is gone (#77) is a **free slot** immediately — the lane
++ *                process exited or was killed, even when its log has no final event; a taken row whose lane-run
++ *                ended in `final` more than GRACE ago is also a **free slot** (the collect pass has had its grace
++ *                window to propose it); anything else is occupied, because an unprovable claim is not evidence of
++ *                death (the same rule `liveClaimsFrom` has).
+  *   research lane alive when its holder is in a turn that took it, or an answering research session is in a
+  *                turn (#1976); a claim just taken (within GRACE) is occupied so two dispatchers cannot race it;
+  *                an expired lease is the reclaimer's work, not a lane.
+@@ -59,6 +61,15 @@ export function buildLaneOccupancy(rows, {
+       occupied.push({ row_id: id, why: a.why });
+       continue;
+     }
++    /**
++     * **A dead recorded pid is positive evidence, not an unprovable claim (#77).** A killed lane leaves an unfinished
++     * log, so the old final-only rule kept its slot occupied until the 120m lease expired and the cap still reported
++     * it in flight. The agent is gone; the slot is free immediately (the lease release follows from the same fact).
++     */
++    if (a.pid != null && a.known !== false) {
++      free.push({ row_id: id, why: `${a.why ?? `agent pid ${a.pid} is gone`} (dead recorded pid)` });
++      continue;
++    }
+     const log = row?.worktree ? logState(row.worktree, { now }) : { known: false };
+     if (log?.known && log.final && Number.isFinite(log.mtimeMs) && now - log.mtimeMs > graceMs) {
+       free.push({ row_id: id, why: `lane-run final ${Math.round((now - log.mtimeMs) / 60_000)}m ago (grace ${Math.round(graceMs / 60_000)}m)` });
+@@ -128,7 +139,11 @@ export function buildRowAlive(row, { now = Date.now(), processAlive = laneProces
+   if (Number.isInteger(pid) && pid > 1 && processAlive(pid, { startedAt: row?.started_at ?? null })) {
+     return { alive: true, why: `lane pid ${pid} is a live headless process` };
+   }
+-  return laneLiveness({ worktree: row?.worktree, now });
++  const l = laneLiveness({ worktree: row?.worktree, now });
++  if (!l.alive && Number.isInteger(pid) && pid > 1) {
++    return { ...l, pid, known: true, why: l.why || `lane pid ${pid} is gone` };
++  }
++  return l;
+ }
+ 
+ /**
+-- 
+2.53.0
+
