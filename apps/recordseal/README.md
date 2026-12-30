@@ -7,7 +7,10 @@
 - **No data is ingested.** Every query returns `answer.status: "incomplete-coverage"`,
   zero facts and the full unchecked-source list. There is no demo or sample record.
 - The pre-launch landing ([landing/index.html](landing/index.html)) and its
-  [llms.txt](landing/llms.txt) are unchanged and still say the API is in preparation.
+  [llms.txt](landing/llms.txt) say the API is in preparation; the legal pages
+  ([terms](landing/terms/index.html), [privacy](landing/privacy/index.html),
+  [compliance](landing/compliance/index.html)) carry the FCRA/DPPA pack and the
+  not-advice / not-a-warranty stance.
 
 ## What is here
 
@@ -16,6 +19,8 @@
 | [api/](api/) | Cloudflare Worker: `GET /health`, `POST /v1/keys/trial`, `POST /v1/query/entity` |
 | [api/schema/answer.v1.schema.json](api/schema/answer.v1.schema.json) | The locked v1 answer/receipt contract |
 | [mcp/](mcp/) | `@recordseal/mcp-server` — stdio MCP server with two tools calling the API |
+| [landing/](landing/) | pre-launch landing, `llms.txt`, and the `/terms`, `/privacy`, `/compliance` pages |
+| [scripts/check-recordseal-compliance.mjs](../../scripts/check-recordseal-compliance.mjs) | copy guard: FCRA/DPPA named, not-advice / not-a-warranty stance, no record called safe, clear or clean |
 
 ## What works today, locally
 

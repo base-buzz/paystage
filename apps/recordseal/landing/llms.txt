@@ -13,6 +13,9 @@ Status: the v1.4 API, MCP server and trial keys are in preparation and not yet a
 - Homepage: https://recordseal.app/
 - API origin (planned, not yet available): https://api.recordseal.app
 - Discovery file: https://recordseal.app/llms.txt
+- Terms of Service: https://recordseal.app/terms
+- Privacy Policy: https://recordseal.app/privacy
+- Compliance & Use Boundaries (FCRA/DPPA): https://recordseal.app/compliance
 - API contract: v1.4 (planned production contract; access is being prepared for evaluation customers)
 - Trial: planned 50-credit trial, no credit card (not yet self-service; email dave@recordseal.app for evaluation access)
 - Credits: planned 1 credit = $0.01 USD, prepaid via Stripe
@@ -103,7 +106,9 @@ Every planned answer is designed to carry `_provenance` with `source_url`, `sync
 - RecordSeal is **not** a Consumer Reporting Agency under the FCRA.
 - `MUST NOT` be used for FCRA consumer reports, tenant screening, employment background checks or personal credit underwriting.
 - `MUST NOT` be used for DPPA-protected lookups.
-- RecordSeal strips SSNs, driver numbers and sealed records.
+- RecordSeal is designed to strip SSNs, driver numbers and sealed records.
+- RecordSeal is not legal, financial, investment, tax, insurance or underwriting advice.
+- RecordSeal does not warrant that any record, source, answer or receipt is accurate, complete or current; answers report what was found and which sources were checked, not a favourable verdict about a record.
 - Intended uses: commercial real estate underwriting, legal research, insurance risk and logistics intelligence.
 - Public-record sources are fetched from publicly accessible pages and bulk feeds; workers do not bypass logins, paywalls, CAPTCHAs or other access controls, back off on 429/403 responses and spread load across the swarm. Each source's terms are saved and recorded for the licence check.
 - A source whose terms forbid automated access or commercial reuse is flagged for a case-by-case decision and is not promoted until the licence row is approved.

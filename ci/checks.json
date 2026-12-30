@@ -24,7 +24,9 @@
           "check-social-claims",
           "check-seller-index-no-probe",
           "check-seller-index.test",
-          "check-facilitator-settler-map"
+          "check-facilitator-settler-map",
+          "check-recordseal-compliance",
+          "check-recordseal-compliance.test"
         ],
         "ci-build": [
           "root-build"
@@ -194,7 +196,9 @@
           "fr-ofac-notice.test",
           "mcp-registry-playback-offline",
           "starter-check-offline",
-          "recordseal-test"
+          "recordseal-test",
+          "check-recordseal-compliance",
+          "check-recordseal-compliance.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1256,6 +1260,16 @@
     {
       "id": "recordseal-test",
       "run": "node --test apps/recordseal/api/tests/*.test.mjs apps/recordseal/mcp/tests/*.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-recordseal-compliance",
+      "run": "node scripts/check-recordseal-compliance.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-recordseal-compliance.test",
+      "run": "node --test scripts/check-recordseal-compliance.test.mjs",
       "cwd": "."
     },
     {
