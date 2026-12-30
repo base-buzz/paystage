@@ -37,9 +37,9 @@ from a lane worktree; the operator runs it from an authenticated checkout.
    - Creates the durable store for trial-key records. Already done; skip on a redeploy.
    - Command: `npx wrangler kv namespace create RECORDSEAL_KEYS`
    - Credential: Cloudflare wrangler/KV auth — holder Dave.
-   - Put the printed `id` and `preview_id` into `apps/recordseal/api/wrangler.toml`.
+   - Put the printed `id` and `preview_id` into `wrangler.toml`.
      A deploy with the all-zero placeholder fails on purpose.
-   - Verify: `grep -c 'id = "00000000000000000000000000000000"' apps/recordseal/api/wrangler.toml`
+   - Verify (from `apps/recordseal/api/`): `grep -c 'id = "00000000000000000000000000000000"' wrangler.toml`
      prints `0` (the committed id is non-zero); or `npx wrangler kv namespace list` with
      wrangler auth.
 
