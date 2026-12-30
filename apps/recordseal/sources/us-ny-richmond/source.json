@@ -1,0 +1,55 @@
+{
+  "schema": "recordseal.source/v1",
+  "source_id": "nyc-acris-richmond",
+  "source_name": "NYC Open Data ACRIS Real Property Master, Legals and Parties + PLUTO parcels (Richmond County / Staten Island)",
+  "source_class": "property",
+  "jurisdiction": "US-NY-Richmond",
+  "jurisdiction_label": "Richmond County, New York (Staten Island)",
+  "state": "NY",
+  "state_fips": "36",
+  "county": "Richmond",
+  "county_fips": "36085",
+  "borough_code": "5",
+  "borough_name": "Staten Island",
+  "pluto_borough": "SI",
+  "source_version": "nyc-acris-richmond@2026-12-30",
+  "licence_record_id": null,
+  "licence_status": "terms_not_read",
+  "retrieved_at": "2026-12-30T06:41:59Z",
+  "datasets": {
+    "master": {
+      "dataset_id": "bnx9-e6tj",
+      "name": "ACRIS - Real Property Master",
+      "url": "https://data.cityofnewyork.us/d/bnx9-e6tj",
+      "resource_url": "https://data.cityofnewyork.us/resource/bnx9-e6tj.json",
+      "format": "json",
+      "update_frequency": "monthly"
+    },
+    "legals": {
+      "dataset_id": "8h5j-fqxa",
+      "name": "ACRIS - Real Property Legals",
+      "url": "https://data.cityofnewyork.us/d/8h5j-fqxa",
+      "resource_url": "https://data.cityofnewyork.us/resource/8h5j-fqxa.json",
+      "format": "json",
+      "update_frequency": "monthly"
+    },
+    "parties": {
+      "dataset_id": "636b-3b5g",
+      "name": "ACRIS - Real Property Parties",
+      "url": "https://data.cityofnewyork.us/d/636b-3b5g",
+      "resource_url": "https://data.cityofnewyork.us/resource/636b-3b5g.json",
+      "format": "json",
+      "update_frequency": "monthly"
+    },
+    "pluto": {
+      "dataset_id": "64uk-42ks",
+      "name": "Primary Land Use Tax Lot Output (PLUTO)",
+      "url": "https://data.cityofnewyork.us/d/64uk-42ks",
+      "resource_url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+      "format": "json",
+      "update_frequency": "quarterly"
+    }
+  },
+  "terms_url": "https://opendata.cityofnewyork.us/terms-conditions/",
+  "terms_note": "NYC Open Data Terms of Use; the page returned a redirect/403 from the build environment on 2026-12-30 and Socrata metadata has no license field (license is null). Attribution: Department of Finance (DOF) for ACRIS, Department of City Planning (DCP) for PLUTO. Not reviewed; no licence record yet."
+}

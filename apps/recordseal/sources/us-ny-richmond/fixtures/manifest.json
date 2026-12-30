@@ -1,0 +1,57 @@
+{
+  "schema": "recordseal.source-fixture.v1",
+  "source_id": "nyc-acris-richmond",
+  "jurisdiction": "US-NY-Richmond",
+  "county_fips": "36085",
+  "retrieved_at": "2026-12-30T06:41:59Z",
+  "note": "Real rows fetched from the NYC Open Data Socrata resource API for the four ACRIS/PLUTO datasets. Staten Island legal rows (borough 5) attach to ACRIS master documents recorded under boroughs 1/2/3 and in this sample are RPTT/RPTT&RET transfer-tax returns and one legacy MTGE; the plan master row with recorded_borough=1 is a Manhattan-only control. Parser raw_sha256 is computed over canonical JSON of each parsed row or row bundle.",
+  "datasets": [
+    {
+      "key": "master",
+      "dataset_id": "bnx9-e6tj",
+      "name": "ACRIS - Real Property Master",
+      "url": "https://data.cityofnewyork.us/resource/bnx9-e6tj.json",
+      "query": "document_id in six fixture documents",
+      "rows": 6,
+      "file": "acris-master.json",
+      "sha256": "d54164630134746d76f088c81bc25d59a98d0d1dc7404712833ac5ea9fa1ad64"
+    },
+    {
+      "key": "legals",
+      "dataset_id": "8h5j-fqxa",
+      "name": "ACRIS - Real Property Legals",
+      "url": "https://data.cityofnewyork.us/resource/8h5j-fqxa.json",
+      "query": "document_id in the same six fixture documents",
+      "rows": 11,
+      "file": "acris-legals.json",
+      "sha256": "c7720a3af943fb2f8e422f900368e938b4a7c385fcddefc30f275069813ea827"
+    },
+    {
+      "key": "parties",
+      "dataset_id": "636b-3b5g",
+      "name": "ACRIS - Real Property Parties",
+      "url": "https://data.cityofnewyork.us/resource/636b-3b5g.json",
+      "query": "document_id in the same six fixture documents",
+      "rows": 15,
+      "file": "acris-parties.json",
+      "sha256": "89e9831a945e109ae068790ba1eed8d62fbf7234b11d675fa109ebc957c8b4ea"
+    },
+    {
+      "key": "pluto",
+      "dataset_id": "64uk-42ks",
+      "name": "Primary Land Use Tax Lot Output (PLUTO)",
+      "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+      "query": "borough='SI' AND ((block='525' AND lot IN('17','20','35','36')) OR (block='4420' AND lot='69') OR (block='3271' AND lot='24')), plus one borough='BK' control (block='5672', lot='56')",
+      "rows": 7,
+      "file": "pluto-parcels.json",
+      "sha256": "ddefcadada30c3618099bc4aa556e8aa8841e14772ce19782d9b22624e0e7486"
+    }
+  ],
+  "counts": {
+    "counts_on_2026_12_30": {
+      "acris_legals_borough_5": 211227,
+      "acris_master_recorded_borough_5": 0,
+      "pluto_borough_SI": 125884
+    }
+  }
+}
