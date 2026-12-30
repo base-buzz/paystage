@@ -1,12 +1,15 @@
 # Cloudflare Worker for the RecordSeal API.
 #
 # Secrets are set out of band and never live in this file:
-#   npx wrangler secret put RECORDSEAL_RECEIPT_SECRET
+#   npx wrangler secret put RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8   # Ed25519 PKCS#8, base64/PEM
 # Optional:
-#   npx wrangler secret put RECORDSEAL_RECEIPT_KID
+#   npx wrangler secret put RECORDSEAL_RECEIPT_KID                 # default recordseal-receipt-v1
+#   npx wrangler secret put RECORDSEAL_RECEIPT_RETIRED_JWKS        # optional JSON array of retired public JWKs
 # Stripe prepaid credit checkout (test-mode or live key; webhook signing secret):
 #   npx wrangler secret put RECORDSEAL_STRIPE_SECRET_KEY
 #   npx wrangler secret put RECORDSEAL_STRIPE_WEBHOOK_SECRET
+# Licence rows (optional, fail closed): create a KV namespace and bind it as
+# RECORDSEAL_LICENCES with rows keyed licence:<licence_id>.
 #
 # The key store is the RECORDSEAL_KEYS Durable Object namespace: one Durable Object per
 # key hash (idFromName(sha256(key))). The object holds the account record and performs
