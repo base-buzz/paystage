@@ -5,10 +5,13 @@
  *   npm run smoke                 # expects a dev server on http://127.0.0.1:8787
  *   npm run smoke -- --url http://127.0.0.1:8787
  *
- * It exercises the same three calls a human or an agent makes: health, trial key,
- * query. It needs no secret: a local `wrangler dev` supplies its own dev secret, and
- * the smoke only checks that the receipt is present and shaped, not that it verifies.
+ * It exercises the same calls a human or an agent makes: health, the public JWKS,
+ * trial key, query, and receipt verification. It needs no secret: a local
+ * `wrangler dev` supplies the signing key from .dev.vars, and the smoke verifies the
+ * returned receipt against the published Ed25519 JWKS.
  */
+
+import { verifyReceipt } from "../src/receipt.js";
 
 const argUrl = process.argv.indexOf("--url");
 const BASE = (argUrl >= 0 ? process.argv[argUrl + 1] : process.env.RECORDSEAL_API_URL || "http://127.0.0.1:8787").replace(/\/+$/, "");
@@ -23,7 +26,13 @@ async function main() {
   if (!health.ok) fail(`GET /health -> ${health.status}`);
   const healthBody = await health.json();
   if (healthBody.ok !== true) fail("health body is not ok");
+  if (healthBody.receipt?.alg !== "EdDSA") fail(`receipt alg ${healthBody.receipt?.alg}, expected EdDSA`);
   console.log(`smoke: health ok — contract ${healthBody.contract.answer_schema}, receipt ${healthBody.receipt.alg}`);
+
+  const jwksRes = await fetch(`${BASE}/.well-known/recordseal-receipt-key.json`);
+  if (!jwksRes.ok) fail(`GET /.well-known/recordseal-receipt-key.json -> ${jwksRes.status}`);
+  const jwks = await jwksRes.json();
+  if (!Array.isArray(jwks.keys) || jwks.keys.length === 0) fail("JWKS is empty — no signing key is published");
 
   const trial = await fetch(`${BASE}/v1/keys/trial`, {
     method: "POST",
@@ -47,14 +56,25 @@ async function main() {
   if (answer.answer?.conclusion !== null) fail("conclusion must be null");
   if (answer.credits_remaining !== 49) fail(`credits_remaining ${answer.credits_remaining}, expected 49`);
   const receipt = answer._provenance;
-  if (!receipt || receipt.signature?.alg !== "HMAC-SHA256" || !/^[0-9a-f]{64}$/.test(receipt.signature?.value ?? "")) {
-    fail("receipt is missing or unsigned");
+  if (!receipt || receipt.signature?.alg !== "EdDSA" || typeof receipt.jws !== "string") {
+    fail("receipt is missing or not an EdDSA JWS");
   }
+  const problems = await verifyReceipt(receipt, answer.answer, jwks);
+  if (problems.length > 0) fail(`receipt did not verify: ${problems.join("; ")}`);
   console.log(
     `smoke: query ok — status ${answer.answer.status}, ${answer.answer.facts.length} facts, ` +
       `${answer.answer.coverage.checked_sources.length} checked / ${answer.answer.coverage.unchecked_sources.length} unchecked, ` +
-      `receipt ${receipt.rid} (${receipt.signature.alg})`,
+      `receipt ${receipt.rid} (${receipt.signature.alg}, verified against JWKS)`,
   );
+
+  const balanceResponse = await fetch(`${BASE}/v1/credits/balance`, {
+    headers: { authorization: `Bearer ${trialBody.api_key}` },
+  });
+  if (balanceResponse.status !== 200) fail(`GET /v1/credits/balance -> ${balanceResponse.status}: ${await balanceResponse.text()}`);
+  const balance = await balanceResponse.json();
+  if (balance.credits_remaining !== 49) fail(`balance credits_remaining ${balance.credits_remaining}, expected 49`);
+  if (!Array.isArray(balance.ledger) || balance.ledger.length !== 2) fail("balance ledger should hold the trial grant and one query debit");
+  console.log(`smoke: balance ok — ${balance.credits_remaining} credits, ${balance.ledger.length} ledger entries`);
   console.log("smoke: PASS");
 }
 

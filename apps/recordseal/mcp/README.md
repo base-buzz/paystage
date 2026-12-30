@@ -55,7 +55,8 @@ No data source is ingested yet, so a query returns:
     "sources": [],
     "coverage": { "checked_sources": [], "unchecked_sources": ["…"], "limitations": ["…"] },
     "licence_check": { "status": "no-sources-checked", "sources": [] },
-    "signature": { "alg": "HMAC-SHA256", "kid": "hmac-v1", "value": "…" }
+    "signature": { "alg": "EdDSA", "kid": "recordseal-receipt-v1", "value": "…" },
+    "jws": "…"
   }
 }
 ```
@@ -103,8 +104,11 @@ a network failure. The client never puts the key in an error message.
 ## What is not done
 
 - Not published. `npm publish` is the operator's step after the API is live.
-- The API has no data ingestion, no Stripe top-up and no stored licence checks; see
+- The API has no data ingestion and no stored licence checks; its Stripe test-mode
+  checkout and per-key credit ledger are API-only (no MCP billing tool yet). See
   [../README.md](../README.md).
-- No receipt verifier is shipped here: the receipt is HMAC-SHA256 with a shared secret,
-  so verification is for a secret holder, not a public consumer. The Ed25519/JWS
-  verifier is the next step.
+- No receipt verifier is shipped here: the API signs receipts with Ed25519 as a compact
+  JWS (`alg: EdDSA`) and publishes its public JWKS at
+  `/.well-known/recordseal-receipt-key.json`; verification lives with the API
+  (`verifyReceipt(receipt, answer, jwks)` in `../api/src/receipt.js`), not in this
+  forwarding client.

@@ -13,7 +13,7 @@
 
 | Path | What |
 |---|---|
-| [api/](api/) | Cloudflare Worker: `GET /health`, `POST /v1/keys/trial`, `POST /v1/query/entity` |
+| [api/](api/) | Cloudflare Worker: `GET /health`, `GET /.well-known/recordseal-receipt-key.json`, `POST /v1/keys/trial`, `GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook`, `POST /v1/query/entity` |
 | [api/schema/answer.v1.schema.json](api/schema/answer.v1.schema.json) | The locked v1 answer/receipt contract |
 | [mcp/](mcp/) | `@recordseal/mcp-server` — stdio MCP server with two tools calling the API |
 
@@ -23,11 +23,13 @@
    ```sh
    cd apps/recordseal/api
    npm install
-   printf 'RECORDSEAL_RECEIPT_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars   # gitignored, 32+ chars
+   # Throwaway Ed25519 signing key (PKCS#8 DER, base64); gitignored, never commit it.
+   printf 'RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8=%s\n' \
+     "$(openssl genpkey -algorithm ED25519 -outform DER | base64 -w0)" > .dev.vars
    npx wrangler dev
    ```
 2. **Check it end to end:** `npm run smoke` (uses `http://127.0.0.1:8787`, spends one
-   trial credit, checks the receipt shape).
+   trial credit, fetches the public JWKS and verifies the Ed25519 JWS receipt).
 3. **Use the MCP server against that local API:**
    ```sh
    cd apps/recordseal/mcp
@@ -42,18 +44,19 @@
 
 Prerequisites: the `recordseal.app` zone (already active).
 
-1. **Create the key store once** — this is the durable store the trial keys live in:
+1. **Set the Ed25519 receipt signing key** (never commit it):
    ```sh
-   cd apps/recordseal/api
-   npx wrangler kv namespace create RECORDSEAL_KEYS
+   openssl genpkey -algorithm ED25519 -outform DER | base64 -w0 | npx wrangler secret put RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8
+   npx wrangler secret put RECORDSEAL_RECEIPT_KID      # optional, default recordseal-receipt-v1
    ```
-   Put the printed `id` and `preview_id` into `wrangler.toml`, replacing the all-zero
-   placeholders. A deploy with the placeholders fails on purpose rather than silently
-   creating a second store.
-2. **Set the receipt secret** (never commit it):
+   Production is planned to hold the private key on the Z440 signer; this Worker-side
+   secret is for local/dev or staged use. With no valid key, `/health` reports
+   `receipt.configured: false`, a query returns `503 receipt_signing_unavailable` and
+   no credit is spent.
+2. **Set Stripe secrets when billing is wanted** (test mode or live; never commit):
    ```sh
-   npx wrangler secret put RECORDSEAL_RECEIPT_SECRET   # 32+ chars; e.g. openssl rand -hex 32
-   npx wrangler secret put RECORDSEAL_RECEIPT_KID      # optional, default hmac-v1
+   npx wrangler secret put RECORDSEAL_STRIPE_SECRET_KEY
+   npx wrangler secret put RECORDSEAL_STRIPE_WEBHOOK_SECRET
    ```
 3. **Deploy:**
    ```sh
@@ -63,12 +66,12 @@ Prerequisites: the `recordseal.app` zone (already active).
    deploy creates the API's DNS record in the existing zone and issues the certificate.
    `workers_dev = false`: there is no alternate workers.dev URL. No DNS record exists
    before this deploy, and this branch did not create one.
-4. **Verify after deploy:**
+3. **Verify after deploy:**
    ```sh
    curl -s https://api.recordseal.app/health
    npm run smoke -- --url https://api.recordseal.app
    ```
-5. **Only after it is live:** update the landing/`llms.txt` copy to say so, and publish
+4. **Only after it is live:** update the landing/`llms.txt` copy to say so, and publish
    `@recordseal/mcp-server` through the operator's release path. Neither was done here.
    The landing copy was deliberately left pre-launch.
 
@@ -76,9 +79,13 @@ Prerequisites: the `recordseal.app` zone (already active).
 
 | Name | Kind | Needed for | Notes |
 |---|---|---|---|
-| `RECORDSEAL_KEYS` | KV binding (in `wrangler.toml`) | trial issuance, query auth | Holds account records keyed by SHA-256 of the key. The plaintext key is never stored. |
-| `RECORDSEAL_RECEIPT_SECRET` | Worker secret | `POST /v1/query/entity` | HMAC-SHA256 signing key. Fewer than 16 characters counts as unconfigured; use 32+. Missing → `/health` reports `receipt.configured: false`, query returns 503, no credit is spent. |
-| `RECORDSEAL_RECEIPT_KID` | Worker secret or var, optional | receipt `signature.kid` | Defaults to `hmac-v1`. |
+| `RECORDSEAL_KEYS` | Durable Object namespace (in `wrangler.toml`) | trial issuance, query auth, atomic credit spend | One object per key hash holds the account record; `KeyStore.consume` spends a credit in a storage transaction and `KeyStore.purchase` credits a paid top-up once. The plaintext key is never stored. |
+| `RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8` | Worker secret | `POST /v1/query/entity` | Ed25519 PKCS#8 private key, base64/base64url DER or PEM. Missing or invalid → `/health` reports `receipt.configured: false`, query returns `503 receipt_signing_unavailable`, no credit is spent. |
+| `RECORDSEAL_RECEIPT_KID` | Worker secret or var, optional | receipt `signature.kid` / JWS `kid` | Defaults to `recordseal-receipt-v1`. |
+| `RECORDSEAL_RECEIPT_RETIRED_JWKS` | var, optional | `/.well-known/recordseal-receipt-key.json` | JSON array (or `{ "keys": [...] }`) of retired *public* Ed25519 JWKs kept so in-lifetime receipts keep verifying after rotation. |
+| `RECORDSEAL_LICENCES` | KV binding, optional | `POST /v1/query/entity` licence gate | Licence rows keyed `licence:<licence_id>`. With no binding or no row, any contributing source is blocked `503 licence_check_failed`; no credit is spent and no receipt is signed. |
+| `RECORDSEAL_STRIPE_SECRET_KEY` | Worker secret | checkout, 402 top-up | Stripe secret key (`sk_test_…`/`rk_test_…` = test mode). Never logged or returned. |
+| `RECORDSEAL_STRIPE_WEBHOOK_SECRET` | Worker secret | webhook | `whsec_…` signing secret for `POST /v1/credits/webhook`. |
 | `RECORDSEAL_ALLOWED_ORIGINS` | var, optional | browser CORS | Comma list of origins (or `*`). Empty = no CORS headers. API clients and the MCP server do not need it. |
 
 MCP server: `RECORDSEAL_API_URL` (default `https://api.recordseal.app`, which is not
@@ -90,39 +97,46 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
   `incomplete-coverage`, `facts` is `[]`, and every source class is listed as unchecked.
   The answer never says "safe", "clear", "free of liens" or "safe to dispatch" —
   `answer.conclusion` is always `null`.
-- **Stripe billing / top-up.** Trial keys are free and the 50 credits decrement. A zero
-  balance returns 402 `insufficient_credits` with **no** `X-Topup-Url`; "1 credit =
-  $0.01" is the planned price, not a current offer.
-- **Licence checks against stored records.** The licence gate from the plan is
-  implemented in `api/src/licence.js` and tested against unapproved/expired rows, but no
-  `recordseal_license_checks` table or row exists, so no source can contribute and the
-  receipt says `licence_check.status: "no-sources-checked"`. No terms have been saved or
-  reviewed.
+- **Stripe live-mode billing.** Test-mode prepaid USD checkout, the signed webhook
+  fulfillment, the per-key credit ledger and the balance endpoint are implemented and
+  tested offline against a fake Stripe API. No live Stripe key is configured and no
+  real payment has been taken; `1 credit = $0.01` is the implemented price. A zero
+  balance returns 402 `insufficient_credits` with an `X-Topup-Url` only when a Stripe
+  key is configured.
+- **Licence checks against stored records.** The fail-closed licence gate from the
+  plan is implemented in `api/src/licence.js` (missing, unclear, expired, past-review,
+  unapproved or terms-hash-changed rows block both the receipt and the paid answer) and
+  reads rows from the optional `RECORDSEAL_LICENCES` binding. No `recordseal_license_checks`
+  table or row exists yet, so no source can contribute and the receipt says
+  `licence_check.status: "no-sources-checked"`. No terms have been saved or reviewed.
 - **The other planned endpoints:** `/v1/synthesize`, `/v1/bounty`, `/v1/watchdogs`.
-- **A publicly verifiable signature.** The receipt is HMAC-SHA256 with a shared secret,
-  as specified for this build. It proves to a secret holder that the issuer signed the
-  payload; it is not a public-key attestation and there is no JWKS. The plan's
-  Ed25519/JWS signer is the next step and keeps the payload shape.
-- **Hard trial controls.** No rate limiting, no abuse controls, no per-email limit
-  (email is accepted, validated if present, and not stored), and KV is eventually
-  consistent — two concurrent queries from different locations can both read the same
-  balance. Acceptable for a 50-credit trial; move to D1 or a Durable Object before it is
-  a paid product.
+- **A public verifier UI/client.** Receipts are signed with Ed25519 as a compact JWS
+  (`alg: EdDSA`) and the public JWKS is served at
+  `GET /.well-known/recordseal-receipt-key.json`; `verifyReceipt(receipt, answer, jwks)`
+  in `api/src/receipt.js` verifies them. The signature proves the issuer signed the
+  payload, not that the source data are true or complete.
+- **Hard trial controls.** No rate limiting, no abuse controls, and no per-email limit
+  (email is accepted, validated if present, and not stored). Credit consumption is
+  atomic per key in a Durable Object, so concurrent queries cannot over-spend the
+  50-credit trial; a paid product still needs rate limiting and billing.
 
 ## Tests run (2026-12-30)
 
-- `cd apps/recordseal/api && npm test` — 22 tests: health, trial issuance and
-  validation, auth (missing/unknown/malformed/revoked), request validation, query shape
-  against the committed JSON Schema, credit spend and 402, receipt signature and
-  tamper/expiry/digest checks, licence gate, canonical JSON.
+- `cd apps/recordseal/api && npm test` — 40 tests: health (EdDSA + Stripe booleans),
+  trial issuance and validation, auth (missing/unknown/malformed/revoked), request
+  validation, query shape against the committed JSON Schema, credit spend, 50-credit
+  exhaustion, concurrent no-over-spend and 402, per-key ledger and balance, test-mode
+  Stripe checkout and signed webhook fulfillment/idempotency, Ed25519 JWS receipt
+  sign/verify, JWKS publication, tamper/expiry/digest/alg/kid checks, licence gate
+  (missing/unclear/expired/unapproved/terms-hash-changed), canonical JSON.
 - `cd apps/recordseal/mcp && npm test` — 12 tests: client request shape, bearer header,
   missing key, API errors, network errors, MCP `tools/list`, both tools through the SDK,
   missing-key and 402 tool errors.
-- Local end-to-end: `wrangler dev` + `api` smoke (`smoke: PASS`) and the MCP stdio
-  server answering `initialize` and `tools/list`.
+- Not re-run here: a live `wrangler dev` + `npm run smoke`; the smoke script's JWKS
+  check and `verifyReceipt` call are exercised by the tests, not against a local Worker.
 
 ## Not done by this change
 
 No deploy, no DNS change and no npm publish. No spending, and no secret value is in a
-committed file: the test secret and the throwaway `.dev.vars` used for local smoke
-testing are local values only.
+committed file: the Ed25519 test key pair is generated per test run in memory and never
+committed.
