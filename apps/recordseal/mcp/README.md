@@ -19,7 +19,7 @@ RECORDSEAL_API_URL=http://127.0.0.1:8787 node src/cli.js
 
 | Tool | What it does | Cost |
 |---|---|---|
-| `recordseal_trial_key` | `POST /v1/keys/trial` — issues a trial key, 50 credits, no card. The key is shown once; the API stores only its hash. | free |
+| `get_trial_key` | `POST /v1/keys/trial` — issues a trial key, 50 credits, no card. The key is returned once and written to a local file with mode `0600` (default `~/.recordseal/api_key`); the API stores only its hash. | free |
 | `recordseal_query_entity` | `POST /v1/query/entity` — returns the locked answer/receipt contract for one entity. | 1 credit |
 
 Both tools are `readOnlyHint: false` (one creates a key, one spends a credit) and
@@ -71,6 +71,7 @@ never a safety, lien-free, credit, eligibility or dispatch verdict.
 |---|---|---|
 | `RECORDSEAL_API_URL` | `https://api.recordseal.app` (live) | API origin. Point at `http://127.0.0.1:8787` for a local `wrangler dev`. |
 | `RECORDSEAL_API_KEY` | none | Trial key used by `recordseal_query_entity` when the tool call does not pass `api_key`. |
+| `RECORDSEAL_KEY_FILE` | `~/.recordseal/api_key` | Where `get_trial_key` writes the issued key (plain text, mode `0600`; parent directory created `0700`). |
 
 An MCP host entry looks like:
 
@@ -97,8 +98,9 @@ npm test        # node --test tests/*.test.mjs — no network
 ```
 
 The tests drive the MCP server through the SDK's handler with a fake `fetch`: tool
-listing, both tools, the bearer header, a missing key (no network call), an API 402 and
-a network failure. The client never puts the key in an error message.
+listing, both tools, the bearer header, a missing key (no network call), an API 402, a
+network failure, and `get_trial_key` writing the key to a `0600` file. The client never
+puts the key in an error message.
 
 ## What is not done
 

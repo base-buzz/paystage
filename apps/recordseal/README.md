@@ -115,9 +115,9 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
   validation, auth (missing/unknown/malformed/revoked), request validation, query shape
   against the committed JSON Schema, credit spend and 402, receipt signature and
   tamper/expiry/digest checks, licence gate, canonical JSON.
-- `cd apps/recordseal/mcp && npm test` — 12 tests: client request shape, bearer header,
+- `cd apps/recordseal/mcp && npm test` — 14 tests: client request shape, bearer header,
   missing key, API errors, network errors, MCP `tools/list`, both tools through the SDK,
-  missing-key and 402 tool errors.
+  `get_trial_key` saving the key to a `0600` file, missing-key and 402 tool errors.
 - Local end-to-end: `wrangler dev` + `api` smoke (`smoke: PASS`) and the MCP stdio
   server answering `initialize` and `tools/list`.
 

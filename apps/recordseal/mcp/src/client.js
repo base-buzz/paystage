@@ -76,7 +76,7 @@ export async function queryEntity({ entity, id, jurisdiction, api_key: apiKeyOve
   const apiKey = apiKeyOverride ?? options.apiKey ?? process.env.RECORDSEAL_API_KEY;
   if (!apiKey) {
     throw new RecordSealApiError(
-      "No API key. Set RECORDSEAL_API_KEY, pass api_key, or call recordseal_trial_key once to obtain one.",
+      "No API key. Set RECORDSEAL_API_KEY, pass api_key, or call get_trial_key once to obtain one.",
       { code: "missing_api_key" },
     );
   }

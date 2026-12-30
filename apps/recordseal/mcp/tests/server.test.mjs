@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { createMcpHandler } from "@modelcontextprotocol/server";
@@ -39,8 +41,8 @@ const SAMPLE_ANSWER = {
  * Mirrors packages/mcp/tests/tools.test.ts: the handler streams over SSE, so the frame
  * is read from the `data:` line.
  */
-async function rpc(fetchImpl, method, params) {
-  const handler = createMcpHandler(() => createServer({ apiUrl: "http://127.0.0.1:8787", fetch: fetchImpl }));
+async function rpc(fetchImpl, method, params, options = {}) {
+  const handler = createMcpHandler(() => createServer({ apiUrl: "http://127.0.0.1:8787", fetch: fetchImpl, ...options }));
   const res = await handler.fetch(
     new Request("http://localhost/mcp", {
       method: "POST",
@@ -70,11 +72,20 @@ function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
+/** A writable temp dir: os.tmpdir() when allowed, else beside the test file. */
+function tempDir() {
+  try {
+    return mkdtempSync(join(tmpdir(), "recordseal-key-"));
+  } catch {
+    return mkdtempSync(join(import.meta.dirname, "tmp-recordseal-key-"));
+  }
+}
+
 test("tools/list advertises the two RecordSeal tools with honest annotations", async () => {
   const { fetchImpl } = fakeFetch(() => jsonResponse(200, {}));
   const response = await rpc(fetchImpl, "tools/list", {});
   const names = response.result.tools.map((tool) => tool.name);
-  assert.deepEqual(names.sort(), ["recordseal_query_entity", "recordseal_trial_key"].sort());
+  assert.deepEqual(names.sort(), ["get_trial_key", "recordseal_query_entity"].sort());
   for (const tool of response.result.tools) {
     assert.equal(tool.annotations.readOnlyHint, false, `${tool.name} spends or creates state, so it is not read-only`);
     assert.equal(tool.annotations.destructiveHint, false);
@@ -83,21 +94,71 @@ test("tools/list advertises the two RecordSeal tools with honest annotations", a
   }
 });
 
-test("recordseal_trial_key posts to the trial endpoint and returns the key", async () => {
+test("get_trial_key posts to the trial endpoint, returns the key once and writes it to a 0600 file", async () => {
+  const key = `rsk_${"d".repeat(48)}`;
   const { calls, fetchImpl } = fakeFetch((url) => {
     assert.equal(url, "http://127.0.0.1:8787/v1/keys/trial");
-    return jsonResponse(201, { api_key: `rsk_${"d".repeat(48)}`, credits: 50, trial: true });
+    return jsonResponse(201, { api_key: key, credits: 50, trial: true });
   });
-  const response = await rpc(fetchImpl, "tools/call", {
-    name: "recordseal_trial_key",
-    arguments: { email: "agent@example.com", use_case: "test" },
-  });
-  assert.equal(response.result.isError, undefined);
-  const payload = JSON.parse(response.result.content[0].text);
-  assert.equal(payload.credits, 50);
-  assert.match(payload.api_key, /^rsk_[0-9a-f]{48}$/);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].init.headers.authorization, undefined);
+  const dir = tempDir();
+  const keyFile = join(dir, "nested", "api_key");
+  try {
+    const response = await rpc(
+      fetchImpl,
+      "tools/call",
+      { name: "get_trial_key", arguments: { email: "agent@example.com", use_case: "test" } },
+      { keyFile },
+    );
+    assert.equal(response.result.isError, undefined);
+    const payload = JSON.parse(response.result.content[0].text);
+    assert.equal(payload.credits, 50);
+    assert.match(payload.api_key, /^rsk_[0-9a-f]{48}$/);
+    assert.equal(payload.saved_to, keyFile);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].init.headers.authorization, undefined);
+    assert.deepEqual(calls[0].body, { email: "agent@example.com", use_case: "test" });
+
+    // The key is written locally as plain text and the file is readable only by its owner.
+    assert.equal(readFileSync(keyFile, "utf8"), `${key}\n`);
+    assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+    assert.equal(statSync(join(dir, "nested")).mode & 0o777, 0o700);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("get_trial_key tightens the mode of an existing key file to 0600", async () => {
+  const key = `rsk_${"c".repeat(48)}`;
+  const { fetchImpl } = fakeFetch(() => jsonResponse(201, { api_key: key, credits: 50, trial: true }));
+  const dir = tempDir();
+  const keyFile = join(dir, "api_key");
+  try {
+    writeFileSync(keyFile, "old", { mode: 0o644 });
+    chmodSync(keyFile, 0o644);
+    const response = await rpc(fetchImpl, "tools/call", { name: "get_trial_key", arguments: {} }, { keyFile });
+    assert.equal(response.result.isError, undefined);
+    assert.equal(readFileSync(keyFile, "utf8"), `${key}\n`);
+    assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("get_trial_key does not write a file when the trial endpoint fails", async () => {
+  const { fetchImpl } = fakeFetch(() =>
+    jsonResponse(503, { error: { code: "storage_unavailable", message: "Key storage is not configured." } }),
+  );
+  const dir = tempDir();
+  const keyFile = join(dir, "api_key");
+  try {
+    const response = await rpc(fetchImpl, "tools/call", { name: "get_trial_key", arguments: {} }, { keyFile });
+    assert.equal(response.result.isError, true);
+    const payload = JSON.parse(response.result.content[0].text);
+    assert.equal(payload.error.status, 503);
+    assert.throws(() => statSync(keyFile), /ENOENT/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("recordseal_query_entity forwards the key and returns the answer with its receipt", async () => {
