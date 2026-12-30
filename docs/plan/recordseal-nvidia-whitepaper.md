@@ -98,11 +98,14 @@ its licence row; `validateGraphTraceability` fails the build if that chain break
 
 The deterministic baseline uses name/address blocking keys and lexical similarity. The
 NVIDIA NIM PoC (row #2197) embeds company and owner names and addresses with a hosted
-NIM embedding model (`nvidia/nemotron-3.5-embed-1b`), uses sign-bit LSH for candidate
-blocking and scores candidate pairs by cosine similarity. Embeddings are cached in
-SQLite keyed by model, input type and text hash; retries honour `Retry-After`; result
-files are deterministic and contain no timestamps or credentials. The script can run
-offline against a mock NIM server for tests.
+NIM embedding model (`nvidia/nemotron-3.5-embed-1b`), blocks candidate pairs with
+deterministic sign-bit LSH over mean-centred embedding coordinates (16 bands × 16 bits)
+and scores candidates by cosine similarity (0.65 × name + 0.35 × address when both
+fields exist, match threshold 0.82). Embeddings are cached in SQLite keyed by model,
+input type and text hash; retries honour `Retry-After`; result files are deterministic
+and contain no timestamps or credentials. The script runs offline against a mock NIM
+server for tests, and `--dry-run` validates the three staged slices (1,000 NY records,
+743 CourtListener party mentions, 500 Chicago addresses) against the manifest hashes.
 
 ### 3.4 RAPIDS cuDF benchmark
 
@@ -186,8 +189,17 @@ As of 2026-12-30 the NIM embedding matcher (row #2197) and the RAPIDS cuDF-vs-pa
 benchmark (row #2198) are in progress. This draft therefore makes **no** NIM embedding
 accuracy/latency claim and **no** cuDF speed-up claim. The only measured benchmark
 results in this draft are the CPU entity-resolution precision/recall numbers in §4.1.
-The NIM and RAPIDS numbers will be added, with hardware and dataset sizes, before this
-paper is published.
+
+For NIM specifically, the script, cache, backoff, blocking, scoring and offline tests
+are complete (#2197), but the live hosted embedding call is blocked by the NVIDIA
+account's function access: `GET /v1/models` returns 200 with `NVIDIA_API_KEY`, while on
+2026-12-30 `nvidia/nemotron-3.5-embed-1b` and `nvidia/nemotron-3.5-embed-8b` returned
+HTTP 400 `DEGRADED function cannot be invoked` (one call timed out), and
+`nvidia/nv-embedqa-mistral-7b-v2`, `nvidia/llama-3.2-nv-embedqa-1b-v1`,
+`nvidia/embed-qa-4` and `snowflake/arctic-embed-l` returned HTTP 404 `Not found for
+account`. No live NIM matches file exists; the pipeline is verified only against a local
+mock NIM server. The NIM and RAPIDS numbers will be added, with hardware and dataset
+sizes, before this paper is published.
 
 ## 5. Provenance model
 
@@ -254,7 +266,7 @@ run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
 | Exact-identifier graph, aliases, candidates, licence gate | Implemented and tested (#2165) |
 | Precision/recall numbers in §4.1 | Measured on 200-entity hand-checked sample (#2166) |
 | NIM synthesis + RAPIDS reranking code path | Implemented and tested with mocks (#2172); not deployed |
-| NIM embedding matcher | Script in progress (#2197); no benchmark result yet |
+| NIM embedding matcher | Implemented and offline-tested (#2197); live hosted embedding blocked by account access (HTTP 400 DEGRADED / 404); no benchmark result yet |
 | RAPIDS cuDF vs pandas speed-up | Benchmark in progress (#2198); no result yet |
 | HMAC-SHA256 receipt | Implemented and live in the Worker contract |
 | Ed25519/JWS public verifier | Planned |
@@ -275,6 +287,8 @@ before any public release.
   (branch #2166; `metrics.json`, `README.md`).
 - Synthesis layer: `apps/recordseal/api/src/synthesis.js` and `apps/recordseal/api/README.md`
   (branch #2172).
+- NIM embedding matcher and live-access status: `apps/recordseal/poc/README.md`,
+  `apps/recordseal/poc/nim_match.py` (branch #2197).
 - Receipt contract: `apps/recordseal/api/src/receipt.js`,
   `apps/recordseal/api/schema/answer.v1.schema.json`.
 - Live contract probe: `GET https://api.recordseal.app/health` returned HTTP 200 on
