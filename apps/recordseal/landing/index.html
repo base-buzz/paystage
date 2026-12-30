@@ -75,7 +75,7 @@
         </svg>
         <span class="truncate">
           <span class="block text-[15px] font-semibold tracking-tight text-white">RecordSeal</span>
-          <span class="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">(v1.4 · API in preparation)</span>
+          <span class="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">(v1.4 · trial available)</span>
         </span>
       </a>
 
@@ -109,7 +109,7 @@
   <main id="main">
     <div class="border-b border-emerald-400/20 bg-emerald-400/[0.06]">
       <p class="mx-auto max-w-7xl px-5 py-2.5 text-xs leading-5 text-emerald-100 sm:px-8">
-        <span class="font-semibold">Pre-launch:</span> the v1.4 API, MCP server and trial keys are in preparation and not yet available. Access is being prepared for evaluation customers — email <a class="underline decoration-emerald-400/50 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a>.
+        <span class="font-semibold">Trial available:</span> the v1.4 API is live at api.recordseal.app — trial keys (50 credits, no card) are issued programmatically at POST /v1/keys/trial. The MCP server is published as @recordseal/mcp-server. Access is being prepared for evaluation customers — email <a class="underline decoration-emerald-400/50 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a>.
       </p>
     </div>
 
@@ -141,14 +141,14 @@
               </div>
             </div>
             <div id="code-mcp" data-code-panel="mcp" class="scrollbar-thin overflow-x-auto px-4 py-4">
-              <pre class="font-mono text-[12.5px] leading-6 text-emerald-200"><code>npx @recordseal/mcp-server   # planned — not yet published</code></pre>
+              <pre class="font-mono text-[12.5px] leading-6 text-emerald-200"><code>npx @recordseal/mcp-server   # published — trial key flow in the README</code></pre>
             </div>
             <div id="code-curl" data-code-panel="curl" class="hidden scrollbar-thin overflow-x-auto px-4 py-4">
-              <pre class="font-mono text-[12.5px] leading-6 text-cyan-200"><code>curl -X POST https://api.recordseal.app/v1/keys/trial   # planned — not yet available</code></pre>
+              <pre class="font-mono text-[12.5px] leading-6 text-cyan-200"><code>curl -X POST https://api.recordseal.app/v1/keys/trial   # live — 50 credits, no card available</code></pre>
             </div>
           </div>
           <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-            <span><span class="text-slate-300">Planned 50-credit trial</span> · no credit card</span>
+            <span><span class="text-slate-300">50-credit trial</span> · no credit card</span>
             <span class="hidden h-3 w-px bg-line sm:inline-block"></span>
             <span>Planned prepaid USD via Stripe · <span class="font-mono">1 credit = $0.01</span></span>
           </p>
@@ -235,7 +235,7 @@
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] font-mono text-xs text-cyan-300">02</div>
             <h3 class="mt-5 text-[16px] font-semibold text-white">Zero-Friction Agent Onboarding</h3>
-            <p class="mt-3 text-sm leading-6 text-slate-400">A planned 50-credit trial key is designed to be provisioned programmatically, prove value to the operator, and surface a 1-click Stripe USD top-up link (HTTP 402) when balances run low. The trial endpoint is in preparation.</p>
+            <p class="mt-3 text-sm leading-6 text-slate-400">A 50-credit trial key is provisioned programmatically, prove value to the operator, and surface a 1-click Stripe USD top-up link (HTTP 402) when balances run low. The trial endpoint is in preparation.</p>
           </article>
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] font-mono text-xs text-emerald-300">03</div>
@@ -299,7 +299,7 @@
             <p class="mt-3 font-mono text-[10px] text-emerald-300/80">REST + MCP · per-call credits</p>
           </article>
         </div>
-        <p class="mt-5 text-[11px] leading-5 text-slate-600">Coverage and latency figures describe the planned v1.4 service; the planned design uses NVIDIA NIM microservices for extraction, NVIDIA RAPIDS cuDF for entity resolution, and AWS GPU infrastructure.</p>
+        <p class="mt-5 text-[11px] leading-5 text-slate-600">Coverage and latency figures describe the v1.4 service; the design uses NVIDIA NIM microservices for extraction, NVIDIA RAPIDS cuDF for entity resolution, and AWS GPU infrastructure.</p>
       </div>
     </section>
 
@@ -310,22 +310,22 @@
           <div class="min-w-0">
             <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Build against it</p>
             <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">API &amp; MCP</h2>
-            <p class="mt-4 text-sm leading-6 text-slate-400">The planned v1.4 API will have four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is in preparation and not yet available; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
+            <p class="mt-4 text-sm leading-6 text-slate-400">The v1.4 API has four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is in preparation and not yet available; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
 
             <div class="mt-7 rounded-2xl border border-line bg-[#0B1220] p-5">
-              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Authentication &amp; self-onboarding (planned)</h3>
-              <p class="mt-3 text-sm leading-6 text-slate-400"><code class="font-mono text-cyan-200">POST /v1/keys/trial</code> is planned to issue a trial API key with <strong class="text-white">50 credits</strong> and no credit card. Self-service issuance is not yet available. Planned requests send the key as <code class="font-mono text-slate-300">Authorization: Bearer &lt;api_key&gt;</code>.</p>
-              <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-200/80">Planned request — not yet available</p>
+              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Authentication &amp; self-onboarding</h3>
+              <p class="mt-3 text-sm leading-6 text-slate-400"><code class="font-mono text-cyan-200">POST /v1/keys/trial</code> issues a trial API key with <strong class="text-white">50 credits</strong> and no credit card. Self-service issuance is not yet available. Planned requests send the key as <code class="font-mono text-slate-300">Authorization: Bearer &lt;api_key&gt;</code>.</p>
+              <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-200/80">Live request</p>
               <div class="mt-2 overflow-x-auto rounded-lg border border-line bg-ink p-4">
                 <pre class="font-mono text-[11px] leading-5 text-slate-300"><code>curl -X POST https://api.recordseal.app/v1/keys/trial \
   -H "Content-Type: application/json" \
   -d '{"email":"agent@example.com","use_case":"commercial real estate underwriting"}'</code></pre>
               </div>
-              <p class="mt-3 text-xs leading-5 text-slate-500">The planned operator-facing handoff: when credits run out, responses will return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-400">X-Topup-Url</code> header pointing to a Stripe USD top-up link.</p>
+              <p class="mt-3 text-xs leading-5 text-slate-500">The operator-facing handoff: when credits run out, responses will return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-400">X-Topup-Url</code> header pointing to a Stripe USD top-up link.</p>
             </div>
 
             <div class="mt-4 rounded-2xl border border-line bg-[#0B1220] p-5">
-              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">MCP install (planned)</h3>
+              <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">MCP install</h3>
               <div class="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-ink px-4 py-3">
                 <code class="truncate font-mono text-[12px] text-emerald-200">npx @recordseal/mcp-server</code>
                 <span class="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2 py-0.5 font-mono text-[10px] text-amber-200">Planned · not yet published</span>
