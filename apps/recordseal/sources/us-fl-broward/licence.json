@@ -1,0 +1,13 @@
+{
+  "licence_id": "us-fl-broward-bcpa-arcgis-2026-12-30",
+  "source_id": "us-fl-broward-bcpa",
+  "source_name": "Broward County Property Appraiser Parcel Tax Roll (BCPA GIS Team)",
+  "terms_url": "https://www.arcgis.com/home/item.html?id=21bf4b9fd62f45d6a8df52bbaa1815f3",
+  "terms_sha256": null,
+  "status": "terms_not_read",
+  "permits": {
+    "commercial_use": null,
+    "redistribution": null
+  },
+  "notes": "ArcGIS item accessInformation is BCPA GIS Team and licenseInfo says None; no readable terms page was captured (www.bcpa.net refused connections and officialrecords.broward.org returned a Cloudflare challenge HTTP 403 to the 2026-12-30 lane fetch). This row records the reference id used by raw records, not an approved licence. Nothing may be promoted until the Broward County/BCPA terms are captured and approved."
+}
