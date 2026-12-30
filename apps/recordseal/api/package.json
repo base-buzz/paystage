@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "RecordSeal API Worker: trial keys, entity queries and HMAC provenance receipts.",
+  "description": "RecordSeal API Worker: trial keys, entity queries, Ed25519 JWS provenance receipts and the licence gate.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
