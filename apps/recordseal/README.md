@@ -42,20 +42,12 @@
 
 Prerequisites: the `recordseal.app` zone (already active).
 
-1. **Create the key store once** — this is the durable store the trial keys live in:
-   ```sh
-   cd apps/recordseal/api
-   npx wrangler kv namespace create RECORDSEAL_KEYS
-   ```
-   Put the printed `id` and `preview_id` into `wrangler.toml`, replacing the all-zero
-   placeholders. A deploy with the placeholders fails on purpose rather than silently
-   creating a second store.
-2. **Set the receipt secret** (never commit it):
+1. **Set the receipt secret** (never commit it):
    ```sh
    npx wrangler secret put RECORDSEAL_RECEIPT_SECRET   # 32+ chars; e.g. openssl rand -hex 32
    npx wrangler secret put RECORDSEAL_RECEIPT_KID      # optional, default hmac-v1
    ```
-3. **Deploy:**
+2. **Deploy:**
    ```sh
    npx wrangler deploy
    ```
@@ -63,12 +55,12 @@ Prerequisites: the `recordseal.app` zone (already active).
    deploy creates the API's DNS record in the existing zone and issues the certificate.
    `workers_dev = false`: there is no alternate workers.dev URL. No DNS record exists
    before this deploy, and this branch did not create one.
-4. **Verify after deploy:**
+3. **Verify after deploy:**
    ```sh
    curl -s https://api.recordseal.app/health
    npm run smoke -- --url https://api.recordseal.app
    ```
-5. **Only after it is live:** update the landing/`llms.txt` copy to say so, and publish
+4. **Only after it is live:** update the landing/`llms.txt` copy to say so, and publish
    `@recordseal/mcp-server` through the operator's release path. Neither was done here.
    The landing copy was deliberately left pre-launch.
 
@@ -76,7 +68,7 @@ Prerequisites: the `recordseal.app` zone (already active).
 
 | Name | Kind | Needed for | Notes |
 |---|---|---|---|
-| `RECORDSEAL_KEYS` | KV binding (in `wrangler.toml`) | trial issuance, query auth | Holds account records keyed by SHA-256 of the key. The plaintext key is never stored. |
+| `RECORDSEAL_KEYS` | Durable Object namespace (in `wrangler.toml`) | trial issuance, query auth, atomic credit spend | One object per key hash holds the account record; `KeyStore.consume` spends a credit in a storage transaction. The plaintext key is never stored. |
 | `RECORDSEAL_RECEIPT_SECRET` | Worker secret | `POST /v1/query/entity` | HMAC-SHA256 signing key. Fewer than 16 characters counts as unconfigured; use 32+. Missing → `/health` reports `receipt.configured: false`, query returns 503, no credit is spent. |
 | `RECORDSEAL_RECEIPT_KID` | Worker secret or var, optional | receipt `signature.kid` | Defaults to `hmac-v1`. |
 | `RECORDSEAL_ALLOWED_ORIGINS` | var, optional | browser CORS | Comma list of origins (or `*`). Empty = no CORS headers. API clients and the MCP server do not need it. |
@@ -103,18 +95,18 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
   as specified for this build. It proves to a secret holder that the issuer signed the
   payload; it is not a public-key attestation and there is no JWKS. The plan's
   Ed25519/JWS signer is the next step and keeps the payload shape.
-- **Hard trial controls.** No rate limiting, no abuse controls, no per-email limit
-  (email is accepted, validated if present, and not stored), and KV is eventually
-  consistent — two concurrent queries from different locations can both read the same
-  balance. Acceptable for a 50-credit trial; move to D1 or a Durable Object before it is
-  a paid product.
+- **Hard trial controls.** No rate limiting, no abuse controls, and no per-email limit
+  (email is accepted, validated if present, and not stored). Credit consumption is
+  atomic per key in a Durable Object, so concurrent queries cannot over-spend the
+  50-credit trial; a paid product still needs rate limiting and billing.
 
 ## Tests run (2026-12-30)
 
-- `cd apps/recordseal/api && npm test` — 22 tests: health, trial issuance and
+- `cd apps/recordseal/api && npm test` — 24 tests: health, trial issuance and
   validation, auth (missing/unknown/malformed/revoked), request validation, query shape
-  against the committed JSON Schema, credit spend and 402, receipt signature and
-  tamper/expiry/digest checks, licence gate, canonical JSON.
+  against the committed JSON Schema, credit spend, 50-credit exhaustion, concurrent
+  no-over-spend and 402, receipt signature and tamper/expiry/digest checks, licence
+  gate, canonical JSON.
 - `cd apps/recordseal/mcp && npm test` — 12 tests: client request shape, bearer header,
   missing key, API errors, network errors, MCP `tools/list`, both tools through the SDK,
   missing-key and 402 tool errors.

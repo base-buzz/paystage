@@ -7,10 +7,11 @@
  * expiry date (the trial is a one-time allowance, not a subscription). Each query
  * decrements the balance; a zero balance is refused with HTTP 402.
  *
- * Storage is a KV namespace binding (`RECORDSEAL_KEYS`). KV is eventually consistent
- * across PoPs, so two simultaneous queries from different regions can both read the
- * same balance; for a 50-credit trial that is an acceptable over-grant, and the record
- * shape is deliberately the same if the store moves to D1 or a Durable Object later.
+ * Storage is one Durable Object per key (`RECORDSEAL_KEYS`, idFromName(sha256(key))).
+ * A Durable Object is single-threaded and its storage transaction is atomic, so the
+ * read-check-decrement-write in `KeyStore.consume` cannot let two concurrent queries
+ * spend the same credit. The record shape is deliberately simple so the store can move
+ * to a SQLite-backed Durable Object or D1 later without changing callers.
  */
 
 export const TRIAL_CREDITS = 50;
@@ -64,28 +65,96 @@ export function bearerKey(header) {
   return { state: "present", key: value };
 }
 
-/** The KV-backed store. `kv` is the Workers KV binding (get/put). */
-export function createKeyStore(kv) {
+function jsonResponse(value, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}
+
+/**
+ * Durable Object that owns one key's account record. One instance per key hash, so all
+ * reads and the atomic credit spend for a key are serialized by the runtime. It speaks
+ * the plain `fetch` interface (no RPC), so the class does not need the Workers-only
+ * `DurableObject` base class and runs unchanged under Node's test runner.
+ */
+export class KeyStore {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "invalid_request" }, 400);
+    }
+    if (body?.op === "get") return jsonResponse(await this.get(body.key_hash));
+    if (body?.op === "put") return jsonResponse(await this.put(body.record));
+    if (body?.op === "consume") return jsonResponse(await this.consume(body.key_hash, body.cost));
+    return jsonResponse({ error: "unknown_op" }, 400);
+  }
+
+  async get(keyHash) {
+    const record = await this.state.storage.get(`key:${keyHash}`);
+    return record ?? null;
+  }
+
+  async put(record) {
+    await this.state.storage.put(`key:${record.key_hash}`, record);
+    return record;
+  }
+
+  /**
+   * Atomically check the account and spend `cost` credits. The transaction is the
+   * single point where a balance changes, so concurrent queries cannot over-spend.
+   */
+  async consume(keyHash, cost) {
+    return this.state.storage.transaction(async (txn) => {
+      const storageKey = `key:${keyHash}`;
+      const record = await txn.get(storageKey);
+      if (!record) return { ok: false, status: 401, code: "unauthorized", message: "Unknown API key." };
+      if (record.revoked_at) return { ok: false, status: 401, code: "unauthorized", message: "This API key has been revoked." };
+      const spend = spendCredits(record, cost);
+      if (!spend.ok) return spend;
+      await txn.put(storageKey, spend.account);
+      return spend;
+    });
+  }
+}
+
+async function callStore(stub, payload) {
+  const request = new Request("https://key-store/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const response = await stub.fetch(request);
+  if (!response.ok) throw new Error(`key store returned ${response.status}`);
+  return response.json();
+}
+
+/** The Durable Object-backed store. `namespace` is the RECORDSEAL_KEYS binding. */
+export function createKeyStore(namespace) {
+  const stubFor = (keyHash) => namespace.get(namespace.idFromName(keyHash));
   return {
     async get(keyHash) {
-      const raw = await kv.get(`key:${keyHash}`);
-      if (!raw) return null;
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return null;
-      }
+      return callStore(stubFor(keyHash), { op: "get", key_hash: keyHash });
     },
     async put(record) {
-      await kv.put(`key:${record.key_hash}`, JSON.stringify(record));
-      return record;
+      return callStore(stubFor(record.key_hash), { op: "put", record });
+    },
+    async consume(keyHash, cost) {
+      return callStore(stubFor(keyHash), { op: "consume", key_hash: keyHash, cost });
     },
   };
 }
 
 /**
  * Authenticate a bearer key and return the account, or a refusal.
- * `store` is `{ get(hash), put(record) }`.
+ * `store` is `{ get(hash), put(record), consume(hash, cost) }`.
  */
 export async function authenticate(header, store) {
   const parsed = bearerKey(header);
@@ -100,7 +169,7 @@ export async function authenticate(header, store) {
 
 /**
  * Spend `cost` credits from an account. Returns the updated record, or a refusal when
- * the balance is short. The caller writes the updated record back.
+ * the balance is short. Pure helper used inside the Durable Object transaction.
  */
 export function spendCredits(account, cost) {
   if (!Number.isInteger(account.credits_remaining) || account.credits_remaining < cost) {

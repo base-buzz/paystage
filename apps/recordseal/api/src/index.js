@@ -14,7 +14,7 @@
 
 import { buildAnswer, contractSummary, ENTITY_TYPES, validateAnswer } from "./schema.js";
 import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
-import { authenticate, createKeyStore, mintTrialKey, QUERY_COST, spendCredits } from "./keys.js";
+import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST } from "./keys.js";
 import { checkLicences } from "./licence.js";
 
 const SERVICE = "recordseal-api";
@@ -136,7 +136,8 @@ async function handleQueryEntity(request, env) {
   if (!secret) return error(503, "receipt_signing_unavailable", "The receipt secret is not configured on this deployment.");
   if (!env?.RECORDSEAL_KEYS) return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
 
-  const auth = await authenticate(request.headers.get("authorization"), createKeyStore(env.RECORDSEAL_KEYS));
+  const store = createKeyStore(env.RECORDSEAL_KEYS);
+  const auth = await authenticate(request.headers.get("authorization"), store);
   if (!auth.ok) {
     const response = error(auth.status, auth.code, auth.message);
     if (auth.status === 401) response.headers.set("www-authenticate", "Bearer");
@@ -155,9 +156,6 @@ async function handleQueryEntity(request, env) {
   if (jurisdiction !== undefined && (typeof jurisdiction !== "string" || jurisdiction.length > 100)) {
     return error(400, "invalid_request", "jurisdiction must be a string of at most 100 characters.");
   }
-
-  const spend = spendCredits(auth.account, QUERY_COST);
-  if (!spend.ok) return error(spend.status, spend.code, spend.message);
 
   // No source is ingested yet. The query path contributes no source records, so the
   // licence gate passes with an empty list and the receipt says `no-sources-checked`.
@@ -185,6 +183,16 @@ async function handleQueryEntity(request, env) {
     kid: env?.RECORDSEAL_RECEIPT_KID ?? "hmac-v1",
   });
 
+  // Spend the credit atomically only after the answer and receipt are built, so a
+  // failed request never charges the key. Concurrent queries serialize in the key's
+  // Durable Object and cannot over-spend the balance.
+  const spend = await store.consume(auth.account.key_hash, QUERY_COST);
+  if (!spend.ok) {
+    const response = error(spend.status, spend.code, spend.message);
+    if (spend.status === 401) response.headers.set("www-authenticate", "Bearer");
+    return response;
+  }
+
   const response = {
     schema: built.schema,
     answer: built.answer,
@@ -198,7 +206,6 @@ async function handleQueryEntity(request, env) {
     return error(500, "internal_error", "The answer did not match the locked v1 contract.", { problems });
   }
 
-  await createKeyStore(env.RECORDSEAL_KEYS).put(spend.account);
   return json(200, response);
 }
 
@@ -227,6 +234,8 @@ export async function handle(request, env) {
   for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
   return response;
 }
+
+export { KeyStore };
 
 export default {
   async fetch(request, env) {

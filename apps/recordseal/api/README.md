@@ -69,7 +69,7 @@ validator in [src/schema.js](src/schema.js) — tests run every response through
 
 Errors are JSON `{ "error": { "code", "message" } }`: `400` bad request, `401` missing
 or invalid key (with `WWW-Authenticate: Bearer`), `402` `insufficient_credits` (no
-top-up URL yet — Stripe is not implemented), `404`, `405`, `503` when the secret or KV
+top-up URL yet — Stripe is not implemented), `404`, `405`, `503` when the secret or key-store
 binding is not configured. A failed request does not spend a credit.
 
 ### The receipt (`_provenance`)
@@ -97,11 +97,12 @@ binding is not configured. A failed request does not spend a credit.
 
 ## Storage
 
-A Workers KV namespace bound as `RECORDSEAL_KEYS` holds one record per key, keyed
-`key:<sha256(key)>`. No plaintext key is stored. Credits are read-modify-written on
-every query; KV is eventually consistent across locations, so concurrent queries can
-over-spend the trial. Fine for 50 free credits; move to D1/a Durable Object before this
-is a paid product.
+A Durable Object namespace bound as `RECORDSEAL_KEYS` holds one object per key
+(`idFromName(sha256(key))`), and each object stores one account record keyed
+`key:<sha256(key)>`. No plaintext key is stored. The credit spend runs inside a
+Durable Object storage transaction (`KeyStore.consume`), so two concurrent queries
+cannot both spend the last credit; a zero balance returns `402` without signing.
+The object is single-threaded per key, which is the atomicity boundary.
 
 ## Run and test
 
@@ -109,10 +110,10 @@ is a paid product.
 npm install
 printf 'RECORDSEAL_RECEIPT_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
 npx wrangler dev            # http://127.0.0.1:8787
-npm test                    # 22 tests, Node's test runner, no network
+npm test                    # 24 tests, Node's test runner, no network
 npm run smoke               # against a running dev server; spends one trial credit
 ```
 
-`.dev.vars` is gitignored; never commit it. `wrangler.toml` has placeholder KV ids
-(all zeros) that must be replaced from `wrangler kv namespace create RECORDSEAL_KEYS`
+`.dev.vars` is gitignored; never commit it. `wrangler.toml` declares the `KeyStore`
+Durable Object and its `v1` migration; no separate namespace id has to be created
 before a deploy. See [../README.md](../README.md).
