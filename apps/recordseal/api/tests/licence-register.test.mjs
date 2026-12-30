@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { buildAnswer, validateAnswer } from "../src/schema.js";
-import { buildReceipt } from "../src/receipt.js";
+import { buildReceipt, verifyReceipt } from "../src/receipt.js";
 import { validate } from "./helpers/schema-validator.mjs";
-import { TEST_SECRET } from "./helpers/env.mjs";
+import { TEST_JWKS, TEST_KID, TEST_PRIVATE_KEY } from "./helpers/env.mjs";
 
 const SCHEMA = JSON.parse(readFileSync(new URL("../schema/answer.v1.schema.json", import.meta.url), "utf8"));
 const ROWS = readFileSync(new URL("../../sql/licence_checks.jsonl", import.meta.url), "utf8")
@@ -91,13 +91,16 @@ test("the API receipt names the licence row ids used by its contributing sources
     subject: built.subject,
     sources: [receiptSource],
     coverage: built.answer.coverage,
-    secret: TEST_SECRET,
+    privateKey: TEST_PRIVATE_KEY,
+    kid: TEST_KID,
     now: new Date("2026-12-30T00:00:00.000Z"),
     rid: "rsr_" + "b".repeat(24),
   });
   assert.deepEqual(receipt.licence_check.licence_row_ids, [row.licence_id]);
   assert.equal(receipt.licence_check.sources[0].licence_id, row.licence_id);
   assert.equal(receipt.sources[0].licence_check.licence_id, row.licence_id);
+
+  assert.deepEqual(await verifyReceipt(receipt, built.answer, TEST_JWKS), []);
 
   const response = {
     schema: built.schema,
@@ -121,7 +124,8 @@ test("licence_row_ids dedupes repeated licence rows and is empty when no source 
     sources: [],
     coverage: answer.coverage,
     licenceSources: [licence, { ...licence }],
-    secret: TEST_SECRET,
+    privateKey: TEST_PRIVATE_KEY,
+    kid: TEST_KID,
   });
   assert.deepEqual(two.licence_check.licence_row_ids, [row.licence_id]);
   const none = await buildReceipt({
@@ -130,7 +134,8 @@ test("licence_row_ids dedupes repeated licence rows and is empty when no source 
     sources: [],
     coverage: answer.coverage,
     licenceSources: [],
-    secret: TEST_SECRET,
+    privateKey: TEST_PRIVATE_KEY,
+    kid: TEST_KID,
   });
   assert.deepEqual(none.licence_check.licence_row_ids, []);
 });
