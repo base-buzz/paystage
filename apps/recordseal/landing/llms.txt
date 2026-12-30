@@ -19,7 +19,7 @@ Status: the v1.4 API is live at https://api.recordseal.app and trial keys (50 cr
 - API contract: v1.4 (live; trial keys self-service)
 - Trial: 50-credit trial, no credit card, self-service at POST /v1/keys/trial
 - Credits: planned 1 credit = $0.01 USD, prepaid via Stripe
-- MCP server (published): `npx @recordseal/mcp-server`
+- MCP server: `npx @recordseal/mcp-server` (npm 0.1.0, published 2026-12-30; tools recordseal_trial_key and recordseal_query_entity)
 
 ## Authentication & self-onboarding
 
