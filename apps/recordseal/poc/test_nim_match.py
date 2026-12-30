@@ -390,6 +390,135 @@ class NimMatchTests(unittest.TestCase):
         for entry in summary["sources"]:
             self.assertTrue(entry["staged_manifest_verified"], entry)
 
+    @unittest.skipUnless(
+        (Path("/srv/warehouse/datasets/recordseal") / nim_match.NY_SLICE).is_file(),
+        "staged warehouse slice not present",
+    )
+    def test_staged_slices_end_to_end_with_mock_nim(self) -> None:
+        """Full embed -> block -> score -> cache -> rerun path on real staged slices."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state_entities = root / "state-entities.jsonl"
+            state_entities.write_text(
+                json.dumps(
+                    {
+                        "entity_id": "NY-S1",
+                        "entity_name": "CTHoffman L.P.",
+                        "address": "2B Charles Blvd, Albany, Albany, NY, 12203",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            cache = root / "cache.sqlite3"
+            out_one = root / "out1"
+            out_two = root / "out2"
+            state = MockState(expected_key=FAKE_KEY)
+            args = [
+                sys.executable,
+                str(SCRIPT),
+                "--limit-per-source",
+                "25",
+                "--state-entity-file",
+                str(state_entities),
+                "--batch-size",
+                "64",
+                "--max-retries",
+                "2",
+                "--retry-base-delay",
+                "0.01",
+                "--max-delay",
+                "0.02",
+                "--lsh-bands",
+                "8",
+                "--lsh-band-width",
+                "8",
+                "--block-threshold",
+                "0.5",
+                "--match-threshold",
+                "0.6",
+            ]
+            with MockServer(state) as server:
+                first = run_cli(
+                    args
+                    + [
+                        "--endpoint",
+                        server.url,
+                        "--cache",
+                        str(cache),
+                        "--out",
+                        str(out_one),
+                    ],
+                    env={"NVIDIA_API_KEY": FAKE_KEY},
+                )
+                self.assertEqual(first.returncode, 0, first.stderr)
+                self.assertGreater(state.requests, 0)
+                manifest_one = json.loads((out_one / "manifest.json").read_text())
+                self.assertEqual(
+                    [entry["id"] for entry in manifest_one["sources"]],
+                    [
+                        "ny-assessment",
+                        "courtlistener-dockets",
+                        "chicago-traffic-crashes",
+                        "state-entity:state-entities",
+                    ],
+                )
+                for entry in manifest_one["sources"][:3]:
+                    self.assertTrue(entry["staged_manifest_verified"], entry)
+                self.assertGreater(manifest_one["counts"]["unique_names"], 0)
+                self.assertGreater(manifest_one["counts"]["unique_addresses"], 0)
+                self.assertGreater(manifest_one["counts"]["candidate_pairs"], 0)
+                self.assertGreater(manifest_one["counts"]["matches"], 0)
+                matches = json.loads((out_one / "matches.json").read_text())
+                pairs = {
+                    (item["a"]["source"], item["a"]["name"], item["b"]["source"], item["b"]["name"])
+                    for item in matches["matches"]
+                }
+                self.assertTrue(
+                    any(
+                        {left_src, right_src}
+                        == {"state-entity:state-entities", "ny-assessment"}
+                        and any("CTHoffman" in name for name in (left_name, right_name))
+                        for left_src, left_name, right_src, right_name in pairs
+                    ),
+                    pairs,
+                )
+                requests_before = state.requests
+                second = run_cli(
+                    args
+                    + [
+                        "--endpoint",
+                        server.url,
+                        "--cache",
+                        str(cache),
+                        "--out",
+                        str(out_two),
+                    ],
+                    env={"NVIDIA_API_KEY": FAKE_KEY},
+                )
+                self.assertEqual(second.returncode, 0, second.stderr)
+                self.assertEqual(state.requests, requests_before)
+                stats_two = json.loads((out_two / "run_stats.json").read_text())
+                self.assertEqual(stats_two["embedded"], 0)
+                self.assertEqual(stats_two["http_batches"], 0)
+                self.assertEqual(
+                    (out_one / "manifest.json").read_bytes(),
+                    (out_two / "manifest.json").read_bytes(),
+                )
+                self.assertEqual(
+                    (out_one / "matches.json").read_bytes(),
+                    (out_two / "matches.json").read_bytes(),
+                )
+                for path in (
+                    out_one / "manifest.json",
+                    out_one / "matches.json",
+                    out_one / "candidates.jsonl",
+                    out_one / "run_stats.json",
+                ):
+                    self.assertNotIn(FAKE_KEY, path.read_text())
+                self.assertNotIn(FAKE_KEY, first.stdout + first.stderr)
+                self.assertNotIn(FAKE_KEY.encode(), cache.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

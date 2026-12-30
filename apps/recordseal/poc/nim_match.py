@@ -21,10 +21,10 @@ registry slice is staged; an optional extra state-entity CSV/JSONL can be suppli
 with --state-entity-file. The NY assessment roll itself is the NY State owner and
 address file.
 
-Usage (key supplied by the vault wrapper, never on the command line):
+Usage (export NVIDIA_API_KEY in the environment, or have a vault wrapper
+inject it; the key is never passed on the command line):
 
-    bin/with-secret NVIDIA_API_KEY \\
-      python3 apps/recordseal/poc/nim_match.py \\
+    python3 apps/recordseal/poc/nim_match.py \\
       --out apps/recordseal/poc/out
 
 Tests (offline, local mock NIM server):
@@ -506,7 +506,7 @@ class NimEmbedder:
     ):
         if not api_key:
             raise NimEmbeddingError(
-                "NVIDIA_API_KEY is not set (use bin/with-secret NVIDIA_API_KEY …)"
+                "NVIDIA_API_KEY is not set (export it, or inject it with a vault wrapper)"
             )
         self.endpoint = endpoint
         self.model = model
@@ -1037,7 +1037,7 @@ def main(argv: list[str] | None = None) -> int:
     api_key = os.environ.get("NVIDIA_API_KEY", "").strip()
     if not api_key:
         raise SystemExit(
-            "nim_match: NVIDIA_API_KEY is not set (run via bin/with-secret NVIDIA_API_KEY …)"
+            "nim_match: NVIDIA_API_KEY is not set (export it, or inject it with a vault wrapper)"
         )
 
     cache = EmbeddingCache(args.cache)

@@ -21,11 +21,11 @@ functions are not invocable:
 | `snowflake/arctic-embed-l` | HTTP 404 `Not found for account` |
 
 Run the script against the live endpoint once an embedding function is enabled on the
-account (or pass `--model <enabled-model-id>`):
+account (or pass `--model <enabled-model-id>`), with `NVIDIA_API_KEY` in the environment
+(in the team container a vault wrapper can inject it without printing it):
 
 ```sh
-bin/with-secret NVIDIA_API_KEY \
-  python3 apps/recordseal/poc/nim_match.py --model nvidia/nemotron-3.5-embed-1b
+python3 apps/recordseal/poc/nim_match.py --model nvidia/nemotron-3.5-embed-1b
 ```
 
 The same HTTP client, 429 backoff, SQLite cache, blocking and scoring are exercised
@@ -88,8 +88,8 @@ sorted, so the same inputs + model + cache give byte-identical results.
 # validate the staged sources without a key or network
 python3 apps/recordseal/poc/nim_match.py --dry-run
 
-# live run (requires an enabled embedding function on the account)
-bin/with-secret NVIDIA_API_KEY python3 apps/recordseal/poc/nim_match.py
+# live run (requires NVIDIA_API_KEY in the env and an enabled embedding function)
+python3 apps/recordseal/poc/nim_match.py
 
 # offline tests: mock NIM server, 429 backoff, cache/reproducibility, key hygiene
 python3 -m unittest discover -s apps/recordseal/poc -p 'test_*.py' -v
