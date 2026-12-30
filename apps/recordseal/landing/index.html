@@ -324,7 +324,7 @@
           <div class="min-w-0">
             <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Build against it</p>
             <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">API &amp; MCP</h2>
-            <p class="mt-4 text-sm leading-6 text-slate-400">The v1.4 API has four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is live; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
+            <p class="mt-4 text-sm leading-6 text-slate-400">The v1.4 API exposes entity query, the read-only source catalogue at <code class="font-mono text-cyan-200">GET /v1/catalog</code>, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is live; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
 
             <div class="mt-7 rounded-2xl border border-line bg-[#0B1220] p-5">
               <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Authentication &amp; self-onboarding</h3>
@@ -389,6 +389,61 @@
               <p class="mt-2 text-xs leading-5 text-slate-400">Autonomous Watchdogs: continuous webhook alerts for new court liens, deed transfers or zoning changes on a monitored parcel.</p>
               <p class="mt-3 font-mono text-[10px] text-slate-500">body: { entity_id, events, callback_url }</p>
             </article>
+          </div>
+        </div>
+
+        <div id="catalogue" class="mt-10 rounded-2xl border border-line bg-[#0B1220] p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-300">Catalogue</p>
+              <h3 class="mt-1 text-lg font-semibold tracking-tight text-white">What RecordSeal can source — <span class="font-mono text-[14px] text-cyan-200">GET /v1/catalog</span></h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md border border-emerald-400/20 bg-emerald-400/[0.06] px-2 py-0.5 font-mono text-[10px] text-emerald-300">GET</span>
+              <span class="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] text-slate-400">0 credits · no auth</span>
+              <span class="rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-2 py-0.5 font-mono text-[10px] text-emerald-300">28 rows · read-only</span>
+            </div>
+          </div>
+          <p class="mt-3 max-w-4xl text-sm leading-6 text-slate-400">The public map of what RecordSeal can source: <strong class="text-slate-200">one row per source per county/jurisdiction</strong>, with its access, terms, staging, row-count, fetch-date and snapshot-hash facts. <code class="font-mono text-slate-300">GET /v1/catalog</code> returns the same rows and fields as the committed catalogue manifest (schema <code class="font-mono text-slate-300">recordseal.catalog.v1</code>). Paginated with <code class="font-mono text-cyan-200">limit</code> (integer 1–100, default 50) and <code class="font-mono text-cyan-200">offset</code> (integer ≥ 0, default 0). An invalid <code class="font-mono text-slate-300">limit</code> or <code class="font-mono text-slate-300">offset</code> returns <code class="font-mono text-slate-300">400 invalid_request</code>; a non-GET request returns <code class="font-mono text-slate-300">405</code> with <code class="font-mono text-slate-300">Allow: GET</code>.</p>
+          <div class="mt-3 grid gap-3 lg:grid-cols-[1.05fr_.95fr]">
+            <div class="min-w-0 overflow-x-auto rounded-lg border border-line bg-ink p-4">
+              <pre class="font-mono text-[11px] leading-5 text-slate-300"><code>curl -s 'https://api.recordseal.app/v1/catalog?limit=10&amp;offset=0'</code></pre>
+            </div>
+            <p class="min-w-0 break-words rounded-lg border border-amber-300/20 bg-amber-300/[0.03] p-4 text-xs leading-5 text-amber-100/90">Status (2026-12-30): the deployed api.recordseal.app Worker returns <code class="font-mono">404</code> for <code class="font-mono">/v1/catalog</code> until the Worker is redeployed with the catalogue route; the 28-row manifest is the source of truth. Response shape: <code class="break-all font-mono">{&quot;schema&quot;:&quot;recordseal.catalog.v1&quot;,&quot;rows&quot;:[…],&quot;pagination&quot;:{&quot;limit&quot;,&quot;offset&quot;,&quot;total&quot;,&quot;returned&quot;,&quot;next_offset&quot;,&quot;has_more&quot;}}</code>.</p>
+          </div>
+          <div class="mt-5">
+            <h4 class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Fields on every row</h4>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-[11px] leading-5 sm:grid-cols-2">
+              <div><dt class="font-mono text-cyan-200">source_id</dt><dd class="mt-0.5 text-slate-400">Stable source slug; primary key is <code class="font-mono text-slate-300">(source_id, jurisdiction)</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">jurisdiction</dt><dd class="mt-0.5 text-slate-400">Human jurisdiction label.</dd></div>
+              <div><dt class="font-mono text-cyan-200">jurisdiction_level</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">state</code> / <code class="font-mono text-slate-300">county</code> / <code class="font-mono text-slate-300">city</code> / <code class="font-mono text-slate-300">federal</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">fips</dt><dd class="mt-0.5 text-slate-400">2-digit state or 5-digit county FIPS; <code class="font-mono text-slate-300">null</code> when no single code applies (see <code class="font-mono text-slate-300">fips_note</code>).</dd></div>
+              <div><dt class="font-mono text-cyan-200">fips_level</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">state</code> / <code class="font-mono text-slate-300">county</code>; <code class="font-mono text-slate-300">null</code> when <code class="font-mono text-slate-300">fips</code> is <code class="font-mono text-slate-300">null</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">fips_note</dt><dd class="mt-0.5 text-slate-400">Explanation of the FIPS code or why none applies.</dd></div>
+              <div><dt class="font-mono text-cyan-200">category</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">property</code> / <code class="font-mono text-slate-300">court</code> / <code class="font-mono text-slate-300">traffic</code> / <code class="font-mono text-slate-300">municipal</code> / <code class="font-mono text-slate-300">sanctions</code> / <code class="font-mono text-slate-300">health</code> / <code class="font-mono text-slate-300">corporate_registry</code> / <code class="font-mono text-slate-300">employment</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">source_name</dt><dd class="mt-0.5 text-slate-400">Source name.</dd></div>
+              <div><dt class="font-mono text-cyan-200">url</dt><dd class="mt-0.5 text-slate-400">Primary dataset/API URL.</dd></div>
+              <div><dt class="font-mono text-cyan-200">access_method</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">socrata-api</code> / <code class="font-mono text-slate-300">http-bulk</code> / <code class="font-mono text-slate-300">api</code> / <code class="font-mono text-slate-300">archive-org-bulk</code> / <code class="font-mono text-slate-300">portal-download</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">format</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">csv</code> / <code class="font-mono text-slate-300">csv.bz2</code> / <code class="font-mono text-slate-300">json</code> / <code class="font-mono text-slate-300">tgz</code> / <code class="font-mono text-slate-300">zip</code> / <code class="font-mono text-slate-300">sql</code> / <code class="font-mono text-slate-300">text</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">update_frequency</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">annual</code> / <code class="font-mono text-slate-300">quarterly</code> / <code class="font-mono text-slate-300">monthly</code> / <code class="font-mono text-slate-300">weekly</code> / <code class="font-mono text-slate-300">daily</code> / <code class="font-mono text-slate-300">irregular</code> / <code class="font-mono text-slate-300">unknown</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">terms_url</dt><dd class="mt-0.5 text-slate-400">Terms/licence page URL (dataset or portal page when no terms page was captured).</dd></div>
+              <div><dt class="font-mono text-cyan-200">licence_summary</dt><dd class="mt-0.5 text-slate-400">One-line licence summary, including flags/conflicts.</dd></div>
+              <div><dt class="font-mono text-cyan-200">licence_status</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">approved_for_staging</code> / <code class="font-mono text-slate-300">staged_flagged_review</code> / <code class="font-mono text-slate-300">skipped_terms_conflict</code> / <code class="font-mono text-slate-300">citable_not_reviewed</code> / <code class="font-mono text-slate-300">terms_not_read</code> / <code class="font-mono text-slate-300">licence_unknown</code> / <code class="font-mono text-slate-300">unresolved</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">crawlable_without_login</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">true</code> when the public source can be fetched without an account/login; licence restrictions live in <code class="font-mono text-slate-300">licence_status</code>/<code class="font-mono text-slate-300">licence_summary</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">staged_status</dt><dd class="mt-0.5 text-slate-400"><code class="font-mono text-slate-300">staged</code> (full snapshot) / <code class="font-mono text-slate-300">slice_staged</code> (sample or slice only) / <code class="font-mono text-slate-300">candidate_not_staged</code> / <code class="font-mono text-slate-300">skipped</code> (terms conflict).</dd></div>
+              <div><dt class="font-mono text-cyan-200">row_count</dt><dd class="mt-0.5 text-slate-400">Dataset/snapshot row count where known; <code class="font-mono text-slate-300">null</code> with <code class="font-mono text-slate-300">row_count_note</code> otherwise.</dd></div>
+              <div><dt class="font-mono text-cyan-200">row_count_note</dt><dd class="mt-0.5 text-slate-400">Basis for <code class="font-mono text-slate-300">row_count</code> or why it is <code class="font-mono text-slate-300">null</code>.</dd></div>
+              <div><dt class="font-mono text-cyan-200">last_fetched</dt><dd class="mt-0.5 text-slate-400">UTC time the staged snapshot or slice was retrieved.</dd></div>
+              <div><dt class="font-mono text-cyan-200">snapshot_sha256</dt><dd class="mt-0.5 text-slate-400">SHA-256 of the staged snapshot file (full source where staged, else the slice); <code class="font-mono text-slate-300">null</code> for candidates and multi-file directories, with <code class="font-mono text-slate-300">snapshot_note</code> saying why.</dd></div>
+              <div><dt class="font-mono text-cyan-200">snapshot_path</dt><dd class="mt-0.5 text-slate-400">Path to the staged snapshot on the warehouse volume.</dd></div>
+              <div><dt class="font-mono text-cyan-200">snapshot_bytes</dt><dd class="mt-0.5 text-slate-400">Size of the staged snapshot in bytes.</dd></div>
+              <div><dt class="font-mono text-cyan-200">slice_path</dt><dd class="mt-0.5 text-slate-400">Path to the staged slice.</dd></div>
+              <div><dt class="font-mono text-cyan-200">slice_sha256</dt><dd class="mt-0.5 text-slate-400">SHA-256 of the staged slice.</dd></div>
+              <div><dt class="font-mono text-cyan-200">slice_rows</dt><dd class="mt-0.5 text-slate-400">Row count of the staged slice.</dd></div>
+              <div><dt class="font-mono text-cyan-200">snapshot_note</dt><dd class="mt-0.5 text-slate-400">Why <code class="font-mono text-slate-300">snapshot_sha256</code> is <code class="font-mono text-slate-300">null</code> or what the snapshot covers.</dd></div>
+              <div><dt class="font-mono text-cyan-200">provenance</dt><dd class="mt-0.5 text-slate-400">Provenance trail for the row.</dd></div>
+              <div><dt class="font-mono text-cyan-200">notes</dt><dd class="mt-0.5 text-slate-400">Additional row caveats.</dd></div>
+            </dl>
           </div>
         </div>
       </div>
@@ -530,6 +585,7 @@
             <tr><th class="px-4 py-3">Method</th><th class="px-4 py-3">Path</th><th class="px-4 py-3">Credits</th><th class="px-4 py-3">Purpose</th></tr>
           </thead>
           <tbody class="divide-y divide-line text-slate-300">
+            <tr><td class="px-4 py-3 font-mono text-cyan-300">GET</td><td class="px-4 py-3 font-mono">/v1/catalog</td><td class="px-4 py-3">—</td><td class="px-4 py-3">Read-only catalogue manifest rows (paginated, no auth, 0 credits).</td></tr>
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/keys/trial</td><td class="px-4 py-3">—</td><td class="px-4 py-3">Planned: issue a 50-credit trial API key, no card.</td></tr>
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/query/entity</td><td class="px-4 py-3">1</td><td class="px-4 py-3">Cached entity lookup with <code class="font-mono">_provenance</code>.</td></tr>
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/synthesize</td><td class="px-4 py-3">5</td><td class="px-4 py-3">Custom schema synthesis from a prompt and schema.</td></tr>
@@ -537,6 +593,12 @@
             <tr><td class="px-4 py-3 font-mono text-emerald-300">POST</td><td class="px-4 py-3 font-mono">/v1/watchdogs</td><td class="px-4 py-3">$0.02/entity/day</td><td class="px-4 py-3">Webhook alerts for changes at a monitored parcel.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div class="mt-4 rounded-xl border border-line bg-ink p-4">
+        <h3 class="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">Catalogue — GET /v1/catalog</h3>
+        <p class="mt-2 text-xs leading-5 text-slate-400">Read-only, no auth, <strong class="text-slate-300">0 credits</strong>. One row per source per county/jurisdiction (28 rows as of 2026-12-30) with access, terms/licence, staging, row-count, fetch-date and snapshot-hash facts. Query parameters: <code class="font-mono">limit</code> (1–100, default 50) and <code class="font-mono">offset</code> (≥ 0, default 0). Response: <code class="break-all font-mono">{&quot;schema&quot;:&quot;recordseal.catalog.v1&quot;,&quot;rows&quot;:[…],&quot;pagination&quot;:{&quot;limit&quot;,&quot;offset&quot;,&quot;total&quot;,&quot;returned&quot;,&quot;next_offset&quot;,&quot;has_more&quot;}}</code>; invalid parameters return <code class="font-mono">400 invalid_request</code>.</p>
+        <p class="mt-2 text-xs leading-5 text-slate-400"><strong class="text-slate-300">Fields on every row:</strong> <code class="font-mono text-slate-300">source_id</code>, <code class="font-mono text-slate-300">jurisdiction</code>, <code class="font-mono text-slate-300">jurisdiction_level</code>, <code class="font-mono text-slate-300">fips</code>, <code class="font-mono text-slate-300">fips_level</code>, <code class="font-mono text-slate-300">fips_note</code>, <code class="font-mono text-slate-300">category</code>, <code class="font-mono text-slate-300">source_name</code>, <code class="font-mono text-slate-300">url</code>, <code class="font-mono text-slate-300">access_method</code>, <code class="font-mono text-slate-300">format</code>, <code class="font-mono text-slate-300">update_frequency</code>, <code class="font-mono text-slate-300">terms_url</code>, <code class="font-mono text-slate-300">licence_summary</code>, <code class="font-mono text-slate-300">licence_status</code>, <code class="font-mono text-slate-300">crawlable_without_login</code>, <code class="font-mono text-slate-300">staged_status</code>, <code class="font-mono text-slate-300">row_count</code>, <code class="font-mono text-slate-300">row_count_note</code>, <code class="font-mono text-slate-300">last_fetched</code>, <code class="font-mono text-slate-300">snapshot_sha256</code>, <code class="font-mono text-slate-300">snapshot_path</code>, <code class="font-mono text-slate-300">snapshot_bytes</code>, <code class="font-mono text-slate-300">slice_path</code>, <code class="font-mono text-slate-300">slice_sha256</code>, <code class="font-mono text-slate-300">slice_rows</code>, <code class="font-mono text-slate-300">snapshot_note</code>, <code class="font-mono text-slate-300">provenance</code>, <code class="font-mono text-slate-300">notes</code>.</p>
+        <p class="mt-2 text-xs leading-5 text-amber-100/80">Status (2026-12-30): the deployed api.recordseal.app Worker returns 404 for <code class="font-mono">/v1/catalog</code> until the Worker is redeployed with the catalogue route; the 28-row manifest is the source of truth.</p>
       </div>
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div class="rounded-xl border border-line bg-ink p-4">
@@ -552,7 +614,7 @@
           <p class="mt-2 text-xs leading-5 text-slate-400">A request without credit will return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-300">X-Topup-Url</code> header containing a Stripe USD top-up link.</p>
         </div>
       </div>
-      <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the v1.4 contract. The API is live at api.recordseal.app; /v1/catalog is in preparation; endpoint availability follows the launch schedule.</p>
+      <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the v1.4 contract. The API is live at api.recordseal.app; the read-only catalogue endpoint is <code class="font-mono">GET /v1/catalog</code> (see the catalogue section above); endpoint availability follows the launch schedule.</p>
     </div>
   </div>
 

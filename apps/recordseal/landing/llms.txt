@@ -20,6 +20,7 @@ Status: the v1.4 API is live at https://api.recordseal.app and trial keys (50 cr
 - Trial: 50-credit trial, no credit card, self-service at POST /v1/keys/trial
 - Credits: planned 1 credit = $0.01 USD, prepaid via Stripe
 - MCP server: `npx @recordseal/mcp-server` (npm 0.1.0, published 2026-12-30; tools recordseal_trial_key and recordseal_query_entity)
+- Catalogue: `GET /v1/catalog` (read-only, no auth, 0 credits; 28 source rows with access, licence, staging and provenance fields)
 
 ## Authentication & self-onboarding
 
@@ -42,7 +43,7 @@ When the balance reaches zero, responses are planned to return `HTTP 402 Payment
 
 ## Endpoints (v1.4 contract — live)
 
-All endpoints are JSON over HTTPS. Costs are in credits unless marked in USD. /v1/keys/trial and /v1/query/entity are live; /v1/catalog is in preparation.
+All endpoints are JSON over HTTPS. Costs are in credits unless marked in USD. `/v1/keys/trial` and `/v1/query/entity` are live; `/v1/catalog` is the read-only catalogue endpoint (no auth, 0 credits; see Catalogue).
 
 ### POST /v1/query/entity — 1 credit
 
@@ -96,6 +97,62 @@ Request:
 
 Response: a watchdog id and status. Billing is daily per watched entity in USD credits.
 
+## Catalogue (GET /v1/catalog)
+
+The catalogue is the public map of what RecordSeal can source: **one row per source per county/jurisdiction**, with its access, terms, staging, row-count, fetch-date and snapshot-hash facts. It currently holds **28 rows** across property, court, traffic, municipal, sanctions, health, corporate_registry and employment. `GET /v1/catalog` returns the same rows and fields as the committed manifest (`apps/recordseal/catalog/manifest.jsonl`, schema `recordseal.catalog.v1`).
+
+### GET /v1/catalog — 0 credits, no authentication
+
+Read-only and unauthenticated. Query parameters: `limit` (integer 1–100, default 50) and `offset` (integer ≥ 0, default 0).
+
+```http
+GET https://api.recordseal.app/v1/catalog?limit=10&offset=0
+```
+
+Response:
+
+```json
+{"schema":"recordseal.catalog.v1","rows":[{"source_id":"oh-parcels","jurisdiction":"Ohio","jurisdiction_level":"state","category":"property","...":"..."}],"pagination":{"limit":10,"offset":0,"total":28,"returned":10,"next_offset":10,"has_more":true}}
+```
+
+An invalid `limit` or `offset` returns `400 invalid_request`; a non-GET request returns `405` with `Allow: GET`. Status (checked 2026-12-30): the deployed api.recordseal.app Worker returns `404` for `/v1/catalog` until the Worker is redeployed with the catalogue route; the manifest above is the source of truth.
+
+### Catalogue fields
+
+Every row carries all fields below:
+
+| Field | Meaning |
+|---|---|
+| `source_id` | Stable source slug; the primary key is `(source_id, jurisdiction)` |
+| `jurisdiction` | Human jurisdiction label |
+| `jurisdiction_level` | `state` / `county` / `city` / `federal` |
+| `fips` | 2-digit state or 5-digit county FIPS; `null` when no single code applies (see `fips_note`) |
+| `fips_level` | `state` / `county`; `null` when `fips` is `null` |
+| `fips_note` | Explanation of the FIPS code or why none applies |
+| `category` | `property` / `court` / `traffic` / `municipal` / `sanctions` / `health` / `corporate_registry` / `employment` |
+| `source_name` | Source name |
+| `url` | Primary dataset/API URL |
+| `access_method` | `socrata-api` / `http-bulk` / `api` / `archive-org-bulk` / `portal-download` |
+| `format` | `csv` / `csv.bz2` / `json` / `tgz` / `zip` / `sql` / `text` |
+| `update_frequency` | `annual` / `quarterly` / `monthly` / `weekly` / `daily` / `irregular` / `unknown` |
+| `terms_url` | Terms/licence page URL (dataset or portal page when no terms page was captured) |
+| `licence_summary` | One-line licence summary, including flags/conflicts |
+| `licence_status` | `approved_for_staging` / `staged_flagged_review` / `skipped_terms_conflict` / `citable_not_reviewed` / `terms_not_read` / `licence_unknown` / `unresolved` |
+| `crawlable_without_login` | `true` when the public source can be fetched without an account/login; licence restrictions live in `licence_status`/`licence_summary` |
+| `staged_status` | `staged` (full snapshot) / `slice_staged` (sample or slice only) / `candidate_not_staged` / `skipped` (terms conflict) |
+| `row_count` | Dataset/snapshot row count where known; `null` with `row_count_note` otherwise |
+| `row_count_note` | Basis for `row_count` or why it is `null` |
+| `last_fetched` | UTC time the staged snapshot or slice was retrieved |
+| `snapshot_sha256` | SHA-256 of the staged snapshot file (full source where staged, else the slice); `null` for candidates and multi-file directories, with `snapshot_note` saying why |
+| `snapshot_path` | Path to the staged snapshot on the warehouse volume |
+| `snapshot_bytes` | Size of the staged snapshot in bytes |
+| `slice_path` | Path to the staged slice |
+| `slice_sha256` | SHA-256 of the staged slice |
+| `slice_rows` | Row count of the staged slice |
+| `snapshot_note` | Why `snapshot_sha256` is `null` or what the snapshot covers |
+| `provenance` | Provenance trail for the row |
+| `notes` | Additional row caveats |
+
 ## Provenance contract
 
 Every planned answer is designed to carry `_provenance` with `source_url`, `synced_at`, `entity_match_confidence` and `sha256_attestation`. The licence check for each contributing source is recorded with the receipt so a verifier can see which source terms permitted the use.
@@ -121,6 +178,7 @@ Every planned answer is designed to carry `_provenance` with `source_url`, `sync
 | Custom schema synthesis (`POST /v1/synthesize`) | $0.05 / call | 5 |
 | Swarm bounty (`POST /v1/bounty`) | $0.25 / call | 25 |
 | Autonomous Watchdogs (`POST /v1/watchdogs`) | $0.02 / entity / day | USD credit |
+| Source catalogue (`GET /v1/catalog`) | free | 0 |
 
 The planned trial begins with 50 credits. Pricing and latency figures describe the planned v1.4 service; the sample response above is illustrative.
 
