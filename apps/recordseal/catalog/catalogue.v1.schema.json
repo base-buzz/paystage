@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recordseal.app/schema/catalogue.v1.schema.json",
+  "title": "RecordSeal catalogue manifest row",
+  "description": "One row per source per county/jurisdiction. Mirrors recordseal.catalogue in apps/recordseal/catalog/001_catalogue.sql.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_id",
+    "jurisdiction",
+    "jurisdiction_level",
+    "fips",
+    "fips_level",
+    "fips_note",
+    "category",
+    "source_name",
+    "url",
+    "access_method",
+    "format",
+    "update_frequency",
+    "terms_url",
+    "licence_summary",
+    "licence_status",
+    "crawlable_without_login",
+    "staged_status",
+    "row_count",
+    "row_count_note",
+    "last_fetched",
+    "snapshot_sha256",
+    "snapshot_path",
+    "snapshot_bytes",
+    "slice_path",
+    "slice_sha256",
+    "slice_rows",
+    "snapshot_note",
+    "provenance",
+    "notes"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "jurisdiction": { "type": "string", "minLength": 1 },
+    "jurisdiction_level": {
+      "type": "string",
+      "enum": ["state", "county", "city", "federal"]
+    },
+    "fips": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{2}([0-9]{3})?$"
+    },
+    "fips_level": {
+      "type": ["string", "null"],
+      "enum": ["state", "county", null]
+    },
+    "fips_note": { "type": ["string", "null"], "minLength": 1 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "property",
+        "court",
+        "traffic",
+        "municipal",
+        "sanctions",
+        "health",
+        "corporate_registry",
+        "employment"
+      ]
+    },
+    "source_name": { "type": "string", "minLength": 1 },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "access_method": {
+      "type": "string",
+      "enum": [
+        "socrata-api",
+        "http-bulk",
+        "api",
+        "archive-org-bulk",
+        "portal-download"
+      ]
+    },
+    "format": {
+      "type": "string",
+      "enum": ["csv", "csv.bz2", "json", "tgz", "zip", "sql", "text"]
+    },
+    "update_frequency": {
+      "type": "string",
+      "enum": [
+        "annual",
+        "quarterly",
+        "monthly",
+        "weekly",
+        "daily",
+        "irregular",
+        "unknown"
+      ]
+    },
+    "terms_url": { "type": "string", "pattern": "^https?://" },
+    "licence_summary": { "type": "string", "minLength": 1 },
+    "licence_status": {
+      "type": "string",
+      "enum": [
+        "approved_for_staging",
+        "staged_flagged_review",
+        "skipped_terms_conflict",
+        "citable_not_reviewed",
+        "terms_not_read",
+        "licence_unknown",
+        "unresolved"
+      ]
+    },
+    "crawlable_without_login": { "type": "boolean" },
+    "staged_status": {
+      "type": "string",
+      "enum": ["staged", "slice_staged", "candidate_not_staged", "skipped"]
+    },
+    "row_count": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "row_count_note": { "type": ["string", "null"], "minLength": 1 },
+    "last_fetched": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)?$"
+    },
+    "snapshot_sha256": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "snapshot_path": { "type": ["string", "null"], "minLength": 1 },
+    "snapshot_bytes": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "slice_path": { "type": ["string", "null"], "minLength": 1 },
+    "slice_sha256": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "slice_rows": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "snapshot_note": { "type": ["string", "null"], "minLength": 1 },
+    "provenance": { "type": "string", "minLength": 1 },
+    "notes": { "type": ["string", "null"], "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "fips": { "type": "null" } },
+        "required": ["fips"]
+      },
+      "then": {
+        "properties": { "fips_level": { "type": "null" } }
+      },
+      "else": {
+        "properties": { "fips_level": { "type": "string" } }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "staged_status": { "enum": ["staged", "slice_staged"] }
+        },
+        "required": ["staged_status"]
+      },
+      "then": {
+        "anyOf": [
+          { "properties": { "snapshot_sha256": { "type": "string" } } },
+          { "properties": { "snapshot_note": { "type": "string" } } }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": { "staged_status": { "const": "skipped" } },
+        "required": ["staged_status"]
+      },
+      "then": {
+        "properties": { "licence_status": { "const": "skipped_terms_conflict" } }
+      }
+    }
+  ]
+}
