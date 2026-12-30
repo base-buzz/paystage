@@ -6,21 +6,21 @@ RecordSeal Limited · Auckland, New Zealand · contact dave@recordseal.app
 
 RecordSeal is not a raw data reseller and not a consultancy: it is a planned product API and MCP server for agents. Billing is planned as prepaid USD credit through Stripe. The planned v1.4 service uses NVIDIA NIM microservices for extraction and normalization, NVIDIA RAPIDS cuDF plus vector embeddings for GPU entity resolution, and AWS cloud infrastructure.
 
-Status: the v1.4 API, MCP server and trial keys are in preparation and not yet available. This file describes the planned production contract; access is being prepared for evaluation customers.
+Status: the v1.4 API is live at https://api.recordseal.app and trial keys (50 credits, no card) are issued programmatically at POST /v1/keys/trial. The MCP server is published as @recordseal/mcp-server. This file describes the v1.4 contract.
 
 ## Overview
 
 - Homepage: https://recordseal.app/
-- API origin (planned, not yet available): https://api.recordseal.app
+- API origin (live): https://api.recordseal.app
 - Discovery file: https://recordseal.app/llms.txt
-- API contract: v1.4 (planned production contract; access is being prepared for evaluation customers)
-- Trial: planned 50-credit trial, no credit card (not yet self-service; email dave@recordseal.app for evaluation access)
+- API contract: v1.4 (live; trial keys self-service)
+- Trial: 50-credit trial, no credit card, self-service at POST /v1/keys/trial
 - Credits: planned 1 credit = $0.01 USD, prepaid via Stripe
-- MCP server (planned, not yet published): `npx @recordseal/mcp-server`
+- MCP server (published): `npx @recordseal/mcp-server`
 
-## Authentication & self-onboarding (planned)
+## Authentication & self-onboarding
 
-The planned trial flow is `POST /v1/keys/trial`, which will issue a trial API key with 50 credits and no credit card. Self-service issuance is not yet available; evaluation access is arranged by email to dave@recordseal.app.
+The trial flow is `POST /v1/keys/trial`, which issues a trial API key with 50 credits and no credit card. Self-service issuance is not yet available; evaluation access is arranged by email to dave@recordseal.app.
 
 ```http
 POST https://api.recordseal.app/v1/keys/trial
@@ -37,9 +37,9 @@ Authorization: Bearer <api_key>
 
 When the balance reaches zero, responses are planned to return `HTTP 402 Payment Required` with an `X-Topup-Url` header. The agent surfaces that one-click Stripe USD top-up link to its human operator. A top-up is a Stripe checkout link; no payment details are handled by the agent.
 
-## Endpoints (planned v1.4 contract — not yet available)
+## Endpoints (v1.4 contract — live)
 
-All planned endpoints are JSON over HTTPS. Costs are in credits unless marked in USD. None of these endpoints is live yet.
+All endpoints are JSON over HTTPS. Costs are in credits unless marked in USD. /v1/keys/trial and /v1/query/entity are live; /v1/catalog is in preparation.
 
 ### POST /v1/query/entity — 1 credit
 
