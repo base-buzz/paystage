@@ -159,9 +159,14 @@
         "licence_check": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["status", "sources"],
+          "required": ["status", "licence_row_ids", "sources"],
           "properties": {
             "status": { "enum": ["all-sources-approved", "no-sources-checked"] },
+            "licence_row_ids": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "description": "The recordseal_license_checks.licence_id row ids used by this receipt (unique; empty when no source was checked)."
+            },
             "sources": {
               "type": "array",
               "items": {

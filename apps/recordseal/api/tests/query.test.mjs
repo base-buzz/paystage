@@ -53,6 +53,7 @@ test("a query returns a schema-matched answer with a signed receipt and spends o
   assert.match(receipt.rid, /^rsr_[0-9a-f]{24}$/);
   assert.deepEqual(receipt.subject, { entity: "parcel", id: "3924181007", jurisdiction: "US-CO-Larimer" });
   assert.equal(receipt.licence_check.status, "no-sources-checked");
+  assert.deepEqual(receipt.licence_check.licence_row_ids, []);
   assert.deepEqual(receipt.licence_check.sources, []);
   assert.equal(receipt.signature.alg, "HMAC-SHA256");
   assert.match(receipt.signature.value, /^[0-9a-f]{64}$/);
@@ -153,6 +154,7 @@ test("the schema file and the code validator agree on a valid answer and on each
     (answer) => { answer._provenance.rid = "rsr_short"; },
     (answer) => { answer.credits_used = -1; },
     (answer) => { answer.answer.coverage.checked_sources = "property"; },
+    (answer) => { answer._provenance.licence_check.licence_row_ids = "lic-1"; },
     (answer) => { answer.extra = true; },
   ];
   for (const breakIt of breaks) {
@@ -161,4 +163,11 @@ test("the schema file and the code validator agree on a valid answer and on each
     assert.notDeepEqual(validate(SCHEMA, broken), [], `schema should reject: ${breakIt}`);
     assert.notDeepEqual(validateAnswer(broken), [], `code validator should reject: ${breakIt}`);
   }
+
+  // The JSON Schema cannot express this cross-reference; the code validator requires
+  // licence_row_ids to name exactly the licence rows carried by the receipt's sources.
+  const unused = structuredClone(body);
+  unused._provenance.licence_check.licence_row_ids = ["lic-unused"];
+  assert.deepEqual(validate(SCHEMA, unused), []);
+  assert.ok(validateAnswer(unused).some((problem) => problem.includes("unused licence row id")));
 });

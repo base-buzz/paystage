@@ -29,7 +29,7 @@ const SAMPLE_ANSWER = {
     answer_sha256: "b".repeat(64),
     sources: [],
     coverage: { checked_sources: [], unchecked_sources: ["property"], limitations: ["No data source is ingested yet."] },
-    licence_check: { status: "no-sources-checked", sources: [] },
+    licence_check: { status: "no-sources-checked", licence_row_ids: [], sources: [] },
     signature: { alg: "HMAC-SHA256", kid: "hmac-v1", value: "c".repeat(64) },
   },
 };

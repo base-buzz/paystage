@@ -206,9 +206,24 @@ export function validateAnswer(answer) {
   }
   if (!isPlainObject(p.licence_check)) problems.push("_provenance.licence_check: not an object");
   else {
-    checkKeys(p.licence_check, ["status", "sources"], "_provenance.licence_check", problems);
+    checkKeys(p.licence_check, ["status", "licence_row_ids", "sources"], "_provenance.licence_check", problems);
     if (!["all-sources-approved", "no-sources-checked"].includes(p.licence_check.status)) problems.push("_provenance.licence_check.status: unexpected value");
     if (!Array.isArray(p.licence_check.sources)) problems.push("_provenance.licence_check.sources: not an array");
+    if (!Array.isArray(p.licence_check.licence_row_ids) || p.licence_check.licence_row_ids.some((id) => typeof id !== "string" || id.length === 0)) {
+      problems.push("_provenance.licence_check.licence_row_ids: must be an array of non-empty row ids");
+    } else if (Array.isArray(p.licence_check.sources)) {
+      const sourceIds = new Set();
+      for (const source of p.licence_check.sources) {
+        if (isPlainObject(source) && typeof source.licence_id === "string" && source.licence_id.length > 0) sourceIds.add(source.licence_id);
+      }
+      const rowIds = new Set(p.licence_check.licence_row_ids);
+      for (const id of sourceIds) {
+        if (!rowIds.has(id)) problems.push(`_provenance.licence_check.licence_row_ids: missing licence row id ${id} named by a source`);
+      }
+      for (const id of rowIds) {
+        if (!sourceIds.has(id)) problems.push(`_provenance.licence_check.licence_row_ids: lists unused licence row id ${id}`);
+      }
+    }
   }
   if (!isPlainObject(p.signature)) problems.push("_provenance.signature: not an object");
   else {

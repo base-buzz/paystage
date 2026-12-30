@@ -87,6 +87,16 @@ export async function buildReceipt({
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
   const randomRid = `rsr_${hex(bytes)}`;
+  // The licence row ids used by this receipt. Each licence_check carries licence_id
+  // (the stable row id in recordseal_license_checks); list the unique ids explicitly so
+  // every receipt can be joined to the register rows it relied on.
+  const licenceRowIds = [
+    ...new Set(
+      licenceSources
+        .map((source) => source?.licence_id)
+        .filter((id) => typeof id === "string" && id.length > 0),
+    ),
+  ];
   const payload = {
     schema: RECEIPT_SCHEMA,
     rid: rid ?? randomRid,
@@ -103,6 +113,7 @@ export async function buildReceipt({
     coverage,
     licence_check: {
       status: licenceSources.length > 0 ? "all-sources-approved" : "no-sources-checked",
+      licence_row_ids: licenceRowIds,
       sources: licenceSources,
     },
   };

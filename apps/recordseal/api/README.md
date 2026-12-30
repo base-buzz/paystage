@@ -79,6 +79,15 @@ binding is not configured. A failed request does not spend a credit.
 `licence_check`), `coverage`, a receipt-level `licence_check`, and
 `signature: { alg: "HMAC-SHA256", kid, value }`.
 
+The receipt names the licence rows it used: `licence_check.licence_row_ids` is the
+deduped list of `recordseal_license_checks.licence_id` values carried by the contributing
+sources (empty when `no-sources-checked`), and each `licence_check.sources[]` entry
+carries its `licence_id`. The authoritative rows live in Supabase
+`public.recordseal_license_checks` (applied from
+[`apps/recordseal/sql/002_license_checks.sql`](../sql/002_license_checks.sql), seed rows in
+[`licence_checks.jsonl`](../sql/licence_checks.jsonl)); a receipt's row ids join to that
+table by `licence_id`.
+
 - `answer_sha256` is the SHA-256 of the canonical JSON of the `answer` object.
 - The signature is HMAC-SHA256 over the canonical JSON of the receipt with its
   `signature` field removed. Canonical JSON: object keys sorted, no whitespace, the
@@ -90,10 +99,13 @@ binding is not configured. A failed request does not spend a credit.
 - **HMAC is symmetric.** This is not a publicly verifiable signature and there is no
   JWKS; the plan's Ed25519/JWS signer is the next step. The signature proves the issuer
   signed the payload, not that the sources are true or complete.
-- `licence_check` reports `no-sources-checked` with `sources: []` today. The licence
-  gate ([src/licence.js](src/licence.js)) refuses a contributing source whose licence is
-  missing, not commercial-use, not redistributable, expired or without a terms hash;
-  there is no `recordseal_license_checks` table yet, so no source contributes.
+- `licence_check` reports `no-sources-checked` with `licence_row_ids: []` and
+  `sources: []` today. The licence gate ([src/licence.js](src/licence.js)) refuses a
+  contributing source whose licence is missing, not commercial-use, not redistributable,
+  expired or without a terms hash. The `recordseal_license_checks` register now exists in
+  Supabase with the documented US sources (staging) and the two NZ practice rows
+  (`practice_only`); no row is `approved` for sale yet, and the Worker has no source
+  ingestion, so no source contributes to a receipt yet.
 
 ## Storage
 

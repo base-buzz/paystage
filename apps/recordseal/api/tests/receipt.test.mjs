@@ -42,6 +42,7 @@ test("a receipt is canonical: rebuilding with a reordered payload yields the sam
   });
   assert.equal(receipt.schema, RECEIPT_SCHEMA);
   assert.equal(receipt.licence_check.status, "all-sources-approved");
+  assert.deepEqual(receipt.licence_check.licence_row_ids, ["lic-1"]);
   assert.deepEqual(receipt.licence_check.sources, [GOOD_LICENCE]);
   assert.equal(receipt.iat, "2026-12-30T00:00:00.000Z");
   assert.equal(receipt.exp, "2026-12-31T00:00:00.000Z");
@@ -80,6 +81,7 @@ test("the receipt carries no sources and says so when nothing was checked", asyn
   });
   assert.equal(receipt.licence_check.status, "no-sources-checked");
   assert.deepEqual(receipt.sources, []);
+  assert.deepEqual(receipt.licence_check.licence_row_ids, []);
   assert.deepEqual(receipt.licence_check.sources, []);
 });
 

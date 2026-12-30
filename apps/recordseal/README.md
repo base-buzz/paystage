@@ -94,10 +94,12 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
   balance returns 402 `insufficient_credits` with **no** `X-Topup-Url`; "1 credit =
   $0.01" is the planned price, not a current offer.
 - **Licence checks against stored records.** The licence gate from the plan is
-  implemented in `api/src/licence.js` and tested against unapproved/expired rows, but no
-  `recordseal_license_checks` table or row exists, so no source can contribute and the
-  receipt says `licence_check.status: "no-sources-checked"`. No terms have been saved or
-  reviewed.
+  implemented in `api/src/licence.js` and tested against unapproved/expired rows. The
+  `recordseal_license_checks` register now exists in Supabase
+  (`apps/recordseal/sql/002_license_checks.sql`) with rows for the documented US sources
+  (staging) and the two NZ practice sources (`practice_only`); no row is `approved` for
+  sale yet, the Worker has no source ingestion, and receipts name their licence row ids
+  in `licence_check.licence_row_ids` when a source contributes.
 - **The other planned endpoints:** `/v1/synthesize`, `/v1/bounty`, `/v1/watchdogs`.
 - **A publicly verifiable signature.** The receipt is HMAC-SHA256 with a shared secret,
   as specified for this build. It proves to a secret holder that the issuer signed the
