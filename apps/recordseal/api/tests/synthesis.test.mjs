@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { call, json, makeEnv, TEST_SECRET } from "./helpers/env.mjs";
+import { call, json, makeEnv, MemoryKV, TEST_JWKS } from "./helpers/env.mjs";
 import { validate } from "./helpers/schema-validator.mjs";
 import { validateAnswer } from "../src/schema.js";
 import { verifyReceipt } from "../src/receipt.js";
@@ -26,6 +26,29 @@ const LICENCE = {
   attribution_text: null,
   expiry_ok: true,
 };
+
+const LICENCE_ROW = {
+  licence_id: "lic-property-1",
+  source_id: "ny-assessment-3924181007",
+  source_class: "property",
+  version: "v1",
+  terms_sha256: "a".repeat(64),
+  status: "approved",
+  permits: { commercial_use: true, redistribution: true, derivative: true },
+  attribution_required: false,
+  attribution_text: null,
+  checked_at: "2026-12-30T00:00:00.000Z",
+  review_at: "2027-12-30T00:00:00.000Z",
+  expiry_at: "2027-12-30T00:00:00.000Z",
+  decided_by: "panel",
+  decided_at: "2026-12-30T00:00:00.000Z",
+};
+
+function licenceEnv(overrides = {}) {
+  const licences = new MemoryKV();
+  licences.put("licence:lic-property-1", JSON.stringify(LICENCE_ROW));
+  return { RECORDSEAL_LICENCES: licences, ...overrides };
+}
 
 function record(overrides = {}) {
   return {
@@ -237,7 +260,7 @@ test("extractClaims tags every fact with its record source_id and ignores facts 
 
 test("POST /v1/query/entity synthesises from retriever records and signs source ids into the receipt", async () => {
   const property = record();
-  const env = makeEnv({ RECORDSEAL_RETRIEVER: async () => [property] });
+  const env = makeEnv(licenceEnv({ RECORDSEAL_RETRIEVER: async () => [property] }));
   const key = await issueKey(env);
   const response = await call(env, "/v1/query/entity", {
     method: "POST",
@@ -263,36 +286,32 @@ test("POST /v1/query/entity synthesises from retriever records and signs source 
   assert.equal(receipt.sources[0].source_id, property.source_id);
   assert.equal(receipt.sources[0].licence_check.licence_id, LICENCE.licence_id);
   assert.equal(receipt.licence_check.status, "all-sources-approved");
-  assert.deepEqual(await verifyReceipt(receipt, body.answer, TEST_SECRET), []);
+  assert.deepEqual(await verifyReceipt(receipt, body.answer, TEST_JWKS), []);
 
   // The answer digest commits to the claim's source_id.
   const tampered = structuredClone(body.answer);
   tampered.facts[0].source_id = "some-other-source";
-  assert.ok((await verifyReceipt(receipt, tampered, TEST_SECRET)).includes("answer_sha256 does not match the answer"));
+  assert.ok((await verifyReceipt(receipt, tampered, TEST_JWKS)).includes("answer_sha256 does not match the answer"));
 });
 
-test("POST /v1/query/entity excludes a retrieved source whose licence gate fails and stays incomplete-coverage", async () => {
+test("POST /v1/query/entity refuses a retrieved source whose licence gate fails before spending a credit", async () => {
   const unlicensed = record({
     licence_check: { ...LICENCE, permits: { commercial_use: true, redistribution: false, derivative: true } },
   });
-  const env = makeEnv({ RECORDSEAL_RETRIEVER: { retrieve: async () => [unlicensed] } });
+  const env = makeEnv(licenceEnv({ RECORDSEAL_RETRIEVER: { retrieve: async () => [unlicensed] } }));
   const key = await issueKey(env);
   const response = await call(env, "/v1/query/entity", {
     method: "POST",
     headers: { authorization: `Bearer ${key}` },
     body: { entity: "parcel", id: "3924181007" },
   });
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 503);
   const body = await json(response);
-
-  assert.deepEqual(validate(SCHEMA, body), []);
-  assert.deepEqual(validateAnswer(body), []);
-  assert.equal(body.answer.status, "incomplete-coverage");
-  assert.deepEqual(body.answer.facts, []);
-  assert.deepEqual(body.answer.coverage.checked_sources, []);
-  assert.ok(body.answer.coverage.limitations.some((line) => /licence check did not pass/.test(line)));
-  assert.deepEqual(body._provenance.sources, []);
-  assert.equal(body._provenance.licence_check.status, "no-sources-checked");
+  assert.equal(body.error.code, "licence_check_failed");
+  assert.equal(body._provenance, undefined);
+  assert.ok(body.error.blockers.some((blocker) => blocker.code === "licence_not_permitted"));
+  const stored = JSON.parse([...env.RECORDSEAL_KEYS.map.values()][0]);
+  assert.equal(stored.credits_remaining, 50);
 });
 
 test("POST /v1/query/entity does not spend a credit when the retriever fails", async () => {

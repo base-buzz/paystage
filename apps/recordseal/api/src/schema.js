@@ -28,7 +28,7 @@ export const STATUSES = ["found", "not-found-in-checked-sources", "incomplete-co
 export const V1_LIMITATIONS = [
   "No data source is ingested yet; this answer was produced from the v1 contract's empty source set.",
   "The answer names what was found and which sources were checked; it is not a safety, lien-free, credit, eligibility or dispatch verdict.",
-  "The receipt is signed with HMAC-SHA256 by the issuer; the signature proves the issuer signed this payload, not that the source data are true or complete.",
+  "The receipt is signed with an Ed25519 key (JWS compact serialization, alg EdDSA) by the issuer; the signature proves the issuer signed this payload, not that the source data are true or complete.",
 ];
 
 export const V1_UNCHECKED_SOURCES = [...SOURCE_CLASSES];
@@ -42,6 +42,8 @@ export const V1_UNCHECKED_SOURCES = [...SOURCE_CLASSES];
  * "checked" — it is listed as unchecked with the reason.
  */
 export function buildAnswer({ entity, id, jurisdiction, matched, sources = [], checkedSources = [], uncheckedSources = V1_UNCHECKED_SOURCES, limitations = V1_LIMITATIONS }) {
+  const checked = [...new Set(checkedSources)];
+  const unchecked = [...new Set(uncheckedSources)].filter((value) => !checked.includes(value));
   const facts = [];
   for (const source of sources) {
     const sourceId = source.source_id ?? source.source_class;
@@ -59,7 +61,7 @@ export function buildAnswer({ entity, id, jurisdiction, matched, sources = [], c
   // Coverage governs the status: if any source was not checked, the answer is
   // incomplete-coverage even when facts were found in the sources that were checked.
   // Only when every source was checked can the answer be found or not-found.
-  const status = uncheckedSources.length > 0
+  const status = unchecked.length > 0
     ? "incomplete-coverage"
     : matched || facts.length > 0
       ? "found"
@@ -71,8 +73,8 @@ export function buildAnswer({ entity, id, jurisdiction, matched, sources = [], c
       facts,
       conclusion: null,
       coverage: {
-        checked_sources: [...checkedSources],
-        unchecked_sources: [...uncheckedSources],
+        checked_sources: checked,
+        unchecked_sources: unchecked,
         limitations: [...limitations],
       },
     },
@@ -119,6 +121,8 @@ function checkStringArray(coverage, where, problems) {
 }
 const HEX64_RE = /^[0-9a-f]{64}$/;
 const RID_RE = /^rsr_[0-9a-f]{24}$/;
+const JWS_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const ED25519_SIG_RE = /^[A-Za-z0-9_-]{86}$/;
 
 function checkLicenceCheck(licence, where, problems) {
   if (!isPlainObject(licence)) {
@@ -131,13 +135,24 @@ function checkLicenceCheck(licence, where, problems) {
     where,
     problems,
   );
+  if (typeof licence.source_class !== "string" || licence.source_class.trim() === "") problems.push(`${where}.source_class: must be a non-empty string`);
+  if (typeof licence.licence_id !== "string" || licence.licence_id.trim() === "") problems.push(`${where}.licence_id: must be a non-empty string`);
+  if (typeof licence.version !== "string" || licence.version.trim() === "") problems.push(`${where}.version: must be a non-empty string`);
   if (typeof licence.terms_sha256 !== "string" || !HEX64_RE.test(licence.terms_sha256)) problems.push(`${where}.terms_sha256: not a sha256 hex`);
   if (typeof licence.checked_at !== "string" || !DATE_RE.test(licence.checked_at)) problems.push(`${where}.checked_at: not a date-time`);
   if (!isPlainObject(licence.permits)) problems.push(`${where}.permits: not an object`);
-  else checkKeys(licence.permits, ["commercial_use", "redistribution", "derivative"], `${where}.permits`, problems);
+  else {
+    checkKeys(licence.permits, ["commercial_use", "redistribution", "derivative"], `${where}.permits`, problems);
+    for (const key of ["commercial_use", "redistribution", "derivative"]) {
+      if (typeof licence.permits[key] !== "boolean") problems.push(`${where}.permits.${key}: not a boolean`);
+    }
+  }
   if (typeof licence.attribution_required !== "boolean") problems.push(`${where}.attribution_required: not a boolean`);
   if (typeof licence.expiry_ok !== "boolean") problems.push(`${where}.expiry_ok: not a boolean`);
   if (licence.attribution_text !== null && typeof licence.attribution_text !== "string") problems.push(`${where}.attribution_text: not a string or null`);
+  if (licence.attribution_required === true && (typeof licence.attribution_text !== "string" || licence.attribution_text.trim() === "")) {
+    problems.push(`${where}.attribution_text: required when attribution_required is true`);
+  }
 }
 
 /**
@@ -189,7 +204,7 @@ export function validateAnswer(answer) {
     problems.push("_provenance: not an object");
     return problems;
   }
-  checkKeys(p, ["schema", "rid", "iss", "iat", "exp", "subject", "answer_sha256", "sources", "coverage", "licence_check", "signature"], "_provenance", problems);
+  checkKeys(p, ["schema", "rid", "iss", "iat", "exp", "subject", "answer_sha256", "sources", "coverage", "licence_check", "signature", "jws"], "_provenance", problems);
   if (p.schema !== RECEIPT_SCHEMA) problems.push(`_provenance.schema: expected ${RECEIPT_SCHEMA}`);
   if (typeof p.rid !== "string" || !RID_RE.test(p.rid)) problems.push("_provenance.rid: not rsr_<24 hex>");
   if (p.iss !== "recordseal.app") problems.push("_provenance.iss: expected recordseal.app");
@@ -229,8 +244,10 @@ export function validateAnswer(answer) {
   if (!isPlainObject(p.signature)) problems.push("_provenance.signature: not an object");
   else {
     checkKeys(p.signature, ["alg", "kid", "value"], "_provenance.signature", problems);
-    if (p.signature.alg !== "HMAC-SHA256") problems.push("_provenance.signature.alg: expected HMAC-SHA256");
-    if (typeof p.signature.value !== "string" || !HEX64_RE.test(p.signature.value)) problems.push("_provenance.signature.value: not a sha256 hex");
+    if (p.signature.alg !== "EdDSA") problems.push("_provenance.signature.alg: expected EdDSA");
+    if (typeof p.signature.kid !== "string" || p.signature.kid.trim() === "") problems.push("_provenance.signature.kid: must be a non-empty string");
+    if (typeof p.signature.value !== "string" || !ED25519_SIG_RE.test(p.signature.value)) problems.push("_provenance.signature.value: not a base64url Ed25519 signature");
   }
+  if (typeof p.jws !== "string" || !JWS_RE.test(p.jws)) problems.push("_provenance.jws: not a compact JWS");
   return problems;
 }

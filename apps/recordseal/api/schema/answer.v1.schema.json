@@ -52,11 +52,6 @@
                 "type": "string"
               },
               "value": {},
-              "source_id": {
-                "type": "string",
-                "minLength": 1,
-                "description": "The id of the retrieved source record this claim came from; joins to _provenance.sources[].source_id."
-              },
               "source_class": {
                 "type": "string"
               },
@@ -68,6 +63,11 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "source_id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The id of the retrieved source record this claim came from; joins to _provenance.sources[].source_id."
               }
             }
           }
@@ -129,7 +129,8 @@
         "sources",
         "coverage",
         "licence_check",
-        "signature"
+        "signature",
+        "jws"
       ],
       "properties": {
         "schema": {
@@ -240,13 +241,16 @@
                 ],
                 "properties": {
                   "source_class": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "licence_id": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "version": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "terms_sha256": {
                     "type": "string",
@@ -354,13 +358,16 @@
                 ],
                 "properties": {
                   "source_class": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "licence_id": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "version": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "terms_sha256": {
                     "type": "string",
@@ -417,16 +424,23 @@
           ],
           "properties": {
             "alg": {
-              "const": "HMAC-SHA256"
+              "const": "EdDSA"
             },
             "kid": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "value": {
               "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
+              "pattern": "^[A-Za-z0-9_-]{86}$",
+              "description": "base64url Ed25519 signature (64 bytes)."
             }
           }
+        },
+        "jws": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+          "description": "Compact JWS (alg EdDSA, kid) over the canonical JSON of the receipt payload without signature/jws."
         }
       }
     }

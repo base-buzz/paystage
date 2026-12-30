@@ -15,15 +15,18 @@ test("GET /health is 200 and reports the contract and the unimplemented surface"
   assert.equal(body.contract.trial_credits, 50);
   assert.equal(body.contract.query_cost_credits, 1);
   assert.equal(body.contract.conclusion, null);
-  assert.equal(body.receipt.alg, "HMAC-SHA256");
+  assert.equal(body.receipt.alg, "EdDSA");
   assert.equal(body.receipt.configured, true);
+  assert.equal(body.receipt.kid, "recordseal-test-v1");
+  assert.equal(body.receipt.jwks, "/.well-known/recordseal-receipt-key.json");
   assert.equal(body.storage.configured, true);
+  assert.equal(body.storage.licences, false);
   assert.equal(body.stripe.configured, false);
   assert.equal(body.stripe.mode, null);
   assert.equal(body.stripe.webhook_configured, false);
   assert.equal(body.stripe.price_per_credit_cents, 1);
-  // The health body must never carry the secret value.
-  assert.ok(!JSON.stringify(body).includes(env.RECORDSEAL_RECEIPT_SECRET));
+  // The health body must never carry the private signing key value.
+  assert.ok(!JSON.stringify(body).includes(env.RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8));
   // The unimplemented surface is named, not hidden; Stripe billing is implemented now.
   const notImplemented = body.not_implemented.join(" | ");
   assert.match(notImplemented, /data ingestion/);
@@ -48,11 +51,12 @@ test("GET /health reports Stripe test mode and webhook configuration as booleans
   assert.ok(!text.includes(env.RECORDSEAL_STRIPE_WEBHOOK_SECRET));
 });
 
-test("GET /health reports an unconfigured secret and storage as booleans", async () => {
+test("GET /health reports an unconfigured signing key and storage as booleans", async () => {
   const response = await call({}, "/health");
   assert.equal(response.status, 200);
   const body = await json(response);
   assert.equal(body.receipt.configured, false);
+  assert.equal(body.receipt.alg, "EdDSA");
   assert.equal(body.storage.configured, false);
 });
 
@@ -66,6 +70,10 @@ test("unknown routes and wrong methods are JSON errors", async () => {
   assert.equal(wrong.status, 405);
   assert.equal(wrong.headers.get("allow"), "POST");
   assert.equal((await json(wrong)).error.code, "method_not_allowed");
+
+  const wrongJwks = await call(env, "/.well-known/recordseal-receipt-key.json", { method: "POST" });
+  assert.equal(wrongJwks.status, 405);
+  assert.equal((await json(wrongJwks)).error.code, "method_not_allowed");
 });
 
 test("POST /v1/keys/trial issues a 50-credit key, returns it once, and stores only its hash", async () => {
@@ -110,7 +118,7 @@ test("POST /v1/keys/trial rejects a malformed email and a non-object body", asyn
 });
 
 test("POST /v1/keys/trial without storage is 503, not a key that cannot be used", async () => {
-  const response = await call({ RECORDSEAL_RECEIPT_SECRET: "x".repeat(32) }, "/v1/keys/trial", { method: "POST", body: {} });
+  const response = await call({}, "/v1/keys/trial", { method: "POST", body: {} });
   assert.equal(response.status, 503);
   assert.equal((await json(response)).error.code, "storage_unavailable");
 });

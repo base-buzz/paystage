@@ -2,23 +2,30 @@
  * RecordSeal API Worker.
  *
  * Routes (all JSON over HTTPS):
- *   GET  /health               — liveness and configuration booleans (never a secret value)
- *   POST /v1/keys/trial        — issue a trial API key (50 credits, no card)
- *   GET  /v1/credits/balance   — read this key's credit balance and ledger
- *   POST /v1/credits/checkout  — create a Stripe prepaid USD credit checkout session
- *   POST /v1/credits/webhook   — Stripe webhook: credit a paid checkout to its key
- *   POST /v1/query/entity      — 1 credit; a schema-matched answer with a signed receipt
+ *   GET  /health                                  — liveness and configuration booleans (never a secret value)
+ *   GET  /.well-known/recordseal-receipt-key.json — public JWKS for Ed25519 receipt verification
+ *   POST /v1/keys/trial                           — issue a trial API key (50 credits, no card)
+ *   GET  /v1/credits/balance                      — read this key's credit balance and ledger
+ *   POST /v1/credits/checkout                     — create a Stripe prepaid USD credit checkout session
+ *   POST /v1/credits/webhook                      — Stripe webhook: credit a paid checkout to its key
+ *   POST /v1/query/entity                         — 1 credit; a schema-matched answer with a signed receipt
  *
- * Not built yet: real data ingestion, licence checks against a stored table, the other
- * planned endpoints (/v1/synthesize, /v1/bounty, /v1/watchdogs). Nothing here claims
- * otherwise: /health lists the contract and the unimplemented surface, and the answer's
- * coverage says no source is ingested.
+ * The receipt is signed with an Ed25519 key as a compact JWS (`alg: EdDSA`, `kid`) over
+ * the canonical JSON payload. The licence gate is fail-closed against the authoritative
+ * licence row (`RECORDSEAL_LICENCES`): a missing, unclear, expired, past-review or
+ * unapproved row blocks the receipt and the paid answer before any credit is spent.
+ *
+ * Not built yet: real data ingestion, a populated recordseal_license_checks register,
+ * the other planned endpoints (/v1/synthesize, /v1/bounty, /v1/watchdogs). Nothing here
+ * claims otherwise: /health lists the contract and the unimplemented surface, and the
+ * answer's coverage says no source is ingested.
  */
 
 import { contractSummary, ENTITY_TYPES, SOURCE_CLASSES, validateAnswer } from "./schema.js";
 import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
 import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST, readBalance } from "./keys.js";
-import { checkLicences } from "./licence.js";
+import { checkLicences, createLicenceStore } from "./licence.js";
+import { JWKS_PATH, RECEIPT_KID_DEFAULT, publishedJwks, signingKeyFromEnv } from "./signing.js";
 import { synthesizeEntityAnswer, toReceiptSource } from "./synthesis.js";
 import {
   createCheckoutSession,
@@ -36,8 +43,8 @@ const SERVICE_VERSION = "0.1.0";
 
 /** Sources the v1 contract knows about; none is ingested yet. */
 const NOT_IMPLEMENTED = [
-  "built-in data ingestion (answers are empty unless a RECORDSEAL_RETRIEVER binding supplies approved records)",
-  "licence checks against a stored recordseal_license_checks table",
+  "data ingestion (no source is ingested; answers carry an empty source set unless a RECORDSEAL_SOURCE_PROVIDER or RECORDSEAL_RETRIEVER binding supplies approved records)",
+  "a populated recordseal_license_checks register (licence rows are read from RECORDSEAL_LICENCES; no rows exist yet)",
   "POST /v1/synthesize (custom schema endpoint; the entity answer synthesis layer is built)",
   "POST /v1/bounty",
   "POST /v1/watchdogs",
@@ -100,14 +107,8 @@ async function readJson(request) {
   }
 }
 
-function secretOf(env) {
-  const secret = env?.RECORDSEAL_RECEIPT_SECRET;
-  if (typeof secret !== "string" || secret.length < 16) return null;
-  return secret;
-}
-
 async function handleHealth(env) {
-  const secret = secretOf(env);
+  const signing = await signingKeyFromEnv(env);
   const kv = Boolean(env?.RECORDSEAL_KEYS);
   const stripe = stripeConfig(env);
   return json(200, {
@@ -118,10 +119,11 @@ async function handleHealth(env) {
     receipt: {
       alg: RECEIPT_ALG,
       schema: RECEIPT_SCHEMA,
-      kid: env?.RECORDSEAL_RECEIPT_KID ?? "hmac-v1",
-      configured: Boolean(secret),
+      kid: signing?.kid ?? (typeof env?.RECORDSEAL_RECEIPT_KID === "string" && env.RECORDSEAL_RECEIPT_KID.trim() ? env.RECORDSEAL_RECEIPT_KID.trim() : RECEIPT_KID_DEFAULT),
+      configured: Boolean(signing),
+      jwks: JWKS_PATH,
     },
-    storage: { configured: kv },
+    storage: { configured: kv, licences: Boolean(env?.RECORDSEAL_LICENCES) },
     stripe: {
       configured: stripe.configured,
       mode: stripe.mode,
@@ -132,6 +134,15 @@ async function handleHealth(env) {
     },
     not_implemented: [...NOT_IMPLEMENTED],
   });
+}
+
+async function handleJwks(env) {
+  const keys = await publishedJwks(env);
+  return json(
+    200,
+    { keys, configured: keys.length > 0, alg: RECEIPT_ALG },
+    { "cache-control": keys.length > 0 ? "public, max-age=300, s-maxage=300" : "no-store" },
+  );
 }
 
 async function handleTrialKey(request, env) {
@@ -269,18 +280,32 @@ async function handleStripeWebhook(request, env) {
 }
 
 /**
- * Retrieve candidate records for an entity query when a retriever binding is configured.
- * The retriever may be a function, an object with `retrieve(subject)`, or an array
- * (useful in tests). Without one, the query path has no records and answers an honest
- * empty incomplete-coverage response.
+ * Resolve the source records that contribute to this answer.
+ *
+ * The v1 Worker has no data ingestion yet, so the default is an empty list. A test or a
+ * future ingestion adapter may pass `env.RECORDSEAL_SOURCE_PROVIDER(query, env)` — never
+ * client input — returning source records each carrying a compact `licence_check`.
+ * `env.RECORDSEAL_RETRIEVER` (function(subject), `{ retrieve(subject) }`, or array) is
+ * accepted as an alias. Every returned source is subject to the licence-row gate before
+ * any credit is spent or any receipt is signed.
  */
-async function retrieveRecords(env, subject) {
+async function resolveContributingSources(query, env) {
+  const provider = env?.RECORDSEAL_SOURCE_PROVIDER;
+  if (typeof provider === "function") {
+    try {
+      const result = await provider(query, env);
+      if (!Array.isArray(result)) throw new Error("RECORDSEAL_SOURCE_PROVIDER must return an array");
+      return { attempted: true, records: result };
+    } catch {
+      return { attempted: true, records: [], error: "retrieval failed" };
+    }
+  }
   const retriever = env?.RECORDSEAL_RETRIEVER;
   if (retriever === undefined || retriever === null) return { attempted: false, records: [] };
   try {
     let rows;
-    if (typeof retriever === "function") rows = await retriever(subject);
-    else if (typeof retriever.retrieve === "function") rows = await retriever.retrieve(subject);
+    if (typeof retriever === "function") rows = await retriever(query);
+    else if (typeof retriever.retrieve === "function") rows = await retriever.retrieve(query);
     else if (Array.isArray(retriever)) rows = retriever;
     else return { attempted: true, records: [], error: "retriever is not callable" };
     return { attempted: true, records: Array.isArray(rows) ? rows : [] };
@@ -290,8 +315,10 @@ async function retrieveRecords(env, subject) {
 }
 
 async function handleQueryEntity(request, env) {
-  const secret = secretOf(env);
-  if (!secret) return error(503, "receipt_signing_unavailable", "The receipt secret is not configured on this deployment.");
+  const signing = await signingKeyFromEnv(env);
+  if (!signing) {
+    return error(503, "receipt_signing_unavailable", "The Ed25519 receipt signing key is not configured on this deployment.");
+  }
   if (!env?.RECORDSEAL_KEYS) return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
 
   const store = createKeyStore(env.RECORDSEAL_KEYS);
@@ -316,28 +343,23 @@ async function handleQueryEntity(request, env) {
   }
 
   const subject = { entity, id, jurisdiction: jurisdiction ?? null };
-  const retrieval = await retrieveRecords(env, subject);
+  const retrieval = await resolveContributingSources(body.value, env);
   if (retrieval.error) {
     return error(503, "retrieval_unavailable", "The record retriever failed; no answer was served and no credit was spent.");
   }
 
-  // Every contributing record must clear the licence gate. A retrieved record whose
-  // licence check fails is excluded and its source stays unchecked, so the answer
-  // status is incomplete-coverage rather than serving facts from an unlicensed source.
-  const contributingSources = [];
-  const exclusionLimitations = [];
-  for (const record of retrieval.records) {
-    if (!record || typeof record !== "object" || typeof record.source_id !== "string" || record.source_id.length === 0 || typeof record.source_class !== "string") {
-      exclusionLimitations.push("A retrieved record was malformed (no source_id or source_class) and was excluded.");
-      continue;
-    }
-    const gate = checkLicences([record]);
-    if (!gate.ok) {
-      const reasons = gate.blockers.map((blocker) => blocker.reason).join("; ");
-      exclusionLimitations.push(`Retrieved source ${record.source_id} was excluded because its licence check did not pass (${reasons}).`);
-      continue;
-    }
-    contributingSources.push(record);
+  // Resolve contributing sources and run the mandatory licence gate BEFORE spending a
+  // credit or signing anything. Missing/invalid rows fail closed: 503, no receipt, no spend.
+  const contributingSources = retrieval.records;
+  const licenceStore = createLicenceStore(env);
+  const gate = await checkLicences(contributingSources, { licenceStore, now: new Date() });
+  if (!gate.ok) {
+    return error(
+      503,
+      "licence_check_failed",
+      "A contributing source does not have an approved licence row; no answer is served and no receipt is signed.",
+      { blockers: gate.blockers, review_reopened: gate.reviewReopened },
+    );
   }
 
   const built = await synthesizeEntityAnswer({
@@ -345,7 +367,6 @@ async function handleQueryEntity(request, env) {
     records: contributingSources,
     requestedSources: SOURCE_CLASSES,
     env,
-    extraLimitations: exclusionLimitations,
     retrievalAttempted: retrieval.attempted,
   });
 
@@ -356,8 +377,8 @@ async function handleQueryEntity(request, env) {
     sources: receiptSources,
     coverage: built.answer.coverage,
     licenceSources: receiptSources.map((source) => source.licence_check),
-    secret,
-    kid: env?.RECORDSEAL_RECEIPT_KID ?? "hmac-v1",
+    privateKey: signing.privateKey,
+    kid: signing.kid,
   });
 
   // Spend the credit atomically only after the answer and receipt are built, so a
@@ -422,6 +443,11 @@ export async function handle(request, env) {
   let response;
   if (path === "/health") {
     response = request.method === "GET" ? await handleHealth(env) : error(405, "method_not_allowed", "Use GET /health.", {}, { allow: "GET" });
+  } else if (path === JWKS_PATH) {
+    response =
+      request.method === "GET"
+        ? await handleJwks(env)
+        : error(405, "method_not_allowed", `Use GET ${JWKS_PATH}.`, {}, { allow: "GET" });
   } else if (path === "/v1/keys/trial") {
     response = request.method === "POST" ? await handleTrialKey(request, env) : error(405, "method_not_allowed", "Use POST /v1/keys/trial.", {}, { allow: "POST" });
   } else if (path === "/v1/credits/balance") {
@@ -435,7 +461,7 @@ export async function handle(request, env) {
   } else if (["/", "/v1", "/v1/", "/openapi.json", "/llms.txt"].includes(path)) {
     response = error(404, "not_found", "See GET /health for the implemented routes and the contract.");
   } else {
-    response = error(404, "not_found", "Unknown route. Implemented: GET /health, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.");
+    response = error(404, "not_found", `Unknown route. Implemented: GET /health, GET ${JWKS_PATH}, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.`);
   }
 
   for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);

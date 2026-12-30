@@ -17,7 +17,6 @@
  * `conclusion` remains null (enforced by schema.js).
  */
 
-import { checkLicences } from "./licence.js";
 import { buildAnswer, SOURCE_CLASSES, V1_LIMITATIONS } from "./schema.js";
 
 export const NIM_DEFAULT_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
@@ -426,7 +425,7 @@ export async function synthesizeEntityAnswer({
     limitations.push(
       "Coverage is limited to the sources named in checked_sources; every source in unchecked_sources was not checked.",
       "The answer names what was found and which sources were checked; it is not a safety, lien-free, credit, eligibility or dispatch verdict.",
-      "The receipt is signed with HMAC-SHA256 by the issuer; the signature proves the issuer signed this payload, not that the source data are true or complete.",
+      "The receipt is signed with an Ed25519 key (JWS compact serialization, alg EdDSA) by the issuer; the signature proves the issuer signed this payload, not that the source data are true or complete.",
     );
   }
   if (unchecked.length > 0 && (ranked.length > 0 || retrievalAttempted)) {
