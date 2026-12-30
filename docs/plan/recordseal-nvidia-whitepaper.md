@@ -1,6 +1,6 @@
 # Verifiable entity resolution for AI agents on NVIDIA NIM and RAPIDS
 
-**RecordSeal white paper — draft for review, 2026-12-30 (row #2201). Not published.**
+**RecordSeal white paper — draft for review, updated 2026-12-30 after #2160 (row #2201). Not published.**
 Reviewer: gb. This draft separates what has been measured from what is implemented in
 code from what is planned; the status table in §7 is the claim boundary for publication.
 
@@ -27,8 +27,8 @@ far, the provenance model, and the roadmap for the NVIDIA NIM and RAPIDS compone
 ## 2. Architecture
 
 The pipeline has five stages. Stages 1–2 and the CPU resolution path are implemented and
-tested in the repository; the NIM embedding matcher, the RAPIDS cuDF benchmark and the
-GPU production path are PoC/planned and are labelled as such below.
+tested; the NIM embedding matcher, the RAPIDS cuDF benchmark and the GPU production path
+are PoC/planned and labelled as such below.
 
 ```
   public sources (property / court / traffic)
@@ -48,7 +48,7 @@ GPU production path are PoC/planned and are labelled as such below.
         │   CPU pandas baseline (today)
         │   NVIDIA RAPIDS cuDF / cudf.pandas (benchmark planned, #2198)
         ▼
-  [5] answer synthesis + provenance receipt
+  [5] answer synthesis + Ed25519 JWS provenance receipt
         │   NIM chat synthesis with source_id enforcement (code, #2172)
         │   RAPIDS reranking service with deterministic fallback (code, #2172)
         ▼
@@ -57,23 +57,34 @@ GPU production path are PoC/planned and are labelled as such below.
 
 **Staged data.** Three free US slices are staged and hash-verified: New York property
 assessment rolls (1,000 rows), Chicago traffic crashes (500 rows) and CourtListener
-dockets (500 rows) — 2,000 raw records in total. The staging manifest records the
-SHA-256 of each slice, the saved terms page and the licence row for every source.
+dockets (500 rows) — 2,000 raw records. The manifest records each slice's SHA-256,
+saved terms page and licence row.
 
-**Licence gate.** Every raw record names a `licence_record_id`; graph construction
-refuses a record whose licence row is missing, belongs to a different source, or has no
-valid `terms_sha256`. A source whose terms forbid automated access or commercial reuse
-stays flagged for case-by-case review and cannot contribute facts.
+**Licence gate.** The graph layer requires every raw record to name a
+`licence_record_id`; graph construction refuses a record whose licence row is missing,
+belongs to a different source, or has no valid `terms_sha256` (#2165). The Worker code
+on main additionally enforces a fail-closed gate before spending a credit or signing a
+receipt (#2160): every contributing source carries a compact `licence_check`, and its
+authoritative row (optional `RECORDSEAL_LICENCES` KV, key `licence:<licence_id>`) must
+be approved, unexpired, inside its review date, permit commercial use and
+redistribution, and match the compact terms hash and permits. A missing, unclear,
+unapproved or terms-changed row blocks with `503 licence_check_failed`; a terms-hash
+change reopens review. No licence rows exist yet, so no source can contribute facts.
 
-**API surface.** The live Worker exposes `GET /health`, `POST /v1/keys/trial`,
+**API surface.** Current main's Worker code exposes `GET /health`,
+`GET /.well-known/recordseal-receipt-key.json`, `POST /v1/keys/trial`,
 `GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook` and
-`POST /v1/query/entity`; the MCP server exposes the same query as a tool. Trial credit
-spend and idempotent purchase credit run atomically on a per-key ledger in a Durable
-Object; Stripe prepaid checkout and its signed webhook are implemented and tested
-offline in test mode, with no live Stripe key configured and no real payment taken.
-The answer contract (`recordseal.answer.v1`) carries `status`, `facts`, `conclusion`
-(always `null`), `coverage` and `_provenance`. `/v1/synthesize`, `/v1/bounty` and
-`/v1/watchdogs` are not implemented and are named as such in `/health`.
+`POST /v1/query/entity`; the MCP server exposes the same query as a tool. The live
+`api.recordseal.app` Worker responds (HTTP 200) and reports `receipt.configured: true`
+and `storage.configured: true`, but runs a pre-#2160 build with HMAC-SHA256 receipts;
+current main's Ed25519/JWS receipts, public JWKS and fail-closed licence gate are not
+deployed yet. Trial spend and idempotent purchase credit run atomically on a per-key
+ledger in a Durable Object; Stripe prepaid checkout and its signed webhook are tested
+offline in test mode, with no live Stripe key and no real payment taken. The answer
+contract (`recordseal.answer.v1`) carries `status`, `facts`, `conclusion` (always
+`null`), `coverage` and an Ed25519 JWS `_provenance`.
+`/v1/synthesize`, `/v1/bounty` and `/v1/watchdogs` are not implemented and `/health`
+names them as such.
 
 ## 3. Method
 
@@ -184,9 +195,9 @@ same-name NY owner merges had conflicting mailing addresses and no shared co-own
 are reported as unverified rather than confirmed.
 
 **Limits.** The sample is 200 entities; the Wilson intervals are the honest range for
-the entity-level rates. Recall is measured against blocking candidates generated from
-the sampled entities, so a missed merge sharing no blocking key is not counted. The
-hand-check has one reviewer.
+entity-level rates. Recall is measured against blocking candidates from the sampled
+entities, so a missed merge sharing no blocking key is not counted. The hand-check has
+one reviewer.
 
 ### 4.2 NIM and RAPIDS PoC benchmark status (2026-12-30)
 
@@ -225,48 +236,52 @@ numbers will be added, with hardware and dataset sizes, before this paper is pub
 
 ## 5. Provenance model
 
-Every answer carries `_provenance` with schema `recordseal.receipt.v1`. The receipt
-contains:
+Every answer carries `_provenance` with schema `recordseal.receipt.v1`. On current
+main (#2160) the receipt contains:
 
 - `rid` (receipt id), `iss: "recordseal.app"`, `iat` and `exp` (24-hour lifetime);
 - `subject` (`entity`, `id`, `jurisdiction`);
 - `answer_sha256` — the SHA-256 of the canonical JSON of the answer;
 - `sources[]` — each contributing source with its `source_id`, source class and compact
-  `licence_check`;
+  `licence_check` (licence id, version, `terms_sha256`, permits, attribution, expiry);
 - `coverage` — checked sources, unchecked sources and limitations;
 - `licence_check` — receipt-level status (`all-sources-approved` or
   `no-sources-checked`) and the per-source checks;
-- `signature` — `{ alg: "HMAC-SHA256", kid: "hmac-v1", value }` over the canonical JSON
-  of the receipt with `signature` removed.
+- `jws` and `signature` — an Ed25519 compact JWS (`alg: "EdDSA"`, default `kid:
+  "recordseal-receipt-v1"`) over the canonical protected header and receipt payload.
 
-**What the signature proves.** The holder of the receipt secret signed this payload, the
-answer digest matches, and the receipt has not expired. **What it does not prove.** It
-does not prove the source data are true or complete, and it does not compute a verdict:
-`answer.conclusion` is always `null`. Coverage, retrieval time and match confidence are
-what a verifier reads next. HMAC is symmetric, so today the verifier must hold the same
-secret; this is an integrity and provenance receipt for an internal or operator-held
-verifier, not a public-key attestation.
+**What the signature proves.** The holder of the Ed25519 issuer key signed this payload
+for this `kid`, the answer digest matches, and the receipt has not expired. The public
+JWKS is served at `GET /.well-known/recordseal-receipt-key.json`; `verifyReceipt` in
+`api/src/receipt.js` checks the JWS and Ed25519 signature, that the JWS payload is the
+canonical receipt payload, `iss`/`exp`, the answer digest and every compact
+`licence_check`. **What it does not prove.** It does not prove the source data are true
+or complete, and it does not compute a verdict: `answer.conclusion` is always `null`.
+Coverage, retrieval time and match confidence are what a verifier reads next.
 
-**Planned upgrade.** The plan's Ed25519/JWS signer with a public JWKS replaces HMAC
-without changing the receipt payload shape. Row #2199 adds per-match signed provenance
-for resolved matches: source record hashes, NIM model id and version, similarity and
-confidence scores, and the timestamp, plus a verifier script. That work is not yet
-merged; the current receipt is the HMAC contract above.
+**Deployment status.** The live `api.recordseal.app` Worker has not been redeployed
+since #2160 and still reports `receipt.alg: HMAC-SHA256`, `kid: hmac-v1` on `/health`.
+A redeploy from current main ships the Ed25519/JWS receipt, JWKS and fail-closed
+licence gate without changing the payload shape. Row #2199 adds per-match signed
+provenance for resolved matches (source record hashes, NIM model id and version,
+similarity and confidence scores, timestamp, verifier script); that work is not yet
+merged.
 
-**Licence provenance.** The licence gate is part of the graph, not a post-hoc note: a
-record without a valid licence row cannot enter the graph, and a source whose licence is
-not approved cannot contribute facts or appear as checked. The receipt records the
-per-source licence check so a verifier can see which terms permitted the use.
+**Licence provenance.** The licence gate runs on the graph and the Worker request path,
+not as a post-hoc note. The receipt records per-source licence checks so a verifier can
+see which terms permitted the use. Because the gate fails closed and no licence rows
+exist yet, a query currently returns no facts and `licence_check.status:
+"no-sources-checked"`.
 
 ## 6. Roadmap
 
 **Now (implemented and tested in the repository).** Exact-identifier entity graph with
-licence traceability; deterministic candidate blocking and lexical scoring; HMAC-SHA256
-receipts with canonical JSON and verification; Cloudflare Worker API contract and MCP
-server; 50-credit trial issuance with an atomic per-key credit ledger in a Durable
-Object and test-mode Stripe prepaid checkout/webhook; the measured precision/recall
-sample and recompute script; the CPU pandas RAPIDS baseline and equivalence check
-(#2198).
+licence traceability; deterministic candidate blocking and lexical scoring; Ed25519 JWS
+receipts with a public JWKS and verification, plus the fail-closed licence gate
+(#2160); Cloudflare Worker API contract and MCP server; 50-credit trial issuance with
+an atomic per-key credit ledger in a Durable Object and test-mode Stripe prepaid
+checkout/webhook; the measured precision/recall sample and recompute script; the CPU
+pandas RAPIDS baseline and equivalence check (#2198).
 
 **Next (PoC and publication gates).**
 1. Finish the NIM embedding benchmark (#2197, blocked on NVIDIA account function
@@ -275,29 +290,32 @@ sample and recompute script; the CPU pandas RAPIDS baseline and equivalence chec
 2. Merge the signed per-match provenance and verifier (#2199).
 3. Publish the benchmark and architecture diagram on recordseal.app under Technology,
    labelled running now vs planned (#2200).
-4. Replace HMAC with Ed25519/JWS and a public JWKS; enable live Stripe billing only
-   after rate limiting and abuse controls are in place.
-5. Add the licence-check register table so source approvals are stored, not implied.
+4. Redeploy the Worker from current main so the live receipt moves from HMAC-SHA256 to
+   Ed25519/JWS with the public JWKS and fail-closed gate; enable live Stripe billing
+   only after rate limiting and abuse controls are in place.
+5. Add licence-register rows (the `RECORDSEAL_LICENCES` KV /
+   `recordseal_license_checks` register) so source approvals are stored and reviewed,
+   not implied.
 
 **Later (scale and coverage).** Expand beyond the three staged slices with county source
 modules (New York County, Kings, Queens — rows #2202–#2204) and the 28-row catalogue;
 run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
-`/v1/bounty` and `/v1/watchdogs`; expose a public receipt verifier.
+`/v1/bounty` and `/v1/watchdogs`; expose a public receipt verifier UI/client.
 
 ## 7. Status of claims in this draft
 
 | Claim | Status on 2026-12-30 |
 |---|---|
-| Exact-identifier graph, aliases, candidates, licence gate | Implemented and tested (#2165) |
+| Exact-identifier graph, aliases, candidates | Implemented and tested (#2165) |
 | Precision/recall numbers in §4.1 | Measured on 200-entity hand-checked sample (#2166) |
 | NIM synthesis + RAPIDS reranking code path | Implemented and tested with mocks (#2172); not deployed |
 | Trial keys, atomic per-key credit ledger, test-mode Stripe checkout/webhook | Implemented and tested offline (#2158); no live Stripe key or real payment |
 | NIM embedding matcher | Implemented and offline-tested (#2197); live hosted embedding blocked by account access (re-probed 11:35 UTC: HTTP 400 DEGRADED / 404); no benchmark result yet |
 | RAPIDS CPU pandas baseline | Measured on Z440 at scale 1/100/500 (#2198); reproduces reference counts at scale 1 |
 | RAPIDS cuDF vs pandas GPU speed-up | Not run (#2198 blocked: no free T4 runtime/GPU device); no speed-up claimed |
-| HMAC-SHA256 receipt | Implemented and live in the Worker contract |
-| Live Worker health contract | `GET https://api.recordseal.app/health` returned HTTP 200 on 2026-12-30 |
-| Ed25519/JWS public verifier | Planned |
+| Fail-closed licence gate (Worker) | Implemented and tested on main (#2160); reads optional `RECORDSEAL_LICENCES` KV; no licence rows exist yet, so no source contributes |
+| Ed25519 JWS receipt, public JWKS and verifier | Implemented and tested on main (#2160); not deployed — live Worker still reports HMAC-SHA256/hmac-v1 |
+| Live Worker health contract | `GET https://api.recordseal.app/health` returned HTTP 200 on 2026-12-30 with `receipt.alg: HMAC-SHA256`, `receipt.configured: true`, `storage.configured: true` (pre-#2160 build) |
 | Per-match signed provenance + verifier | In progress (#2199) |
 | GPU components in production | Not in production |
 
@@ -311,16 +329,17 @@ before any public release.
   `/srv/warehouse/datasets/recordseal/manifest.jsonl`.
 - Resolution rules and traceability: `apps/recordseal/api/RESOLVE.md`,
   `apps/recordseal/api/src/resolve.js` (branch #2165).
-- Precision/recall sample, hand-check and metrics: `apps/recordseal/graph/precision-recall/`
+- Precision/recall sample and metrics: `apps/recordseal/graph/precision-recall/`
   (branch #2166; `metrics.json`, `README.md`).
-- Synthesis layer: `apps/recordseal/api/src/synthesis.js` and `apps/recordseal/api/README.md`
-  (branch #2172).
-- NIM embedding matcher and live-access status: `apps/recordseal/poc/README.md`,
-  `apps/recordseal/poc/nim_match.py` (branch #2197).
-- RAPIDS CPU baseline, equivalence check and T4 notebook: `apps/recordseal/poc/README.md`,
-  `apps/recordseal/poc/results/cpu-z440-scale{1,100,500}.json` (branch #2198).
-- Receipt contract: `apps/recordseal/api/src/receipt.js`,
-  `apps/recordseal/api/schema/answer.v1.schema.json`.
+- Synthesis: `apps/recordseal/api/src/synthesis.js`, `api/README.md` (branch #2172).
+- NIM matcher and live-access status: `apps/recordseal/poc/README.md`,
+  `nim_match.py` (branch #2197).
+- RAPIDS baseline, equivalence check and T4 notebook: `apps/recordseal/poc/README.md`,
+  `results/cpu-z440-scale{1,100,500}.json` (branch #2198).
+- Receipt contract, JWKS and licence gate: `apps/recordseal/api/src/receipt.js`,
+  `jws.js`, `signing.js`, `licence.js`, `apps/recordseal/api/schema/answer.v1.schema.json`
+  (main, #2160); deploy status in `docs/plan/recordseal-deploy-checklist.md`.
 - Live contract probe: `GET https://api.recordseal.app/health` returned HTTP 200 on
-  2026-12-30, reporting `receipt.alg: HMAC-SHA256`, `receipt.configured: true`, and the
-  not-implemented list quoted in §2.
+  2026-12-30, reporting `receipt.alg: HMAC-SHA256`, `kid: hmac-v1`,
+  `receipt.configured: true`, `storage.configured: true` — the live build predates
+  #2160; current main's Ed25519 JWS + JWKS + fail-closed gate awaits redeploy.
