@@ -65,10 +65,14 @@ refuses a record whose licence row is missing, belongs to a different source, or
 valid `terms_sha256`. A source whose terms forbid automated access or commercial reuse
 stays flagged for case-by-case review and cannot contribute facts.
 
-**API surface.** The live Worker exposes `GET /health`, `POST /v1/keys/trial` and
-`POST /v1/query/entity`; the MCP server exposes the same query as a tool. The answer
-contract (`recordseal.answer.v1`) carries `status`, `facts`, `conclusion` (always
-`null`), `coverage` and `_provenance`. `/v1/synthesize`, `/v1/bounty` and
+**API surface.** The live Worker exposes `GET /health`, `POST /v1/keys/trial`,
+`GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook` and
+`POST /v1/query/entity`; the MCP server exposes the same query as a tool. Trial credit
+spend and idempotent purchase credit run atomically on a per-key ledger in a Durable
+Object; Stripe prepaid checkout and its signed webhook are implemented and tested
+offline in test mode, with no live Stripe key configured and no real payment taken.
+The answer contract (`recordseal.answer.v1`) carries `status`, `facts`, `conclusion`
+(always `null`), `coverage` and `_provenance`. `/v1/synthesize`, `/v1/bounty` and
 `/v1/watchdogs` are not implemented and are named as such in `/health`.
 
 ## 3. Method
@@ -110,9 +114,10 @@ server for tests, and `--dry-run` validates the three staged slices (1,000 NY re
 ### 3.4 RAPIDS cuDF benchmark
 
 Row #2198 runs the same join/dedupe pipeline in CPU pandas and RAPIDS `cudf.pandas` on
-the same data on a free T4 GPU, recording dataset sizes, hardware, runtimes and
-speed-up. As of this draft the GPU run has not produced a result; no cuDF speed-up
-number is claimed here.
+the same data, recording dataset sizes, hardware, runtimes and speed-up. The CPU pandas
+baseline is measured on the Z440 host and reproduces the reference resolver's counts at
+scale 1; the free-T4 `cudf.pandas` run has not produced a result, so no cuDF speed-up
+number is claimed here. Results and limitations are in §4.2.
 
 ### 3.5 Answer synthesis with source enforcement
 
@@ -183,23 +188,40 @@ the entity-level rates. Recall is measured against blocking candidates generated
 the sampled entities, so a missed merge sharing no blocking key is not counted. The
 hand-check has one reviewer.
 
-### 4.2 NIM and RAPIDS PoC benchmark status (not yet measured)
+### 4.2 NIM and RAPIDS PoC benchmark status (2026-12-30)
 
-As of 2026-12-30 the NIM embedding matcher (row #2197) and the RAPIDS cuDF-vs-pandas
-benchmark (row #2198) are in progress. This draft therefore makes **no** NIM embedding
-accuracy/latency claim and **no** cuDF speed-up claim. The only measured benchmark
-results in this draft are the CPU entity-resolution precision/recall numbers in §4.1.
+**RAPIDS CPU pandas baseline (measured, #2198).** On the Z440 host (Intel Xeon
+E5-2695 v4, 36 vCPU, 60.7 GiB RAM, no GPU; Python 3.14.4, pandas 3.1.2, numpy 2.6.0),
+the #2198 join/dedupe pipeline measures:
 
-For NIM specifically, the script, cache, backoff, blocking, scoring and offline tests
-are complete (#2197), but the live hosted embedding call is blocked by the NVIDIA
-account's function access: `GET /v1/models` returns 200 with `NVIDIA_API_KEY`, while on
-2026-12-30 `nvidia/nemotron-3.5-embed-1b` and `nvidia/nemotron-3.5-embed-8b` returned
-HTTP 400 `DEGRADED function cannot be invoked` (one call timed out), and
-`nvidia/nv-embedqa-mistral-7b-v2`, `nvidia/llama-3.2-nv-embedqa-1b-v1`,
-`nvidia/embed-qa-4` and `snowflake/arctic-embed-l` returned HTTP 404 `Not found for
-account`. No live NIM matches file exists; the pipeline is verified only against a local
-mock NIM server. The NIM and RAPIDS numbers will be added, with hardware and dataset
-sizes, before this paper is published.
+| Scale | Rows | Parquet | CPU pandas median | Min–Max | Digest prefix |
+|---:|---:|---:|---:|---:|---|
+| 1 | 2,000 | 0.19 MB | 0.457 s | 0.436–0.477 s | `760bf620…` |
+| 100 | 240,000 | 10.6 MB | 6.738 s | 6.292–6.777 s | `c2031ac2…` |
+| 500 | 1,200,000 | 50.9 MB | 58.346 s | 38.495–61.906 s | `0d7f3b46…` |
+
+One warm-up and three timed runs; median reported. At scale 1 the vectorised pipeline
+reproduces the reference resolver exactly: 4,569 entities, 5,190 identifiers, 324
+aliases, 3,348 edges and 36 candidates from 2,000 raw records. The scale-500 spread is
+host load on the shared Z440, not a pipeline change. **No GPU speed-up is claimed:** the
+RAPIDS `cudf.pandas` run on a free T4 has not run; row #2198 is blocked because the
+headless lane has no GPU device, no browser/Colab/Kaggle session and no free-GPU
+credential. The notebook, equivalence-checked benchmark script and CPU results are
+committed on branch #2198.
+
+**NIM embedding matcher (blocked, #2197).** The script, SQLite cache, retry/backoff,
+LSH blocking, cosine scoring and offline tests are complete, but live hosted embeddings
+remain blocked by the NVIDIA account's function access. On 2026-12-30 11:35 UTC a
+re-probe across every key alias and all 33 model ids from `GET /v1/models` (which
+returned 200) returned HTTP 400 `DEGRADED function cannot be invoked` for
+`nvidia/nemotron-3.5-embed-1b` and `nvidia/nemotron-3.5-embed-8b`, and HTTP 404
+`Not found for account` for every other embedding model id. No live NIM matches file
+exists; the pipeline is verified only against a local mock NIM server.
+
+This draft therefore makes **no** NIM embedding accuracy/latency claim and **no** cuDF
+speed-up claim. The measured benchmark results are the CPU entity-resolution
+precision/recall in §4.1 and the CPU pandas baseline above. The NIM and RAPIDS GPU
+numbers will be added, with hardware and dataset sizes, before this paper is published.
 
 ## 5. Provenance model
 
@@ -241,17 +263,20 @@ per-source licence check so a verifier can see which terms permitted the use.
 **Now (implemented and tested in the repository).** Exact-identifier entity graph with
 licence traceability; deterministic candidate blocking and lexical scoring; HMAC-SHA256
 receipts with canonical JSON and verification; Cloudflare Worker API contract and MCP
-server; 50-credit trial issuance; the measured precision/recall sample and recompute
-script.
+server; 50-credit trial issuance with an atomic per-key credit ledger in a Durable
+Object and test-mode Stripe prepaid checkout/webhook; the measured precision/recall
+sample and recompute script; the CPU pandas RAPIDS baseline and equivalence check
+(#2198).
 
 **Next (PoC and publication gates).**
-1. Finish the NIM embedding benchmark (#2197) and the RAPIDS cuDF-vs-pandas benchmark
-   (#2198), record hardware and dataset sizes, and add both result sets to §4.
+1. Finish the NIM embedding benchmark (#2197, blocked on NVIDIA account function
+   access) and the RAPIDS cuDF-vs-pandas GPU benchmark (#2198, blocked on a free T4
+   runtime), record hardware and dataset sizes, and add both result sets to §4.
 2. Merge the signed per-match provenance and verifier (#2199).
 3. Publish the benchmark and architecture diagram on recordseal.app under Technology,
    labelled running now vs planned (#2200).
-4. Replace HMAC with Ed25519/JWS and a public JWKS; move trial credit accounting from
-   eventually consistent KV to D1 or a Durable Object before paid credits.
+4. Replace HMAC with Ed25519/JWS and a public JWKS; enable live Stripe billing only
+   after rate limiting and abuse controls are in place.
 5. Add the licence-check register table so source approvals are stored, not implied.
 
 **Later (scale and coverage).** Expand beyond the three staged slices with county source
@@ -266,9 +291,12 @@ run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
 | Exact-identifier graph, aliases, candidates, licence gate | Implemented and tested (#2165) |
 | Precision/recall numbers in §4.1 | Measured on 200-entity hand-checked sample (#2166) |
 | NIM synthesis + RAPIDS reranking code path | Implemented and tested with mocks (#2172); not deployed |
-| NIM embedding matcher | Implemented and offline-tested (#2197); live hosted embedding blocked by account access (HTTP 400 DEGRADED / 404); no benchmark result yet |
-| RAPIDS cuDF vs pandas speed-up | Benchmark in progress (#2198); no result yet |
+| Trial keys, atomic per-key credit ledger, test-mode Stripe checkout/webhook | Implemented and tested offline (#2158); no live Stripe key or real payment |
+| NIM embedding matcher | Implemented and offline-tested (#2197); live hosted embedding blocked by account access (re-probed 11:35 UTC: HTTP 400 DEGRADED / 404); no benchmark result yet |
+| RAPIDS CPU pandas baseline | Measured on Z440 at scale 1/100/500 (#2198); reproduces reference counts at scale 1 |
+| RAPIDS cuDF vs pandas GPU speed-up | Not run (#2198 blocked: no free T4 runtime/GPU device); no speed-up claimed |
 | HMAC-SHA256 receipt | Implemented and live in the Worker contract |
+| Live Worker health contract | `GET https://api.recordseal.app/health` returned HTTP 200 on 2026-12-30 |
 | Ed25519/JWS public verifier | Planned |
 | Per-match signed provenance + verifier | In progress (#2199) |
 | GPU components in production | Not in production |
@@ -289,6 +317,8 @@ before any public release.
   (branch #2172).
 - NIM embedding matcher and live-access status: `apps/recordseal/poc/README.md`,
   `apps/recordseal/poc/nim_match.py` (branch #2197).
+- RAPIDS CPU baseline, equivalence check and T4 notebook: `apps/recordseal/poc/README.md`,
+  `apps/recordseal/poc/results/cpu-z440-scale{1,100,500}.json` (branch #2198).
 - Receipt contract: `apps/recordseal/api/src/receipt.js`,
   `apps/recordseal/api/schema/answer.v1.schema.json`.
 - Live contract probe: `GET https://api.recordseal.app/health` returned HTTP 200 on
