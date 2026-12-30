@@ -100,8 +100,14 @@ for (const entry of staged) {
   if (sha256(slicePath) !== slice.sha256) fail.push(`${id}: slice sha256 mismatch`);
   if (slice.path.endsWith(".json")) {
     const parsed = JSON.parse(bytes.toString("utf8"));
-    if (id === "openfda-food-enforcement" && parsed.results?.length !== slice.rows) {
-      fail.push(`${id}: JSON results ${parsed.results?.length} != ${slice.rows}`);
+    if (id === "openfda-food-enforcement") {
+      if (parsed.results?.length !== slice.rows) {
+        fail.push(`${id}: JSON results ${parsed.results?.length} != ${slice.rows}`);
+      }
+      const apiTotal = parsed.meta?.results?.total;
+      if (entry.total_rows !== apiTotal) {
+        fail.push(`${id}: total_rows ${entry.total_rows} != meta.results.total ${apiTotal}`);
+      }
     }
   } else if (slice.path.endsWith(".csv")) {
     const lines = bytes.toString("utf8").split(/\r?\n/).filter((l, i, a) => !(i === a.length - 1 && l === ""));
@@ -139,9 +145,17 @@ for (const f of rawFiles) if (!manifestRaw.has(f)) fail.push(`raw/${f}: not refe
 
 const rawManifest = JSON.parse(readFileSync(join(HERE, "provenance/raw-manifest.json"), "utf8"));
 for (const entry of staged) {
-  if (!rawManifest.entries.some((e) => e.id === entry.id)) fail.push(`${entry.id}: absent from provenance/raw-manifest.json`);
-  if (!existsSync(join(HERE, "provenance", `${entry.id}.json`)) && entry.id.startsWith("openfda") === false && entry.id.startsWith("sec-") === false && entry.id.startsWith("ofac-") === false) {
-    // existing three carry their provenance under their earlier file names
+  const prov = rawManifest.entries.find((e) => e.id === entry.id);
+  if (!prov) {
+    fail.push(`${entry.id}: absent from provenance/raw-manifest.json`);
+    continue;
+  }
+  if (prov.bytes !== entry.slice.bytes) fail.push(`${entry.id}: provenance bytes ${prov.bytes} != ${entry.slice.bytes}`);
+  if (prov.sha256 !== entry.slice.sha256) fail.push(`${entry.id}: provenance sha256 mismatch`);
+  if (prov.slice_rows !== entry.slice.rows) fail.push(`${entry.id}: provenance slice_rows ${prov.slice_rows} != ${entry.slice.rows}`);
+  if (prov.total_rows !== entry.total_rows) fail.push(`${entry.id}: provenance total_rows ${prov.total_rows} != ${entry.total_rows}`);
+  if (!existsSync(join(HERE, "provenance", `${entry.id}.json`)) && !["ny-property-assessment-rolls", "chicago-traffic-crashes", "courtlistener-dockets-2026-09-30"].includes(entry.id)) {
+    fail.push(`${entry.id}: provenance/${entry.id}.json missing`);
   }
 }
 for (const id of ["openfda-food-enforcement", "sec-edgar-submissions", "ofac-sdn-list"]) {

@@ -13,6 +13,7 @@
  "full_source_bytes": 5873521,
  "full_source_sha256": "067395a42033cca889fc746155a93f79a566d625c94673ae0e34c12714ceb0f8",
  "full_source_rows": 19636,
+ "total_rows": 19636,
  "slice_rows": 100,
  "fields_count": 12,
  "fields": [

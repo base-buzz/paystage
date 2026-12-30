@@ -189,7 +189,7 @@ Read date 2026-12-30 NZDT (2026-12-29 ~23:50–23:59 UTC). Each new source has i
 
 - URL: https://open.fda.gov/apis/food/enforcement/ — API: `https://api.fda.gov/food/enforcement.json?limit=100`
 - Slice: `raw/openfda-food-enforcement-slice-100.json`, 100 records, 109,040 bytes, sha256 `66c1a16ba3c4593a0af70bd3506c13d8d751308ea2618858da2d3e1853527c98` (full hash in `provenance/openfda-food-enforcement.json`).
-- `meta.total` = 29,717; fields union recorded in `manifest.jsonl`.
+- `meta.results.total` = 29,717; fields union recorded in `manifest.jsonl`.
 - Terms: `terms/openfda-terms.html` — "Unless otherwise noted, the content, data, documentation, code, and related materials on openFDA are public domain and made available with a Creative Commons CC0 1.0 Universal dedication." and "You can copy, modify, distribute, and perform the work, even for commercial purposes, all without asking permission."
 - Caveat in the same terms: some data may not be public domain when marked by a warning; these records carry no such warning.
 - Licence record: `openfda-food-enforcement-cc0-2026-12-30`; verdict `approved_for_staging_cc0_public_domain`; permits commercial use, redistribution and derivative works; no attribution required.

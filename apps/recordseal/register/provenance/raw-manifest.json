@@ -96,7 +96,7 @@
    "bytes": 109040,
    "sha256": "66c1a16ba3c4593a0af70bd3506c13d8d751308ea2618858da2d3e1853527c98",
    "slice_rows": 100,
-   "total_rows": null,
+   "total_rows": 29717,
    "fields_count": 25,
    "fields": [
     "address_1",
@@ -134,7 +134,7 @@
    "licence_flags": [],
    "free_or_paid": "free (no key, no account)",
    "retention_class": "KEEP",
-   "notes": "First 100 records from the documented openFDA food enforcement API; meta.total = None."
+   "notes": "First 100 records from the documented openFDA food enforcement API; meta.results.total = 29,717."
   },
   {
    "id": "sec-edgar-submissions",
@@ -148,6 +148,7 @@
    "bytes": 163474,
    "sha256": "221a81c10669d7a810d5ced67d05a99b87751a0ea497564b2c52ac51786ee0b6",
    "slice_rows": 1,
+   "total_rows": null,
    "entity": {
     "cik": "0000320193",
     "name": "Apple Inc.",
@@ -235,6 +236,7 @@
    "full_source_bytes": 5873521,
    "full_source_sha256": "067395a42033cca889fc746155a93f79a566d625c94673ae0e34c12714ceb0f8",
    "full_source_rows": 19636,
+   "total_rows": 19636,
    "slice_rows": 100,
    "fields_count": 12,
    "fields": [
