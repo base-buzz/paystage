@@ -1,9 +1,9 @@
 # Cloudflare Worker for the RecordSeal API.
 #
 # Secrets are set out of band and never live in this file:
-#   npx wrangler secret put RECORDSEAL_RECEIPT_SECRET
+#   npx wrangler secret put RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8   # Ed25519 PKCS#8, base64/PEM
 # Optional:
-#   npx wrangler secret put RECORDSEAL_RECEIPT_KID
+#   npx wrangler secret put RECORDSEAL_RECEIPT_KID                 # default recordseal-receipt-v1
 #
 # The KV namespace holds trial-key account records (keyed by the SHA-256 of the key; the
 # plaintext key is never stored). Create it once with:

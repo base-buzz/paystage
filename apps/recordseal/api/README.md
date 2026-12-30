@@ -9,8 +9,9 @@ the deploy steps and what is not done.
 | Method | Route | Auth | Cost | Status |
 |---|---|---|---|---|
 | `GET` | `/health` | none | — | live in the Worker |
+| `GET` | `/.well-known/recordseal-receipt-key.json` | none | — | public Ed25519 JWKS for receipt verification |
 | `POST` | `/v1/keys/trial` | none | — | issues a trial key (50 credits, no card) |
-| `POST` | `/v1/query/entity` | `Authorization: Bearer rsk_…` | 1 credit | returns an answer + signed `_provenance` |
+| `POST` | `/v1/query/entity` | `Authorization: Bearer rsk_…` | 1 credit | returns an answer + Ed25519 JWS `_provenance` |
 
 Not implemented: `/v1/synthesize`, `/v1/bounty`, `/v1/watchdogs`. `/health` names them
 in `not_implemented` rather than pretending the surface is complete.
@@ -58,7 +59,7 @@ curl -s http://127.0.0.1:8787/v1/query/entity \
   },
   "credits_used": 1,
   "credits_remaining": 49,
-  "_provenance": { "schema": "recordseal.receipt.v1", "…": "…", "signature": { "alg": "HMAC-SHA256", "kid": "hmac-v1", "value": "…" } }
+  "_provenance": { "schema": "recordseal.receipt.v1", "…": "…", "jws": "…", "signature": { "alg": "EdDSA", "kid": "recordseal-receipt-v1", "value": "…" } }
 }
 ```
 
@@ -69,31 +70,45 @@ validator in [src/schema.js](src/schema.js) — tests run every response through
 
 Errors are JSON `{ "error": { "code", "message" } }`: `400` bad request, `401` missing
 or invalid key (with `WWW-Authenticate: Bearer`), `402` `insufficient_credits` (no
-top-up URL yet — Stripe is not implemented), `404`, `405`, `503` when the secret or KV
-binding is not configured. A failed request does not spend a credit.
+top-up URL yet — Stripe is not implemented), `404`, `405`, `503` when the signing key
+or KV binding is not configured, or `licence_check_failed` when a contributing source
+has no approved licence row (the error names the blockers and `review_reopened`). A
+failed request does not spend a credit.
 
 ### The receipt (`_provenance`)
 
 `schema: "recordseal.receipt.v1"`, with `rid` (`rsr_…`), `iss: "recordseal.app"`,
 `iat`/`exp` (24 h), `subject`, `answer_sha256`, `sources[]` (each with its compact
-`licence_check`), `coverage`, a receipt-level `licence_check`, and
-`signature: { alg: "HMAC-SHA256", kid, value }`.
+`licence_check`), `coverage`, a receipt-level `licence_check`, `jws` and
+`signature: { alg: "EdDSA", kid, value }`.
 
 - `answer_sha256` is the SHA-256 of the canonical JSON of the `answer` object.
-- The signature is HMAC-SHA256 over the canonical JSON of the receipt with its
-  `signature` field removed. Canonical JSON: object keys sorted, no whitespace, the
-  `JSON.stringify` form of numbers and strings ([src/canonical.js](src/canonical.js)).
-- Verification is done by a secret holder with
-  `verifyReceipt(receipt, answer, secret)` in [src/receipt.js](src/receipt.js) — tests
-  cover the good signature, a tampered field, a wrong secret, a wrong answer digest and
-  an expired receipt.
-- **HMAC is symmetric.** This is not a publicly verifiable signature and there is no
-  JWKS; the plan's Ed25519/JWS signer is the next step. The signature proves the issuer
-  signed the payload, not that the sources are true or complete.
-- `licence_check` reports `no-sources-checked` with `sources: []` today. The licence
-  gate ([src/licence.js](src/licence.js)) refuses a contributing source whose licence is
-  missing, not commercial-use, not redistributable, expired or without a terms hash;
-  there is no `recordseal_license_checks` table yet, so no source contributes.
+- The signature is Ed25519 over the compact JWS signing input
+  `base64url(protected).base64url(payload)`, where `protected` is canonical JSON
+  `{ "alg": "EdDSA", "kid": "<kid>" }` and `payload` is the canonical JSON of the
+  receipt without its `signature` and `jws` fields. Canonical JSON: object keys sorted,
+  no whitespace, the `JSON.stringify` form of numbers and strings
+  ([src/canonical.js](src/canonical.js)). `signature.value` mirrors the JWS signature
+  segment. The public JWKS is at `GET /.well-known/recordseal-receipt-key.json`.
+- Verification is public: fetch the JWKS and call
+  `verifyReceipt(receipt, answer, jwks)` in [src/receipt.js](src/receipt.js). It checks
+  the compact JWS and Ed25519 signature, that the JWS payload is the canonical outer
+  payload, `iss`/`exp`, the answer digest and every compact `licence_check`. Tests cover
+  good signatures, tampered payloads, wrong keys, unknown `kid`, non-`EdDSA` `alg`, a
+  wrong answer digest, an expired receipt and malformed licence summaries.
+- **The signature proves the issuer signed the payload, not that the sources are true
+  or complete.**
+- The licence gate ([src/licence.js](src/licence.js)) is fail-closed and runs before a
+  credit is spent or a receipt is signed. Every contributing source must carry a
+  compact `licence_check` (licence id, version, terms hash, permits, expiry status) and
+  the authoritative row (`RECORDSEAL_LICENCES` KV, key `licence:<licence_id>`) must be
+  `approved`, unexpired, inside its review date, permit commercial use and
+  redistribution, and match the compact summary. A missing row, unclear or unapproved
+  status, expired/past-review row, permit mismatch or terms-hash change blocks with
+  `503 licence_check_failed` and spends nothing. A terms-hash change reports
+  `review_reopened: true`; `reopenReviewOnTermsChange(row, observedHash)` returns the
+  row as `needs_review` for persistence. No licence rows exist in this deployment yet,
+  so no source can contribute and the receipt says `no-sources-checked`.
 
 ## Storage
 
@@ -103,14 +118,20 @@ every query; KV is eventually consistent across locations, so concurrent queries
 over-spend the trial. Fine for 50 free credits; move to D1/a Durable Object before this
 is a paid product.
 
+An optional Workers KV namespace bound as `RECORDSEAL_LICENCES` holds licence rows,
+keyed `licence:<licence_id>`. With no binding (or no row), every contributing source
+fails the gate closed; an empty source list still passes as `no-sources-checked`.
+
 ## Run and test
 
 ```sh
 npm install
-printf 'RECORDSEAL_RECEIPT_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+# Generate a throwaway Ed25519 signing key (PKCS#8 DER, base64) for local dev only.
+printf 'RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8=%s\n' \
+  "$(openssl genpkey -algorithm ED25519 -outform DER | base64 -w0)" > .dev.vars
 npx wrangler dev            # http://127.0.0.1:8787
-npm test                    # 22 tests, Node's test runner, no network
-npm run smoke               # against a running dev server; spends one trial credit
+npm test                    # 30 tests, Node's test runner, no network
+npm run smoke               # against a running dev server; verifies receipt against JWKS
 ```
 
 `.dev.vars` is gitignored; never commit it. `wrangler.toml` has placeholder KV ids
