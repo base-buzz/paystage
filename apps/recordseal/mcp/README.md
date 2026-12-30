@@ -20,9 +20,10 @@ RECORDSEAL_API_URL=http://127.0.0.1:8787 node src/cli.js
 | Tool | What it does | Cost |
 |---|---|---|
 | `get_trial_key` | `POST /v1/keys/trial` — issues a trial key, 50 credits, no card. The key is returned once and written to a local file with mode `0600` (default `~/.recordseal/api_key`); the API stores only its hash. | free |
+| `recordseal_trial_key` | The same `POST /v1/keys/trial` under its published 0.1.x name; returns the key once and does not write a file. | free |
 | `recordseal_query_entity` | `POST /v1/query/entity` — returns the locked answer/receipt contract for one entity. | 1 credit |
 
-Both tools are `readOnlyHint: false` (one creates a key, one spends a credit) and
+All three tools are `readOnlyHint: false` (two create a key, one spends a credit) and
 `destructiveHint: false`, `openWorldHint: true`.
 
 ### What a query returns today
@@ -98,9 +99,9 @@ npm test        # node --test tests/*.test.mjs — no network
 ```
 
 The tests drive the MCP server through the SDK's handler with a fake `fetch`: tool
-listing, both tools, the bearer header, a missing key (no network call), an API 402, a
-network failure, and `get_trial_key` writing the key to a `0600` file. The client never
-puts the key in an error message.
+listing, all three tools, the bearer header, a missing key (no network call), an API 402,
+a network failure, the `recordseal_trial_key` alias, and `get_trial_key` writing the key
+to a `0600` file. The client never puts the key in an error message.
 
 ## What is not done
 

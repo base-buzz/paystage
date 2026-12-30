@@ -1,9 +1,10 @@
 /**
  * The RecordSeal MCP server (stdio).
  *
- * Two tools:
+ * Tools:
  *   get_trial_key           — POST /v1/keys/trial; issues a 50-credit trial key (no card),
  *                             returns it once and writes it to a local 0600 file
+ *   recordseal_trial_key    — the same trial-key issuance under its published name (no local write)
  *   recordseal_query_entity — POST /v1/query/entity; 1 credit; returns the schema-matched
  *                             answer and its signed `_provenance` receipt
  *
@@ -30,7 +31,7 @@ export const SERVER_VERSION = pkg.version;
 
 export const SERVER_INSTRUCTIONS = [
   "RecordSeal API (recordseal.app) for autonomous data synthesis and entity resolution.",
-  "Call get_trial_key once to obtain a trial API key (50 credits, no card); the key is returned to you once and written to a local file with mode 0600 (default ~/.recordseal/api_key, override with RECORDSEAL_KEY_FILE), so store it and reuse it, or set RECORDSEAL_API_KEY instead.",
+  "Call get_trial_key once to obtain a trial API key (50 credits, no card); the key is returned to you once and written to a local file with mode 0600 (default ~/.recordseal/api_key, override with RECORDSEAL_KEY_FILE), so store it and reuse it, or set RECORDSEAL_API_KEY instead. recordseal_trial_key is the same call under its published name.",
   "Then call recordseal_query_entity (1 credit per call).",
   "The API has no data ingestion yet: a query returns answer.status 'incomplete-coverage' with zero facts, the unchecked source list and a signed _provenance receipt. That is an honest empty answer, not a finding.",
   "RecordSeal reports what was found and which sources were checked; it never returns a safety, lien-free, credit, eligibility or dispatch verdict.",
@@ -79,6 +80,34 @@ export function createServer(options = {}) {
   const apiKey = options.apiKey ?? process.env.RECORDSEAL_API_KEY;
   const fetchImpl = options.fetch ?? globalThis.fetch;
 
+  const trialKeyInputSchema = {
+    email: z.string().email().max(254).optional().describe("Optional contact address for evaluation records."),
+    use_case: z.string().max(500).optional().describe("What you intend to use the API for (e.g. commercial real estate underwriting)."),
+  };
+
+  // Keep the published tool name working for existing 0.1.x clients; it never writes a file.
+  server.registerTool(
+    "recordseal_trial_key",
+    {
+      description:
+        "Issue a RecordSeal trial API key: 50 credits, no credit card. The key is shown once — store it; the API keeps only a hash. Optional email is for the operator's evaluation records and use_case describes the intended use. This creates a key and is not a read-only call. get_trial_key does the same and also saves the key locally with mode 0600.",
+      annotations: {
+        title: "Issue a RecordSeal trial API key (50 credits, no card)",
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: true,
+      },
+      inputSchema: trialKeyInputSchema,
+    },
+    async (input) => {
+      try {
+        return okResult(await issueTrialKey(input, { apiUrl, fetch: fetchImpl }));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
   server.registerTool(
     "get_trial_key",
     {
@@ -90,10 +119,7 @@ export function createServer(options = {}) {
         destructiveHint: false,
         openWorldHint: true,
       },
-      inputSchema: {
-        email: z.string().email().max(254).optional().describe("Optional contact address for evaluation records."),
-        use_case: z.string().max(500).optional().describe("What you intend to use the API for (e.g. commercial real estate underwriting)."),
-      },
+      inputSchema: trialKeyInputSchema,
     },
     async (input) => {
       try {

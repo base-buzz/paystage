@@ -111,9 +111,10 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
   no-over-spend and 402, per-key ledger and balance, test-mode Stripe checkout and signed
   webhook fulfillment/idempotency, receipt signature and tamper/expiry/digest checks,
   licence gate, canonical JSON.
-- `cd apps/recordseal/mcp && npm test` — 14 tests: client request shape, bearer header,
-  missing key, API errors, network errors, MCP `tools/list`, both tools through the SDK,
-  `get_trial_key` saving the key to a `0600` file, missing-key and 402 tool errors.
+- `cd apps/recordseal/mcp && npm test` — 15 tests: client request shape, bearer header,
+  missing key, API errors, network errors, MCP `tools/list`, all three tools through the
+  SDK (`recordseal_trial_key` alias), `get_trial_key` saving the key to a `0600` file,
+  missing-key and 402 tool errors.
 - Local end-to-end: `wrangler dev` + `api` smoke (`smoke: PASS`) and the MCP stdio
   server answering `initialize` and `tools/list`.
 

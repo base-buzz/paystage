@@ -81,16 +81,37 @@ function tempDir() {
   }
 }
 
-test("tools/list advertises the two RecordSeal tools with honest annotations", async () => {
+test("tools/list advertises the RecordSeal tools with honest annotations", async () => {
   const { fetchImpl } = fakeFetch(() => jsonResponse(200, {}));
   const response = await rpc(fetchImpl, "tools/list", {});
   const names = response.result.tools.map((tool) => tool.name);
-  assert.deepEqual(names.sort(), ["get_trial_key", "recordseal_query_entity"].sort());
+  assert.deepEqual(names.sort(), ["get_trial_key", "recordseal_query_entity", "recordseal_trial_key"].sort());
   for (const tool of response.result.tools) {
     assert.equal(tool.annotations.readOnlyHint, false, `${tool.name} spends or creates state, so it is not read-only`);
     assert.equal(tool.annotations.destructiveHint, false);
     assert.equal(tool.annotations.openWorldHint, true);
     assert.ok(tool.description.length > 50);
+  }
+});
+
+test("recordseal_trial_key keeps the published name and returns the key without writing a file", async () => {
+  const key = `rsk_${"f".repeat(48)}`;
+  const { calls, fetchImpl } = fakeFetch((url) => {
+    assert.equal(url, "http://127.0.0.1:8787/v1/keys/trial");
+    return jsonResponse(201, { api_key: key, credits: 50, trial: true });
+  });
+  const dir = tempDir();
+  const keyFile = join(dir, "api_key");
+  try {
+    const response = await rpc(fetchImpl, "tools/call", { name: "recordseal_trial_key", arguments: {} }, { keyFile });
+    assert.equal(response.result.isError, undefined);
+    const payload = JSON.parse(response.result.content[0].text);
+    assert.equal(payload.api_key, key);
+    assert.equal(payload.credits, 50);
+    assert.equal(calls.length, 1);
+    assert.throws(() => statSync(keyFile), /ENOENT/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
