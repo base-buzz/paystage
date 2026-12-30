@@ -1,0 +1,10 @@
+{
+  "name": "@recordseal/source-us-tx-tarrant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "RecordSeal source module: Tarrant County, TX — TAD OD_ParcelView parcel parser, normaliser, catalogue entry and fixture tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
