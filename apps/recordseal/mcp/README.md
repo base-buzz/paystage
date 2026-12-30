@@ -69,7 +69,7 @@ never a safety, lien-free, credit, eligibility or dispatch verdict.
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `RECORDSEAL_API_URL` | `https://api.recordseal.app` (not deployed yet) | API origin. Point at `http://127.0.0.1:8787` for a local `wrangler dev`. |
+| `RECORDSEAL_API_URL` | `https://api.recordseal.app` (live) | API origin. Point at `http://127.0.0.1:8787` for a local `wrangler dev`. |
 | `RECORDSEAL_API_KEY` | none | Trial key used by `recordseal_query_entity` when the tool call does not pass `api_key`. |
 
 An MCP host entry looks like:
