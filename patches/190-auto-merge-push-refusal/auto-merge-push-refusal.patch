@@ -1,0 +1,222 @@
+From d2911b06e8c7c7360a8862f5e86c0de64dfae0bc Mon Sep 17 00:00:00 2001
+From: Master <master@paystage.xyz>
+Date: Wed, 30 Dec 2026 22:03:44 +0000
+Subject: [PATCH] #190: auto-merge lands the merge commit HEAD, not the lane
+ tip; push path refuses expect/source mismatch
+
+mergeBranch() returned the lane tip as landedSha after `git merge --no-edit`.
+For a non-fast-forward merge, the pushed commit is the merge HEAD (which
+contains origin/main), while the lane tip does not. auto-merge then told
+pushRef its --expect and the pre-push ref line were the lane tip, so the
+paystage pre-push hook refused with "this push would rewrite refs/heads/main
+(the remote commit is not an ancestor)" even though HEAD contained
+origin/main; the launcher would also refuse --expect != HEAD.
+
+- return rev-parse HEAD after the merge as landedSha (fast-forward stays the
+  same sha; a merge commit now reports the merge sha that is gated and pushed)
+- pushRef resolves --source and refuses an --expect that is not that commit
+  before any pre-push hook or launcher runs, so the failure names the stale
+  sha instead of surfacing as a rewrite refusal
+- tests: real-git regression proving landedSha contains origin/main while
+  the lane tip does not; unit test for the expect/source mismatch guard
+---
+ bin/auto-merge.test.mjs       | 72 +++++++++++++++++++++++++++++++++--
+ bin/lib/auto-merge.mjs        | 10 ++++-
+ bin/lib/push-identity.mjs     | 24 ++++++++++++
+ bin/option1-gate-fix.test.mjs | 17 +++++++++
+ 4 files changed, 119 insertions(+), 4 deletions(-)
+
+diff --git a/bin/auto-merge.test.mjs b/bin/auto-merge.test.mjs
+index efc052630..3ef9cd313 100644
+--- a/bin/auto-merge.test.mjs
++++ b/bin/auto-merge.test.mjs
+@@ -11,7 +11,10 @@
+  *   4. a red sha is not merged even when proposed.
+  */
+ import assert from "node:assert/strict";
+-import { readFileSync } from "node:fs";
++import { execFileSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import test from "node:test";
+ import { GIT_PUSH_TIMEOUT_MS } from "./lib/auto-merge.mjs";
+ import {
+@@ -66,13 +69,15 @@ test("a paystage row merges in the paystage worktree, never the ops one", () =>
+   const calls = [];
+   const run = (cwd, cmd, argv) => {
+     calls.push({ cwd, cmd, argv });
+-    return "";
++    return argv.join(" ") === "rev-parse HEAD" ? "MERGED" : "";
+   };
+   const merged = mergeBranch({ repo: "paystage", sha: SHA, run, worktree: (r) => WORKTREES[r] });
+   assert.equal(merged.ok, true);
+-  assert.equal(calls.length, 1);
++  assert.equal(merged.landedSha, "MERGED");
++  assert.equal(calls.length, 2);
+   assert.equal(calls[0].cwd, WORKTREES.paystage);
+   assert.deepEqual(calls[0].argv, ["merge", "--no-edit", "-q", SHA]);
++  assert.deepEqual(calls[1].argv, ["rev-parse", "HEAD"]);
+   assert.notEqual(calls[0].cwd, WORKTREES.ops);
+ });
+ 
+@@ -608,3 +613,64 @@ test("#2121: both auto-merge pushes outlive the repo pre-push hook (timeout >= 9
+   assert.ok(pushes.length >= 2, `expected the row-merge push and the mirror push, found ${pushes.length}`);
+   for (const call of pushes) assert.match(call, /timeoutMs: GIT_PUSH_TIMEOUT_MS/, `push without the hook timeout: ${call.split("\n")[0]}`);
+ });
++
++test("#190: mergeBranch lands the merge commit HEAD, not the lane tip that lacks origin/main", () => {
++  const base = mkdtempSync(join(tmpdir(), "auto-merge-190-"));
++  const git = (cwd, args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
++  const init = (dir, branch) => {
++    mkdirSync(dir, { recursive: true });
++    git(dir, ["init", "-q", "-b", branch]);
++    git(dir, ["config", "user.email", "fixture@example.invalid"]);
++    git(dir, ["config", "user.name", "fixture"]);
++  };
++  try {
++    const origin = join(base, "origin.git");
++    init(origin, "main");
++    git(origin, ["config", "core.bare", "true"]);
++    const seed = join(base, "seed");
++    init(seed, "main");
++    writeFileSync(join(seed, "base.txt"), "base\n");
++    git(seed, ["add", "-A"]);
++    git(seed, ["commit", "-q", "-m", "base"]);
++    git(seed, ["remote", "add", "origin", origin]);
++    git(seed, ["push", "-q", "origin", "main"]);
++
++    // A lane branch based on the old main.
++    git(seed, ["checkout", "-q", "-b", "lane/work"]);
++    writeFileSync(join(seed, "lane.txt"), "lane\n");
++    git(seed, ["add", "-A"]);
++    git(seed, ["commit", "-q", "-m", "lane work"]);
++    git(seed, ["push", "-q", "origin", "lane/work"]);
++    const laneSha = git(seed, ["rev-parse", "HEAD"]);
++
++    // origin/main advances before the merge pass runs.
++    git(seed, ["checkout", "-q", "main"]);
++    writeFileSync(join(seed, "main.txt"), "main moved\n");
++    git(seed, ["add", "-A"]);
++    git(seed, ["commit", "-q", "-m", "main moved"]);
++    git(seed, ["push", "-q", "origin", "main"]);
++    const mainSha = git(seed, ["rev-parse", "main"]);
++
++    // The dedicated merge worktree starts at origin/main, as worktree() resets it.
++    const wt = join(base, "merge-wt");
++    git(base, ["clone", "-q", origin, wt]);
++    git(wt, ["config", "user.email", "fixture@example.invalid"]);
++    git(wt, ["config", "user.name", "fixture"]);
++    git(wt, ["config", "commit.gpgsign", "false"]);
++    git(wt, ["reset", "-q", "--hard", "origin/main"]);
++    const run = (cwd, cmd, argv) => execFileSync(cmd, argv, { cwd, encoding: "utf8" }).trim();
++    const merged = mergeBranch({ repo: "ops", sha: laneSha, run, worktree: () => wt });
++    assert.equal(merged.ok, true);
++    assert.equal(merged.rebased, false);
++    const head = git(wt, ["rev-parse", "HEAD"]);
++    assert.equal(merged.landedSha, head, "landedSha must be the merge HEAD, not the lane tip");
++    assert.notEqual(head, laneSha, "a non-fast-forward merge must create a merge commit");
++    assert.equal(git(wt, ["merge-base", "--is-ancestor", mainSha, head]), "");
++    assert.throws(
++      () => git(wt, ["merge-base", "--is-ancestor", mainSha, laneSha]),
++      "the lane tip does not contain origin/main, which is what the old landedSha reported to the hook",
++    );
++  } finally {
++    rmSync(base, { recursive: true, force: true });
++  }
++});
+diff --git a/bin/lib/auto-merge.mjs b/bin/lib/auto-merge.mjs
+index 8afe66622..d2a3891a4 100644
+--- a/bin/lib/auto-merge.mjs
++++ b/bin/lib/auto-merge.mjs
+@@ -224,8 +224,16 @@ export function classifyRow(row, { homeFor, ciFor, shaOnMain, branchTipFor = nul
+ export function mergeBranch({ repo, sha, run, worktree }) {
+   const wt = worktree(repo);
+   try {
++    /**
++     * **The landed commit is HEAD, not the lane tip (#190).** `git merge --no-edit` on a worktree that is not a
++     * fast-forward creates a merge commit whose parents are origin/main and the lane tip; `landedSha` is what gets
++     * gated, pushed and closed. Returning the lane `sha` here made auto-merge push `HEAD:main` while telling the
++     * pre-push hook and `--expect` that the lane tip was the pushed commit. The lane tip does not contain origin/main,
++     * so the rewrite guard refused with "would rewrite refs/heads/main" even though HEAD contained it, and the
++     * launcher would have refused `--expect != HEAD` anyway. Read the actual commit after the merge.
++     */
+     run(wt, "git", ["merge", "--no-edit", "-q", sha]);
+-    return { ok: true, rebased: false, landedSha: sha, worktree: wt };
++    return { ok: true, rebased: false, landedSha: run(wt, "git", ["rev-parse", "HEAD"]), worktree: wt };
+   } catch {
+     try { run(wt, "git", ["merge", "--abort"]); } catch { /* nothing to abort */ }
+     /**
+diff --git a/bin/lib/push-identity.mjs b/bin/lib/push-identity.mjs
+index 63860c959..3613c29aa 100644
+--- a/bin/lib/push-identity.mjs
++++ b/bin/lib/push-identity.mjs
+@@ -57,6 +57,16 @@ export function prePushRefLines({ localRef, expect, remoteRef, remoteSha = null
+   return `${localRef} ${expect} ${remoteRef} ${remote}\n`;
+ }
+ 
++/** The commit a push will actually publish for `source`; null when it cannot be resolved. */
++export function sourceCommitFor({ worktree, source, env = process.env }) {
++  try {
++    const out = execFileSync("git", ["-C", worktree, "rev-parse", "--verify", "--quiet", `${source}^{commit}`], {
++      encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "ignore"], env,
++    }).trim();
++    return SHA_RE.test(out) ? out : null;
++  } catch { return null; }
++}
++
+ /** The remote sha the rich hook should compare against; a missing remote ref is the all-zero sha (a new branch). */
+ export function remoteShaFor({ worktree, target, env = process.env }) {
+   try {
+@@ -126,6 +136,20 @@ export function pushRef({
+     return { status: 2, stdout: "", stderr: "pushRef: refusing to run as root — the push helper and its pre-push checks must run as dsh (only git push runs as paystage-push)\n" };
+   }
+ 
++  /**
++   * **`--expect` must be the commit `--source` names (#190).** The rich pre-push hook and the root-owned launcher are
++   * both told `expect` is the pushed sha; when a caller passes a stale or branch-tip sha instead of the merge HEAD,
++   * the hook sees a commit that does not contain origin/main and refuses with a misleading "would rewrite" message
++   * after minutes of checks. Refuse the mismatch here, before any check runs.
++   */
++  const sourceCommit = sourceCommitFor({ worktree, source, env });
++  if (!sourceCommit) {
++    return { status: 2, stdout: "", stderr: `pushRef: could not resolve ${source} in ${worktree} — refusing to push an unverifiable commit\n` };
++  }
++  if (sourceCommit.toLowerCase() !== String(expect).toLowerCase()) {
++    return { status: 2, stdout: "", stderr: `pushRef: --expect ${expect} is not ${source} (${sourceCommit}) — refusing to push a different commit\n` };
++  }
++
+   if (repo === "paystage") {
+     const hook = runPaystagePrePushHook({
+       worktree, localRef: source, remoteRef: target, expect, remoteSha: remoteShaFor({ worktree, target, env }), env,
+diff --git a/bin/option1-gate-fix.test.mjs b/bin/option1-gate-fix.test.mjs
+index 4cc95d48c..2cb95c7be 100644
+--- a/bin/option1-gate-fix.test.mjs
++++ b/bin/option1-gate-fix.test.mjs
+@@ -220,6 +220,23 @@ test("unit: push identity is off until the root-owned marker exists; env overrid
+   assert.equal(pushIdentityEnabled({ env: { PAYSTAGE_PUSH_ENABLED_MARKER: "/nonexistent/marker" } }), false);
+ });
+ 
++test("unit: pushRef refuses an --expect that is not the source commit before any hook or launcher runs (#190)", () => {
++  const base = scratch("gatefix-expect");
++  try {
++    const fx = makeRepo(base, "ops");
++    const mainSha = git(fx.dir, ["rev-parse", "main"]);
++    const sha = git(fx.dir, ["rev-parse", "refs/heads/lane/test"]);
++    assert.notEqual(mainSha, sha);
++    const r = pushRef({
++      repo: "ops", worktree: fx.dir, source: "refs/heads/lane/test", target: "refs/heads/lane/test", expect: mainSha,
++      branch: "lane/test", directArgs: ["push", "origin", "lane/test:lane/test"],
++      env: { ...process.env, PAYSTAGE_PUSH_AS: "1" },
++    });
++    assert.notEqual(r.status, 0);
++    assert.match(`${r.stdout}${r.stderr}`, new RegExp(`--expect ${mainSha} is not refs/heads/lane/test \\(${sha}\\)`));
++  } finally { cleanup(base); }
++});
++
+ test("unit: the paystage rich-hook verdict is separate from the CI gate and exact-commit only", () => {
+   const base = scratch("gatefix-verdict");
+   try {
+-- 
+2.53.0
+
