@@ -64,7 +64,8 @@
         "sources",
         "coverage",
         "licence_check",
-        "signature"
+        "signature",
+        "jws"
       ],
       "properties": {
         "schema": { "const": "recordseal.receipt.v1" },
@@ -123,9 +124,9 @@
                   "expiry_ok"
                 ],
                 "properties": {
-                  "source_class": { "type": "string" },
-                  "licence_id": { "type": "string" },
-                  "version": { "type": "string" },
+                  "source_class": { "type": "string", "minLength": 1 },
+                  "licence_id": { "type": "string", "minLength": 1 },
+                  "version": { "type": "string", "minLength": 1 },
                   "terms_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
                   "checked_at": { "type": "string", "format": "date-time" },
                   "permits": {
@@ -169,9 +170,9 @@
                 "additionalProperties": false,
                 "required": ["source_class", "licence_id", "version", "terms_sha256", "checked_at", "permits", "attribution_required", "attribution_text", "expiry_ok"],
                 "properties": {
-                  "source_class": { "type": "string" },
-                  "licence_id": { "type": "string" },
-                  "version": { "type": "string" },
+                  "source_class": { "type": "string", "minLength": 1 },
+                  "licence_id": { "type": "string", "minLength": 1 },
+                  "version": { "type": "string", "minLength": 1 },
                   "terms_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
                   "checked_at": { "type": "string", "format": "date-time" },
                   "permits": {
@@ -197,10 +198,15 @@
           "additionalProperties": false,
           "required": ["alg", "kid", "value"],
           "properties": {
-            "alg": { "const": "HMAC-SHA256" },
-            "kid": { "type": "string" },
-            "value": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            "alg": { "const": "EdDSA" },
+            "kid": { "type": "string", "minLength": 1 },
+            "value": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$", "description": "base64url Ed25519 signature (64 bytes)." }
           }
+        },
+        "jws": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+          "description": "Compact JWS (alg EdDSA, kid) over the canonical JSON of the receipt payload without signature/jws."
         }
       }
     }
