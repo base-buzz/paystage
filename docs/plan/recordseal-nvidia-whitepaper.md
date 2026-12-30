@@ -1,0 +1,282 @@
+# Verifiable entity resolution for AI agents on NVIDIA NIM and RAPIDS
+
+**RecordSeal white paper — draft for review, 2026-12-30 (row #2201). Not published.**
+Reviewer: gb. This draft separates what has been measured from what is implemented in
+code from what is planned; the status table in §7 is the claim boundary for publication.
+
+## 1. Problem
+
+AI agents are increasingly asked to act on real-world entities: a parcel, a company, an
+address, a court docket, a traffic incident. The records that describe those entities are
+spread across county assessment rolls, municipal open-data feeds and federal court
+dockets. They use different identifiers, different name conventions and different update
+cycles. An agent that answers from a single source misses liens, crashes or ownership
+changes; an agent that answers from a language model alone invents them.
+
+The failure is not only accuracy. A downstream operator needs to know *which* source
+record produced an answer, *which* licence permitted its use, *which* model or matcher
+resolved the entity, and *when* the answer was computed. Without that chain a plausible
+answer is indistinguishable from a fabricated one, and an agent cannot be audited after
+it acts.
+
+RecordSeal is a product API and MCP server for agents that resolves entities across
+public records and returns each answer with a signed provenance receipt. This paper
+describes the architecture, the resolution method, the benchmark results measured so
+far, the provenance model, and the roadmap for the NVIDIA NIM and RAPIDS components.
+
+## 2. Architecture
+
+The pipeline has five stages. Stages 1–2 and the CPU resolution path are implemented and
+tested in the repository; the NIM embedding matcher, the RAPIDS cuDF benchmark and the
+GPU production path are PoC/planned and are labelled as such below.
+
+```
+  public sources (property / court / traffic)
+        │
+        ▼
+  [1] ingest + licence gate ──► raw records with source_id, licence_record_id,
+        │                        exact CSV-line SHA-256 and terms SHA-256
+        ▼
+  [2] normalise + exact-identifier graph
+        │   exact joins first; ambiguous identifiers never merge
+        ▼
+  [3] candidate blocking + scoring
+        │   deterministic lexical baseline (today)
+        │   NVIDIA NIM embeddings + LSH blocking + cosine scoring (PoC, #2197)
+        ▼
+  [4] GPU join / dedupe at scale
+        │   CPU pandas baseline (today)
+        │   NVIDIA RAPIDS cuDF / cudf.pandas (benchmark planned, #2198)
+        ▼
+  [5] answer synthesis + provenance receipt
+        │   NIM chat synthesis with source_id enforcement (code, #2172)
+        │   RAPIDS reranking service with deterministic fallback (code, #2172)
+        ▼
+  REST API (Cloudflare Worker) + MCP server ──► answer + recordseal.receipt.v1
+```
+
+**Staged data.** Three free US slices are staged and hash-verified: New York property
+assessment rolls (1,000 rows), Chicago traffic crashes (500 rows) and CourtListener
+dockets (500 rows) — 2,000 raw records in total. The staging manifest records the
+SHA-256 of each slice, the saved terms page and the licence row for every source.
+
+**Licence gate.** Every raw record names a `licence_record_id`; graph construction
+refuses a record whose licence row is missing, belongs to a different source, or has no
+valid `terms_sha256`. A source whose terms forbid automated access or commercial reuse
+stays flagged for case-by-case review and cannot contribute facts.
+
+**API surface.** The live Worker exposes `GET /health`, `POST /v1/keys/trial` and
+`POST /v1/query/entity`; the MCP server exposes the same query as a tool. The answer
+contract (`recordseal.answer.v1`) carries `status`, `facts`, `conclusion` (always
+`null`), `coverage` and `_provenance`. `/v1/synthesize`, `/v1/bounty` and
+`/v1/watchdogs` are not implemented and are named as such in `/health`.
+
+## 3. Method
+
+### 3.1 Exact identifiers first
+
+Resolution starts with exact identifier joins. One `(scheme, value, jurisdiction)` maps
+to at most one entity. The staged adapters use NY property keys and addresses, Chicago
+crash and IDOT control numbers, and CourtListener docket IDs, court-prefixed docket
+numbers, core docket numbers, PACER case IDs and court codes.
+
+An identifier that appears on conflicting records is never merged. The exact mapping is
+removed, the entities stay separate, and a candidate edge records the conflict
+(`match_method: "ambiguous_identifier"`). The staged slice contains cross-court
+`pacer_case_id` collisions, so this rule is exercised by real data rather than a
+synthetic fixture.
+
+### 3.2 Aliases, edges and unresolved candidates
+
+Spelling and filing variants are stored as aliases with `source_id`, `raw_record_id` and
+confidence. Edges carry `match_method`, `match_confidence`, a mandatory `raw_record_id`
+and any coverage limitation. Unresolved candidates are returned in a separate array and
+never have a target entity. Every edge, alias and candidate traces to a raw record and
+its licence row; `validateGraphTraceability` fails the build if that chain breaks.
+
+### 3.3 Candidate blocking and NIM embedding scoring
+
+The deterministic baseline uses name/address blocking keys and lexical similarity. The
+NVIDIA NIM PoC (row #2197) embeds company and owner names and addresses with a hosted
+NIM embedding model (`nvidia/nemotron-3.5-embed-1b`), uses sign-bit LSH for candidate
+blocking and scores candidate pairs by cosine similarity. Embeddings are cached in
+SQLite keyed by model, input type and text hash; retries honour `Retry-After`; result
+files are deterministic and contain no timestamps or credentials. The script can run
+offline against a mock NIM server for tests.
+
+### 3.4 RAPIDS cuDF benchmark
+
+Row #2198 runs the same join/dedupe pipeline in CPU pandas and RAPIDS `cudf.pandas` on
+the same data on a free T4 GPU, recording dataset sizes, hardware, runtimes and
+speed-up. As of this draft the GPU run has not produced a result; no cuDF speed-up
+number is claimed here.
+
+### 3.5 Answer synthesis with source enforcement
+
+The synthesis layer (row #2172) calls NVIDIA NIM through an OpenAI-compatible chat
+endpoint when `RECORDSEAL_NIM_API_KEY` and `RECORDSEAL_NIM_MODEL` are configured. Every
+claim must copy a `source_id` from a contributing retrieved record; a NIM claim whose
+`source_id` is not a contributing record is dropped. Without NIM, claims are extracted
+deterministically from the records' own facts and the limitation is recorded.
+
+Retrieved records are reranked through a configured RAPIDS microservice
+(`RECORDSEAL_RAPIDS_URL`) when present; otherwise a deterministic local
+lexical/confidence score orders them and the limitation is recorded. If any requested
+source class was not checked, `answer.status` is `incomplete-coverage` even when other
+sources returned facts.
+
+### 3.6 Evaluation method
+
+The measured benchmark (row #2166) evaluates the CPU entity-resolution graph on the
+three staged slices: 2,000 raw records → 4,569 resolved entities, of which 210 merge two
+or more records and 4,359 are singletons (1,132 NY owner singletons, 3,227 other
+singletons).
+
+A deterministic stratified sample of 200 entities was drawn with seed
+`recordseal-2166-sample-2026-12-30`: 100 merged entities, 50 NY owner singletons and 50
+other singletons. Each sampled entity was hand-checked against its raw records and
+blocking candidates and given one verdict: `correct_merge`, `false_merge`,
+`unverified_merge`, `correct_singleton` or `missed_merge`. An `unverified_merge` is a
+same-normalised-name merge with conflicting mailing addresses and no shared co-owner; it
+counts against strict precision and is not counted as a known false merge. Confidence
+intervals are 95% Wilson intervals. The hand-check is a single-reviewer adjudication
+with the rationale recorded per row; there is no independent second reviewer.
+
+## 4. Benchmark results
+
+### 4.1 Entity resolution precision and recall (measured 2026-12-30)
+
+| Metric | Count | Rate | 95% Wilson |
+|---|---:|---:|---|
+| Merge precision, strict | 95 / 100 | **95.0%** | 88.8%–97.8% |
+| Merge precision, confirmed | 95 / 96 | **99.0%** | 94.3%–99.8% |
+| Known false-merge rate, per merged entity | 1 / 100 | **1.0%** | 0.2%–5.4% |
+| Pairwise false-merge rate, strict | 18 / 1,681 | **1.07%** | — |
+| Pairwise false-merge rate, confirmed | 14 / 1,681 | **0.83%** | — |
+| Entity recall, confirmed | 192 / 200 | **96.0%** | 92.4%–98.0% |
+| Entity recall, strict | 191 / 200 | **95.5%** | 91.7%–97.6% |
+| Pairwise recall, confirmed | 1,663 / 1,675 | **99.28%** | 98.7%–99.6% |
+| Pairwise recall, strict | 1,663 / 1,679 | **99.05%** | — |
+
+Verdicts: 95 `correct_merge`, 1 `false_merge`, 4 `unverified_merge`, 99
+`correct_singleton`, 1 `missed_merge`. Pairwise precision is 98.93% strict / 99.17%
+confirmed.
+
+A full-graph scan of all 210 merged entities finds 2 known false merges — entity #45
+`HOMEOWNERS` and entity #38 `Associates` — a known false-merge rate of **2 / 210 =
+0.95%** of merged entities. Both come from the same cause: the NY owner parser treats
+each owner slot as a separate name, so a generic second-slot token becomes its own
+entity and collides across unrelated organisations.
+
+Exact identifiers were precise: addresses, courts and dockets produced no false merges
+in the sample. The dominant residual errors are name-variant misses: `CTHoffman, L.P.`
+vs `CT Hoffman L.P.`, `WILLIAM J CODY JR.` vs `William Cody`, a `(Trustee)` role suffix,
+a middle-name expansion, and one line-wrapped owner name split across two slots. Four
+same-name NY owner merges had conflicting mailing addresses and no shared co-owner and
+are reported as unverified rather than confirmed.
+
+**Limits.** The sample is 200 entities; the Wilson intervals are the honest range for
+the entity-level rates. Recall is measured against blocking candidates generated from
+the sampled entities, so a missed merge sharing no blocking key is not counted. The
+hand-check has one reviewer.
+
+### 4.2 NIM and RAPIDS PoC benchmark status (not yet measured)
+
+As of 2026-12-30 the NIM embedding matcher (row #2197) and the RAPIDS cuDF-vs-pandas
+benchmark (row #2198) are in progress. This draft therefore makes **no** NIM embedding
+accuracy/latency claim and **no** cuDF speed-up claim. The only measured benchmark
+results in this draft are the CPU entity-resolution precision/recall numbers in §4.1.
+The NIM and RAPIDS numbers will be added, with hardware and dataset sizes, before this
+paper is published.
+
+## 5. Provenance model
+
+Every answer carries `_provenance` with schema `recordseal.receipt.v1`. The receipt
+contains:
+
+- `rid` (receipt id), `iss: "recordseal.app"`, `iat` and `exp` (24-hour lifetime);
+- `subject` (`entity`, `id`, `jurisdiction`);
+- `answer_sha256` — the SHA-256 of the canonical JSON of the answer;
+- `sources[]` — each contributing source with its `source_id`, source class and compact
+  `licence_check`;
+- `coverage` — checked sources, unchecked sources and limitations;
+- `licence_check` — receipt-level status (`all-sources-approved` or
+  `no-sources-checked`) and the per-source checks;
+- `signature` — `{ alg: "HMAC-SHA256", kid: "hmac-v1", value }` over the canonical JSON
+  of the receipt with `signature` removed.
+
+**What the signature proves.** The holder of the receipt secret signed this payload, the
+answer digest matches, and the receipt has not expired. **What it does not prove.** It
+does not prove the source data are true or complete, and it does not compute a verdict:
+`answer.conclusion` is always `null`. Coverage, retrieval time and match confidence are
+what a verifier reads next. HMAC is symmetric, so today the verifier must hold the same
+secret; this is an integrity and provenance receipt for an internal or operator-held
+verifier, not a public-key attestation.
+
+**Planned upgrade.** The plan's Ed25519/JWS signer with a public JWKS replaces HMAC
+without changing the receipt payload shape. Row #2199 adds per-match signed provenance
+for resolved matches: source record hashes, NIM model id and version, similarity and
+confidence scores, and the timestamp, plus a verifier script. That work is not yet
+merged; the current receipt is the HMAC contract above.
+
+**Licence provenance.** The licence gate is part of the graph, not a post-hoc note: a
+record without a valid licence row cannot enter the graph, and a source whose licence is
+not approved cannot contribute facts or appear as checked. The receipt records the
+per-source licence check so a verifier can see which terms permitted the use.
+
+## 6. Roadmap
+
+**Now (implemented and tested in the repository).** Exact-identifier entity graph with
+licence traceability; deterministic candidate blocking and lexical scoring; HMAC-SHA256
+receipts with canonical JSON and verification; Cloudflare Worker API contract and MCP
+server; 50-credit trial issuance; the measured precision/recall sample and recompute
+script.
+
+**Next (PoC and publication gates).**
+1. Finish the NIM embedding benchmark (#2197) and the RAPIDS cuDF-vs-pandas benchmark
+   (#2198), record hardware and dataset sizes, and add both result sets to §4.
+2. Merge the signed per-match provenance and verifier (#2199).
+3. Publish the benchmark and architecture diagram on recordseal.app under Technology,
+   labelled running now vs planned (#2200).
+4. Replace HMAC with Ed25519/JWS and a public JWKS; move trial credit accounting from
+   eventually consistent KV to D1 or a Durable Object before paid credits.
+5. Add the licence-check register table so source approvals are stored, not implied.
+
+**Later (scale and coverage).** Expand beyond the three staged slices with county source
+modules (New York County, Kings, Queens — rows #2202–#2204) and the 28-row catalogue;
+run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
+`/v1/bounty` and `/v1/watchdogs`; expose a public receipt verifier.
+
+## 7. Status of claims in this draft
+
+| Claim | Status on 2026-12-30 |
+|---|---|
+| Exact-identifier graph, aliases, candidates, licence gate | Implemented and tested (#2165) |
+| Precision/recall numbers in §4.1 | Measured on 200-entity hand-checked sample (#2166) |
+| NIM synthesis + RAPIDS reranking code path | Implemented and tested with mocks (#2172); not deployed |
+| NIM embedding matcher | Script in progress (#2197); no benchmark result yet |
+| RAPIDS cuDF vs pandas speed-up | Benchmark in progress (#2198); no result yet |
+| HMAC-SHA256 receipt | Implemented and live in the Worker contract |
+| Ed25519/JWS public verifier | Planned |
+| Per-match signed provenance + verifier | In progress (#2199) |
+| GPU components in production | Not in production |
+
+**Publication gate.** Nothing in this draft is published. It is sent to gb for review;
+the NIM and RAPIDS benchmark numbers must be added and the status table re-checked
+before any public release.
+
+## 8. Evidence
+
+- Staged slices and hashes: `data/recordseal/us-staging-2026-12-30/README.md`,
+  `/srv/warehouse/datasets/recordseal/manifest.jsonl`.
+- Resolution rules and traceability: `apps/recordseal/api/RESOLVE.md`,
+  `apps/recordseal/api/src/resolve.js` (branch #2165).
+- Precision/recall sample, hand-check and metrics: `apps/recordseal/graph/precision-recall/`
+  (branch #2166; `metrics.json`, `README.md`).
+- Synthesis layer: `apps/recordseal/api/src/synthesis.js` and `apps/recordseal/api/README.md`
+  (branch #2172).
+- Receipt contract: `apps/recordseal/api/src/receipt.js`,
+  `apps/recordseal/api/schema/answer.v1.schema.json`.
+- Live contract probe: `GET https://api.recordseal.app/health` returned HTTP 200 on
+  2026-12-30, reporting `receipt.alg: HMAC-SHA256`, `receipt.configured: true`, and the
+  not-implemented list quoted in §2.
