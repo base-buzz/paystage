@@ -4,8 +4,13 @@
 
 - `api.recordseal.app` has no DNS record and no Worker has been deployed.
 - `@recordseal/mcp-server` is **not published** to npm.
-- **No data is ingested.** Every query returns `answer.status: "incomplete-coverage"`,
-  zero facts and the full unchecked-source list. There is no demo or sample record.
+- **No built-in data is ingested.** Without a `RECORDSEAL_RETRIEVER` binding every
+  query returns `answer.status: "incomplete-coverage"`, zero facts and the full
+  unchecked-source list. The answer synthesis layer is built
+  (`api/src/synthesis.js`): with retrieved records and a configured NVIDIA NIM key
+  (optional RAPIDS reranking endpoint) it synthesises source-tagged claims; without
+  those it extracts claims deterministically from the records' own facts. There is no
+  demo or sample record committed.
 - The pre-launch landing ([landing/index.html](landing/index.html)) and its
   [llms.txt](landing/llms.txt) are unchanged and still say the API is in preparation.
 
@@ -86,7 +91,8 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
 
 ## What is not done
 
-- **Real data ingestion.** No source is ingested; `answer.status` is always
+- **Real data ingestion.** No built-in source is ingested; records come only from a
+  configured `RECORDSEAL_RETRIEVER` binding, so without one `answer.status` is always
   `incomplete-coverage`, `facts` is `[]`, and every source class is listed as unchecked.
   The answer never says "safe", "clear", "free of liens" or "safe to dispatch" —
   `answer.conclusion` is always `null`.

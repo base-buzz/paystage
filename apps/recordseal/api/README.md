@@ -95,6 +95,34 @@ binding is not configured. A failed request does not spend a credit.
   missing, not commercial-use, not redistributable, expired or without a terms hash;
   there is no `recordseal_license_checks` table yet, so no source contributes.
 
+### Answer synthesis layer
+
+`POST /v1/query/entity` synthesises its answer through
+[`src/synthesis.js`](src/synthesis.js) over records supplied by an optional
+`RECORDSEAL_RETRIEVER` binding (a function, an object with `retrieve(subject)`, or an
+array). Without the binding the answer is the honest empty `incomplete-coverage`
+response described above.
+
+- **Reranking** — when `RECORDSEAL_RAPIDS_URL` is configured, retrieved record texts are
+  POSTed to the NVIDIA RAPIDS cuDF reranking microservice
+  (`RECORDSEAL_RAPIDS_API_KEY` optional) and its scores order the records. If it is not
+  configured or fails, deterministic local lexical/confidence reranking is used and the
+  limitation is recorded.
+- **Synthesis** — when `RECORDSEAL_NIM_API_KEY` is configured, claims are requested from
+  the NVIDIA NIM OpenAI-compatible chat endpoint (`RECORDSEAL_NIM_URL`, default
+  `https://integrate.api.nvidia.com/v1/chat/completions`; `RECORDSEAL_NIM_MODEL` is
+  required when the key is set). A NIM
+  claim is accepted only when its `source_id` names a contributing retrieved record;
+  every other claim is dropped. Without NIM the claims are extracted deterministically
+  from the records' own facts, and the limitation says so.
+- **Provenance** — every fact carries `source_id` (joining
+  `_provenance.sources[].source_id`) plus `source_class`, `retrieved_at` and
+  `match_confidence`. Every contributing source must clear the licence gate; a rejected
+  source's facts are never served and its source class stays unchecked.
+- **Status** — if any requested source class is not in `checked_sources`, `answer.status`
+  is `incomplete-coverage` even when other sources returned facts. `found` and
+  `not-found-in-checked-sources` are only used when every requested source was checked.
+
 ## Storage
 
 A Workers KV namespace bound as `RECORDSEAL_KEYS` holds one record per key, keyed

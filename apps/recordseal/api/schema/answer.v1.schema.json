@@ -5,30 +5,70 @@
   "description": "The locked answer/receipt contract for RecordSeal. An answer names what was found and which sources were checked; it never returns a safety, lien-free, credit, eligibility or dispatch verdict. `_provenance` is the signed receipt. Version 1 is the first contract and is expected to change only with a new schema name.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "answer", "credits_used", "credits_remaining", "_provenance"],
+  "required": [
+    "schema",
+    "answer",
+    "credits_used",
+    "credits_remaining",
+    "_provenance"
+  ],
   "properties": {
-    "schema": { "const": "recordseal.answer.v1" },
+    "schema": {
+      "const": "recordseal.answer.v1"
+    },
     "answer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "facts", "conclusion", "coverage"],
+      "required": [
+        "status",
+        "facts",
+        "conclusion",
+        "coverage"
+      ],
       "properties": {
         "status": {
-          "enum": ["found", "not-found-in-checked-sources", "incomplete-coverage"],
-          "description": "found = at least one checked source matched; not-found-in-checked-sources = every checked source answered and none matched; incomplete-coverage = at least one source could not be checked. The status is a statement about the checked sources, not about the entity."
+          "enum": [
+            "found",
+            "not-found-in-checked-sources",
+            "incomplete-coverage"
+          ],
+          "description": "found = at least one checked source matched and every source was checked; not-found-in-checked-sources = every source was checked and none matched; incomplete-coverage = at least one source was not checked (regardless of what the checked sources returned). The status is a statement about the checked sources, not about the entity."
         },
         "facts": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["name", "value", "source_class", "retrieved_at", "match_confidence"],
+            "required": [
+              "name",
+              "value",
+              "source_id",
+              "source_class",
+              "retrieved_at",
+              "match_confidence"
+            ],
             "properties": {
-              "name": { "type": "string" },
+              "name": {
+                "type": "string"
+              },
               "value": {},
-              "source_class": { "type": "string" },
-              "retrieved_at": { "type": "string", "format": "date-time" },
-              "match_confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+              "source_id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The id of the retrieved source record this claim came from; joins to _provenance.sources[].source_id."
+              },
+              "source_class": {
+                "type": "string"
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "match_confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             }
           }
         },
@@ -39,17 +79,42 @@
         "coverage": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["checked_sources", "unchecked_sources", "limitations"],
+          "required": [
+            "checked_sources",
+            "unchecked_sources",
+            "limitations"
+          ],
           "properties": {
-            "checked_sources": { "type": "array", "items": { "type": "string" } },
-            "unchecked_sources": { "type": "array", "items": { "type": "string" } },
-            "limitations": { "type": "array", "items": { "type": "string" } }
+            "checked_sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unchecked_sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       }
     },
-    "credits_used": { "type": "integer", "minimum": 0 },
-    "credits_remaining": { "type": "integer", "minimum": 0 },
+    "credits_used": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "credits_remaining": {
+      "type": "integer",
+      "minimum": 0
+    },
     "_provenance": {
       "type": "object",
       "additionalProperties": false,
@@ -67,19 +132,45 @@
         "signature"
       ],
       "properties": {
-        "schema": { "const": "recordseal.receipt.v1" },
-        "rid": { "type": "string", "pattern": "^rsr_[0-9a-f]{24}$" },
-        "iss": { "const": "recordseal.app" },
-        "iat": { "type": "string", "format": "date-time" },
-        "exp": { "type": "string", "format": "date-time" },
+        "schema": {
+          "const": "recordseal.receipt.v1"
+        },
+        "rid": {
+          "type": "string",
+          "pattern": "^rsr_[0-9a-f]{24}$"
+        },
+        "iss": {
+          "const": "recordseal.app"
+        },
+        "iat": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "exp": {
+          "type": "string",
+          "format": "date-time"
+        },
         "subject": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["entity", "id", "jurisdiction"],
+          "required": [
+            "entity",
+            "id",
+            "jurisdiction"
+          ],
           "properties": {
-            "entity": { "type": "string" },
-            "id": { "type": "string" },
-            "jurisdiction": { "type": ["string", "null"] }
+            "entity": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "jurisdiction": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         },
         "answer_sha256": {
@@ -93,6 +184,7 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
+              "source_id",
               "source_class",
               "native_id",
               "retrieved_at",
@@ -102,12 +194,36 @@
               "licence_check"
             ],
             "properties": {
-              "source_class": { "type": "string" },
-              "native_id": { "type": "string" },
-              "retrieved_at": { "type": "string", "format": "date-time" },
-              "raw_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-              "match_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-              "coverage_limitation": { "type": ["string", "null"] },
+              "source_id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable id of the retrieved source record; every claim's source_id points at one of these."
+              },
+              "source_class": {
+                "type": "string"
+              },
+              "native_id": {
+                "type": "string"
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "raw_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "match_confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "coverage_limitation": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "licence_check": {
                 "type": "object",
                 "additionalProperties": false,
@@ -123,24 +239,55 @@
                   "expiry_ok"
                 ],
                 "properties": {
-                  "source_class": { "type": "string" },
-                  "licence_id": { "type": "string" },
-                  "version": { "type": "string" },
-                  "terms_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-                  "checked_at": { "type": "string", "format": "date-time" },
+                  "source_class": {
+                    "type": "string"
+                  },
+                  "licence_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "terms_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "checked_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
                   "permits": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["commercial_use", "redistribution", "derivative"],
+                    "required": [
+                      "commercial_use",
+                      "redistribution",
+                      "derivative"
+                    ],
                     "properties": {
-                      "commercial_use": { "type": "boolean" },
-                      "redistribution": { "type": "boolean" },
-                      "derivative": { "type": "boolean" }
+                      "commercial_use": {
+                        "type": "boolean"
+                      },
+                      "redistribution": {
+                        "type": "boolean"
+                      },
+                      "derivative": {
+                        "type": "boolean"
+                      }
                     }
                   },
-                  "attribution_required": { "type": "boolean" },
-                  "attribution_text": { "type": ["string", "null"] },
-                  "expiry_ok": { "type": "boolean" }
+                  "attribution_required": {
+                    "type": "boolean"
+                  },
+                  "attribution_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expiry_ok": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
@@ -149,44 +296,112 @@
         "coverage": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["checked_sources", "unchecked_sources", "limitations"],
+          "required": [
+            "checked_sources",
+            "unchecked_sources",
+            "limitations"
+          ],
           "properties": {
-            "checked_sources": { "type": "array", "items": { "type": "string" } },
-            "unchecked_sources": { "type": "array", "items": { "type": "string" } },
-            "limitations": { "type": "array", "items": { "type": "string" } }
+            "checked_sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unchecked_sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         },
         "licence_check": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["status", "sources"],
+          "required": [
+            "status",
+            "sources"
+          ],
           "properties": {
-            "status": { "enum": ["all-sources-approved", "no-sources-checked"] },
+            "status": {
+              "enum": [
+                "all-sources-approved",
+                "no-sources-checked"
+              ]
+            },
             "sources": {
               "type": "array",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["source_class", "licence_id", "version", "terms_sha256", "checked_at", "permits", "attribution_required", "attribution_text", "expiry_ok"],
+                "required": [
+                  "source_class",
+                  "licence_id",
+                  "version",
+                  "terms_sha256",
+                  "checked_at",
+                  "permits",
+                  "attribution_required",
+                  "attribution_text",
+                  "expiry_ok"
+                ],
                 "properties": {
-                  "source_class": { "type": "string" },
-                  "licence_id": { "type": "string" },
-                  "version": { "type": "string" },
-                  "terms_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-                  "checked_at": { "type": "string", "format": "date-time" },
+                  "source_class": {
+                    "type": "string"
+                  },
+                  "licence_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "terms_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "checked_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
                   "permits": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["commercial_use", "redistribution", "derivative"],
+                    "required": [
+                      "commercial_use",
+                      "redistribution",
+                      "derivative"
+                    ],
                     "properties": {
-                      "commercial_use": { "type": "boolean" },
-                      "redistribution": { "type": "boolean" },
-                      "derivative": { "type": "boolean" }
+                      "commercial_use": {
+                        "type": "boolean"
+                      },
+                      "redistribution": {
+                        "type": "boolean"
+                      },
+                      "derivative": {
+                        "type": "boolean"
+                      }
                     }
                   },
-                  "attribution_required": { "type": "boolean" },
-                  "attribution_text": { "type": ["string", "null"] },
-                  "expiry_ok": { "type": "boolean" }
+                  "attribution_required": {
+                    "type": "boolean"
+                  },
+                  "attribution_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expiry_ok": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
@@ -195,11 +410,22 @@
         "signature": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["alg", "kid", "value"],
+          "required": [
+            "alg",
+            "kid",
+            "value"
+          ],
           "properties": {
-            "alg": { "const": "HMAC-SHA256" },
-            "kid": { "type": "string" },
-            "value": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            "alg": {
+              "const": "HMAC-SHA256"
+            },
+            "kid": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
           }
         }
       }
