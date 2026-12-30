@@ -100,3 +100,8 @@ node apps/recordseal/catalog/check.mjs --db
 - `terms_url` falls back to the dataset/portal page when no terms page was
   captured; `licence_status` says `terms_not_read` / `licence_unknown` /
   `unresolved` in those cases.
+- `ofac-sdn` and `ofac-sdn-add` are the us-profile snapshots whose CSVs end
+  with a trailing `0x1A` DOS EOF marker; `row_count` counts data records only
+  (19,635 and 25,284). The source `raw-manifest.json` line counts include the
+  marker (19,636 and 25,285); the us-profile parquet for `ofac-sdn-add`
+  actually holds 25,284 rows (25,283 records plus the marker row).
