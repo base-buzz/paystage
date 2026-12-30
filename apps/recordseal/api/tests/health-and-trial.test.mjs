@@ -18,13 +18,34 @@ test("GET /health is 200 and reports the contract and the unimplemented surface"
   assert.equal(body.receipt.alg, "HMAC-SHA256");
   assert.equal(body.receipt.configured, true);
   assert.equal(body.storage.configured, true);
+  assert.equal(body.stripe.configured, false);
+  assert.equal(body.stripe.mode, null);
+  assert.equal(body.stripe.webhook_configured, false);
+  assert.equal(body.stripe.price_per_credit_cents, 1);
   // The health body must never carry the secret value.
   assert.ok(!JSON.stringify(body).includes(env.RECORDSEAL_RECEIPT_SECRET));
-  // The unimplemented surface is named, not hidden.
+  // The unimplemented surface is named, not hidden; Stripe billing is implemented now.
   const notImplemented = body.not_implemented.join(" | ");
   assert.match(notImplemented, /data ingestion/);
-  assert.match(notImplemented, /Stripe/);
+  assert.doesNotMatch(notImplemented, /Stripe/);
   assert.match(notImplemented, /\/v1\/synthesize/);
+});
+
+test("GET /health reports Stripe test mode and webhook configuration as booleans", async () => {
+  const env = makeEnv({
+    RECORDSEAL_STRIPE_SECRET_KEY: "sk_test_recordseal_unit_fixture",
+    RECORDSEAL_STRIPE_WEBHOOK_SECRET: "whsec_recordseal_unit_fixture",
+  });
+  const response = await call(env, "/health");
+  assert.equal(response.status, 200);
+  const body = await json(response);
+  assert.equal(body.stripe.configured, true);
+  assert.equal(body.stripe.mode, "test");
+  assert.equal(body.stripe.webhook_configured, true);
+  // Neither Stripe secret is exposed by /health.
+  const text = JSON.stringify(body);
+  assert.ok(!text.includes(env.RECORDSEAL_STRIPE_SECRET_KEY));
+  assert.ok(!text.includes(env.RECORDSEAL_STRIPE_WEBHOOK_SECRET));
 });
 
 test("GET /health reports an unconfigured secret and storage as booleans", async () => {
