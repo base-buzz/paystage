@@ -39,9 +39,9 @@ from a lane worktree; the operator runs it from an authenticated checkout.
    - Credential: Cloudflare wrangler/KV auth — holder Dave.
    - Put the printed `id` and `preview_id` into `wrangler.toml`.
      A deploy with the all-zero placeholder fails on purpose.
-   - Verify (from `apps/recordseal/api/`): `grep -c 'id = "00000000000000000000000000000000"' wrangler.toml`
-     prints `0` (the committed id is non-zero); or `npx wrangler kv namespace list` with
-     wrangler auth.
+   - Verify (from `apps/recordseal/api/`): `test "$(grep -c 'id = "00000000000000000000000000000000"' wrangler.toml)" -eq 0`
+     exits `0` and prints nothing (the committed id is non-zero); or
+     `npx wrangler kv namespace list` with wrangler auth.
 
 3. **Set the receipt secret**
    - Command: `npx wrangler secret put RECORDSEAL_RECEIPT_SECRET`
