@@ -1,17 +1,20 @@
 /**
- * Trial API keys for RecordSeal.
+ * API keys and per-key credit balances for RecordSeal.
  *
  * A key is `rsk_` + 48 hex characters (24 random bytes). Only the SHA-256 of the key is
  * stored; the plaintext is returned once, at issuance, and never written to the store.
- * The account record is the key's identity and allowance: 50 credits, no card, no
- * expiry date (the trial is a one-time allowance, not a subscription). Each query
- * decrements the balance; a zero balance is refused with HTTP 402.
+ * The account record is the key's identity and allowance: a trial key starts with 50
+ * credits and needs no card; a paid top-up adds credits to the same key's record. Each
+ * query debits the balance; a zero balance is refused with HTTP 402. Every movement is
+ * recorded in the key's append-only ledger (see ledger.js).
  *
  * Storage is a KV namespace binding (`RECORDSEAL_KEYS`). KV is eventually consistent
  * across PoPs, so two simultaneous queries from different regions can both read the
- * same balance; for a 50-credit trial that is an acceptable over-grant, and the record
- * shape is deliberately the same if the store moves to D1 or a Durable Object later.
+ * same balance; for prepaid credits that is an over-grant risk, and the record shape is
+ * deliberately the same if the store moves to D1 or a Durable Object later.
  */
+
+import { applyLedgerEntry, balanceView, findPurchaseBySession, withLedger } from "./ledger.js";
 
 export const TRIAL_CREDITS = 50;
 export const QUERY_COST = 1;
@@ -36,16 +39,25 @@ export async function mintTrialKey({ now = new Date(), useCase = null } = {}) {
   crypto.getRandomValues(bytes);
   const key = `${KEY_PREFIX}${hex(bytes)}`;
   const keyHash = await hashKey(key);
-  const record = {
+  const base = {
     id: `rsa_${keyHash.slice(0, 16)}`,
     key_hash: keyHash,
     key_prefix: key.slice(0, 12),
-    credits_remaining: TRIAL_CREDITS,
+    credits_remaining: 0,
     credits_granted: TRIAL_CREDITS,
+    credits_purchased: 0,
+    trial: true,
     created_at: now.toISOString(),
     revoked_at: null,
     use_case: useCase,
+    ledger: [],
   };
+  const record = applyLedgerEntry(base, {
+    type: "trial_grant",
+    creditsDelta: TRIAL_CREDITS,
+    now,
+    metadata: { note: "trial key issued with no card" },
+  });
   return { key, record };
 }
 
@@ -102,9 +114,63 @@ export async function authenticate(header, store) {
  * Spend `cost` credits from an account. Returns the updated record, or a refusal when
  * the balance is short. The caller writes the updated record back.
  */
-export function spendCredits(account, cost) {
-  if (!Number.isInteger(account.credits_remaining) || account.credits_remaining < cost) {
-    return { ok: false, status: 402, code: "insufficient_credits", message: "The trial balance is exhausted. Top-up billing is not implemented yet." };
+export function spendCredits(account, cost, { now = new Date() } = {}) {
+  const current = withLedger(account);
+  if (!Number.isInteger(current.credits_remaining) || current.credits_remaining < cost) {
+    return { ok: false, status: 402, code: "insufficient_credits", message: "The credit balance is exhausted. Top up credits with POST /v1/credits/checkout." };
   }
-  return { ok: true, account: { ...account, credits_remaining: account.credits_remaining - cost } };
+  return {
+    ok: true,
+    account: applyLedgerEntry(current, {
+      type: "query_debit",
+      creditsDelta: -cost,
+      now,
+      metadata: { note: "POST /v1/query/entity" },
+    }),
+  };
+}
+
+/**
+ * Apply a paid Stripe top-up to an account exactly once.
+ *
+ * Idempotency is keyed on the Stripe checkout session id carried in the ledger: a
+ * replayed webhook returns `duplicate: true` and changes nothing. The caller writes the
+ * updated record back to the store.
+ */
+export function purchaseCredits(
+  account,
+  { credits, stripeSessionId, stripeEventId = null, amountCents = null, currency = "usd", now = new Date() } = {},
+) {
+  if (!Number.isInteger(credits) || credits <= 0) {
+    return { ok: false, status: 400, code: "invalid_request", message: "credits must be a positive integer." };
+  }
+  if (typeof stripeSessionId !== "string" || stripeSessionId.length === 0) {
+    return { ok: false, status: 400, code: "invalid_request", message: "stripe_session_id is required." };
+  }
+  const current = withLedger(account);
+  const prior = findPurchaseBySession(current, stripeSessionId);
+  if (prior) {
+    return { ok: true, duplicate: true, account: current, entry: prior };
+  }
+  const updated = applyLedgerEntry(
+    { ...current, credits_purchased: (current.credits_purchased ?? 0) + credits },
+    {
+      type: "purchase",
+      creditsDelta: credits,
+      now,
+      metadata: {
+        stripe_session_id: stripeSessionId,
+        stripe_event_id: stripeEventId,
+        amount_cents: amountCents,
+        currency,
+        note: "Stripe Checkout prepaid USD credit purchase",
+      },
+    },
+  );
+  return { ok: true, duplicate: false, account: updated, entry: updated.ledger[updated.ledger.length - 1] };
+}
+
+/** Read a key-scoped balance and its ledger history. */
+export function readBalance(account) {
+  return balanceView(account);
 }

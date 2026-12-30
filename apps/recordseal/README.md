@@ -13,7 +13,7 @@
 
 | Path | What |
 |---|---|
-| [api/](api/) | Cloudflare Worker: `GET /health`, `POST /v1/keys/trial`, `POST /v1/query/entity` |
+| [api/](api/) | Cloudflare Worker: `GET /health`, `POST /v1/keys/trial`, `GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook`, `POST /v1/query/entity` |
 | [api/schema/answer.v1.schema.json](api/schema/answer.v1.schema.json) | The locked v1 answer/receipt contract |
 | [mcp/](mcp/) | `@recordseal/mcp-server` — stdio MCP server with two tools calling the API |
 
@@ -90,9 +90,12 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
   `incomplete-coverage`, `facts` is `[]`, and every source class is listed as unchecked.
   The answer never says "safe", "clear", "free of liens" or "safe to dispatch" —
   `answer.conclusion` is always `null`.
-- **Stripe billing / top-up.** Trial keys are free and the 50 credits decrement. A zero
-  balance returns 402 `insufficient_credits` with **no** `X-Topup-Url`; "1 credit =
-  $0.01" is the planned price, not a current offer.
+- **Stripe live-mode billing.** Test-mode prepaid USD checkout, the signed webhook
+  fulfillment, the per-key credit ledger and the balance endpoint are implemented and
+  tested offline against a fake Stripe API. No live Stripe key is configured and no
+  real payment has been taken; `1 credit = $0.01` is the implemented price. A zero
+  balance returns 402 `insufficient_credits` with an `X-Topup-Url` only when a Stripe
+  key is configured.
 - **Licence checks against stored records.** The licence gate from the plan is
   implemented in `api/src/licence.js` and tested against unapproved/expired rows, but no
   `recordseal_license_checks` table or row exists, so no source can contribute and the
@@ -111,10 +114,11 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
 
 ## Tests run (2026-12-30)
 
-- `cd apps/recordseal/api && npm test` — 22 tests: health, trial issuance and
+- `cd apps/recordseal/api && npm test` — 30 tests: health, trial issuance and
   validation, auth (missing/unknown/malformed/revoked), request validation, query shape
-  against the committed JSON Schema, credit spend and 402, receipt signature and
-  tamper/expiry/digest checks, licence gate, canonical JSON.
+  against the committed JSON Schema, credit spend and 402, per-key ledger and balance,
+  test-mode Stripe checkout and signed webhook fulfillment/idempotency, receipt
+  signature and tamper/expiry/digest checks, licence gate, canonical JSON.
 - `cd apps/recordseal/mcp && npm test` — 12 tests: client request shape, bearer header,
   missing key, API errors, network errors, MCP `tools/list`, both tools through the SDK,
   missing-key and 402 tool errors.

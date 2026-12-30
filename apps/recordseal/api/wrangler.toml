@@ -4,6 +4,9 @@
 #   npx wrangler secret put RECORDSEAL_RECEIPT_SECRET
 # Optional:
 #   npx wrangler secret put RECORDSEAL_RECEIPT_KID
+# Stripe prepaid credit checkout (test-mode or live key; webhook signing secret):
+#   npx wrangler secret put RECORDSEAL_STRIPE_SECRET_KEY
+#   npx wrangler secret put RECORDSEAL_STRIPE_WEBHOOK_SECRET
 #
 # The KV namespace holds trial-key account records (keyed by the SHA-256 of the key; the
 # plaintext key is never stored). Create it once with:
