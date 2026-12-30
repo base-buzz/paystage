@@ -18,6 +18,7 @@ created `/work/.wt/paystage-189`, while the code the row names
 | Patch | `patches/189-nvidia-lane-overflow/nvidia-lane-overflow.patch` (`git format-patch` mbox) |
 | Row state before delivery | `taken`, labelled `repo=paystage` |
 | Live smoke evidence | `./bin/with-secret RC_NVIDIA_DEVELOPER node bin/nvidia-overflow-smoke.mjs --json` on 2026-12-30T21:01:53Z: `z-ai/glm-5.3-flash` 200 (7003ms), `nvidia/nemotron-3-ultra-550b-a55b` 200 (783ms), `qwen/qwen4-35b-a3b` 200 (1777ms); `moonshotai/kimi-k3.1-pro` absent from config/preferences |
+| Re-verified | 2026-12-30T22:40Z against ops `origin/main` `7fa016846`: `git am` clean and tree-identical; `node bin/check-nvidia-overflow.mjs` exit 0; `node --test bin/lib/model-router.test.mjs bin/model-router-pool.test.mjs bin/lane-start.test.mjs` 42 pass 0 fail; `node bin/check-lane-quota-cooling.mjs` and `node bin/check-runcomputer-free-only.mjs` exit 0; live smoke 3×200 (`z-ai/glm-5.3-flash` 681ms, `nvidia/nemotron-3-ultra-550b-a55b` 783ms, `qwen/qwen4-35b-a3b` 696ms) with kimi absent |
 
 ## Apply
 
