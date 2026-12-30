@@ -1,22 +1,54 @@
 import worker from "../../src/index.js";
+import { KeyStore } from "../../src/keys.js";
 
 /** A test-only secret. It is not deployed anywhere and holds no authority. */
 export const TEST_SECRET = "recordseal-unit-test-hmac-secret-0123456789-abcdef";
 
-export class MemoryKV {
-  constructor() {
-    this.map = new Map();
+/**
+ * Stand-in for a Durable Object's transactional storage. Values are kept as JSON
+ * strings in a shared Map so tests can inspect and seed accounts directly; the
+ * transaction queue serializes concurrent read-modify-writes the way a Durable
+ * Object does.
+ */
+export class MemoryDurableObjectStorage {
+  constructor(map) {
+    this.map = map;
+    this.tail = Promise.resolve();
   }
   async get(key) {
-    return this.map.get(key) ?? null;
+    const raw = this.map.get(key);
+    return raw === undefined ? undefined : JSON.parse(raw);
   }
   async put(key, value) {
-    this.map.set(key, value);
+    this.map.set(key, JSON.stringify(value));
+  }
+  transaction(callback) {
+    const run = this.tail.then(() => callback(this));
+    this.tail = run.then(() => undefined, () => undefined);
+    return run;
+  }
+}
+
+/** Stand-in for the RECORDSEAL_KEYS Durable Object namespace: one object per key. */
+export class MemoryKeyNamespace {
+  constructor() {
+    this.map = new Map();
+    this.objects = new Map();
+  }
+  idFromName(name) {
+    return name;
+  }
+  get(id) {
+    if (!this.objects.has(id)) {
+      const storage = new MemoryDurableObjectStorage(this.map);
+      this.objects.set(id, new KeyStore({ storage }, {}));
+    }
+    return this.objects.get(id);
   }
 }
 
 export function makeEnv(overrides = {}) {
-  return { RECORDSEAL_KEYS: new MemoryKV(), RECORDSEAL_RECEIPT_SECRET: TEST_SECRET, ...overrides };
+  return { RECORDSEAL_KEYS: new MemoryKeyNamespace(), RECORDSEAL_RECEIPT_SECRET: TEST_SECRET, ...overrides };
 }
 
 export async function call(env, path, { method = "GET", body, rawBody, headers = {} } = {}) {
@@ -42,10 +74,11 @@ export async function trial(env, body = {}) {
   return { response, json: await response.json() };
 }
 
-/** Read a stored account record straight from the KV stand-in. */
+/** Read a stored account record straight from the Durable Object stand-in. */
 export async function storedAccount(env, key) {
-  const raw = await env.RECORDSEAL_KEYS.get(`key:${await hashKeyForTest(key)}`);
-  return raw ? JSON.parse(raw) : null;
+  const hash = await hashKeyForTest(key);
+  const stub = env.RECORDSEAL_KEYS.get(env.RECORDSEAL_KEYS.idFromName(hash));
+  return stub.get(hash);
 }
 
 export async function hashKeyForTest(key) {
