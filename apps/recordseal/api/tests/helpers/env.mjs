@@ -1,8 +1,24 @@
 import worker from "../../src/index.js";
 import { KeyStore } from "../../src/keys.js";
 
-/** A test-only secret. It is not deployed anywhere and holds no authority. */
-export const TEST_SECRET = "recordseal-unit-test-hmac-secret-0123456789-abcdef";
+/** Generated per test run; no private key material is committed to the tree. */
+const TEST_KEY_PAIR = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+const TEST_PKCS8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", TEST_KEY_PAIR.privateKey));
+const TEST_PUBLIC_RAW = await crypto.subtle.exportKey("jwk", TEST_KEY_PAIR.publicKey);
+
+export const TEST_PRIVATE_KEY = TEST_KEY_PAIR.privateKey;
+export const TEST_PUBLIC_KEY = TEST_KEY_PAIR.publicKey;
+export const TEST_SIGNING_KEY_B64 = Buffer.from(TEST_PKCS8).toString("base64");
+export const TEST_KID = "recordseal-test-v1";
+export const TEST_PUBLIC_JWK = {
+  kty: TEST_PUBLIC_RAW.kty,
+  crv: TEST_PUBLIC_RAW.crv,
+  x: TEST_PUBLIC_RAW.x,
+  kid: TEST_KID,
+  use: "sig",
+  alg: "EdDSA",
+};
+export const TEST_JWKS = { keys: [TEST_PUBLIC_JWK] };
 
 /**
  * Stand-in for a Durable Object's transactional storage. Values are kept as JSON
@@ -47,8 +63,26 @@ export class MemoryKeyNamespace {
   }
 }
 
+/** Simple in-memory Workers KV stand-in for the optional licence-row binding. */
+export class MemoryKV {
+  constructor() {
+    this.map = new Map();
+  }
+  async get(key) {
+    return this.map.get(key) ?? null;
+  }
+  async put(key, value) {
+    this.map.set(key, value);
+  }
+}
+
 export function makeEnv(overrides = {}) {
-  return { RECORDSEAL_KEYS: new MemoryKeyNamespace(), RECORDSEAL_RECEIPT_SECRET: TEST_SECRET, ...overrides };
+  return {
+    RECORDSEAL_KEYS: new MemoryKeyNamespace(),
+    RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8: TEST_SIGNING_KEY_B64,
+    RECORDSEAL_RECEIPT_KID: TEST_KID,
+    ...overrides,
+  };
 }
 
 export async function call(env, path, { method = "GET", body, rawBody, headers = {} } = {}) {

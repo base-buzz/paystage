@@ -30,7 +30,8 @@ const SAMPLE_ANSWER = {
     sources: [],
     coverage: { checked_sources: [], unchecked_sources: ["property"], limitations: ["No data source is ingested yet."] },
     licence_check: { status: "no-sources-checked", sources: [] },
-    signature: { alg: "HMAC-SHA256", kid: "hmac-v1", value: "c".repeat(64) },
+    signature: { alg: "EdDSA", kid: "recordseal-receipt-v1", value: "c".repeat(86) },
+    jws: "eyJhbGciOiJFZERTQSIsImtpZCI6InJlY29yZHNlYWwtcmVjZWlwdC12MSJ9.eyJzY2hlbWEiOiJyZWNvcmRzZWFsLnJlY2VpcHQudjEifQ." + "c".repeat(86),
   },
 };
 
@@ -115,7 +116,7 @@ test("recordseal_query_entity forwards the key and returns the answer with its r
   assert.equal(payload.schema, "recordseal.answer.v1");
   assert.equal(payload.answer.status, "incomplete-coverage");
   assert.equal(payload.answer.conclusion, null);
-  assert.equal(payload._provenance.signature.alg, "HMAC-SHA256");
+  assert.equal(payload._provenance.signature.alg, "EdDSA");
   assert.deepEqual(calls[0].body, { entity: "parcel", id: "3924181007", jurisdiction: "US-CO-Larimer" });
 });
 
