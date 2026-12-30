@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RecordSeal — Verified US public-record intelligence for AI agents</title>
-  <meta name="description" content="RecordSeal is building a continuous index of fragmented US property, court and municipal traffic records — designed to deliver schema-matched, cryptographically attested answers through a planned API and MCP server. The v1.4 API is in preparation.">
+  <meta name="description" content="RecordSeal is building a continuous index of fragmented US property, court and municipal traffic records — designed to deliver schema-matched, cryptographically attested answers through the v1.4 API and MCP server. Trial keys are available now.">
   <meta name="theme-color" content="#090D16">
   <link rel="canonical" href="https://recordseal.app/">
   <meta property="og:type" content="website">
@@ -126,7 +126,7 @@
             Verified US public-record intelligence, <span class="text-emerald-300">joined on demand</span> for AI agents.
           </h1>
           <p class="mt-6 max-w-2xl text-[15px] leading-7 text-slate-400 sm:text-[16px]">
-            Legacy brokers lock US property, court, and municipal traffic records behind $50k/year human-gated contracts. RecordSeal is building a continuous index of those fragmented county silos—designed to deliver schema-matched, cryptographically attested answers in one API or MCP call. The v1.4 API is in preparation.
+            Legacy brokers lock US property, court, and municipal traffic records behind $50k/year human-gated contracts. RecordSeal is building a continuous index of those fragmented county silos—designed to deliver schema-matched, cryptographically attested answers in one API or MCP call. The v1.4 API is live; trial keys are available now.
           </p>
 
           <div class="mt-8 max-w-2xl overflow-hidden rounded-xl border border-line bg-[#0B1220]/90 shadow-2xl shadow-black/30">
@@ -235,7 +235,7 @@
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] font-mono text-xs text-cyan-300">02</div>
             <h3 class="mt-5 text-[16px] font-semibold text-white">Zero-Friction Agent Onboarding</h3>
-            <p class="mt-3 text-sm leading-6 text-slate-400">A 50-credit trial key is provisioned programmatically, prove value to the operator, and surface a 1-click Stripe USD top-up link (HTTP 402) when balances run low. The trial endpoint is in preparation.</p>
+            <p class="mt-3 text-sm leading-6 text-slate-400">A 50-credit trial key is provisioned programmatically, prove value to the operator, and surface a 1-click Stripe USD top-up link (HTTP 402) when balances run low. The trial endpoint is live at POST /v1/keys/trial.</p>
           </article>
           <article class="rounded-2xl border border-line bg-white/[0.015] p-6">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] font-mono text-xs text-emerald-300">03</div>
@@ -324,7 +324,7 @@
           <div>
             <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Build against it</p>
             <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">API &amp; MCP</h2>
-            <p class="mt-4 text-sm leading-6 text-slate-400">The v1.4 API has four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is in preparation and not yet available; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
+            <p class="mt-4 text-sm leading-6 text-slate-400">The v1.4 API has four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is live; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
 
             <div class="mt-7 rounded-2xl border border-line bg-[#0B1220] p-5">
               <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Authentication &amp; self-onboarding</h3>
@@ -507,7 +507,7 @@
         <button type="button" class="transition hover:text-cyan-200" data-modal-open="modal-privacy">Privacy Policy</button>
       </div>
     </div>
-    <p class="mt-8 font-mono text-[10px] text-slate-600">© 2026 RecordSeal Limited · RecordSeal v1.4 planned contract · API in preparation · sample response is illustrative</p>
+    <p class="mt-8 font-mono text-[10px] text-slate-600">© 2026 RecordSeal Limited · RecordSeal v1.4 · trial available · sample response is illustrative</p>
   </footer>
 
   <!-- API specification modal -->
@@ -550,7 +550,7 @@
           <p class="mt-2 text-xs leading-5 text-slate-400">A request without credit will return <strong class="text-slate-300">HTTP 402 Payment Required</strong> with an <code class="font-mono text-slate-300">X-Topup-Url</code> header containing a Stripe USD top-up link.</p>
         </div>
       </div>
-      <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the planned v1.4 contract described for evaluation. The API is in preparation and not yet available; endpoint availability follows the launch schedule.</p>
+      <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the v1.4 contract. The API is live at api.recordseal.app; /v1/catalog is in preparation; endpoint availability follows the launch schedule.</p>
     </div>
   </div>
 
