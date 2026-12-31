@@ -123,9 +123,18 @@ for entry in "${refs[@]}"; do
   window_out=$(node bin/merge-window.mjs --status 2>/dev/null) || window_status=$?
   window_status=${window_status:-0}
   if [ "$window_status" -eq 10 ]; then
-    holder=$(printf '%s' "$window_out" | sed -n 's/.*held by \([^ ]*\) until.*/\1/p')
+    # `merge-window --acquire` records the worktree, so `--status` prints "held by <holder> from <worktree>
+    # until <expiresAt>"; a hand-written marker prints "held by <holder> until <expiresAt>". One anchored
+    # pattern reads the holder from both forms — the `merge-window:` prefix and the trailing `until` field
+    # keep it from matching prose that merely mentions a holder.
+    holder=$(printf '%s' "$window_out" | sed -n -E 's/^merge-window: held by ([^ ]*)( from .*)? until .*/\1/p')
     me="session-$(printf '%s' "${DSH_SESSION_ID:-}" | sed 's/^session-//' | cut -c1-8)"
-    if [ -n "$holder" ] && [ "$holder" != "$me" ]; then
+    if [ -z "$holder" ]; then
+      note "the merge window is held but its holder could not be read from: $window_out"
+      note "  refusing rather than pushing past a guard that cannot name the holder"
+      exit 1
+    fi
+    if [ "$holder" != "$me" ]; then
       note "the merge window is held by $holder — not pushing to $protected while a gate is running"
       note "  wait for it to clear, or take it with: node bin/merge-window.mjs --acquire 15"
       exit 1
