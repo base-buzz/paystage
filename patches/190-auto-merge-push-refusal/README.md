@@ -303,3 +303,31 @@ identity.
   `queued`; #190 `taken`. `/work/.wt/automerge-paystage` at 04:56Z is merge commit `8b1b93fd6` (HEAD contains
   `origin/main`), i.e. the same failing shape. The live done-when still needs the push identity to apply this patch to
   `/work/.wt/ops-run`, push this lane branch, and run one real auto-merge pass over a proposed paystage row.
+
+## Update 2026-12-31 06:05Z — resumed lane re-verification (attempt 1)
+
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`3f62f8adf`): `bin/auto-merge.test.mjs`
+  45 pass / 0 fail; `bin/option1-gate-fix.test.mjs` 11 pass / 0 fail / 5 skipped (sudo); `bin/push-main.test.mjs` 9 pass /
+  0 fail / 1 skipped (sudo); `node bin/check-option1-gate-fix.mjs` PASS; `node --check` both patched libs PASS. Only the
+  scratch clone's test `WORKTMP` was pointed inside the lane artefacts dir because the sandbox denies `/work/tmp`; that
+  edit is not part of the patch. Paystage `npm run typecheck` exit 0; `npm test` exit 0 (20 tests, 19 pass, 1 skipped,
+  0 fail) with `TMPDIR` inside lane artefacts.
+- Live state at 06:05Z unchanged: ops `origin/main` `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228 still
+  returns `landedSha: sha`; ops tree still unwritable from this lane (`touch` -> Permission denied); paystage `origin/main`
+  `b18f48f05`; this lane branch still not on origin (`git ls-remote origin refs/heads/lane/190-recordseal-ops-auto-merge-pushes-to-paystage`
+  empty), so `lane-propose` cannot propose it.
+- `/work/.wt/automerge-paystage` at 06:00Z is merge commit `2ad250373` ("Merge commit '761efb85c07b' into HEAD"): HEAD
+  contains `origin/main` `b18f48f05` (merge-base exit 0) while lane tip `761efb85c` does not (exit 1) — the same failing
+  shape the patch fixes.
+- **New shared blocker observed:** `node scripts/check-claims.mjs` now exits 1 on paystage `origin/main` `b18f48f05`
+  itself (and on this lane worktree): 2 stale measurements, `economics.gas.price.gwei` and `economics.eth.usd`, both
+  measured 2026-12-24 against `refresh_days: 7` (7 days ago on 2026-12-31). The 04:41Z `lane-collect` log shows
+  `FAIL #190 — check-claims fails after rebasing onto main ( · claims: 2 drift(s)); left for a retry lane`, and the same
+  line for #79/#80/#192/#193/#195/#196/#199/#202. So even once this branch is pushed, `lane-collect` will refuse to
+  propose #190 (and push-lanes' CI gate will also fail the branch on `check-claims`) until `docs/state/measurements.json`
+  is refreshed on main. That refresh is outside this row's files and belongs to a separate/main-fix lane.
+- Store at 06:05Z: #77 and #2164 `failed` (attempt 2, ci-failed on check-claims); #78 `closed`; #79/#80/#190 `taken` by
+  `session-c9aec041-...` (lease renewed to 07:50Z); this lane's `DSH_SESSION_ID` `session-d2b89948-...` is not registered
+  in `loop.sessions`, so `loop-state tick`/`release` are refused (LO001) and only the lease holder can move #190 out of
+  `taken`. The live done-when still requires the push identity to apply this patch to `/work/.wt/ops-run`, push this lane
+  branch, refresh the stale measurements on main, and run one real auto-merge pass over a proposed paystage row.
