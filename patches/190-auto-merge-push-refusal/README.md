@@ -208,3 +208,41 @@ identity.
   `check-claims.mjs`), #79 and #80 `taken`, #190 `taken`. Paystage `origin/main` is still
   `b18f48f05`; the live done-when (one real auto-merge merge+push of #77 or #78) still needs the
   patch applied to the ops tree by the push identity and a fresh proposed paystage row.
+
+## Update 2026-12-31 03:52Z — resumed lane re-verification (attempt 1); live failing worktree re-checked
+
+- Lane branch is still **not on origin** (`git ls-remote origin 'refs/heads/lane/190-recordseal*'` is
+  empty), so `lane-propose` exits 4 (`no-sha-on-origin`) and the row stays `taken`. The starvation
+  is now sharper than "position 624": `bin/push-lanes.mjs` runs `lanes.slice(0, limit)` over the
+  sorted local lane refs, we pass `--limit=3`, and every `/work/paystage` sweep processes the same
+  first three refs (`lane/1006`, `lane/1013`, `lane/1016`); `1006` is pushed, `1013` and `1016` are
+  permanently skipped by the shared `bin/check-1636-per-property-keys.mjs` failure, so the slice
+  never advances. Collect log at 03:18Z: `lanes: 1 pushed, 2 skipped, 0 exempt (recorded main-fix),
+  449 local`. Our branch is never reached.
+- Ops `origin/main` is still `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228 still
+  returns `landedSha: sha`, and `/work/.wt/ops-run` stays unwritable from this lane (`touch` →
+  Permission denied under the workspace-write sandbox).
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`4bf6a32b0`) and
+  re-verified: `bin/auto-merge.test.mjs` 45 pass / 0 fail; `bin/option1-gate-fix.test.mjs` 11 pass /
+  0 fail / 5 skipped; `bin/push-main.test.mjs` 9 pass / 0 fail / 1 skipped;
+  `node bin/check-option1-gate-fix.mjs` PASS; `node --check` both patched libs PASS. The two test
+  files had their test `WORKTMP` pointed at the lane artefacts dir only in the scratch clone
+  because the sandbox denies `/work/tmp` writes (not part of the patch).
+- Paystage checks: `npm run typecheck` exit 0; `npm test` exit 0 (1038 pass / 0 fail / 1 skipped
+  summed across node --test and vitest workspaces; `TMPDIR` inside lane artefacts).
+- **Live failing state re-observed 03:36Z** in `/work/.wt/automerge-paystage`: HEAD is merge commit
+  `b7c7d734e` ("Merge commit '761efb85c07b' into HEAD", created 03:36:27Z from origin/main
+  `b18f48f05` and row #2212's lane tip `761efb85c`). `git merge-base --is-ancestor origin/main
+  HEAD` exits 0, while `git merge-base --is-ancestor origin/main 761efb85c` exits 1: the merged
+  commit contains origin/main and the lane tip does not. Running the real installed hook
+  `/usr/local/lib/paystage-push/hooks/paystage-pre-push` from that worktree with the old ref line
+  (`HEAD 761efb85c07b... refs/heads/main b18f48f05d965...`) exits 1 with
+  `pre-push: this push would rewrite refs/heads/main (the remote commit is not an ancestor)`.
+  That is the exact old-code failure; the patch's `landedSha: rev-parse HEAD` makes the expect the
+  merge HEAD, whose ancestry check exits 0.
+- Store state at 03:52Z: #78 closed (merged `b18f48f05`), #77 and #2164 `failed` (attempt 2,
+  ci-failed on `check-claims.mjs`), #79 and #80 moved `taken` → `queued` (their lanes ended without
+  a propose), #190 `taken`. Ops `origin/main` still `7fa016846`; paystage `origin/main` still
+  `b18f48f05`. The live done-when (one real auto-merge merge+push of #77 or #78 with the patch
+  applied to ops) still requires the push identity to apply the patch to `/work/.wt/ops-run` and a
+  fresh proposed row.
