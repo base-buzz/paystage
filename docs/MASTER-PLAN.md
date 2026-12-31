@@ -159,6 +159,54 @@ older figures are corrected to these.
 4. **Real CPU baseline: 95.0% strict / 99.0% confirmed.** These replace any older
    blueprint figures.
 
+### Blueprint v2 fold (RecordSeal_Master_Project_Blueprint_v2, 31 December 2026)
+
+The operator's blueprint v2 PDF (6 pages) was received 31 December 2026. Its remaining
+sections are folded in here with the four corrections above applied; where the
+blueprint and this plan differ, this plan's measured numbers and live state win.
+
+**Competitive landscape.** RecordSeal competes with legacy US public-record and
+entity-data brokers (Regrid, ATTOM, BatchData, UniCourt, CourtListener/RECAP,
+OpenCorporates, Sayari) and adopts the agent-native distribution mechanics of AI
+search leaders (Exa, Parallel, Firecrawl, Tavily): self-serve trial key, MCP server,
+signed receipts, per-call pricing. Blueprint pricing figures are targets, not live
+prices.
+
+**Economics (blueprint targets, not live):** Tier 3 unindexed-county bounty
+$0.25/call with "no charge on miss"; weighted-average blended COGS $0.073/call
+(70.8% first-call margin, 74.3% blended); 12-month base case 4.83M calls, $307,800
+gross revenue, 79.6% blended margin; conservative case 2.90M calls, $168,000 revenue,
+70.5% blended margin. These are projections, not measured results.
+
+**NVIDIA Inception technical targets (planned, not measured):** candidate blocking
+with NVIDIA NIM embeddings (<15 ms top-25 retrieval), pairwise adjudication with
+`nvidia/nemotron-3.5-decision-8b` via NIM `/v1/decisions`, county-scale graph and
+spatial joins with RAPIDS cuDF + cuGraph. Blueprint targets: batch entity join
+(5M parcels x 2M LLCs) <90 s on L40S/A100 (>25x), adjudication >97.5% precision /
+>94% recall, cost <$1.10 per 1M joins. The measured CPU baseline in this plan
+(95.0% strict / 99.0% confirmed merge precision; CPU pandas 0.457 s / 6.738 s /
+58.346 s at scale 1/100/500) replaces the blueprint's older ~84% and ~42-minute
+figures; GPU/NIM speed-ups stay labelled planned/targets until measured.
+
+**Beachhead GTM (Days 1-90):** CRE and title pre-screening agents; canonical queries
+parcel & tax baseline, entity-linked lien & litigation sweep, zoning & traffic
+exposure brief, out-of-index county expansion, escrow/underwriting monitor. The
+`/v1/synthesize`, `/v1/bounty` and `/v1/watchdogs` endpoints are blueprint roadmap
+items and are NOT implemented; the live API has `/v1/keys/trial` and
+`/v1/query/entity`. Discovery: MCP Registry, Smithery, Glama, Cursor Directory and
+Claude Code plugin directories; LangGraph/CrewAI CRE starter templates; 50-credit
+trial conversion trigger; design-partner outreach (10 proptech/CRE AI founders).
+
+**30-day execution checklist (blueprint, with live state):** Days 1-3 (4-6 Jan 2027)
+incorporate Record Seal Limited and open banking; Days 4-7 (7-10 Jan) update the
+site footer with the NZBN, export the deck, submit NVIDIA Inception; Days 8-18
+(11-21 Jan) top-5 open-portal ingestion (NYC ACRIS, Cook County IL, King County WA,
+Travis County TX, Wake County NC) and Ed25519 receipts + public JWKS; Days 19-30
+(22 Jan-2 Feb) Stripe HTTP 402 top-up links, MCP listings, first 10 design partners,
+AWS Activate claim. Live state on 31 Dec 2026: Ed25519 receipts + JWKS are already
+implemented on main (#2160, pending redeploy); the top-5 metro priority is row #2309;
+the CRE examples are row #2311.
+
 ---
 
 ## (c) Active critical path
@@ -204,6 +252,10 @@ and do not delay it.
 | 30 Dec | Landing and white paper moved to light theme; white paper updated for Ed25519 receipts and licence gate | recordseal/recordseal main `9c1e83a8b`, `4ef183b7f` |
 | 31 Dec | **White paper published live** at `https://recordseal.app/whitepaper` (HTTP 200), linked from the landing nav and Technology section | recordseal/recordseal main `5c9fb28d9`, `4ef183b7f` |
 | 31 Dec | Master plan (#195) written as the single source of truth; freshness cron (#196) queued behind the Inception path | this file |
+| 31 Dec | Blueprint v2 PDF received and folded in with the four corrections (API 0.1.0, `_provenance`, no robots.txt line, 95.0%/99.0% CPU baseline) | this file |
+| 31 Dec | `sitemap.xml` + `robots.txt` added to recordseal.app for Search Console | recordseal/recordseal `503ca45f9`; Pages deploy `e8afe933` |
+| 31 Dec | Light theme made the default on recordseal.app and the white paper | recordseal/recordseal `9c1e83a8b`; Pages deploy `74bbc678` |
+| 31 Dec | Colab T4 cuDF notebook + PoC zip sent to gb (self-contained data, auto-unzip, results zip) | email 13:03 NZDT; `lane/2198` `a35f1c694` |
 | 31 Dec | Confirmed decisions recorded: white paper published 31 Dec; RunComputer 30-day plan (#191) takes overflow; no account-3 top-up; OpenGateway off; OPEN_ROUTER triage-only | this file |
 | 4 Jan 2027 | Record Seal Limited incorporation (scheduled) | pending |
 
@@ -231,8 +283,9 @@ and do not delay it.
    webhook are tested offline only. Enable after rate limiting and abuse controls.
 6. **MCP Registry listing.** `server.json` is prepared at 0.1.2 and held for review;
    npm publication is already live at 0.1.2.
-7. **Blueprint v2 PDF.** Not yet received; remaining sections will be folded in with
-   the four corrections when sent.
+7. **Blueprint v2 PDF.** Received 31 December 2026 and folded in above (competitive
+   landscape, economics targets, NVIDIA targets, beachhead GTM, 30-day checklist) with
+   the four corrections applied.
 8. **Loop blockers behind the Inception path (not RecordSeal product):** #190 merge
    push refusal, #194 holiday cooldown re-arm, #189/#191 router wiring; account-2 and
    account-3 are 402 out of balance; the holiday route is the only lane route. These
