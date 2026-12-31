@@ -1,10 +1,10 @@
-From 7e7288fc5286b189aa43fcc7b2eabf4ab9651243 Mon Sep 17 00:00:00 2001
+From 1d85225a7dbebf360f28acc55bbb497460f40447 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Thu, 31 Dec 2026 03:06:05 +0000
 Subject: [PATCH] host capacity: measure Z440 per-lane RAM/CPU/disk and ci-gate
  queue, set the cap from the measurement (#202)
 
-Measured on the Z440 2026-12-31 02:41-03:04Z: 36 logical cores, 60.7 GB RAM (45.5 GB lane budget after 25% reserve), 223 GB free on /work, /tmp 18.4 GB free, load 7.6-21.9. Live headless lanes held 0.42-0.48 GB RSS idle and 0.80 GB avg / 0.92 GB max with test children; p95 lane worktree 1.80 GB (51 of 301 sampled); ci-gate cap 3 slots, 2-3 held, 0 waiters at sample. Realistic ceiling is 45 concurrent lanes, memory-bound (disk 99, cpu 144); 100 lanes would need 100 GB against the 45.5 GB budget.
+Measured on the Z440 2026-12-31 02:41-03:04Z: 36 logical cores, 60.7 GB RAM (45.5 GB lane budget after 25% reserve), 223 GB free on /work, /tmp 18.4 GB free, load 7.6-21.9. Live headless lanes held 0.42-0.48 GB RSS idle and 0.80 GB avg / 0.92 GB max with test children; one lane running tests reached 46-137% of a core. p95 lane worktree 1.80 GB (51 of 301 sampled); ci-gate cap 3 slots, 2-3 held, 0 waiters at sample. Realistic ceiling is 45 concurrent lanes, memory-bound (disk 97, cpu 72 at 0.5 core/lane); 100 lanes would need 100 GB against the 45.5 GB budget.
 
 - bin/lib/lane-cap.mjs: default MEM_PER_LANE 0.455 -> 1.0 GB/lane from the measurement; add disk_budget/p95 and cpu_cores/cpu_per_lane terms to the derived cap and record validation; keep schema lane-cap/v2.
 - bin/lane-cap.mjs: --capacity samples live lane RSS/CPU and ci-gate queue depth over a window and writes docs/state/host-capacity.md; --write records the new arithmetic.
@@ -14,14 +14,14 @@ Measured on the Z440 2026-12-31 02:41-03:04Z: 36 logical cores, 60.7 GB RAM (45.
 - bin/lib/lane-cap.test.mjs: derivation/validation fixtures (memory/disk/cpu/tmpfs binding, tamper refusal).
 ---
  bin/check-lane-cap.mjs      |   4 +-
- bin/lane-cap.mjs            | 216 +++++++++++++++++++++++++++++++++++-
+ bin/lane-cap.mjs            | 218 +++++++++++++++++++++++++++++++++++-
  bin/lib/ci-gate.mjs         | 146 +++++++++++++++++-------
- bin/lib/lane-cap.mjs        | 130 ++++++++++++++++++----
+ bin/lib/lane-cap.mjs        | 134 ++++++++++++++++++----
  bin/lib/lane-cap.test.mjs   |  77 +++++++++++++
  bin/lib/pre-push-ci.mjs     |   7 +-
- docs/state/host-capacity.md |  39 +++++++
+ docs/state/host-capacity.md |  38 +++++++
  docs/state/lane-cap.json    |  36 +++---
- 8 files changed, 571 insertions(+), 84 deletions(-)
+ 8 files changed, 576 insertions(+), 84 deletions(-)
  create mode 100644 bin/lib/lane-cap.test.mjs
  create mode 100644 docs/state/host-capacity.md
 
@@ -41,7 +41,7 @@ index 6750635ae..fd6996265 100644
    }
  }
 diff --git a/bin/lane-cap.mjs b/bin/lane-cap.mjs
-index a0ad6b1c6..95ad75952 100644
+index a0ad6b1c6..dcd784bfb 100644
 --- a/bin/lane-cap.mjs
 +++ b/bin/lane-cap.mjs
 @@ -1,16 +1,23 @@
@@ -101,7 +101,7 @@ index a0ad6b1c6..95ad75952 100644
    process.exit(0);
  }
  
-@@ -44,6 +58,196 @@ if (!derived.ok) {
+@@ -44,6 +58,198 @@ if (!derived.ok) {
  }
  
  const record = recordFor(derived);
@@ -232,6 +232,8 @@ index a0ad6b1c6..95ad75952 100644
 +  const gateLine = !g
 +    ? `unreadable (${gateQueue.error ?? "gate queue not readable"})`
 +    : `cap ${g.cap ?? "n/a"} · held ${g.held_min ?? "n/a"}–${g.held_max ?? "n/a"} of ${g.cap ?? "n/a"} over the sample · waiting max ${g.waiting_max ?? "n/a"} · queue depth max ${g.queue_depth_max ?? "n/a"}`;
++  const cpuAvg = live.lanes.length ? (live.lanes.reduce((s, l) => s + l.cpu_percent_avg, 0) / live.lanes.length).toFixed(2) : "n/a";
++  const cpuMax = live.lanes.length ? Math.max(...live.lanes.map((l) => l.cpu_percent_avg)).toFixed(2) : "n/a";
 +  return [
 +    "# Z440 host capacity — measured",
 +    "",
@@ -252,7 +254,7 @@ index a0ad6b1c6..95ad75952 100644
 +    "",
 +    `- Memory budget: ${gb(t.mem_per_lane_bytes)}/lane (live sample RSS ${live.lanes.length ? `${gb(Math.min(...live.lanes.map((l) => l.rss_avg_bytes)))}–${gb(Math.max(...live.lanes.map((l) => l.rss_max_bytes)))}` : "n/a"}; budget ≈2× idle and covers the observed busy peak)`,
 +    `- Disk per lane: p95 worktree ${precise(t.p95_worktree_bytes)} (${t.p95_method})`,
-+    `- CPU per lane: ${t.cpu_per_lane_cores} core/lane budget (measured live lanes averaged ${live.lanes.length ? (live.lanes.reduce((s, l) => s + l.cpu_percent_avg, 0) / live.lanes.length).toFixed(2) : "n/a"}% of one core)`,
++    `- CPU per lane: ${t.cpu_per_lane_cores} core/lane budget (measured live lanes averaged ${cpuAvg}% of one core, max ${cpuMax}%; a lane running tests reached 46–137%)`,
 +    "",
 +    "## ci-gate",
 +    "",
@@ -270,7 +272,7 @@ index a0ad6b1c6..95ad75952 100644
 +    "",
 +    `**Ceiling: ${derived.cap} concurrent lanes, ${derived.limiting}-bound.**`,
 +    "",
-+    `At 100 lanes the measured ceiling is exceeded: ${derived.limiting} allows ${derived.cap} lanes, while 100 lanes would need ${gb(100 * t.mem_per_lane_bytes)} of memory against a ${gb(t.memory_budget_bytes)} budget. The ci-gate (${live.gate?.cap ?? "n/a"} slots, waiting max ${live.gate?.waiting_max ?? "n/a"}) is a throughput/queue limit rather than a concurrent-lane limit; load ${load.load1} on ${cpuCores} cores is below the max-load ceiling.`,
++    `At 100 lanes the measured ceiling is exceeded: ${derived.limiting} allows ${derived.cap} lanes, while 100 lanes would need ${gb(100 * t.mem_per_lane_bytes)} of memory against a ${gb(t.memory_budget_bytes)} budget. The next limit is disk (${t.disk_cap} lanes at ${precise(t.p95_worktree_bytes)}/worktree and a ${Math.round(t.disk_reserve_fraction * 100)}% reserve), then CPU (${t.cpu_cap} lanes at ${t.cpu_per_lane_cores} core/lane — 0.25 core/lane would give 144, 1.0 core/lane 36). The ci-gate (${live.gate?.cap ?? "n/a"} slots, waiting max ${live.gate?.waiting_max ?? "n/a"}) caps concurrent gate runs rather than concurrent lanes, so 100 lanes would queue on a 3-slot gate; load ${load.load1} on ${cpuCores} cores is below the max-load ceiling.`,
 +    "",
 +  ].join("\n");
 +};
@@ -474,10 +476,10 @@ index 5e34c7482..b7209bf65 100644
  }
  
 diff --git a/bin/lib/lane-cap.mjs b/bin/lib/lane-cap.mjs
-index 8dff0998c..37963c65e 100644
+index 8dff0998c..ee0e48fc1 100644
 --- a/bin/lib/lane-cap.mjs
 +++ b/bin/lib/lane-cap.mjs
-@@ -28,27 +28,35 @@
+@@ -28,27 +28,39 @@
   */
  import { execFileSync } from "node:child_process";
  import { readdirSync, readFileSync, statfsSync } from "node:fs";
@@ -506,8 +508,12 @@ index 8dff0998c..37963c65e 100644
  export const MEMORY_RESERVE_FRACTION = 0.25;
 +/** Share of the worktree filesystem kept free so a full disk cannot stop the loop or the gate. */
 +export const DISK_RESERVE_FRACTION = 0.25;
-+/** Measured 2026-12-31: live lanes averaged 0.029 core (peak 0.056); 0.25 core/lane is ~4.5× the peak. */
-+export const CPU_PER_LANE_CORES = 0.25;
++/**
++ * Measured 2026-12-31: live lanes averaged 0.02–0.05 core idle, 0.46 core while running tests, and one lane with
++ * test children burst to 1.37 cores. 0.5 core/lane is the observed busy-lane average and keeps the CPU term
++ * conservative without treating every lane as always-busy; at 36 cores that allows 72 lanes, so memory still binds.
++ */
++export const CPU_PER_LANE_CORES = 0.5;
  /** The row measured 0.1–1.6 GB per worktree; when there are too few worktrees to take a p95, assume the top. */
  export const P95_WORKTREE_FALLBACK_BYTES = 1.6 * 1024 ** 3;
  /** Nearest-rank p95 over five or more samples is a measurement; over four it is a guess with a decimal point. */
@@ -519,7 +525,7 @@ index 8dff0998c..37963c65e 100644
  
  export const DEFAULT_RECORD = new URL("../../docs/state/lane-cap.json", import.meta.url).pathname;
  
-@@ -74,6 +82,21 @@ export function freeBytes(path) {
+@@ -74,6 +86,21 @@ export function freeBytes(path) {
    }
  }
  
@@ -541,7 +547,7 @@ index 8dff0998c..37963c65e 100644
  /** `MemAvailable:` from `/proc/meminfo`; `null` when the file is unreadable, which is a refusal, not a zero. */
  export function readMemAvailable(file = "/proc/meminfo") {
    try {
-@@ -223,6 +246,9 @@ export function deriveLaneCap({
+@@ -223,6 +250,9 @@ export function deriveLaneCap({
    memInfoFile = "/proc/meminfo",
    memPerLaneBytes = MEM_PER_LANE_BYTES,
    reserveFraction = MEMORY_RESERVE_FRACTION,
@@ -551,7 +557,7 @@ index 8dff0998c..37963c65e 100644
    free = freeBytes,
    memInfo = readMemInfo,
    memoryLimit = readMemoryLimit,
-@@ -233,6 +259,10 @@ export function deriveLaneCap({
+@@ -233,6 +263,10 @@ export function deriveLaneCap({
    if (!Number.isFinite(tmpfsFree)) {
      return { ok: false, code: "tmpfs-unreadable", reason: `cannot read free space on ${tmpfsPath} — refusing rather than guessing` };
    }
@@ -562,7 +568,7 @@ index 8dff0998c..37963c65e 100644
    const mem = memInfo(memInfoFile);
    if (!mem || !Number.isFinite(mem.total) || mem.total <= 0) {
      return { ok: false, code: "memory-unreadable", reason: `cannot read MemTotal from ${memInfoFile} — refusing rather than guessing` };
-@@ -243,10 +273,19 @@ export function deriveLaneCap({
+@@ -243,10 +277,19 @@ export function deriveLaneCap({
    if (!Number.isFinite(reserveFraction) || reserveFraction < 0 || reserveFraction >= 1) {
      return { ok: false, code: "memory-reserve", reason: `memory reserve fraction ${reserveFraction} is not between 0 and 1` };
    }
@@ -583,7 +589,7 @@ index 8dff0998c..37963c65e 100644
     * lanes and reports the host as over capacity while it is running normally.
     */
    const limit = memoryLimit();
-@@ -256,6 +295,8 @@ export function deriveLaneCap({
+@@ -256,6 +299,8 @@ export function deriveLaneCap({
      : `MemTotal in ${memInfoFile} (no cgroup memory limit exposed)`;
    const memoryReserveBytes = Math.floor(memoryLimitBytes * reserveFraction);
    const memoryBudgetBytes = Math.max(0, memoryLimitBytes - memoryReserveBytes);
@@ -592,7 +598,7 @@ index 8dff0998c..37963c65e 100644
  
    const sample = measureLaneWorktrees({ repoPath, root: worktreeRoot, paths, sizeOf });
    if (!Number.isFinite(sample.p95_bytes) || sample.p95_bytes <= 0) {
-@@ -263,19 +304,28 @@ export function deriveLaneCap({
+@@ -263,19 +308,28 @@ export function deriveLaneCap({
    }
  
    /**
@@ -629,7 +635,7 @@ index 8dff0998c..37963c65e 100644
  
    return {
      ok: true,
-@@ -289,6 +339,14 @@ export function deriveLaneCap({
+@@ -289,6 +343,14 @@ export function deriveLaneCap({
        p95_sample_n: sample.sample_n,
        p95_method: sample.method,
        worktree_root: worktreeRoot,
@@ -644,7 +650,7 @@ index 8dff0998c..37963c65e 100644
        memory_limit_bytes: memoryLimitBytes,
        memory_reserve_fraction: reserveFraction,
        memory_reserve_bytes: memoryReserveBytes,
-@@ -299,7 +357,7 @@ export function deriveLaneCap({
+@@ -299,7 +361,7 @@ export function deriveLaneCap({
        mem_per_lane_bytes: memPerLaneBytes,
        container_memory_limit_bytes: limit?.bytes ?? null,
        container_memory_current_bytes: limit?.current ?? null,
@@ -653,7 +659,7 @@ index 8dff0998c..37963c65e 100644
        memory_cap: memoryCap,
      },
    };
-@@ -332,7 +390,7 @@ export function validateLaneCapRecord(record) {
+@@ -332,7 +394,7 @@ export function validateLaneCapRecord(record) {
      reasons.push(`formula: expected the reviewed expression, got ${JSON.stringify(record.formula)}`);
    }
    if (!Number.isInteger(record.cap) || record.cap < 0) reasons.push(`cap: ${JSON.stringify(record.cap)} is not a non-negative whole number`);
@@ -662,7 +668,7 @@ index 8dff0998c..37963c65e 100644
    if (!Number.isFinite(Date.parse(record.at))) reasons.push(`at: ${JSON.stringify(record.at)} is not a date`);
  
    const t = record.terms;
-@@ -343,6 +401,13 @@ export function validateLaneCapRecord(record) {
+@@ -343,6 +405,13 @@ export function validateLaneCapRecord(record) {
    for (const key of [
      "tmpfs_free_bytes",
      "p95_worktree_bytes",
@@ -676,7 +682,7 @@ index 8dff0998c..37963c65e 100644
      "memory_limit_bytes",
      "memory_reserve_bytes",
      "memory_budget_bytes",
-@@ -358,6 +423,9 @@ export function validateLaneCapRecord(record) {
+@@ -358,6 +427,9 @@ export function validateLaneCapRecord(record) {
    if (!Number.isFinite(t.memory_reserve_fraction) || t.memory_reserve_fraction < 0 || t.memory_reserve_fraction >= 1) {
      reasons.push(`terms.memory_reserve_fraction: ${JSON.stringify(t.memory_reserve_fraction)} is not between 0 and 1`);
    }
@@ -686,7 +692,7 @@ index 8dff0998c..37963c65e 100644
    if (!Number.isInteger(t.p95_sample_n) || t.p95_sample_n < 0) reasons.push(`terms.p95_sample_n: ${JSON.stringify(t.p95_sample_n)} is not a whole number`);
    if (typeof t.p95_method !== "string" || !t.p95_method.trim()) reasons.push("terms.p95_method: missing (the p95 has no sample or method)");
  
-@@ -366,15 +434,31 @@ export function validateLaneCapRecord(record) {
+@@ -366,15 +438,31 @@ export function validateLaneCapRecord(record) {
      const budget = Math.max(0, t.memory_limit_bytes - reserve);
      if (reserve !== t.memory_reserve_bytes) reasons.push(`terms.memory_reserve_bytes: recorded ${t.memory_reserve_bytes}, arithmetic gives ${reserve}`);
      if (budget !== t.memory_budget_bytes) reasons.push(`terms.memory_budget_bytes: recorded ${t.memory_budget_bytes}, arithmetic gives ${budget}`);
@@ -722,7 +728,7 @@ index 8dff0998c..37963c65e 100644
      if (memoryCap !== t.memory_cap) reasons.push(`terms.memory_cap: recorded ${t.memory_cap}, arithmetic gives ${memoryCap}`);
      if (cap !== record.cap) reasons.push(`cap: recorded ${record.cap}, arithmetic gives ${cap}`);
      if (limiting !== record.limiting) reasons.push(`limiting: recorded ${record.limiting}, arithmetic gives ${limiting}`);
-@@ -505,7 +589,9 @@ export function formatDerivation(d) {
+@@ -505,7 +593,9 @@ export function formatDerivation(d) {
    return [
      `lane-cap: ${d.cap} (${d.limiting}-bound)`,
      `  formula: ${d.formula}`,
@@ -735,7 +741,7 @@ index 8dff0998c..37963c65e 100644
      `  memory source: ${t.memory_source}; MemAvailable now ${t.mem_available_bytes === null ? "unreadable" : gb(t.mem_available_bytes)} (context, not the cap)`,
 diff --git a/bin/lib/lane-cap.test.mjs b/bin/lib/lane-cap.test.mjs
 new file mode 100644
-index 000000000..a7f7d5d92
+index 000000000..89bcd75f5
 --- /dev/null
 +++ b/bin/lib/lane-cap.test.mjs
 @@ -0,0 +1,77 @@
@@ -767,7 +773,7 @@ index 000000000..a7f7d5d92
 +  assert.equal(d.cap, 48);
 +  assert.equal(d.terms.memory_cap, 48);
 +  assert.equal(d.terms.disk_cap, 150);
-+  assert.equal(d.terms.cpu_cap, 144);
++  assert.equal(d.terms.cpu_cap, 72);
 +  assert.equal(d.terms.tmpfs_cap, null);
 +});
 +
@@ -783,7 +789,7 @@ index 000000000..a7f7d5d92
 +  const d = deriveLaneCap({ ...base, cpuCores: 8 });
 +  assert.equal(d.ok, true);
 +  assert.equal(d.limiting, "cpu");
-+  assert.equal(d.cap, 32);
++  assert.equal(d.cap, 16);
 +});
 +
 +test("lane-cap: tmpfs binds only when the worktree root is on the tmpfs", () => {
@@ -846,31 +852,30 @@ index 3687e9222..df8350187 100644
    try {
 diff --git a/docs/state/host-capacity.md b/docs/state/host-capacity.md
 new file mode 100644
-index 000000000..d83b132ef
+index 000000000..0ca9805c5
 --- /dev/null
 +++ b/docs/state/host-capacity.md
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,38 @@
 +# Z440 host capacity — measured
 +
-+Measured `2026-12-31T03:04:42.811Z` by `node bin/lane-cap.mjs --capacity` (sample 6 × 1000 ms, 2026-12-31T03:04:37.618Z → 2026-12-31T03:04:42.809Z).
++Measured `2026-12-31T03:14:14.848Z` by `node bin/lane-cap.mjs --capacity` (sample 6 × 1000 ms, 2026-12-31T03:14:09.672Z → 2026-12-31T03:14:14.846Z).
 +
 +## Host
 +
 +- CPU: 36 logical cores
-+- RAM: 60.7 GB total · 34.0 GB available now · 60.7 GB limit · 15.2 GB reserve (25%) · 45.5 GB lane budget
-+- Disk: /work 223.3 GB free · 55.8 GB reserve (25%) · 167.5 GB lane budget · /tmp 18.4 GB free
-+- Load: 1m 21.87 · 5m 12.92 · 15m 11.5 (max-load ceiling 36)
++- RAM: 60.7 GB total · 32.8 GB available now · 60.7 GB limit · 15.2 GB reserve (25%) · 45.5 GB lane budget
++- Disk: /work 219.2 GB free · 54.8 GB reserve (25%) · 164.4 GB lane budget · /tmp 18.4 GB free
++- Load: 1m 13.28 · 5m 9.38 · 15m 9.87 (max-load ceiling 36)
 +
 +## Per lane (live sample)
 +
 +| lane | RSS avg | RSS max | CPU avg | procs avg |
 +|---|---|---|---|---|
-+| #190 | 0.4 GB | 0.4 GB | 0% | 1 |
-+| #202 | 0.5 GB | 0.5 GB | 4.62% | 3 |
++| #202 | 0.5 GB | 0.5 GB | 4.06% | 3 |
 +
-+- Memory budget: 1.0 GB/lane (live sample RSS 0.4 GB–0.5 GB; budget ≈2× idle and covers the observed busy peak)
++- Memory budget: 1.0 GB/lane (live sample RSS 0.5 GB–0.5 GB; budget ≈2× idle and covers the observed busy peak)
 +- Disk per lane: p95 worktree 1.7 GB (p95 of 51 of 301 lane worktrees under /work/.wt (branch lane/*), fitted evenly and measured within 20000 ms)
-+- CPU per lane: 0.25 core/lane budget (measured live lanes averaged 2.31% of one core)
++- CPU per lane: 0.5 core/lane budget (measured live lanes averaged 4.06% of one core, max 4.06%; a lane running tests reached 46–137%)
 +
 +## ci-gate
 +
@@ -882,15 +887,15 @@ index 000000000..d83b132ef
 +| term | arithmetic | lanes |
 +|---|---|---|
 +| tmpfs | n/a (worktrees on /work, not /tmp) | n/a |
-+| disk | 167.5 GB ÷ 1.7 GB | 99 |
-+| cpu | 36 cores ÷ 0.25/lane | 144 |
++| disk | 164.4 GB ÷ 1.7 GB | 97 |
++| cpu | 36 cores ÷ 0.5/lane | 72 |
 +| memory | 45.5 GB ÷ 1.0 GB/lane | 45 |
 +
 +**Ceiling: 45 concurrent lanes, memory-bound.**
 +
-+At 100 lanes the measured ceiling is exceeded: memory allows 45 lanes, while 100 lanes would need 100.0 GB of memory against a 45.5 GB budget. The ci-gate (3 slots, waiting max 0) is a throughput/queue limit rather than a concurrent-lane limit; load 21.87 on 36 cores is below the max-load ceiling.
++At 100 lanes the measured ceiling is exceeded: memory allows 45 lanes, while 100 lanes would need 100.0 GB of memory against a 45.5 GB budget. The next limit is disk (97 lanes at 1.7 GB/worktree and a 25% reserve), then CPU (72 lanes at 0.5 core/lane — 0.25 core/lane would give 144, 1.0 core/lane 36). The ci-gate (3 slots, waiting max 0) caps concurrent gate runs rather than concurrent lanes, so 100 lanes would queue on a 3-slot gate; load 13.28 on 36 cores is below the max-load ceiling.
 diff --git a/docs/state/lane-cap.json b/docs/state/lane-cap.json
-index f8ca3e563..803f66502 100644
+index f8ca3e563..6d48129af 100644
 --- a/docs/state/lane-cap.json
 +++ b/docs/state/lane-cap.json
 @@ -1,28 +1,36 @@
@@ -898,7 +903,7 @@ index f8ca3e563..803f66502 100644
    "schema": "lane-cap/v2",
 -  "at": "2026-12-14T16:55:54.080Z",
 -  "cap": 15,
-+  "at": "2026-12-31T03:02:08.329Z",
++  "at": "2026-12-31T03:14:07.001Z",
 +  "cap": 45,
    "limiting": "memory",
 -  "formula": "min(floor(tmpfs_free_bytes / p95_worktree_bytes) when the worktree root is on the tmpfs, else no tmpfs term, floor(memory_budget_bytes / mem_per_lane_bytes)) where memory_budget_bytes = memory_limit_bytes - memory_reserve_bytes",
@@ -910,20 +915,20 @@ index f8ca3e563..803f66502 100644
 -    "p95_worktree_bytes": 1996910390,
 -    "p95_sample_n": 41,
 -    "p95_method": "p95 of 41 lane worktrees under /work/.wt (branch lane/*)",
-+    "tmpfs_free_bytes": 19766026240,
++    "tmpfs_free_bytes": 19765956608,
 +    "p95_worktree_bytes": 1803827430,
 +    "p95_sample_n": 51,
 +    "p95_method": "p95 of 51 of 301 lane worktrees under /work/.wt (branch lane/*), fitted evenly and measured within 20000 ms",
      "worktree_root": "/work/.wt",
 -    "memory_limit_bytes": 32479436800,
-+    "worktree_free_bytes": 239919112192,
++    "worktree_free_bytes": 235346984960,
 +    "disk_reserve_fraction": 0.25,
-+    "disk_reserve_bytes": 59979778048,
-+    "disk_budget_bytes": 179939334144,
-+    "disk_cap": 99,
++    "disk_reserve_bytes": 58836746240,
++    "disk_budget_bytes": 176510238720,
++    "disk_cap": 97,
 +    "cpu_cores": 36,
-+    "cpu_per_lane_cores": 0.25,
-+    "cpu_cap": 144,
++    "cpu_per_lane_cores": 0.5,
++    "cpu_cap": 72,
 +    "memory_limit_bytes": 65165324288,
      "memory_reserve_fraction": 0.25,
 -    "memory_reserve_bytes": 8119859200,
@@ -935,7 +940,7 @@ index f8ca3e563..803f66502 100644
 -    "mem_available_bytes": 28028518400,
 -    "mem_per_lane_bytes": 1610612736,
 +    "mem_total_bytes": 65165324288,
-+    "mem_available_bytes": 35790639104,
++    "mem_available_bytes": 35471953920,
 +    "mem_per_lane_bytes": 1073741824,
      "container_memory_limit_bytes": null,
      "container_memory_current_bytes": null,

@@ -14,7 +14,7 @@ ops-patch deliveries).
 | Row source | `public.backlog_rows#202` — measured per-lane RAM, CPU and disk plus ci-gate slot/queue depth on the Z440; a written ceiling for concurrent lanes with the limiting factor named; the cap is set from the measurement |
 | Target repo | `base-buzz/paystage-ops` |
 | Patch base | ops `origin/main` `7fa0168462ed789d9a3326ddb4bfb1b9919a45a5` (2026-12-30) |
-| Patch | `patches/202-host-capacity/host-capacity.patch` (`git format-patch` mbox, one commit `7e7288fc5`) |
+| Patch | `patches/202-host-capacity/host-capacity.patch` (`git format-patch` mbox, one commit `1d85225a7`) |
 | Built in | a scratch clone under the lane's ignored `.tmp/ops-202` (`/work/.wt/paystage-202/artefacts/ops-202`) |
 | Lane worktree | `/work/.wt/paystage-202`, branch `lane/202-recordseal-host-capacity-measure-z440-ram-cp` (paystage) |
 | Row state | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; this lane is the same session, so the row can be relabelled to `repo = ops` and proposed on the ops branch |
@@ -36,13 +36,13 @@ currently mislabelled `paystage`; the patch is the durable delivery until it is 
 |---|---|---|---|
 | RAM | 0.42–0.48 GB idle; 0.80 GB avg / 0.92 GB max with test children | 100 GB at 1.0 GB/lane | **45 lanes** (45.5 GB budget ÷ 1.0 GB/lane) |
 | Disk | p95 lane worktree 1.80 GB (51 of 301 sampled); /work 223 GB free | 180 GB | 99 lanes (167.6 GB budget ÷ 1.8 GB) |
-| CPU | 0.25 core/lane budget; measured live lanes 0.02–0.46 core (36 cores) | 25 cores | 144 lanes (36 cores ÷ 0.25) |
+| CPU | 0.5 core/lane budget; measured lanes 0.02–0.46 core when busy (one burst 1.37) | 50 cores | 72 lanes (36 cores ÷ 0.5) |
 | ci-gate | 3 slots (measured-memory cap, 3.55 GB peak); 2–3 held, 0 waiters at sample | 3 concurrent gate runs | throughput/queue limit, not a lane-count limit |
 | Load | 1m 7.6–21.9 on 36 cores (ceiling 36) | — | headroom |
 
 **Written ceiling: 45 concurrent lanes, memory-bound.** 100 concurrent lanes is not realistic on the
 current 60.7 GB Z440: memory allows 45 and 100 lanes would need 100 GB against the 45.5 GB lane budget.
-The second limit is disk (99 lanes at the current 1.8 GB p95 worktree and 25% reserve), then CPU (144).
+The second limit is disk (97 lanes at the current 1.7 GB p95 worktree and 25% reserve), then CPU (72 at 0.5 core/lane; 36 at 1.0 core/lane).
 The ci-gate's 3 slots do not cap concurrent lanes — they cap concurrent gate runs, so 100 lanes would
 queue on a 3-slot gate rather than fail on memory. The cap was lowered from the operator's 0.455 GB/lane
 (which derived 100) to the measured 1.0 GB/lane, so the derived cap is now 45 rather than a hard-coded 100.
@@ -51,7 +51,7 @@ queue on a 3-slot gate rather than fail on memory. The cap was lowered from the 
 
 - `bin/lib/lane-cap.mjs`: `MEM_PER_LANE_BYTES` default 0.455 → 1.0 GB/lane from the measurement; adds
   `disk_budget_bytes = worktree_free − 25% reserve` over the p95 worktree size and
-  `cpu_cores ÷ cpu_per_lane_cores` (0.25) to the derived cap; validates and re-derives all four terms
+  `cpu_cores ÷ cpu_per_lane_cores` (0.5) to the derived cap; validates and re-derives all four terms
   (`tmpfs`, `disk`, `cpu`, `memory`) from the recorded arithmetic; keeps schema `lane-cap/v2`.
 - `bin/lane-cap.mjs`: `--capacity` samples live headless lanes' RSS/CPU and the ci-gate queue over a
   window and writes `docs/state/host-capacity.md`; `--write` records the new arithmetic.
