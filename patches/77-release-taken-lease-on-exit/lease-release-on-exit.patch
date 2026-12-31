@@ -1,6 +1,6 @@
-From a40c97763240b0c6c97903d0eb32346b3ec880a4 Mon Sep 17 00:00:00 2001
+From 449dab95f0bfc65272802cf67ce9858c8edd2c3c Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
-Date: Wed, 30 Dec 2026 20:28:57 +0000
+Date: Thu, 31 Dec 2026 16:30:19 +0000
 Subject: [PATCH] lanes: release a taken lease when a lane is killed or exits
  without final (#77)
 
@@ -22,6 +22,8 @@ watchdog detected the dead pid and then only stopped.
 - bin/lane-collect.mjs: sweeps gone lanes (including killed lanes whose log
   has no final event) and releases their leases; a finished lane is still
   collected first and released on the failure paths that leave it taken.
+  Rebased onto ops origin/main be8a8a5c2: keeps the #2026 gate-slot queued
+  counter in the collect summary alongside leaseReleased.
 - bin/lane-spawn.mjs: a dead recorded pid means the previous lane is not
   still running, so a released killed row can be claimed again.
 - bin/lib/lane-pool.mjs: a killed lane's dead recorded pid frees its slot
@@ -29,12 +31,12 @@ watchdog detected the dead pid and then only stopped.
 - tests and check-lane-pool cover killed-lane release, claim guard, and the
   finished-lane handoff; check-finished-lane-handoff is unchanged.
 
-Verified on the ops origin/main tree: node --test bin/lib/lane-lease.test.mjs
--> 16 pass, 0 fail; lane-collect/lane-collect-final -> 23 pass, 0 fail;
-lane-spawn suites -> 13 pass, 0 fail; check-lane-pool, check-lane-spawn-schema
+Verified on ops origin/main be8a8a5c2: node --test bin/lib/lane-lease.test.mjs
+bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs -> 39 pass, 0 fail;
+lane-spawn suites -> 16 pass, 0 fail; check-lane-pool, check-lane-spawn-schema
 and check-finished-lane-handoff pass; real Postgres throwaway-schema run of
 releaseLease moved taken -> queued with taken_by/lease_expires_at null,
-cleared file_leases and refused a re-taken claim.
+cleared the repo-scoped file_leases row and refused a re-taken claim.
 ---
  bin/check-lane-pool.mjs         |   8 ++
  bin/lane-collect-final.test.mjs |  26 ++++
@@ -100,7 +102,7 @@ index a255fcd..f268fe1 100644
 +  assert.match(spawn, /laneAlive\(\{ worktree, pid \}\)\.alive/, "lane-spawn judges a recorded pid with the shared liveness rule");
 +});
 diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
-index 7f9b125..b5b36f7 100644
+index 755ee7b..f31431d 100644
 --- a/bin/lane-collect.mjs
 +++ b/bin/lane-collect.mjs
 @@ -12,7 +12,10 @@
@@ -185,8 +187,8 @@ index 7f9b125..b5b36f7 100644
    }
  }
  
--const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0 };
-+const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0, leaseReleased: 0 };
+-const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0, queued: 0 };
++const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0, queued: 0, leaseReleased: 0 };
  
  /** Which push path wrote a ledger line; the check itself may be run under another name. */
  const pushGateSource = "lane-collect";
@@ -293,7 +295,7 @@ index 7f9b125..b5b36f7 100644
          continue;
        }
        /**
-@@ -501,6 +566,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+@@ -511,6 +576,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
          });
          console.log(`skip   #${row} — pre-push CI: ${gate.line}`);
          summary.skipped++;
@@ -301,7 +303,7 @@ index 7f9b125..b5b36f7 100644
          continue;
        }
        if (gate.exempt === "main-fix") {
-@@ -534,20 +600,30 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+@@ -544,20 +610,30 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
          });
          summary.pushed++;
        }
@@ -334,7 +336,7 @@ index 7f9b125..b5b36f7 100644
      }
    }
    beat("row", { row, stage: "propose" });
-@@ -569,6 +645,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+@@ -579,6 +655,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
      if (fetchError) missing.push(`fetch failed: ${fetchError} (origin state may be stale)`);
      if (missing.length) console.log(`       missing: ${missing.join(" · ")}`);
      summary.failed++;
@@ -342,12 +344,12 @@ index 7f9b125..b5b36f7 100644
    }
  
    if (recordNote) {
-@@ -623,4 +700,4 @@ const archivedAlready = allArchived.filter((a) => a.archive?.status === "already
+@@ -633,4 +710,4 @@ const archivedAlready = allArchived.filter((a) => a.archive?.status === "already
  const archivedErrors = allArchived.filter((a) => a.archive?.status === "archive-error").length;
  beat("done");
  
--console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.failed} failed · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
-+console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.failed} failed · ${summary.leaseReleased} lease(s) released · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
+-console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.queued} queued for a gate slot · ${summary.failed} failed · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
++console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.queued} queued for a gate slot · ${summary.failed} failed · ${summary.leaseReleased} lease(s) released · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
 diff --git a/bin/lane-lease-watch.mjs b/bin/lane-lease-watch.mjs
 index c4a9112..06a6c71 100644
 --- a/bin/lane-lease-watch.mjs
@@ -399,7 +401,7 @@ index c4a9112..06a6c71 100644
      log,
    });
 diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
-index f04e7e7..bc465b1 100644
+index 986825c..b07b866 100644
 --- a/bin/lane-spawn.mjs
 +++ b/bin/lane-spawn.mjs
 @@ -53,7 +53,7 @@ import { RESULT_TEMPLATE } from "./lib/result-contract.mjs";
@@ -411,7 +413,7 @@ index f04e7e7..bc465b1 100644
  import { livePoolFromStore } from "./lib/lane-pool.mjs";
  import { MEM_PER_LANE_BYTES, deriveLaneCap, worktreeHeadroom } from "./lib/lane-cap.mjs";
  import {
-@@ -443,6 +443,9 @@ export function rowTextOf(rowId, opsRoot = OPS_ROOT) {
+@@ -459,6 +459,9 @@ export function rowTextOf(rowId, opsRoot = OPS_ROOT) {
  /**
   * Is the previous attempt in this worktree still running? `laneLogFinal` decides a `final` line or a terminal
   * `error` whose recorded agent pid is gone; a missing/unreadable log is not a running lane (#2065).
@@ -421,7 +423,7 @@ index f04e7e7..bc465b1 100644
   */
  export function laneStillRunning(worktree, { read = readFileSync, exists = existsSync, agentPid = undefined } = {}) {
    const laneLog = join(worktree, "artefacts", "lane-run.jsonl");
-@@ -450,7 +453,8 @@ export function laneStillRunning(worktree, { read = readFileSync, exists = exist
+@@ -466,7 +469,8 @@ export function laneStillRunning(worktree, { read = readFileSync, exists = exist
    let text = null;
    try { text = read(laneLog, "utf8"); } catch { return false; /* unreadable log is not a completed lane */ }
    const pid = agentPid === undefined ? agentPidOf(worktree) : agentPid;

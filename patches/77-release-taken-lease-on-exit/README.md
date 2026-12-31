@@ -13,10 +13,10 @@ lane's workspace-write sandbox cannot write `/work/.wt/ops-run` (the same mislab
 | Row | #77 — `RecordSeal ops: release the taken lease automatically when a lane exits or is killed` |
 | Row source | `public.backlog_rows#77`; `loop.items.repo = paystage` |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | `origin/main` `7fa0168462ed789d9a3326ddb4bfb1b9919a45a5` |
+| Patch base | `origin/main` `be8a8a5c29e87898200be6914afec94828149777` (2026-12-31) |
 | Patch | `patches/77-release-taken-lease-on-exit/lease-release-on-exit.patch` (`git format-patch` mbox) |
 | Lane branch | `lane/77-recordseal-ops-release-the-taken-lease-autom` |
-| Row state before delivery | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca` |
+| Row state before delivery | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca` (attempt 2) |
 
 ## Apply
 
@@ -89,22 +89,24 @@ Run on the ops `origin/main` tree with the patch applied (`git am` clean):
   lanes, and 20s exit polling between 10m renewals).
 - `node --test bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs` — **23 pass, 0 fail**
   (including #77 killed-lane reclaim and lane-collect source guards).
-- `node --test bin/lane-spawn.test.mjs bin/lane-spawn-plan.test.mjs bin/lane-spawn-declared-files.test.mjs bin/lane-spawn-load.test.mjs bin/lane-spawn-known-failures.test.mjs` — **13 pass, 0 fail**.
+- `node --test bin/lane-spawn.test.mjs bin/lane-spawn-plan.test.mjs bin/lane-spawn-declared-files.test.mjs bin/lane-spawn-load.test.mjs bin/lane-spawn-known-failures.test.mjs` — **16 pass, 0 fail** (the #2026 queue-guard cases are kept).
 - `node bin/check-lane-pool.mjs` — ok (with the new dead-pid fixture); `node bin/check-lane-spawn-schema.mjs` — ok;
   `node bin/check-finished-lane-handoff.mjs` (no store) — ok.
 - Real Postgres integration in a throwaway `loop_test_77_verify` schema built from
   `loop-single-writer.ddl.sql`, `loop-transition.sql`, `loop-file-leases.sql` and `lane-telemetry.sql`:
   `releaseLease()` moved a taken row to `state = queued`, `taken_by = null`, `lease_expires_at = null`,
-  deleted its `loop.file_leases` row, wrote the `transition/queued` and `lane_spawn/released` events,
-  and refused a stale watcher whose `expectTakenAt` did not match a re-taken row.
-- `git -C /work/.wt/ops-run apply --check <patch>` — clean; `git am` onto a fresh archive of
-  `origin/main` applied the single commit cleanly and the same tests passed (`39 pass, 0 fail` on
-  the combined lane-lease + lane-collect + lane-collect-final run).
+  cleared its repo-scoped `loop.file_leases` row, wrote the `transition/queued` and `lane_spawn/released`
+  events, and refused a stale watcher whose `expectTakenAt` did not match a re-taken row.
+- `git am` onto a fresh archive of ops `origin/main` `be8a8a5c2` applied the single commit cleanly and
+  the same tests passed (`39 pass, 0 fail` on the combined lane-lease + lane-collect + lane-collect-final
+  run; `16 pass, 0 fail` on the lane-spawn suites). The only rebase conflict was in `lane-collect.mjs`
+  where main added the #2026 gate-slot `queued` counter; the resolved summary keeps both `queued` and
+  `leaseReleased`.
 
 ## Row-state note
 
-`loop.items` holds #77 taken by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; the lane agent's
-session (e.g. `session-26b546a5-6b37-4d34-92ab-479640d6c163` on the 20:25Z run) is not registered in
-`loop.sessions`, so `loop-state tick` / `loop-state release` / `lane-propose` refuse LO001 / node 4.
-The row therefore stays `taken`; the store label needs `repo = ops` and the row a release or
-proposal by the holder/reconciler. No push.
+Attempt 1 proposed `6faf8ebf0`, which auto-merge merged into paystage `main` as `98cbc0c39` on
+2026-12-31 but then could not close (`merged-but-unclosed: loop: illegal transition queued -> proposed`).
+The row was requeued and taken for attempt 2 by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`.
+The patch now applies cleanly to the current ops `origin/main` `be8a8a5c2`; the paystage branch
+still has to go through `lane-propose` so auto-merge can pick it up. No push.
