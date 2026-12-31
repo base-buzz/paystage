@@ -75,14 +75,15 @@ Run in a fresh clone of ops `origin/main` `7fa016846` with the patch applied by 
   0 fail** (17 + 4; re-verified 2026-12-31 in a fresh clone of ops `7fa016846` with `git am` of this
   exact regenerated patch: all three files together 36 pass, 0 fail);
 - `node --check bin/lib/lane-rebase.mjs bin/lane-collect.mjs` — clean;
-- real-branch replay in a scratch paystage clone against `origin/main` `b18f48f05` using the
-  patched `rebaseOntoMain`:
-  - `origin/lane/2173-…` (behind 16) → `rebased`, resolved `apps/recordseal/landing/llms.txt`;
-  - `origin/lane/2191-…` (behind 16) → `rebased`, resolved `apps/recordseal/README.md`;
-  - `origin/lane/2172-…` → current (already contains main) / `--rebase-merges` resolves the code
-    conflict on the older branch;
-  - local worktrees `paystage-2173` (behind 16) and `paystage-2191` (behind 16, with `D RESULT.txt`)
-    → both `rebased` cleanly; `paystage-2172` → current (behind 0).
+- real-branch replay against `origin/main` `b18f48f05` using the patched `rebaseOntoMain`
+  (re-run 2026-12-31 on the current remote tips):
+  - `origin/lane/2173-…` (behind 26) → `rebased`, resolved `apps/recordseal/landing/llms.txt`;
+  - `origin/lane/2191-…` (behind 47) → `rebased`, resolved `apps/recordseal/README.md`;
+  - `origin/lane/2172-…` (behind 26) → still a real code conflict on
+    `apps/recordseal/api/schema/answer.v1.schema.json` and `apps/recordseal/api/src/index.js`
+    (plain and `--rebase-merges`), aborted and left for its queued retry lane;
+  - earlier local worktrees `paystage-2173` and `paystage-2191` (with `D RESULT.txt`) both
+    `rebased` cleanly.
 
 ## Row-state note
 
