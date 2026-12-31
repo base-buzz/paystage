@@ -20,7 +20,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
-  checkSetFingerprintAt, findTreePass, hookShaAt, ledgerPath, mainCheckout, opsGateModule, recordTreePass, readLedger,
+  checkSetFingerprintAt, findTreePass, hookShaAt, ledgerPath, mainCheckout, opsGateModule, recordTreePass, readLedger, scopeFingerprint, scopeTag,
 } from "./lib/pre-push-reuse.mjs";
 import {
   checkTree, formatRefusal, installedSetMatchesLock, preflight, PREFLIGHT_BUDGET_MS,
@@ -63,8 +63,18 @@ function fixtureRepo({ files = {}, hook = null, message = "fixture" } = {}) {
   return { dir, sha: git(dir, ["rev-parse", "HEAD"]), tree: git(dir, ["rev-parse", "HEAD^{tree}"]) };
 }
 
-function passRecord({ sha, treeSha, checkSet, at = "2026-12-31T00:00:00.000Z", gate = "pass", repo = "paystage", source = "pre-push-hook" }) {
-  return JSON.stringify({ at, sha, branch: null, repo, pusher: "fixture", gate, reason: "fixture", source, checks: [], fault: null, mainSha: null, mainChecks: [], checkSet, treeSha });
+function passRecord({ sha, treeSha, checkSet, scope = null, at = "2026-12-31T00:00:00.000Z", gate = "pass", repo = "paystage", source = "pre-push-hook" }) {
+  return JSON.stringify({
+    at, sha, branch: null, repo, pusher: "fixture", gate,
+    reason: `fixture full pass${scope ? ` ${scopeTag(scope)}` : ""}`,
+    source, checks: [], fault: null, mainSha: null, mainChecks: [], checkSet, treeSha,
+  });
+}
+
+/** The scope a fixture's HEAD runs under: changed paths against its own origin/main ref. */
+function fixtureScope(repo) {
+  const fingerprint = scopeFingerprint({ repoRoot: repo.dir, sha: repo.sha });
+  return fingerprint.fp;
 }
 
 function writeLedger(lines) {
@@ -85,10 +95,24 @@ test("reuse: a recorded pass for the same tree, check set and hook is the only t
 
   const hit = findTreePass({
     repoRoot: repo.dir, sha: repo.sha, treeSha: repo.tree, hookFile,
-    ledgerOverride: writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet })]),
+    ledgerOverride: writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, scope: fixtureScope(repo) })]),
   });
   assert.equal(hit.reuse, true, hit.why);
   assert.match(hit.why, /already passed ci-local/);
+});
+
+test("reuse: a pass recorded under a different changed-path scope is not reusable", () => {
+  const repo = fixtureRepo();
+  const hookFile = join(repo.dir, ".githooks", "pre-push");
+  const checkSet = checkSetFingerprintAt({ repoRoot: repo.dir, sha: repo.sha });
+  const otherScope = "0000000000000000";
+  const verdict = findTreePass({
+    repoRoot: repo.dir, sha: repo.sha, treeSha: repo.tree, hookFile,
+    ledgerOverride: writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, scope: otherScope })]),
+  });
+  assert.equal(verdict.reuse, false, "same tree, same check set, different scoped steps: refuse");
+  assert.match(verdict.why, /no recorded pass/);
+  assert.equal(scopeFingerprint({ repoRoot: repo.dir, sha: repo.sha }).known, true, "the fixture can compute its own scope");
 });
 
 test("reuse: fail closed — missing ledger, wrong tree, changed check set, changed hook, later failure, malformed line", () => {
@@ -102,7 +126,7 @@ test("reuse: fail closed — missing ledger, wrong tree, changed check set, chan
 
   const otherTree = findTreePass({
     repoRoot: repo.dir, sha: repo.sha, treeSha: "0".repeat(39) + "1", hookFile,
-    ledgerOverride: writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet })]),
+    ledgerOverride: writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, scope: fixtureScope(repo) })]),
   });
   assert.equal(otherTree.reuse, false);
   assert.match(otherTree.why, /no recorded pass/);
@@ -111,7 +135,7 @@ test("reuse: fail closed — missing ledger, wrong tree, changed check set, chan
   const changedSuite = fixtureRepo({ files: { "scripts/ci-local.mjs": "// suite v2\n" } });
   const staleAcrossSuite = findTreePass({
     repoRoot: changedSuite.dir, sha: changedSuite.sha, treeSha: changedSuite.tree, hookFile: join(changedSuite.dir, ".githooks", "pre-push"),
-    ledgerOverride: writeLedger([passRecord({ sha: changedSuite.sha, treeSha: changedSuite.tree, checkSet })]),
+    ledgerOverride: writeLedger([passRecord({ sha: changedSuite.sha, treeSha: changedSuite.tree, checkSet, scope: fixtureScope(changedSuite) })]),
   });
   assert.equal(staleAcrossSuite.reuse, false, "a pass recorded under an older ci-local.mjs must not be reused after it changes");
   assert.match(staleAcrossSuite.why, /no recorded pass/);
@@ -120,7 +144,7 @@ test("reuse: fail closed — missing ledger, wrong tree, changed check set, chan
   const otherHook = fixtureRepo({ hook: "#!/usr/bin/env bash\nexit 0\n" });
   const hookMismatch = findTreePass({
     repoRoot: otherHook.dir, sha: otherHook.sha, treeSha: otherHook.tree, hookFile,
-    ledgerOverride: writeLedger([passRecord({ sha: otherHook.sha, treeSha: otherHook.tree, checkSet: checkSetFingerprintAt({ repoRoot: otherHook.dir, sha: otherHook.sha }) })]),
+    ledgerOverride: writeLedger([passRecord({ sha: otherHook.sha, treeSha: otherHook.tree, checkSet: checkSetFingerprintAt({ repoRoot: otherHook.dir, sha: otherHook.sha }), scope: fixtureScope(otherHook) })]),
   });
   assert.equal(hookMismatch.reuse, false);
   assert.match(hookMismatch.why, /not the hook running here/);
@@ -129,8 +153,8 @@ test("reuse: fail closed — missing ledger, wrong tree, changed check set, chan
   const superseded = findTreePass({
     repoRoot: repo.dir, sha: repo.sha, treeSha: repo.tree, hookFile,
     ledgerOverride: writeLedger([
-      passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet }),
-      passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, gate: "fail", at: "2026-12-31T01:00:00.000Z" }),
+      passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, scope: fixtureScope(repo) }),
+      passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, scope: fixtureScope(repo), gate: "fail", at: "2026-12-31T01:00:00.000Z" }),
     ]),
   });
   assert.equal(superseded.reuse, false);
@@ -139,7 +163,7 @@ test("reuse: fail closed — missing ledger, wrong tree, changed check set, chan
   // A malformed line cannot hide a pass: it is not a pass either.
   const malformed = findTreePass({
     repoRoot: repo.dir, sha: repo.sha, treeSha: repo.tree, hookFile,
-    ledgerOverride: writeLedger(["{not json", passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet }).replace('"pass"', '"main-fix"')]),
+    ledgerOverride: writeLedger(["{not json", passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet, scope: fixtureScope(repo) }).replace('"pass"', '"main-fix"')]),
   });
   assert.equal(malformed.reuse, false, "main-fix is an exemption, not a recorded pass for this tree");
 
@@ -152,7 +176,7 @@ test("reuse: fail closed — missing ledger, wrong tree, changed check set, chan
 test("reuse: an unreadable ledger is a refusal, not a pass", (t) => {
   if (process.getuid?.() === 0) return t.skip("running as root: chmod 000 does not make a file unreadable");
   const repo = fixtureRepo();
-  const ledger = writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet: checkSetFingerprintAt({ repoRoot: repo.dir, sha: repo.sha }) })]);
+  const ledger = writeLedger([passRecord({ sha: repo.sha, treeSha: repo.tree, checkSet: checkSetFingerprintAt({ repoRoot: repo.dir, sha: repo.sha }), scope: fixtureScope(repo) })]);
   try {
     chmodSync(ledger, 0o000);
     const verdict = findTreePass({ repoRoot: repo.dir, sha: repo.sha, treeSha: repo.tree, hookFile: join(repo.dir, ".githooks", "pre-push"), ledgerOverride: ledger });
@@ -176,6 +200,7 @@ test("reuse: the pass record written after a full run carries treeSha and is acc
   assert.equal(row.source, "pre-push-hook");
   assert.equal(row.treeSha, repo.tree);
   assert.match(String(row.checkSet), /^paystage:/);
+  assert.match(String(row.reason), /\[scope-[0-9a-f]{16}\]/, "the record names the changed-path scope it ran under");
   const opsModule = opsGateModule({ ...process.env, PAYSTAGE_OPS_GATE_MODULE: null });
   if (opsModule) {
     const ops = await import(new URL(`file://${opsModule}`).href);

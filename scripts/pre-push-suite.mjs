@@ -30,7 +30,7 @@ import { join, resolve } from "node:path";
 import {
   cpuDeltaMs, formatTopTable, newRunId, procCpuSnapshot, readTimings, recordStepTiming, runRows, summarizeRows,
 } from "./lib/pre-push-timings.mjs";
-import { mainCheckout, recordTreePass } from "./lib/pre-push-reuse.mjs";
+import { mainCheckout, recordTreePass, scopeFingerprint } from "./lib/pre-push-reuse.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const argv = process.argv.slice(2);
@@ -118,12 +118,15 @@ const BASE = resolveBase();
 function changedFiles(base) {
   if (!base) return { known: false, files: [], why: "no merge-base with origin/main" };
   try {
-    return { known: true, files: git(["diff", "--name-only", base, "HEAD"]).split("\n").filter(Boolean) };
+    // The pushed commit, not whatever HEAD happens to be: the scope decides which steps run, and the pass
+    // record names the scope in its reason, so both must describe the same diff.
+    return { known: true, files: git(["diff", "--name-only", base, IDENT.sha || "HEAD"]).split("\n").filter(Boolean) };
   } catch (error) {
     return { known: false, files: [], why: `git diff failed (${String(error?.message ?? error).split("\n")[0].slice(0, 100)})` };
   }
 }
 const CHANGED = changedFiles(BASE);
+const SCOPE = scopeFingerprint({ repoRoot: ROOT, sha: IDENT.sha, base: BASE || null });
 
 function anyMatch(pattern) {
   return CHANGED.files.some((file) => pattern.test(file));
@@ -387,7 +390,7 @@ if (SEQUENTIAL) {
   await runPool([...CHEAP_REST, ...SUITE_ALL.filter((entry) => entry.run === true), ...DEP_STEPS]);
 }
 
-const fullSet = CHANGED.known && scopedOut.length === 0;
+const scopedByDesign = CHANGED.known && CHANGED.files.length >= 0;
 const ciLocalRan = SUITE_STEPS.find((entry) => entry.id === "ci-local")?.run === true;
 
 if (failed) {
@@ -395,13 +398,19 @@ if (failed) {
   process.exit(1);
 }
 
-if (ciLocalRan && fullSet && IDENT.sha && IDENT.tree) {
-  const recorded = await recordTreePass({ repoRoot: ROOT, sha: IDENT.sha, treeSha: IDENT.tree, env: process.env, log: (line) => console.log(line) });
+if (ciLocalRan && scopedByDesign && SCOPE.known && IDENT.sha && IDENT.tree) {
+  // The record names the scope it ran under (`[scope-<fingerprint>]` in the reason), so a later push of the
+  // same tree is only fast when its changed paths — and therefore its scoped steps — are the same. A scoped
+  // step is skipped by the changed-path rules, not omitted, and the record says which scope that was.
+  const recorded = await recordTreePass({
+    repoRoot: ROOT, sha: IDENT.sha, treeSha: IDENT.tree, base: BASE || null, scopeFp: SCOPE.fp,
+    env: process.env, log: (line) => console.log(line),
+  });
   note(recorded.written
-    ? `tree-keyed pass recorded for ${IDENT.shortSha} (tree ${IDENT.shortTree}) → ${recorded.path} — the next push of this tree exits in about a second`
+    ? `tree-keyed pass recorded for ${IDENT.shortSha} (tree ${IDENT.shortTree}, scope ${SCOPE.fp}) → ${recorded.path} — the next push of this exact tree and scope exits in about a second`
     : `tree-keyed pass not recorded — ${recorded.why}`);
-} else if (!fullSet) {
-  note(`tree-keyed pass not recorded — this run was scoped (${scopedOut.map((entry) => entry.id).join(", ")}); only a full run is reusable`);
+} else {
+  note(`tree-keyed pass not recorded (${!ciLocalRan ? "the suite was scoped out by the changed files" : !SCOPE.known ? `the changed paths are unreadable (${SCOPE.why})` : "nothing to record"})`);
 }
 
 // The top ten, so the wall time is visible at the end of every push instead of in a nightly post-mortem.
