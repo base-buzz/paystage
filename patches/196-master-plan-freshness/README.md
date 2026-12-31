@@ -86,6 +86,15 @@ LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop node bin/master-plan-fr
 #   + loop.enqueue(row, …, 'product', 'paystage', …) returned a queued item, then ROLLBACK.
 ```
 
+## Re-verification on ops `origin/main` `d95b6e776` (2026-12-31)
+
+`git am` of the patch applies cleanly on `d95b6e776` (one commit after the original base). In a fresh
+scratch clone: `node --test bin/master-plan-freshness.test.mjs` — 16 pass, 0 fail; `node
+bin/check-master-plan-freshness.mjs` — exit 0. Dry-run against the live store and the mirrored plan:
+`BEHIND — 9 differing item(s)`, exit 10, `would file: RecordSeal master plan update: append 9
+completion event(s), refresh 0 status item(s) [master-plan-freshness]` — the extra item is closed
+RecordSeal row #197 (closed 2026-12-31).
+
 ## Live verification still owed by the push identity / host
 
 - The units are a host object: the lane has no sudo and writes outside `/work` is forbidden, so the
