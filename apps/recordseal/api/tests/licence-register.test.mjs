@@ -7,6 +7,8 @@ import { buildReceipt, verifyReceipt } from "../src/receipt.js";
 import { validate } from "./helpers/schema-validator.mjs";
 import { TEST_JWKS, TEST_KID, TEST_PRIVATE_KEY } from "./helpers/env.mjs";
 
+const NOW = new Date("2026-12-30T00:00:00.000Z");
+
 const SCHEMA = JSON.parse(readFileSync(new URL("../schema/answer.v1.schema.json", import.meta.url), "utf8"));
 const ROWS = readFileSync(new URL("../../sql/licence_checks.jsonl", import.meta.url), "utf8")
   .split("\n")
@@ -93,14 +95,14 @@ test("the API receipt names the licence row ids used by its contributing sources
     coverage: built.answer.coverage,
     privateKey: TEST_PRIVATE_KEY,
     kid: TEST_KID,
-    now: new Date("2026-12-30T00:00:00.000Z"),
+    now: NOW,
     rid: "rsr_" + "b".repeat(24),
   });
   assert.deepEqual(receipt.licence_check.licence_row_ids, [row.licence_id]);
   assert.equal(receipt.licence_check.sources[0].licence_id, row.licence_id);
   assert.equal(receipt.sources[0].licence_check.licence_id, row.licence_id);
 
-  assert.deepEqual(await verifyReceipt(receipt, built.answer, TEST_JWKS), []);
+  assert.deepEqual(await verifyReceipt(receipt, built.answer, TEST_JWKS, { now: NOW }), []);
 
   const response = {
     schema: built.schema,
