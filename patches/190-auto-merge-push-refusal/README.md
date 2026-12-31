@@ -185,3 +185,26 @@ identity.
   ci-failed on `check-claims.mjs`), #79 and #80 `taken`, #190 `taken`.
 - The live done-when (one real auto-merge merge+push of #77 or #78) still needs the patch applied
   to the ops tree by the push identity and a fresh proposed paystage row.
+
+## Update 2026-12-31 02:55Z — resumed lane re-verification (attempt 1)
+
+- Lane branch is still **not on origin**, so `lane-propose` exits 4 (`no-sha-on-origin`) and the
+  row stays `taken`. Root cause of the repeated no-sha-on-origin resumes is now visible:
+  `bin/push-lanes.mjs` sorts all local `lane/*` refs and takes `lanes.slice(0, limit)`, while the
+  collect loop runs it with `--limit=3`; `/work/paystage` has 877 local lane branches and
+  `lane/190-recordseal-ops-auto-merge-pushes-to-paystage` sorts at position 624, so the sweep
+  never reaches it (collect log: `lanes: 0 pushed, 3 skipped, 0 exempt, 877 local`).
+- Ops `origin/main` is still `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228
+  still returns `landedSha: sha`, and the ops tree remains unwritable from this lane
+  (`touch` → Permission denied).
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`c3b1a75ef`) and
+  re-verified: `auto-merge.test.mjs` 45/45 pass, `option1-gate-fix.test.mjs` 11 pass / 5 skipped,
+  `push-main.test.mjs` 9 pass / 1 skipped, `check-option1-gate-fix` PASS, `node --check` both
+  patched libs PASS. Paystage `npm run typecheck` exit 0; `npm test` exit 0 (final suite 19 pass /
+  1 skipped, 0 fail) with `TMPDIR` inside the lane artefacts because the sandbox denies writes
+  to `/work/tmp`; the ops test scratch clone had `/work/tmp` rewritten to the lane artefacts
+  directory for the same reason (not part of the patch).
+- Store state at 02:55Z: #78 closed (merged `b18f48f05`), #77 `failed` (attempt 2, ci-failed on
+  `check-claims.mjs`), #79 and #80 `taken`, #190 `taken`. Paystage `origin/main` is still
+  `b18f48f05`; the live done-when (one real auto-merge merge+push of #77 or #78) still needs the
+  patch applied to the ops tree by the push identity and a fresh proposed paystage row.
