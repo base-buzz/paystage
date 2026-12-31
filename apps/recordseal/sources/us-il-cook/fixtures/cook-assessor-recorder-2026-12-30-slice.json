@@ -1,0 +1,185 @@
+{
+  "schema": "recordseal.fixture.v1",
+  "source_id": "us-il-cook-assessor-parcel-recorder",
+  "retrieved_at": "2026-12-30T14:19:47Z",
+  "jurisdiction": "Cook County, Illinois",
+  "source_urls": {
+    "assessed_values": "https://datacatalog.cookcountyil.gov/resource/uzyt-m557.json",
+    "parcel_addresses": "https://datacatalog.cookcountyil.gov/resource/3723-97qp.json",
+    "recorder_bulk": "https://datacatalog.cookcountyil.gov/resource/4f2q-h3b7.json"
+  },
+  "pins": [
+    "10362210330000",
+    "17301140360000",
+    "25212210020000"
+  ],
+  "fields_excluded_by_policy": [
+    "mail_address_name",
+    "mail_address_full",
+    "mail_address_city_name",
+    "mail_address_state",
+    "mail_address_zipcode_1",
+    "owner_address_name",
+    "owner_address_full",
+    "owner_address_city_name",
+    "owner_address_state",
+    "owner_address_zipcode_1"
+  ],
+  "fields_excluded_note": "Owner and mailing name/address fields from the Assessor Parcel Addresses dataset are omitted from this fixture and stripped by the parser; only the situs property address is retained.",
+  "assessed_values": [
+    {
+      "pin": "10362210330000",
+      "year": "2026",
+      "class": "211",
+      "township_code": "75",
+      "township_name": "Rogers Park",
+      "nbhd": "75023",
+      "mailed_bldg": "42150.0",
+      "mailed_land": "10850.0",
+      "mailed_tot": "53000.0",
+      "mailed_hie": "0.0",
+      "certified_bldg": "42150.0",
+      "certified_land": "10850.0",
+      "certified_tot": "53000.0",
+      "certified_hie": "0.0",
+      "board_bldg": "42150.0",
+      "board_land": "10850.0",
+      "board_tot": "53000.0",
+      "board_hie": "0.0",
+      "row_id": "103622103300002026"
+    },
+    {
+      "pin": "17301140360000",
+      "year": "2026",
+      "class": "211",
+      "township_code": "77",
+      "township_name": "West Chicago",
+      "nbhd": "77141",
+      "mailed_bldg": "26929.0",
+      "mailed_land": "11011.0",
+      "mailed_tot": "37940.0",
+      "mailed_hie": "0.0",
+      "certified_bldg": "26929.0",
+      "certified_land": "11011.0",
+      "certified_tot": "37940.0",
+      "certified_hie": "0.0",
+      "row_id": "173011403600002026"
+    },
+    {
+      "pin": "25212210020000",
+      "year": "2026",
+      "class": "211",
+      "township_code": "72",
+      "township_name": "Lake",
+      "nbhd": "72330",
+      "mailed_bldg": "10250.0",
+      "mailed_land": "3750.0",
+      "mailed_tot": "14000.0",
+      "mailed_hie": "0.0",
+      "certified_bldg": "10250.0",
+      "certified_land": "3750.0",
+      "certified_tot": "14000.0",
+      "certified_hie": "0.0",
+      "row_id": "252122100200002026"
+    }
+  ],
+  "parcel_addresses": [
+    {
+      "pin": "10362210330000",
+      "pin10": "1036221033",
+      "year": "2026",
+      "prop_address_full": "2507 W COYLE AVE",
+      "prop_address_city_name": "CHICAGO",
+      "prop_address_state": "IL",
+      "prop_address_zipcode_1": "60645",
+      "row_id": "103622103300002026"
+    },
+    {
+      "pin": "17301140360000",
+      "pin10": "1730114036",
+      "year": "2026",
+      "prop_address_full": "2128 W 24TH ST",
+      "prop_address_city_name": "CHICAGO",
+      "prop_address_state": "IL",
+      "prop_address_zipcode_1": "60608",
+      "row_id": "173011403600002026"
+    },
+    {
+      "pin": "25212210020000",
+      "pin10": "2521221002",
+      "year": "2026",
+      "prop_address_full": "66 W 113TH PL",
+      "prop_address_city_name": "CHICAGO",
+      "prop_address_state": "IL",
+      "prop_address_zipcode_1": "60628",
+      "row_id": "252122100200002026"
+    }
+  ],
+  "recorder_deeds": [
+    {
+      "pin": "10-36-221-033-0000",
+      "document_number": "1508656188",
+      "document_type": "QUIT CLAIM DEED",
+      "recorded_date": "2015-03-27T00:00:00.000",
+      "execution_date": "2015-03-20T00:00:00.000",
+      "street": "2507 W COYLE AVE",
+      "city": "CHICAGO",
+      "state": "IL",
+      "zip_code": "60645-3212",
+      "location": {
+        "latitude": "42.00766368400008",
+        "longitude": "-87.69287980399997",
+        "human_address": "{\"address\": \"2507 W COYLE AVE\", \"city\": \"CHICAGO\", \"state\": \"IL\", \"zip\": \"60645-3212\"}"
+      }
+    },
+    {
+      "pin": "17-30-114-036-0000",
+      "document_number": "1414954071",
+      "document_type": "MORTGAGE",
+      "recorded_date": "2014-05-29T00:00:00.000",
+      "execution_date": "2014-05-27T00:00:00.000",
+      "consideration_amount": "146000",
+      "street": "2128 W 24TH ST",
+      "city": "CHICAGO",
+      "state": "IL",
+      "zip_code": "60608-4016",
+      "location": {
+        "latitude": "41.84852780400047",
+        "longitude": "-87.67942115299968",
+        "human_address": "{\"address\": \"2128 W 24TH ST\", \"city\": \"CHICAGO\", \"state\": \"IL\", \"zip\": \"60608-4016\"}"
+      }
+    },
+    {
+      "pin": "17-30-114-036-0000",
+      "document_number": "1508629021",
+      "document_type": "QUIT CLAIM DEED",
+      "recorded_date": "2015-03-27T00:00:00.000",
+      "execution_date": "2015-01-28T00:00:00.000",
+      "street": "2128 W 24TH ST",
+      "city": "CHICAGO",
+      "state": "IL",
+      "zip_code": "60608-4016",
+      "location": {
+        "latitude": "41.84852780400007",
+        "longitude": "-87.67942115199997",
+        "human_address": "{\"address\": \"2128 W 24TH ST\", \"city\": \"CHICAGO\", \"state\": \"IL\", \"zip\": \"60608-4016\"}"
+      }
+    },
+    {
+      "pin": "25-21-221-002-0000",
+      "document_number": "1508625000",
+      "document_type": "QUIT CLAIM DEED",
+      "recorded_date": "2015-03-27T00:00:00.000",
+      "execution_date": "2000-03-05T00:00:00.000",
+      "street": "66 W 113TH PL",
+      "city": "CHICAGO",
+      "state": "IL",
+      "zip_code": "60628-4811",
+      "location": {
+        "latitude": "41.68892755400003",
+        "longitude": "-87.62544135799999",
+        "human_address": "{\"address\": \"66 W 113TH PL\", \"city\": \"CHICAGO\", \"state\": \"IL\", \"zip\": \"60628-4811\"}"
+      }
+    }
+  ]
+}
