@@ -16,6 +16,7 @@ convention as `patches/77-release-taken-lease-on-exit/`, `patches/1894-per-accep
 | Row source | `public.backlog_rows#190`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
 | Patch base | `origin/main` `7fa0168462ed789d9a3326ddb4bfb1b9919a45a5` |
 | Patch | `patches/190-auto-merge-push-refusal/auto-merge-push-refusal.patch` (`git format-patch` mbox, one commit) |
+| Patch sha (scratch clone) | `97552c84e` on `lane/190-auto-merge-push-refusal` (re-verified on a fresh clone at `7fa016846`) |
 | Lane branch | `lane/190-recordseal-ops-auto-merge-pushes-to-paystage` |
 | Row state before delivery | `taken`, labelled `repo=paystage` |
 
@@ -63,18 +64,34 @@ refused a mismatched `expect`.
    `landedSha: run(wt, "git", ["rev-parse", "HEAD"])`. A fast-forward still reports the same sha;
    a non-fast-forward merge now reports the merge commit that is gated, pushed and closed. This
    is the commit that contains `origin/main`, so the rewrite refusal no longer fires.
-2. **`bin/lib/push-identity.mjs`** — add `sourceCommitFor()` and check in `pushRef` that
-   `--expect` equals the commit `--source` resolves to **before** the rich pre-push hook or the
-   launcher runs. A stale/branch-tip `expect` now fails fast with
-   `pushRef: --expect <sha> is not HEAD (<actual>) — refusing to push a different commit`
-   instead of running minutes of checks and misreporting the mismatch as a rewrite refusal.
-3. **Tests**
+2. **`bin/lib/push-identity.mjs`** —
+   - add `sourceCommitFor()` and check in `pushRef` that `--expect` equals the commit `--source`
+     resolves to **before** the rich pre-push hook or the launcher runs. A stale/branch-tip
+     `expect` now fails fast with `pushRef: --expect <sha> is not HEAD (<actual>) — refusing to
+     push a different commit` instead of running minutes of checks and misreporting the mismatch
+     as a rewrite refusal.
+   - **`remoteShaFor()` reads the real remote SHA at push time with `git ls-remote --refs origin
+     <ref>`** instead of `refs/remotes/origin/main` in the shared merge worktree (which can be
+     stale or moved by another worktree). An unreachable remote or malformed `ls-remote` line
+     throws and `pushRef` fails closed (`pushRef: cannot read the real remote sha …`) instead of
+     treating the push as a first push and skipping the rewrite guard.
+   - **every rich-hook refusal is logged with the exact ref line and local/remote SHAs**: one JSON
+     line appended to the owning checkout's `docs/state/pre-push-refusals.jsonl` (override:
+     `PRE_PUSH_REFUSAL_LOG`) with `localRef/localSha/remoteRef/remoteSha/refLine/hookStatus/stderr`,
+     and the same ref line is included in the returned stderr.
+3. **`security/paystage-push/hooks/paystage-pre-push`** — on a rewrite refusal, also print the
+   exact ref line `local_ref local_sha remote_ref remote_sha` and the local/remote SHAs. The
+   rewrite check itself is unchanged and `--no-verify` is still never used.
+4. **Tests**
    - `bin/auto-merge.test.mjs`: updated the merge-worktree unit test to expect `rev-parse HEAD`,
      and added a real-git regression: origin/main advances past the lane's base, `mergeBranch`
      creates a non-fast-forward merge commit, `landedSha` equals HEAD, HEAD contains origin/main,
      and the lane tip does not (the old value).
-   - `bin/option1-gate-fix.test.mjs`: unit test that `pushRef` refuses an `--expect` that is not
-     the `--source` commit before invoking the hook/launcher.
+   - `bin/option1-gate-fix.test.mjs`: unit tests that `pushRef` refuses an `--expect` that is not
+     the `--source` commit before invoking the hook/launcher; that `remoteShaFor` reads the real
+     remote sha over a stale tracking ref, returns null for a missing ref and throws on an
+     unreachable remote; that `pushRef` fails closed when the remote sha cannot be read; and that
+     a rich-hook refusal logs the exact ref line and local/remote SHAs.
 
 ## Verification run in this lane (scratch ops clone at `7fa016846`)
 
@@ -85,8 +102,12 @@ git -C artefacts/tmp/ops190/ops am patches/190-auto-merge-push-refusal/auto-merg
 TMPDIR=/work/.wt/paystage-190/artefacts/tmp node --test .../bin/auto-merge.test.mjs
 # → tests 45, pass 45, fail 0
 TMPDIR=/work/.wt/paystage-190/artefacts/tmp node --test .../bin/option1-gate-fix.test.mjs
-# → tests 13, pass 8, fail 0, skipped 5 (sudo/paystage-push integration skips in this container;
+# → tests 16, pass 11, fail 0, skipped 5 (sudo/paystage-push integration skips in this container;
 #   the non-sudo "paystage rich hook: force-push ... still run" case ran and passed)
+TMPDIR=/work/.wt/paystage-190/artefacts/tmp node --test .../bin/push-main.test.mjs
+# → tests 10, pass 9, fail 0, skipped 1 (needs sudo)
+node .../bin/check-option1-gate-fix.mjs
+# → PASS
 ```
 
 The integration run above temporarily pointed the test's `WORKTMP=/work/tmp` at the lane
@@ -113,3 +134,17 @@ auto-merge pass (rule 14, and the sandbox cannot write `/work/.wt/ops-run`).
 - `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228 still returns `landedSha: sha`, and
   `bin/lib/push-identity.mjs` has no `--expect`/`--source` guard; the patch is not applied there.
   Applying it to the ops tree and running one auto-merge pass over #77 is the remaining live step.
+
+
+## Update 2026-12-31 01:30Z — gb 12:30 NZDT instruction folded in
+
+The row's latest instruction asks for `remoteShaFor` to read the real remote SHA with
+`git ls-remote` at push time, failing closed if unreachable, and to log the exact ref line plus
+local/remote SHAs whenever the hook refuses. Both are now in the regenerated patch above
+(`97552c84e`, re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` and all tests
+re-run green). The patch is still **not applied to `/work/.wt/ops-run`**: that tree is
+`dsh`-owned but this lane's sandbox cannot write it (`touch /work/.wt/ops-run/...` →
+Permission denied), and a paystage lane cannot push (rule 14). Applying the patch to the ops
+tree and running one auto-merge pass over a proposed paystage row (e.g. #77, currently `failed`
+after 2 bounces, or #2164 still `proposed`) is the remaining live step, owned by the push
+identity.

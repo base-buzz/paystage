@@ -1,8 +1,8 @@
-From d2911b06e8c7c7360a8862f5e86c0de64dfae0bc Mon Sep 17 00:00:00 2001
+From 97552c84ebc1de9be46a4f1a22bb51b766ba2714 Mon Sep 17 00:00:00 2001
 From: Master <master@paystage.xyz>
 Date: Wed, 30 Dec 2026 22:03:44 +0000
-Subject: [PATCH] #190: auto-merge lands the merge commit HEAD, not the lane
- tip; push path refuses expect/source mismatch
+Subject: [PATCH] #190: auto-merge lands the merge commit HEAD; push path reads
+ the real remote sha and logs refusals
 
 mergeBranch() returned the lane tip as landedSha after `git merge --no-edit`.
 For a non-fast-forward merge, the pushed commit is the merge HEAD (which
@@ -17,14 +17,25 @@ origin/main; the launcher would also refuse --expect != HEAD.
 - pushRef resolves --source and refuses an --expect that is not that commit
   before any pre-push hook or launcher runs, so the failure names the stale
   sha instead of surfacing as a rewrite refusal
+- remoteShaFor reads the real remote sha at push time with `git ls-remote`
+  instead of the shared merge worktree's possibly-stale refs/remotes/origin/*
+  tracking ref; an unreachable remote throws and pushRef fails closed rather
+  than treating the push as a first push and skipping the rewrite guard
+- whenever the rich hook refuses, pushRef logs the exact ref line and
+  local/remote SHAs to the owning checkout's docs/state/pre-push-refusals.jsonl
+  and includes them in the returned stderr; the paystage hook copy prints the
+  same ref line on a rewrite refusal
 - tests: real-git regression proving landedSha contains origin/main while
-  the lane tip does not; unit test for the expect/source mismatch guard
+  the lane tip does not; unit tests for the expect/source mismatch guard,
+  ls-remote over a stale tracking ref, fail-closed on an unreachable remote,
+  and refusal logging with the exact ref line and SHAs
 ---
- bin/auto-merge.test.mjs       | 72 +++++++++++++++++++++++++++++++++--
- bin/lib/auto-merge.mjs        | 10 ++++-
- bin/lib/push-identity.mjs     | 24 ++++++++++++
- bin/option1-gate-fix.test.mjs | 17 +++++++++
- 4 files changed, 119 insertions(+), 4 deletions(-)
+ bin/auto-merge.test.mjs                       | 72 ++++++++++++++-
+ bin/lib/auto-merge.mjs                        | 10 +-
+ bin/lib/push-identity.mjs                     | 92 +++++++++++++++++--
+ bin/option1-gate-fix.test.mjs                 | 88 +++++++++++++++++-
+ .../paystage-push/hooks/paystage-pre-push     |  1 +
+ 5 files changed, 251 insertions(+), 12 deletions(-)
 
 diff --git a/bin/auto-merge.test.mjs b/bin/auto-merge.test.mjs
 index efc052630..3ef9cd313 100644
@@ -148,27 +159,85 @@ index 8afe66622..d2a3891a4 100644
      try { run(wt, "git", ["merge", "--abort"]); } catch { /* nothing to abort */ }
      /**
 diff --git a/bin/lib/push-identity.mjs b/bin/lib/push-identity.mjs
-index 63860c959..3613c29aa 100644
+index 63860c959..a504f9e28 100644
 --- a/bin/lib/push-identity.mjs
 +++ b/bin/lib/push-identity.mjs
-@@ -57,6 +57,16 @@ export function prePushRefLines({ localRef, expect, remoteRef, remoteSha = null
+@@ -16,8 +16,9 @@
+  * without the write credential.
+  */
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { existsSync } from "node:fs";
+-import { recordPrePushHookVerdict } from "./pre-push-ci.mjs";
++import { appendFileSync, existsSync, mkdirSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { mainCheckout, recordPrePushHookVerdict } from "./pre-push-ci.mjs";
+ 
+ export const PUSH_LAUNCHER = "/usr/local/lib/paystage-push/bin/push-launcher.mjs";
+ export const PUSH_SUDO = "/usr/bin/sudo";
+@@ -57,16 +58,59 @@ export function prePushRefLines({ localRef, expect, remoteRef, remoteSha = null
    return `${localRef} ${expect} ${remoteRef} ${remote}\n`;
  }
  
+-/** The remote sha the rich hook should compare against; a missing remote ref is the all-zero sha (a new branch). */
+-export function remoteShaFor({ worktree, target, env = process.env }) {
 +/** The commit a push will actually publish for `source`; null when it cannot be resolved. */
 +export function sourceCommitFor({ worktree, source, env = process.env }) {
-+  try {
+   try {
+-    const out = execFileSync("git", ["-C", worktree, "rev-parse", "--verify", "--quiet", `refs/remotes/origin/${target.replace(/^refs\/heads\//, "")}`], {
 +    const out = execFileSync("git", ["-C", worktree, "rev-parse", "--verify", "--quiet", `${source}^{commit}`], {
-+      encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "ignore"], env,
+       encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "ignore"], env,
+     }).trim();
+     return SHA_RE.test(out) ? out : null;
+   } catch { return null; }
+ }
+ 
++/**
++ * The real remote sha the rich hook should compare against, read at push time with `git ls-remote` (#190).
++ * A missing remote ref is the all-zero sha (a new branch). An unreachable remote throws: the caller fails closed
++ * instead of treating the push as a first push and skipping the rewrite guard. Reading `refs/remotes/origin/main`
++ * in the shared merge worktree was wrong because that tracking ref can be stale or moved by another worktree.
++ */
++export function remoteShaFor({ worktree, target, env = process.env }) {
++  const ref = target.startsWith("refs/") ? target : `refs/heads/${target}`;
++  let out;
++  try {
++    out = execFileSync("git", ["-C", worktree, "ls-remote", "--refs", "origin", ref], {
++      encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"], env,
 +    }).trim();
-+    return SHA_RE.test(out) ? out : null;
++  } catch (error) {
++    const detail = String(error?.stderr ?? error?.message ?? error).trim().split("\n")[0].slice(0, 200);
++    throw new Error(`remoteShaFor: git ls-remote origin ${ref} failed — ${detail || "unreachable"}`);
++  }
++  if (!out) return null;
++  const line = out.split("\n").map((l) => l.trim()).find(Boolean) ?? "";
++  const [sha, name] = line.split(/\s+/);
++  if (!SHA_RE.test(sha ?? "") || name !== ref) {
++    throw new Error(`remoteShaFor: unexpected ls-remote output for ${ref}: ${line.slice(0, 200)}`);
++  }
++  return sha;
++}
++
++/** The durable refusal log: the owning checkout's state file, never a lane worktree's. */
++export const PRE_PUSH_REFUSAL_REL = "docs/state/pre-push-refusals.jsonl";
++export function prePushRefusalLogPath(root, env = process.env) {
++  if (env.PRE_PUSH_REFUSAL_LOG) return env.PRE_PUSH_REFUSAL_LOG;
++  return join(mainCheckout(root), PRE_PUSH_REFUSAL_REL);
++}
++
++/** Append one refusal line with the exact ref line and local/remote SHAs; best effort, never masks the refusal. */
++export function recordPrePushRefusal({ root, entry, env = process.env }) {
++  try {
++    const path = prePushRefusalLogPath(root, env);
++    mkdirSync(dirname(path), { recursive: true });
++    appendFileSync(path, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`);
++    return path;
 +  } catch { return null; }
 +}
 +
- /** The remote sha the rich hook should compare against; a missing remote ref is the all-zero sha (a new branch). */
- export function remoteShaFor({ worktree, target, env = process.env }) {
-   try {
-@@ -126,6 +136,20 @@ export function pushRef({
+ /**
+  * Run the root-owned copy of the paystage pre-push hook as the current user (`dsh`), with the ref lines the push
+  * will carry. Returns the spawn result; a non-zero status refuses the push.
+@@ -126,15 +170,49 @@ export function pushRef({
      return { status: 2, stdout: "", stderr: "pushRef: refusing to run as root — the push helper and its pre-push checks must run as dsh (only git push runs as paystage-push)\n" };
    }
  
@@ -187,12 +256,52 @@ index 63860c959..3613c29aa 100644
 +  }
 +
    if (repo === "paystage") {
++    let remoteSha;
++    try {
++      remoteSha = remoteShaFor({ worktree, target, env });
++    } catch (error) {
++      return {
++        status: 2,
++        stdout: "",
++        stderr: `pushRef: cannot read the real remote sha for ${target} — refusing to push without the rewrite check (${String(error?.message ?? error).slice(0, 240)})\n`,
++      };
++    }
++    const refLine = prePushRefLines({ localRef: source, expect, remoteRef: target, remoteSha }).trim();
      const hook = runPaystagePrePushHook({
-       worktree, localRef: source, remoteRef: target, expect, remoteSha: remoteShaFor({ worktree, target, env }), env,
+-      worktree, localRef: source, remoteRef: target, expect, remoteSha: remoteShaFor({ worktree, target, env }), env,
++      worktree, localRef: source, remoteRef: target, expect, remoteSha, env,
+     });
+     if (hook.status !== 0) {
++      const localSha = String(expect);
++      const remoteShaText = SHA_RE.test(String(remoteSha ?? "")) ? String(remoteSha) : "0".repeat(40);
++      recordPrePushRefusal({
++        root: worktree, env,
++        entry: {
++          repo, worktree, localRef: source, localSha, remoteRef: target, remoteSha: remoteShaText,
++          refLine, hookStatus: hook.status ?? 1, stderr: String(hook.stderr ?? "").trim().slice(0, 500),
++        },
++      });
+       return {
+         status: hook.status ?? 1,
+         stdout: hook.stdout ?? "",
+-        stderr: `${hook.stderr ?? ""}paystage pre-push checks failed — push refused before the push identity was invoked\n`,
++        stderr: `${hook.stderr ?? ""}pushRef: pre-push refused ref line "${refLine}" (local ${localSha}, remote ${remoteShaText})\npaystage pre-push checks failed — push refused before the push identity was invoked\n`,
+       };
+     }
+     try {
 diff --git a/bin/option1-gate-fix.test.mjs b/bin/option1-gate-fix.test.mjs
-index 4cc95d48c..2cb95c7be 100644
+index 4cc95d48c..9fd46a0e8 100644
 --- a/bin/option1-gate-fix.test.mjs
 +++ b/bin/option1-gate-fix.test.mjs
+@@ -24,7 +24,7 @@ import {
+   recordedPrePushHookStatus,
+ } from "../bin/lib/pre-push-ci.mjs";
+ import {
+-  buildPushInvocation, helperIdentityRefusal, prePushRefLines, pushIdentityEnabled, pushRef,
++  buildPushInvocation, helperIdentityRefusal, prePushRefLines, pushIdentityEnabled, pushRef, remoteShaFor,
+ } from "../bin/lib/push-identity.mjs";
+ 
+ const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 @@ -220,6 +220,23 @@ test("unit: push identity is off until the root-owned marker exists; env overrid
    assert.equal(pushIdentityEnabled({ env: { PAYSTAGE_PUSH_ENABLED_MARKER: "/nonexistent/marker" } }), false);
  });
@@ -217,6 +326,94 @@ index 4cc95d48c..2cb95c7be 100644
  test("unit: the paystage rich-hook verdict is separate from the CI gate and exact-commit only", () => {
    const base = scratch("gatefix-verdict");
    try {
+@@ -241,6 +258,75 @@ test("unit: pre-push ref lines have git's shape and a new branch uses the all-ze
+   );
+ });
+ 
++test("unit: remoteShaFor reads the real remote sha via git ls-remote, not a stale tracking ref (#190)", () => {
++  const base = scratch("gatefix-remote-sha");
++  try {
++    const fx = makeRepo(base, "ops");
++    // A second clone advances origin/main; fx.dir's refs/remotes/origin/main stays stale.
++    const other = join(base, "other");
++    git(base, ["clone", "-q", fx.origin, other]);
++    git(other, ["config", "user.email", "fixture@example.invalid"]);
++    git(other, ["config", "user.name", "fixture"]);
++    writeFileSync(join(other, "advance.txt"), "advance\n");
++    git(other, ["add", "-A"]);
++    git(other, ["commit", "-q", "-m", "advance main"]);
++    git(other, ["push", "-q", "origin", "main"]);
++    const realMain = git(other, ["rev-parse", "HEAD"]);
++    const staleMain = git(fx.dir, ["rev-parse", "refs/remotes/origin/main"]);
++    assert.notEqual(staleMain, realMain, "the fixture tracking ref must be stale");
++    assert.equal(remoteShaFor({ worktree: fx.dir, target: "refs/heads/main" }), realMain);
++    assert.equal(remoteShaFor({ worktree: fx.dir, target: "refs/heads/lane/absent" }), null, "a missing remote ref is a new branch");
++    git(fx.dir, ["remote", "set-url", "origin", join(base, "does-not-exist.git")]);
++    assert.throws(() => remoteShaFor({ worktree: fx.dir, target: "refs/heads/main" }), /ls-remote/);
++  } finally { cleanup(base); }
++});
++
++test("unit: pushRef fails closed when the real remote sha cannot be read (#190)", () => {
++  const base = scratch("gatefix-remote-fail");
++  try {
++    const fx = makeRepo(base, "paystage");
++    git(fx.dir, ["remote", "set-url", "origin", join(base, "does-not-exist.git")]);
++    const r = pushRef({
++      repo: "paystage", worktree: fx.dir, source: "refs/heads/lane/test", target: "refs/heads/lane/test", expect: fx.sha,
++      branch: "lane/test", directArgs: ["push", "origin", "lane/test:lane/test"],
++      env: { ...process.env, PAYSTAGE_PUSH_AS: "1", PAYSTAGE_PRE_PUSH_HOOK: join(base, "must-not-run") },
++    });
++    assert.notEqual(r.status, 0);
++    assert.match(`${r.stdout}${r.stderr}`, /cannot read the real remote sha/);
++  } finally { cleanup(base); }
++});
++
++test("unit: a rich-hook refusal logs the exact ref line and local/remote SHAs (#190)", () => {
++  const base = scratch("gatefix-refusal-log");
++  try {
++    const fx = makeRepo(base, "paystage");
++    git(fx.dir, ["push", "-q", "origin", "lane/test"]);
++    const oldRemote = fx.sha;
++    writeFileSync(join(fx.dir, "next.txt"), "next\n");
++    git(fx.dir, ["add", "-A"]);
++    git(fx.dir, ["commit", "-q", "-m", "next"]);
++    const local = git(fx.dir, ["rev-parse", "HEAD"]);
++    const hook = join(base, "failing-hook.sh");
++    writeFileSync(hook, "#!/usr/bin/env bash\necho 'pre-push: fixture refusal' >&2\nexit 1\n");
++    chmodSync(hook, 0o755);
++    const log = join(base, "pre-push-refusals.jsonl");
++    const r = pushRef({
++      repo: "paystage", worktree: fx.dir, source: "refs/heads/lane/test", target: "refs/heads/lane/test", expect: local,
++      branch: "lane/test", directArgs: ["push", "origin", "lane/test:lane/test"],
++      env: { ...process.env, PAYSTAGE_PUSH_AS: "1", PAYSTAGE_PRE_PUSH_HOOK: hook, PRE_PUSH_REFUSAL_LOG: log },
++    });
++    assert.notEqual(r.status, 0);
++    const refLine = `refs/heads/lane/test ${local} refs/heads/lane/test ${oldRemote}`;
++    assert.match(`${r.stdout}${r.stderr}`, new RegExp(refLine));
++    assert.match(`${r.stdout}${r.stderr}`, new RegExp(`local ${local}, remote ${oldRemote}`));
++    const entry = JSON.parse(readFileSync(log, "utf8").trim().split("\n").pop());
++    assert.equal(entry.refLine, refLine);
++    assert.equal(entry.localSha, local);
++    assert.equal(entry.remoteSha, oldRemote);
++    assert.equal(entry.hookStatus, 1);
++  } finally { cleanup(base); }
++});
++
+ test("gate: a branch check that tries to read the simulated token runs as dsh and cannot read it", integrationOpts, () => {
+   const base = scratch("gatefix-token");
+   const fakeDir = "/home/paystage-push/.gate-fix-fixture";
+diff --git a/security/paystage-push/hooks/paystage-pre-push b/security/paystage-push/hooks/paystage-pre-push
+index 9cbf2e7ae..1f9f84736 100755
+--- a/security/paystage-push/hooks/paystage-pre-push
++++ b/security/paystage-push/hooks/paystage-pre-push
+@@ -46,6 +46,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
+   [ "$remote_sha" = "0000000000000000000000000000000000000000" ] && continue      # first push, nothing to lose
+   if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+     note "this push would rewrite $protected (the remote commit is not an ancestor) — refusing"
++    note "  ref line: $local_ref $local_sha $remote_ref $remote_sha (local $local_sha, remote $remote_sha)"
+     note "  if that is intended, push with --no-verify and say why in the commit that replaces it"
+     exit 1
+   fi
 -- 
 2.53.0
 
