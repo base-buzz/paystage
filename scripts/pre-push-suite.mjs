@@ -380,9 +380,16 @@ if (!BASE) note("dependency scoring skipped (no diff base — no added dependenc
 if (DEP_STEPS.length === 0 && BASE) note("dependency scoring: no dependency added by this push");
 
 if (SEQUENTIAL) {
-  // The pre-2026-12-31 order, one step at a time.
-  for (const entry of CHEAP_REST) await runOne(entry, { parallel: false });
-  for (const entry of SUITE_ALL) if (entry.run === true) await runOne(entry, { parallel: false });
+  // The pre-2026-12-31 order, one step at a time: the cheap guards, the suite, the three checks the old
+  // hook ran after it (openapi, security, agent-discovery), then dependency scoring, typecheck and wrangler.
+  const LAST_AFTER_SUITE = new Set(["openapi", "security", "agent-discovery"]);
+  const beforeSuite = CHEAP_REST.filter((entry) => !LAST_AFTER_SUITE.has(entry.id));
+  const afterSuite = CHEAP_REST.filter((entry) => LAST_AFTER_SUITE.has(entry.id));
+  for (const entry of beforeSuite) await runOne(entry, { parallel: false });
+  for (const entry of SUITE_ALL.filter((candidate) => ["ci-local", "typecheck", "wrangler"].includes(candidate.id))) {
+    if (entry.run === true) await runOne(entry, { parallel: false });
+  }
+  for (const entry of afterSuite) await runOne(entry, { parallel: false });
   for (const entry of DEP_STEPS) await runOne(entry, { parallel: false });
 } else {
   await runPool([...CHEAP_REST, ...SUITE_ALL.filter((entry) => entry.run === true), ...DEP_STEPS]);
