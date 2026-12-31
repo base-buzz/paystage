@@ -1,0 +1,22 @@
+{
+ "id": "ebrp-tax-roll",
+ "status": "skipped",
+ "dataset_url": "https://data.brla.gov/d/myfc-nh6n",
+ "metadata_url": "https://data.brla.gov/api/views/myfc-nh6n.json",
+ "metadata_http_status": 200,
+ "metadata_retrieved_at_utc": "2026-12-29T23:57:42Z",
+ "metadata_bytes": 52418,
+ "metadata_sha256": "9960e795ca0ed74262d619fb8c0e9c36f6f10c26a0b6a2958964906cfb46b72a",
+ "metadata_name": "EBRP Tax Roll",
+ "metadata_license": {
+  "name": "Public Domain"
+ },
+ "metadata_attribution": "East Baton Rouge Parish Assessor's Office",
+ "terms_url": "https://data.brla.gov/terms-of-service",
+ "terms_file": "terms/brla-terms-of-service.html",
+ "terms_sha256": "92b807032e8d257f2395867bf3349343cbd4d6d8d6730be277f481e40303a122",
+ "terms_quote": "You are granted a limited, non-sublicensable license to access and use the Site and electronically copy, (except where prohibited without a license) and print to hard copy portions of the Site Materials for your informational, non-commercial and personal use only.",
+ "terms_quote_2": "Such license is subject to these Terms of Service and does not include: (a) any resale or commercial use of the Site or the Site Materials therein; (b) the distribution, public performance or public display of any Site Materials, (d) modifying or otherwise making any derivative uses of the Site and the Site Materials, or any portion thereof, except as expressly permitted on the Site; (e) use of any data mining, robots or similar data gathering or extraction methods; (f) downloading (other than the page caching) of any portion of the Site, the Site Materials or any information contained therein, except as expressly permitted on the Site; or (g) any use of the Site or the Site Materials other than for its intended purpose.",
+ "terms_date_read": "2026-12-30 NZDT (2026-12-29 ~23:50-23:59 UTC)",
+ "reason_skipped": "Terms of Service forbid automated access/data mining/robots and commercial use/redistribution; Socrata metadata license says Public Domain (conflict). No sample staged."
+}

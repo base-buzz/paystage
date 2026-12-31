@@ -4,6 +4,7 @@
  * Routes (all JSON over HTTPS):
  *   GET  /health                                  — liveness and configuration booleans (never a secret value)
  *   GET  /.well-known/recordseal-receipt-key.json — public JWKS for Ed25519 receipt verification
+ *   GET  /v1/catalog                              — public catalogue manifest rows, paginated, no auth
  *   POST /v1/keys/trial                           — issue a trial API key (50 credits, no card)
  *   GET  /v1/credits/balance                      — read this key's credit balance and ledger
  *   POST /v1/credits/checkout                     — create a Stripe prepaid USD credit checkout session
@@ -23,8 +24,10 @@
 
 import { contractSummary, ENTITY_TYPES, SOURCE_CLASSES, validateAnswer } from "./schema.js";
 import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
+import { handleCatalog } from "./routes/catalog.js";
 import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST, readBalance } from "./keys.js";
 import { checkLicences, createLicenceStore } from "./licence.js";
+import { checkTrialRateLimit, TrialRateLimiter } from "./rate-limit.js";
 import { JWKS_PATH, RECEIPT_KID_DEFAULT, publishedJwks, signingKeyFromEnv } from "./signing.js";
 import { synthesizeEntityAnswer, toReceiptSource } from "./synthesis.js";
 import {
@@ -158,7 +161,23 @@ async function handleTrialKey(request, env) {
   if (!env?.RECORDSEAL_KEYS) {
     return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
   }
-  const { key, record } = await mintTrialKey({ useCase: useCase ?? null });
+  const now = typeof env?.RECORDSEAL_TRIAL_NOW === "function" ? env.RECORDSEAL_TRIAL_NOW() : new Date();
+  const quota = await checkTrialRateLimit(request, env, { now });
+  if (!quota.ok) {
+    return error(
+      429,
+      "rate_limited",
+      quota.message,
+      {
+        scope: quota.scope,
+        limit: quota.limit,
+        retry_after_seconds: quota.retry_after_seconds,
+        retry_at: quota.retry_at,
+      },
+      { "retry-after": String(quota.retry_after_seconds) },
+    );
+  }
+  const { key, record } = await mintTrialKey({ useCase: useCase ?? null, now });
   await createKeyStore(env.RECORDSEAL_KEYS).put(record);
   return json(201, {
     api_key: key,
@@ -429,7 +448,7 @@ async function handleQueryEntity(request, env) {
   return json(200, response);
 }
 
-export { KeyStore };
+export { KeyStore, TrialRateLimiter };
 
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -448,6 +467,8 @@ export async function handle(request, env) {
       request.method === "GET"
         ? await handleJwks(env)
         : error(405, "method_not_allowed", `Use GET ${JWKS_PATH}.`, {}, { allow: "GET" });
+  } else if (path === "/v1/catalog") {
+    response = request.method === "GET" ? handleCatalog(request) : error(405, "method_not_allowed", "Use GET /v1/catalog.", {}, { allow: "GET" });
   } else if (path === "/v1/keys/trial") {
     response = request.method === "POST" ? await handleTrialKey(request, env) : error(405, "method_not_allowed", "Use POST /v1/keys/trial.", {}, { allow: "POST" });
   } else if (path === "/v1/credits/balance") {
@@ -461,7 +482,7 @@ export async function handle(request, env) {
   } else if (["/", "/v1", "/v1/", "/openapi.json", "/llms.txt"].includes(path)) {
     response = error(404, "not_found", "See GET /health for the implemented routes and the contract.");
   } else {
-    response = error(404, "not_found", `Unknown route. Implemented: GET /health, GET ${JWKS_PATH}, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.`);
+    response = error(404, "not_found", `Unknown route. Implemented: GET /health, GET ${JWKS_PATH}, GET /v1/catalog, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.`);
   }
 
   for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);

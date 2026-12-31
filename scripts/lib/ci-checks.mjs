@@ -6,7 +6,7 @@
  * `scripts/run-ci-checks.mjs`. The parity guard in `scripts/check-ci-parity.mjs` proves that every
  * workflow check is runnable locally and every local-only check carries a documented reason.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -263,4 +263,52 @@ export function spawnCheck(root, check, { timeout = 900_000 } = {}) {
     return { status: 2, output: `${result.error.message ?? result.error}`, signal: result.signal ?? null };
   }
   return { status: result.status ?? 1, output: `${result.stdout ?? ""}${result.stderr ?? ""}`, signal: result.signal ?? null };
+}
+
+/**
+ * **A concurrent runner for the shared check list (2026-12-31).** `spawnCheck` blocks, so a 178-check list ran
+ * one check at a time; on a 36-thread box that is how a one-commit push reached 861 s. This is the same check,
+ * the same shell and the same cwd — only the waiting is concurrent.
+ */
+export function spawnCheckAsync(root, check, { timeout = 900_000, env = process.env } = {}) {
+  return new Promise((resolveRun) => {
+    const cwd = resolve(root, check.cwd);
+    const started = process.hrtime.bigint();
+    let settled = false;
+    let output = "";
+    const child = spawn("sh", ["-c", check.run], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* already gone */ } }, timeout);
+    child.stdout?.on("data", (chunk) => { output += chunk; });
+    child.stderr?.on("data", (chunk) => { output += chunk; });
+    const finish = (status, signal, extra = "") => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolveRun({ status, signal: signal ?? null, output: `${output}${extra}`, ms: Number(process.hrtime.bigint() - started) / 1e6 });
+    };
+    child.on("error", (error) => finish(2, error.signal ?? null, `${error.message ?? error}`));
+    child.on("close", (code, signal) => finish(code, signal));
+  });
+}
+
+/**
+ * Give the test runner its workers explicitly (`vitest --maxWorkers`). Vitest otherwise derives its worker
+ * count from `os.cpus()` — which is the host's 36 threads inside a container — so the suite either starves or
+ * is killed for memory while a build runs beside it. Only commands that actually invoke vitest are touched;
+ * a root `npm run test` chain is left alone because an appended flag would land on whichever workspace npm
+ * forwards it to.
+ */
+export function withVitestWorkers(command, cwd, workers) {
+  const n = Number(workers);
+  if (!Number.isFinite(n) || n < 1) return command;
+  const text = String(command);
+  if (text.includes("--maxWorkers")) return text;
+  const dir = String(cwd ?? ".");
+  if (/^npx (?:-y )?vitest(?: run)?$/.test(text) || /^vitest(?: run)?$/.test(text)) {
+    return `${text} --maxWorkers=${Math.floor(n)}`;
+  }
+  if ((dir === "apps/console" || dir === "apps/hosted") && /^(npm|pnpm|yarn) (?:run )?test$/.test(text.trim())) {
+    return `${text} -- --maxWorkers=${Math.floor(n)}`;
+  }
+  return text;
 }

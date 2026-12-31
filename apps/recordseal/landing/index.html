@@ -117,7 +117,7 @@
     <section id="hero" class="relative overflow-hidden border-b border-line/70">
       <div class="hairline-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
       <div class="relative mx-auto grid max-w-7xl items-start gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.06fr_.94fr] lg:gap-14 lg:py-24">
-        <div>
+        <div class="min-w-0">
           <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-300">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,.9)]"></span>
             AUTONOMOUS DATA SYNTHESIS FOR AI AGENTS
@@ -154,7 +154,7 @@
           </p>
         </div>
 
-        <aside class="relative" aria-label="Illustrative RecordSeal synthesis preview">
+        <aside class="relative min-w-0" aria-label="Illustrative RecordSeal synthesis preview">
           <div class="absolute -inset-4 -z-10 rounded-[28px] bg-emerald-400/[0.05] blur-2xl" aria-hidden="true"></div>
           <div class="overflow-hidden rounded-2xl border border-line bg-[#0B1220] shadow-seal">
             <div class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
@@ -321,7 +321,7 @@
     <section id="api" class="border-b border-line/70">
       <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <div class="grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:gap-14">
-          <div>
+          <div class="min-w-0">
             <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Build against it</p>
             <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">API &amp; MCP</h2>
             <p class="mt-4 text-sm leading-6 text-slate-400">The v1.4 API has four endpoints, a trial key and an MCP server that gives an agent the same graph directly. Billing is planned as prepaid USD credit via Stripe. The API is live; email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="mailto:dave@recordseal.app">dave@recordseal.app</a> for evaluation access.</p>
@@ -352,7 +352,7 @@
             <span class="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em]">Planned</span>
             Planned v1.4 endpoints — not yet available. Paths, credits and behavior describe the planned contract.
           </p>
-          <div class="grid gap-3 sm:grid-cols-2">
+          <div class="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
             <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
               <div class="flex items-center justify-between gap-3">
                 <span class="rounded-md border border-emerald-400/20 bg-emerald-400/[0.06] px-2 py-0.5 font-mono text-[10px] text-emerald-300">POST</span>
@@ -459,12 +459,12 @@
     <section id="compliance" class="border-b border-line/70">
       <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <div class="grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:gap-14">
-          <div>
+          <div class="min-w-0">
             <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">Boundaries</p>
-            <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">Data Governance, Provenance &amp; Legal Safe Harbor</h2>
+            <h2 class="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">Data Governance, Provenance &amp; Use Boundaries</h2>
             <p class="mt-4 text-sm leading-6 text-slate-400">Public records are not a licence to profile people. RecordSeal is built for commercial and operational research, with explicit constraints that travel with every answer.</p>
           </div>
-          <div class="grid gap-4">
+          <div class="grid gap-4 [&>*]:min-w-0">
             <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
               <h3 class="text-sm font-semibold text-white">Public-record sourcing</h3>
               <p class="mt-2 text-sm leading-6 text-slate-400">Sources are public government and municipal pages and bulk feeds. Workers fetch only publicly accessible pages, do not bypass logins, paywalls, CAPTCHAs or other access controls, back off on 429/403 responses and spread load across the swarm. Each source's terms are saved and recorded in the licence check that travels with the receipt.</p>
@@ -480,6 +480,7 @@
               </h3>
               <p class="mt-3 text-sm leading-6 text-slate-300">Strictly prohibited for tenant screening, employment background checks or personal credit underwriting. RecordSeal strips SSNs, driver numbers and sealed records, and DPPA-protected lookups are out of scope.</p>
               <p class="mt-3 text-xs leading-5 text-slate-500">Built for commercial real estate underwriting, legal research, insurance risk and logistics intelligence.</p>
+              <p class="mt-3 text-xs leading-5 text-slate-500">RecordSeal is not legal, financial, tax, insurance or underwriting advice, and it does not warrant that any record is accurate, complete or current. <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4 transition hover:text-white" href="/compliance">Read the FCRA/DPPA compliance pack</a>.</p>
             </article>
           </div>
         </div>
@@ -502,9 +503,10 @@
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-slate-400">
         <a class="transition hover:text-cyan-200" href="/llms.txt">llms.txt</a>
+        <a class="transition hover:text-cyan-200" href="/compliance">Compliance</a>
         <button type="button" class="transition hover:text-cyan-200" data-modal-open="modal-api">API Specification</button>
-        <button type="button" class="transition hover:text-cyan-200" data-modal-open="modal-terms">Terms of Service</button>
-        <button type="button" class="transition hover:text-cyan-200" data-modal-open="modal-privacy">Privacy Policy</button>
+        <a class="transition hover:text-cyan-200" href="/terms">Terms of Service</a>
+        <a class="transition hover:text-cyan-200" href="/privacy">Privacy Policy</a>
       </div>
     </div>
     <p class="mt-8 font-mono text-[10px] text-slate-600">© 2026 RecordSeal Limited · RecordSeal v1.4 · trial available · sample response is illustrative</p>
@@ -551,52 +553,6 @@
         </div>
       </div>
       <p class="mt-4 text-[11px] leading-5 text-slate-600">This is the v1.4 contract. The API is live at api.recordseal.app; /v1/catalog is in preparation; endpoint availability follows the launch schedule.</p>
-    </div>
-  </div>
-
-  <!-- Terms modal -->
-  <div id="modal-terms" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-terms-title">
-    <div class="modal-backdrop absolute inset-0" data-modal-close></div>
-    <div class="relative max-h-[88vh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-[#0B1220] p-5 shadow-2xl sm:p-7">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Legal</p>
-          <h2 id="modal-terms-title" class="mt-2 text-xl font-semibold tracking-tight text-white">Terms of Service</h2>
-        </div>
-        <button type="button" class="rounded-lg border border-line px-2 py-1 text-xs text-slate-400 hover:text-white" data-modal-close aria-label="Close">Close</button>
-      </div>
-      <div class="mt-4 space-y-3 text-sm leading-6 text-slate-400">
-        <p>RecordSeal Limited (Auckland, New Zealand) is preparing the RecordSeal API and MCP server for evaluation and commercial use. By using a trial key or a paid key you agree to these terms.</p>
-        <p><strong class="text-slate-200">Credits.</strong> Credits are planned as prepaid in USD through Stripe and consumed per call as described in the API specification. Credits are non-refundable except where required by law.</p>
-        <p><strong class="text-slate-200">Prohibited use.</strong> You must not use RecordSeal for FCRA consumer reports, tenant screening, employment background checks or personal credit underwriting; for DPPA-protected lookups; or in any way that violates applicable law or the terms of a source.</p>
-        <p><strong class="text-slate-200">Public records and provenance.</strong> Answers are planned to be synthesized from public-record sources and to carry a provenance block. RecordSeal does not warrant that a source is complete or current; you must evaluate coverage and the receipt before relying on an answer.</p>
-        <p><strong class="text-slate-200">Evaluation access.</strong> Access may be limited, suspended or changed while the v1.4 launch is being prepared. We may suspend a key for abuse, legal risk or breach of these terms.</p>
-        <p><strong class="text-slate-200">Liability.</strong> The service is provided “as is” to the fullest extent permitted by law; RecordSeal is not liable for indirect or consequential loss. New Zealand law governs these terms.</p>
-        <p class="text-xs text-slate-600">Last updated 30 December 2026.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Privacy modal -->
-  <div id="modal-privacy" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-privacy-title">
-    <div class="modal-backdrop absolute inset-0" data-modal-close></div>
-    <div class="relative max-h-[88vh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-[#0B1220] p-5 shadow-2xl sm:p-7">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Legal</p>
-          <h2 id="modal-privacy-title" class="mt-2 text-xl font-semibold tracking-tight text-white">Privacy Policy</h2>
-        </div>
-        <button type="button" class="rounded-lg border border-line px-2 py-1 text-xs text-slate-400 hover:text-white" data-modal-close aria-label="Close">Close</button>
-      </div>
-      <div class="mt-4 space-y-3 text-sm leading-6 text-slate-400">
-        <p>RecordSeal Limited (Auckland, New Zealand) is responsible for the personal information used to operate RecordSeal.</p>
-        <p><strong class="text-slate-200">What we collect.</strong> Contact email, API key metadata, query and response logs, and billing events. Card payments are planned to be processed by Stripe; RecordSeal does not receive full card details.</p>
-        <p><strong class="text-slate-200">Why we use it.</strong> To operate and secure the API, authenticate keys, prevent abuse, meter credits, respond to support requests and improve entity resolution and answer quality.</p>
-        <p><strong class="text-slate-200">Public-record data.</strong> Source data is processed under the licence checks recorded for each source. Restricted personal identifiers — SSNs, driver numbers and sealed records — are planned to be stripped from answers; the service is not built for consumer screening.</p>
-        <p><strong class="text-slate-200">Sharing and location.</strong> We use service providers for cloud hosting, payments and email. Data may be processed in the United States and New Zealand. We do not sell personal information.</p>
-        <p><strong class="text-slate-200">Your choices.</strong> To request access, correction or deletion, email <a class="text-cyan-200 underline decoration-slate-700 underline-offset-4" href="mailto:dave@recordseal.app">dave@recordseal.app</a>.</p>
-        <p class="text-xs text-slate-600">Last updated 30 December 2026.</p>
-      </div>
     </div>
   </div>
 

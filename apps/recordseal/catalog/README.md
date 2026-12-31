@@ -11,6 +11,7 @@ row-count, fetch-date and snapshot-hash facts.
 | `catalogue.v1.schema.json` | JSON Schema (draft 2020-12) for a manifest row |
 | `check.mjs` | Schema check: validates `manifest.jsonl` against the JSON Schema, checks the SQL columns, uniqueness, and cross-checks the staging tree; `--db` also compares `recordseal.catalogue` |
 | `load.mjs` | Applies `001_catalogue.sql` and loads `manifest.jsonl` into `recordseal.catalogue` (idempotent truncate + insert in one transaction) |
+| `emit-api-catalog.mjs` | Writes the Worker-bundled mirror `../api/src/routes/catalog.manifest.json` served by `GET /v1/catalog`; run after editing `manifest.jsonl` |
 
 ## Fields
 
