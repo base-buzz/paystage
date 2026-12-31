@@ -148,3 +148,20 @@ Permission denied), and a paystage lane cannot push (rule 14). Applying the patc
 tree and running one auto-merge pass over a proposed paystage row (e.g. #77, currently `failed`
 after 2 bounces, or #2164 still `proposed`) is the remaining live step, owned by the push
 identity.
+
+## Update 2026-12-31 01:46Z — resumed lane re-verification
+
+- Lane branch `lane/190-recordseal-ops-auto-merge-pushes-to-paystage` at `78853743f` is still
+  **not on origin** (`git ls-remote origin refs/heads/lane/190-...` returned nothing), so
+  `lane-propose` cannot propose it yet; the push identity's `bin/push-lanes.mjs` sweep has not
+  run for this branch.
+- Ops `origin/main` is still `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228
+  still returns `landedSha: sha` and the patch is still not applied there (the tree remains
+  unwritable from this lane: `touch` → Permission denied).
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`f10c208f0`) and
+  re-verified: `auto-merge.test.mjs` 45/45 pass, `option1-gate-fix.test.mjs` 11 pass / 5 skipped,
+  `push-main.test.mjs` 9 pass / 1 skipped, `check-option1-gate-fix` PASS.
+- Store state at 01:46Z: #78 closed (merged `b18f48f05`), #77 and #2164 `failed` (attempt 2,
+  ci-failed on `check-claims.mjs`), #79 and #80 `taken` by the same session, #190 `taken`.
+  The live done-when (one real auto-merge merge+push of #77 or #78) still needs the patch
+  applied to the ops tree by the push identity and a fresh proposed paystage row.
