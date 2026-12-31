@@ -331,3 +331,26 @@ identity.
   in `loop.sessions`, so `loop-state tick`/`release` are refused (LO001) and only the lease holder can move #190 out of
   `taken`. The live done-when still requires the push identity to apply this patch to `/work/.wt/ops-run`, push this lane
   branch, refresh the stale measurements on main, and run one real auto-merge pass over a proposed paystage row.
+
+## Update 2026-12-31 09:24Z — resumed lane re-verification (attempt 1)
+
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`0027ff449`): `bin/auto-merge.test.mjs`
+  45 pass / 0 fail; `bin/option1-gate-fix.test.mjs` 11 pass / 0 fail / 5 skipped (sudo); `bin/push-main.test.mjs` 9 pass /
+  0 fail / 1 skipped (sudo); `node bin/check-option1-gate-fix.mjs` PASS; `node --check` both patched libs PASS. Only the
+  scratch clone's test `WORKTMP` was pointed inside the lane artefacts dir because the sandbox denies `/work/tmp`; that
+  edit is not part of the patch. Paystage `npm run typecheck` exit 0; `npm test` exit 0 (20 tests, 19 pass, 1 skipped,
+  0 fail) with `TMPDIR` inside lane artefacts.
+- Live state at 09:24Z unchanged: ops `origin/main` `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228 still
+  returns `landedSha: sha`; ops tree still unwritable from this lane (`touch` -> Permission denied); paystage `origin/main`
+  `b18f48f05`; this lane branch still not on origin (`git ls-remote origin refs/heads/lane/190-recordseal-ops-auto-merge-pushes-to-paystage`
+  empty), so `lane-propose` cannot propose it. `node scripts/check-claims.mjs` still exits 1 on main and this lane with the
+  same 2 stale measurements (`economics.gas.price.gwei`, `economics.eth.usd`, measured 2026-12-24 vs `refresh_days: 7`),
+  which also blocks auto-merge/#77/#79/#80.
+- `/work/.wt/automerge-paystage` is merge commit `848e39e1b` ("Merge commit '761efb85c07b' into HEAD"): HEAD contains
+  `origin/main` `b18f48f05` (merge-base exit 0) while the lane tip `761efb85c` does not (exit 1) — the same failing shape.
+  `bin/push-lanes.mjs` still slices the sorted local lane refs with `--limit=3`; this branch is at position 618 of 880, so
+  the sweep never reaches it.
+- Attempted the brief's fallback: `loop-state tick` refuses LO001 (this lane's `DSH_SESSION_ID` `session-4e9eed98-...` is
+  unregistered in `loop.sessions`) and `loop-state release` refuses exit 12 (no live lock holder). Row #190 stays `taken`
+  under `session-c9aec041-...` (lease 11:13Z); only the push identity can apply the patch to ops, push this branch, refresh
+  the stale measurements on main, and run one real auto-merge pass over a proposed paystage row.
