@@ -1,0 +1,436 @@
+From 134a20b9de00c4fc2b4a19f7a5006a3e506c73cd Mon Sep 17 00:00:00 2001
+From: lane <lane@example.invalid>
+Date: Thu, 31 Dec 2026 02:12:11 +0000
+Subject: [PATCH] lane-collect: resolve RecordSeal prose conflicts mechanically
+ and name dirty worktrees (#79)
+
+RecordSeal lanes kept bouncing needs-rebase on the same shared prose files
+(apps/recordseal/README.md, apps/recordseal/landing/llms.txt) and on a
+worktree that arrived with the legacy root RESULT.txt deleted, which made
+git refuse to start the rebase and was recorded as 'unmerged paths
+unreadable'.
+
+- lane-rebase: mechanicalResolution() keeps lane reports (--theirs) and
+  resolves RecordSeal prose/copy conflicts (apps/recordseal/**/*.md|txt|html)
+  in origin/main's favour (--ours); code/schema files (.js/.mjs/.json/.toml)
+  are never auto-resolved and still abort the lane.
+- lane-rebase: restore known runtime/report drift (RESULT.txt,
+  artefacts/RESULT.txt, PROVENANCE.md, docs/state/pre-push-ci-local.jsonl)
+  before rebasing, including on a branch already current with origin/main so
+  a deleted root RESULT.txt no longer blocks lane-propose; any other
+  uncommitted path returns status 'dirty' with the blocking paths named
+  instead of 'unmerged paths unreadable'.
+- lane-collect: record dirty worktrees with their own reason/kind and log
+  the mechanically resolved paths.
+- tests: 7 new lane-rebase fixtures (RecordSeal prose, code, mixed, dirty
+  runtime, dirty code, current-branch runtime drift, classification); 15
+  lane-rebase, 17 lane-collect and 4 lane-collect-final tests pass (36 total).
+
+AREA: bin/lib/lane-rebase.mjs, bin/lane-collect.mjs, bin/lane-rebase.test.mjs
+---
+ bin/lane-collect.mjs     |  16 ++--
+ bin/lane-rebase.test.mjs | 173 ++++++++++++++++++++++++++++++++++++++-
+ bin/lib/lane-rebase.mjs  | 113 ++++++++++++++++++++++---
+ 3 files changed, 282 insertions(+), 20 deletions(-)
+
+diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
+index 7f9b12546..64b2a1309 100644
+--- a/bin/lane-collect.mjs
++++ b/bin/lane-collect.mjs
+@@ -163,8 +163,8 @@ async function adoptLease(row, from, to) {
+  * made seven rows wait on someone to re-run the rebase and guess. The reason goes on the row itself (the next reader's
+  * first stop) and a `lane_collect` event keeps the machine-readable list. It never resolves the conflict.
+  */
+-async function recordNeedsRebase(row, { branch, files, sha }) {
+-  const reason = needsRebaseReason({ branch, files });
++async function recordNeedsRebase(row, { branch, files, sha, kind = null }) {
++  const reason = needsRebaseReason({ branch, files, kind });
+   const dsn = adminDsn();
+   if (!dsn) { console.log(`note   #${row} — needs-rebase not recorded (no admin DSN): ${reason}`); return; }
+   const client = connectPg(dsn);
+@@ -182,7 +182,7 @@ async function recordNeedsRebase(row, { branch, files, sha }) {
+     if (collector) {
+       await client.query(
+         `insert into loop.events (kind, outcome, row_id, session_id, reason, evidence) values ('lane_collect','needs_rebase',$1,$2,$3,$4::jsonb)`,
+-        [row, collector, reason, JSON.stringify({ row, branch, sha, files, outcome: "needs-rebase" })]);
++        [row, collector, reason, JSON.stringify({ row, branch, sha, files, ...(kind ? { kind } : {}), outcome: "needs-rebase" })]);
+     } else {
+       console.log(`note   #${row} — lane_collect event not written (no collector session); the reason is on the row`);
+     }
+@@ -425,9 +425,13 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+         log: (m) => console.log(`${m} (#${row})`),
+       });
+       rebased = result.status === "rebased";
+-      if (result.status === "conflict") {
+-        await recordNeedsRebase(row, { branch, files: result.files, sha: git(worktree, ["rev-parse", "HEAD"]) });
+-        console.log(`FAIL   #${row} — ${needsRebaseReason({ branch, files: result.files })}`);
++      if (rebased && result.resolved?.length) {
++        console.log(`note   #${row} — resolved mechanically: ${result.resolved.join(", ")}`);
++      }
++      if (result.status === "conflict" || result.status === "dirty") {
++        const kind = result.status === "dirty" ? "dirty" : null;
++        await recordNeedsRebase(row, { branch, files: result.files, sha: git(worktree, ["rev-parse", "HEAD"]), kind });
++        console.log(`FAIL   #${row} — ${needsRebaseReason({ branch, files: result.files, kind })}`);
+         summary.failed++; canProceed = false;
+       }
+     } catch (e) {
+diff --git a/bin/lane-rebase.test.mjs b/bin/lane-rebase.test.mjs
+index 28d04048d..93618d175 100755
+--- a/bin/lane-rebase.test.mjs
++++ b/bin/lane-rebase.test.mjs
+@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
+ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+-import { needsRebaseReason, parseUnmergedPaths, rebaseOntoMain } from "./lib/lane-rebase.mjs";
++import { isRuntimeDriftPath, mechanicalResolution, needsRebaseReason, parseUnmergedPaths, rebaseOntoMain } from "./lib/lane-rebase.mjs";
+ 
+ const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+ 
+@@ -205,3 +205,174 @@ test("unmerged paths parse one per line, and the reason never comes back empty",
+   assert.deepEqual(parseUnmergedPaths("a.css\nb.ts\n\n"), ["a.css", "b.ts"]);
+   assert.match(needsRebaseReason({ branch: "lane/x", files: [] }), /unmerged paths unreadable/);
+ });
++
++
++/* ── #79: RecordSeal prose conflicts resolve mechanically; code conflicts stay real; dirty worktrees are named ── */
++
++test("mechanicalResolution classifies lane reports, RecordSeal prose and real code", () => {
++  for (const p of ["RESULT.txt", "artefacts/RESULT.txt"]) assert.equal(mechanicalResolution(p), "lane", p);
++  for (const p of [
++    "apps/recordseal/README.md",
++    "apps/recordseal/api/README.md",
++    "apps/recordseal/landing/llms.txt",
++    "apps/recordseal/landing/index.html",
++    "apps/recordseal/mcp/README.md",
++  ]) assert.equal(mechanicalResolution(p), "main", p);
++  for (const p of [
++    "apps/recordseal/api/src/index.js",
++    "apps/recordseal/api/src/keys.js",
++    "apps/recordseal/api/schema/answer.v1.schema.json",
++    "apps/recordseal/api/wrangler.toml",
++    "board-site.css",
++  ]) assert.equal(mechanicalResolution(p), null, p);
++  for (const p of ["RESULT.txt", "artefacts/RESULT.txt", "PROVENANCE.md", "docs/state/pre-push-ci-local.jsonl"]) {
++    assert.equal(isRuntimeDriftPath(p), true, p);
++  }
++  for (const p of ["apps/recordseal/README.md", "board-site.css", "bin/lane-collect.mjs"]) {
++    assert.equal(isRuntimeDriftPath(p), false, p);
++  }
++});
++
++test("a RecordSeal README/llms.txt conflict resolves in origin/main's favour while the lane's code lands (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  mkdirSync(join(work, "apps/recordseal/landing"), { recursive: true });
++  mkdirSync(join(work, "apps/recordseal/api/src"), { recursive: true });
++  writeFileSync(join(work, "apps/recordseal/README.md"), "base readme\n");
++  writeFileSync(join(work, "apps/recordseal/landing/llms.txt"), "base llms\n");
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "export const base = 1;\n");
++  git(work, ["add", "-A"]);
++  git(work, ["commit", "-q", "-m", "base recordseal docs"]);
++  git(work, ["push", "-q", "origin", "main"]);
++
++  git(work, ["checkout", "-q", "-b", "lane-recordseal", "main"]);
++  writeFileSync(join(work, "apps/recordseal/README.md"), "lane readme\n");
++  writeFileSync(join(work, "apps/recordseal/landing/llms.txt"), "lane llms\n");
++  writeFileSync(join(work, "apps/recordseal/api/src/synthesis.js"), "export const synthesis = 1;\n");
++  git(work, ["add", "-A"]);
++  git(work, ["commit", "-q", "-m", "lane: recordseal feature and prose"]);
++
++  git(work, ["checkout", "-q", "main"]);
++  writeFileSync(join(work, "apps/recordseal/README.md"), "main readme\n");
++  writeFileSync(join(work, "apps/recordseal/landing/llms.txt"), "main llms\n");
++  git(work, ["commit", "-q", "-am", "main: newer shared prose"]);
++  git(work, ["push", "-q", "origin", "main"]);
++  git(work, ["checkout", "-q", "lane-recordseal"]);
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args) });
++  assert.equal(r.status, "rebased");
++  assert.deepEqual(r.resolved.sort(), ["apps/recordseal/README.md", "apps/recordseal/landing/llms.txt"]);
++  assert.equal(readFileSync(join(work, "apps/recordseal/README.md"), "utf8"), "main readme\n");
++  assert.equal(readFileSync(join(work, "apps/recordseal/landing/llms.txt"), "utf8"), "main llms\n");
++  assert.equal(readFileSync(join(work, "apps/recordseal/api/src/synthesis.js"), "utf8"), "export const synthesis = 1;\n");
++  assert.doesNotThrow(() => git(work, ["merge-base", "--is-ancestor", "origin/main", "HEAD"]));
++  assert.equal(git(work, ["status", "--porcelain"]), "");
++});
++
++test("a RecordSeal code conflict is still left for a retry lane (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  mkdirSync(join(work, "apps/recordseal/api/src"), { recursive: true });
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "base\n");
++  git(work, ["add", "-A"]);
++  git(work, ["commit", "-q", "-m", "base api"]);
++  git(work, ["push", "-q", "origin", "main"]);
++
++  git(work, ["checkout", "-q", "-b", "lane-api-conflict", "main"]);
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "lane\n");
++  git(work, ["commit", "-q", "-am", "lane: api change"]);
++
++  git(work, ["checkout", "-q", "main"]);
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "main\n");
++  git(work, ["commit", "-q", "-am", "main: api change"]);
++  git(work, ["push", "-q", "origin", "main"]);
++  git(work, ["checkout", "-q", "lane-api-conflict"]);
++  const before = git(work, ["rev-parse", "HEAD"]);
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args) });
++  assert.equal(r.status, "conflict");
++  assert.deepEqual(r.files, ["apps/recordseal/api/src/index.js"]);
++  assert.equal(git(work, ["rev-parse", "HEAD"]), before);
++  assert.equal(git(work, ["status", "--porcelain"]), "");
++});
++
++test("a RecordSeal prose conflict beside a code conflict is not partially resolved (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  mkdirSync(join(work, "apps/recordseal/api/src"), { recursive: true });
++  writeFileSync(join(work, "apps/recordseal/README.md"), "base readme\n");
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "base\n");
++  git(work, ["add", "-A"]);
++  git(work, ["commit", "-q", "-m", "base recordseal"]);
++  git(work, ["push", "-q", "origin", "main"]);
++
++  git(work, ["checkout", "-q", "-b", "lane-mixed", "main"]);
++  writeFileSync(join(work, "apps/recordseal/README.md"), "lane readme\n");
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "lane\n");
++  git(work, ["commit", "-q", "-am", "lane: docs and code"]);
++
++  git(work, ["checkout", "-q", "main"]);
++  writeFileSync(join(work, "apps/recordseal/README.md"), "main readme\n");
++  writeFileSync(join(work, "apps/recordseal/api/src/index.js"), "main\n");
++  git(work, ["commit", "-q", "-am", "main: docs and code"]);
++  git(work, ["push", "-q", "origin", "main"]);
++  git(work, ["checkout", "-q", "lane-mixed"]);
++  const before = git(work, ["rev-parse", "HEAD"]);
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args) });
++  assert.equal(r.status, "conflict");
++  assert.deepEqual(r.files.sort(), ["apps/recordseal/README.md", "apps/recordseal/api/src/index.js"]);
++  assert.equal(git(work, ["rev-parse", "HEAD"]), before);
++  assert.equal(readFileSync(join(work, "apps/recordseal/README.md"), "utf8"), "lane readme\n", "no partial resolution");
++  assert.equal(git(work, ["status", "--porcelain"]), "");
++});
++
++test("a deleted root RESULT.txt in the worktree is restored so the rebase proceeds (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  laneCommit(work, "lane-dirty-report", { "board-site.css": "one\ntwo\nthree by lane\n" }, "lane: css");
++  git(work, ["checkout", "-q", "main"]);
++  writeFileSync(join(work, "other.txt"), "keep\nmore\n");
++  git(work, ["commit", "-q", "-am", "main: advances elsewhere"]);
++  git(work, ["push", "-q", "origin", "main"]);
++  git(work, ["checkout", "-q", "lane-dirty-report"]);
++  rmSync(join(work, "RESULT.txt"));
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args) });
++  assert.equal(r.status, "rebased");
++  assert.match(readFileSync(join(work, "RESULT.txt"), "utf8"), /base report/);
++  assert.equal(git(work, ["status", "--porcelain"]), "");
++  assert.doesNotThrow(() => git(work, ["merge-base", "--is-ancestor", "origin/main", "HEAD"]));
++});
++
++test("a current branch with a deleted root RESULT.txt is restored before propose (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  rmSync(join(work, "RESULT.txt"));
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args), fetch: false });
++  assert.equal(r.status, "current");
++  assert.equal(r.behind, 0);
++  assert.match(readFileSync(join(work, "RESULT.txt"), "utf8"), /base report/);
++  assert.equal(git(work, ["status", "--porcelain"]), "");
++});
++
++test("uncommitted non-runtime changes are reported as dirty, not as unreadable unmerged paths (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  laneCommit(work, "lane-dirty-code", { "board-site.css": "one\ntwo\nthree by lane\n" }, "lane: css");
++  git(work, ["checkout", "-q", "main"]);
++  writeFileSync(join(work, "other.txt"), "keep\nmore\n");
++  git(work, ["commit", "-q", "-am", "main: advances elsewhere"]);
++  git(work, ["push", "-q", "origin", "main"]);
++  git(work, ["checkout", "-q", "lane-dirty-code"]);
++  const before = git(work, ["rev-parse", "HEAD"]);
++  writeFileSync(join(work, "board-site.css"), "uncommitted edit\n");
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args) });
++  assert.equal(r.status, "dirty");
++  assert.deepEqual(r.files, ["board-site.css"]);
++  assert.equal(git(work, ["rev-parse", "HEAD"]), before);
++  assert.match(readFileSync(join(work, "board-site.css"), "utf8"), /uncommitted edit/);
++  assert.match(needsRebaseReason({ branch: "lane/x", files: r.files, kind: "dirty" }), /uncommitted changes.*board-site\.css/);
++});
+diff --git a/bin/lib/lane-rebase.mjs b/bin/lib/lane-rebase.mjs
+index 8680d2385..3b1856c12 100755
+--- a/bin/lib/lane-rebase.mjs
++++ b/bin/lib/lane-rebase.mjs
+@@ -10,10 +10,13 @@
+  *
+  * Two outcomes are both results:
+  *
+- *  - `rebased`  — the rebase applied (possibly resolving a `RESULT.txt`-only conflict in the lane's favour, the same
+- *                 report-ownership rule #1802's brief states). The lane is now on top of origin/main and can be proposed.
++ *  - `rebased`  — the rebase applied (possibly resolving a lane-report or RecordSeal prose conflict mechanically, see
++ *                 below). The lane is now on top of origin/main and can be proposed.
+  *  - `conflict` — a real conflict. The exact unmerged paths are captured **before** the abort, because "origin/main
+  *                 conflicts" with no file names is the sentence that made seven rows wait on a human to guess.
++ *  - `dirty`    — the worktree has uncommitted changes outside the known runtime/report paths, so git refuses to
++ *                 start the rebase and there are no unmerged paths to report. The blocking paths are named instead of
++ *                 the old misleading "unmerged paths unreadable".
+  *
+  * **A branch that already merged main keeps its merge topology (#2047).** A plain rebase drops the branch's merge
+  * commits and replays the pre-merge commits one by one, which resurrects conflicts the lane already resolved in its
+@@ -22,10 +25,20 @@
+  * `--rebase-merges`; if that still conflicts, the lane is aborted and left untouched exactly as before, and the
+  * plain attempt's conflict list is reported because it is the smaller, actionable one.
+  *
++ * **Mechanical resolutions (#79).** Two classes of conflict are plumbing rather than lane work:
++ *
++ *  - a lane report (`RESULT.txt`, `artefacts/RESULT.txt`) is lane-owned evidence, so the lane's copy is kept
++ *    (`--theirs` during a rebase is the commit being replayed);
++ *  - RecordSeal prose/copy under `apps/recordseal/` (`.md`, `.txt`, `.html` — the README test-count block and the
++ *    landing/`llms.txt` status lines that every RecordSeal lane edits) is shared copy written by many lanes at once.
++ *    On a conflict origin/main's copy wins (`--ours` during a rebase is the upstream being replayed onto), because
++ *    main carries the latest merged copy and a lane's stale prose must not overwrite it. Code and schema files
++ *    (`.js`, `.mjs`, `.json`, `.toml`) are never resolved mechanically: a conflict there is real and still aborts.
++ *
+  * A rebase rewrites the lane branch, so a push of it needs `--force-with-lease` (never `--force`, never `main`). The
+  * caller decides that; this module only moves the local branch and reports what happened.
+  */
+-import { LANE_REPORT } from "./rebase-before-propose.mjs";
++import { isLaneReportPath } from "./lane-report.mjs";
+ 
+ /** Parse `git status --porcelain`-style unmerged output? Not needed: `diff --name-only --diff-filter=U` is one path per line. */
+ export function parseUnmergedPaths(text) {
+@@ -36,6 +49,52 @@ function unmerged(git) {
+   try { return parseUnmergedPaths(git(["diff", "--name-only", "--diff-filter=U"])); } catch { return []; }
+ }
+ 
++/**
++ * Paths whose uncommitted drift is written by the repo's own tooling or by the lane report contract, never by the
++ * lane's change. A finished lane routinely arrives with the legacy root `RESULT.txt` deleted (the report moved to
++ * `artefacts/RESULT.txt` in #2033) or `PROVENANCE.md` regenerated; git refuses to start a rebase on that dirt and the
++ * old code misreported the refusal as an unmerged-path conflict. Restoring these tracked paths to HEAD before the
++ * rebase is safe and lets the rebase run.
++ */
++export const RUNTIME_DRIFT_PATTERNS = [
++  /^RESULT\.txt$/,
++  /^artefacts\/RESULT\.txt$/,
++  /^PROVENANCE\.md$/,
++  /^docs\/state\/pre-push-ci-local\.jsonl$/,
++];
++
++export function isRuntimeDriftPath(path) {
++  const p = String(path ?? "").replace(/\\/g, "/").replace(/^\.\//, "");
++  return RUNTIME_DRIFT_PATTERNS.some((re) => re.test(p));
++}
++
++/**
++ * **The mechanical resolution for a conflicted path (#79), or `null` when it is real code.**
++ *
++ * - `"lane"` — keep the lane's copy (`--theirs` during a rebase): lane reports.
++ * - `"main"` — keep origin/main's copy (`--ours` during a rebase): RecordSeal shared prose/copy.
++ *
++ * Only prose/copy under `apps/recordseal/` is in the `"main"` class; `.js`/`.mjs`/`.json`/`.toml` conflicts stay real.
++ */
++export function mechanicalResolution(path) {
++  const p = String(path ?? "").replace(/\\/g, "/").replace(/^\.\//, "");
++  if (!p) return null;
++  if (isLaneReportPath(p)) return "lane";
++  if (/^apps\/recordseal\/.*\.(md|txt|html)$/i.test(p)) return "main";
++  return null;
++}
++
++/** Tracked paths with uncommitted (staged or unstaged) changes, read without relying on porcelain's leading space. */
++function dirtyTrackedPaths(git) {
++  const out = [];
++  for (const args of [["diff", "--name-only"], ["diff", "--cached", "--name-only"]]) {
++    try {
++      for (const p of parseUnmergedPaths(git(args))) if (!out.includes(p)) out.push(p);
++    } catch { /* an unreadable diff is handled by the rebase attempt itself */ }
++  }
++  return out;
++}
++
+ /**
+  * Run the rebase. Every side effect is injectable so the fixture test needs no repo:
+  * `git(args)` returns stdout (and throws on a non-zero exit), `log(msg)` narrates.
+@@ -43,7 +102,31 @@ function unmerged(git) {
+ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetch = true }) {
+   if (fetch) git(["fetch", "-q", "origin", "main"]);
+   const behind = Number(git(["rev-list", "--count", `HEAD..${main}`]));
++
++  /**
++   * A dirty worktree makes `git rebase` refuse before it writes any unmerged path, which used to be recorded as
++   * "unmerged paths unreadable" — and it also blocks `lane-propose` on a branch that is already current. Restore only
++   * known runtime/report drift; any other dirty path is reported as `dirty` and the lane is left untouched. This runs
++   * before the `behind === 0` return so a current branch with a deleted root `RESULT.txt` is cleaned too.
++   */
++  const dirty = dirtyTrackedPaths(git);
++  if (dirty.length > 0) {
++    const blocking = dirty.filter((p) => !isRuntimeDriftPath(p));
++    if (blocking.length > 0) {
++      log(`worktree has uncommitted changes at ${blocking.join(", ")} — cannot rebase, lane left as it was`);
++      return { ok: false, status: "dirty", behind, files: blocking, error: "worktree has uncommitted changes" };
++    }
++    try {
++      git(["checkout", "HEAD", "--", ...dirty]);
++      log(`restored ${dirty.length} runtime path(s) before rebase: ${dirty.join(", ")}`);
++    } catch (e) {
++      log(`could not restore runtime drift (${dirty.join(", ")}) — cannot rebase`);
++      return { ok: false, status: "dirty", behind, files: dirty, error: String(e?.message ?? e).split("\n")[0].slice(0, 160) };
++    }
++  }
++
+   if (behind === 0) return { status: "current", behind: 0, sha: git(["rev-parse", "HEAD"]) };
++
+   let hasMerges = false;
+   try { hasMerges = Boolean(git(["rev-list", "--merges", `${main}..HEAD`]).trim()); } catch { /* unknown — no fallback */ }
+ 
+@@ -59,19 +142,22 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
+       let files = unmerged(git);
+       const resolved = [];
+       /**
+-       * **A `RESULT.txt`-only conflict is report plumbing, not lane work.** Every lane writes its report to the same
+-       * path, so main carrying another lane's report collides with it while the code is clean. Keep the lane's report
+-       * (`--theirs` during a rebase is the commit being replayed) and continue; any conflict in another file is real
+-       * and leaves the lane untouched.
++       * Resolve a conflict only when EVERY unmerged path has a mechanical resolution; a real code conflict beside a
++       * prose conflict must still abort the whole lane rather than half-resolving it. On each pass the resolved paths
++       * are staged and the rebase continues, which may surface the next commit's conflict.
+        */
+-      while (files.length > 0 && files.every((f) => f === LANE_REPORT) && resolved.length < 50) {
++      while (files.length > 0 && resolved.length < 200) {
++        const plans = files.map((file) => ({ file, strategy: mechanicalResolution(file) }));
++        if (!plans.every((p) => p.strategy)) break;
+         try {
+-          git(["checkout", "--theirs", "--", LANE_REPORT]);
+-          git(["add", "--", LANE_REPORT]);
+-          resolved.push(LANE_REPORT);
++          for (const { file, strategy } of plans) {
++            git(["checkout", strategy === "lane" ? "--theirs" : "--ours", "--", file]);
++            git(["add", "--", file]);
++            resolved.push(file);
++          }
+           git(["-c", "core.editor=true", "rebase", "--continue"]);
+           const sha = git(["rev-parse", "HEAD"]);
+-          log(`rebased onto ${main} (${behind} commit(s) behind) at ${sha.slice(0, 8)} — kept the lane's ${LANE_REPORT}`);
++          log(`rebased onto ${main} (${behind} commit(s) behind) at ${sha.slice(0, 8)} — resolved mechanically: ${resolved.join(", ")}`);
+           return { ok: true, status: "rebased", behind, sha, resolved };
+         } catch (contErr) {
+           files = unmerged(git);
+@@ -102,7 +188,8 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
+  * The one-line reason written to the row. It names the files, so the next reader does not have to re-run the rebase to
+  * learn what disagreed.
+  */
+-export function needsRebaseReason({ branch, files, main = "origin/main" }) {
++export function needsRebaseReason({ branch, files, main = "origin/main", kind = null }) {
+   const list = (files ?? []).length ? files.join(", ") : "unmerged paths unreadable";
++  if (kind === "dirty") return `worktree has uncommitted changes at ${list} — needs-rebase (not an origin/main conflict)`;
+   return `origin/main conflict with ${branch} at ${list} — needs-rebase`;
+ }
+-- 
+2.53.0
+
