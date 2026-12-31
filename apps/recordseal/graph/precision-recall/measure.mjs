@@ -193,7 +193,11 @@ export function computeMetrics(sample, handCheck, manifest) {
 function hashKey(seed, value) { return createHash("sha256").update(`${seed}|${value}`).digest("hex"); }
 
 async function verifyStaged(stagedDir, sample, manifest) {
-  const { buildGraph } = await import("../../api/src/resolve.js");
+  const resolver = resolve(HERE, "..", "..", "api", "src", "resolve.js");
+  if (!existsSync(resolver)) {
+    fail(2, `--staged-dir needs apps/recordseal/api/src/resolve.js (row #2165), which is not on this branch yet; the committed sample, hand-check and metrics are still verified offline by running without --staged-dir`);
+  }
+  const { buildGraph } = await import(resolver);
   const { readFileSync: rf } = await import("node:fs");
   const { join: j } = await import("node:path");
   const STAGED_SOURCES = [

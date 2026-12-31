@@ -10,7 +10,7 @@ metrics are committed beside this file:
 | [hand-check.jsonl](hand-check.jsonl) | one hand-check verdict per sampled entity (200 rows) |
 | [metrics.json](metrics.json) | the computed precision, recall and false-merge rates |
 | [manifest.json](manifest.json) | frame counts, seed, source slice hashes and full-graph known false merges |
-| [measure.mjs](measure.mjs) | recomputes every metric from the two files; `--staged-dir` re-derives the sample |
+| [measure.mjs](measure.mjs) | recomputes every metric from the two files; `--staged-dir` re-derives the sample (needs #2165's `apps/recordseal/api/src/resolve.js`) |
 | [measure.test.mjs](measure.test.mjs) | tests the sample/hand-check/metrics contract |
 
 Run:
@@ -20,6 +20,10 @@ node apps/recordseal/graph/precision-recall/measure.mjs
 node apps/recordseal/graph/precision-recall/measure.mjs --staged-dir /srv/warehouse/datasets/recordseal/raw
 node --test apps/recordseal/graph/precision-recall/measure.test.mjs
 ```
+
+The offline command and the tests are self-contained. `--staged-dir` re-derives the sample
+from `/srv/warehouse/datasets/recordseal/raw` and requires row #2165's resolver
+(`apps/recordseal/api/src/resolve.js`); without it the command exits 2 with that message.
 
 ## Method
 
