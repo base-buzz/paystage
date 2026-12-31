@@ -255,7 +255,7 @@ and do not delay it.
 | 31 Dec | Blueprint v2 PDF received and folded in with the four corrections (API 0.1.0, `_provenance`, no robots.txt line, 95.0%/99.0% CPU baseline) | this file |
 | 31 Dec | `sitemap.xml` + `robots.txt` added to recordseal.app for Search Console | recordseal/recordseal `503ca45f9`; Pages deploy `e8afe933` |
 | 31 Dec | Light theme made the default on recordseal.app and the white paper | recordseal/recordseal `9c1e83a8b`; Pages deploy `74bbc678` |
-| 31 Dec | Colab T4 cuDF notebook + PoC zip sent to gb (self-contained data, auto-unzip, results zip) | email 13:03 NZDT; `lane/2198` `a35f1c694` |
+| 31 Dec | Colab T4 cuDF notebook + PoC zip sent to gb (self-contained data, auto-unzip, results zip) | email 13:03 NZDT; row #2198, commit `a35f1c694` |
 | 31 Dec | Confirmed decisions recorded: white paper published 31 Dec; RunComputer 30-day plan (#191) takes overflow; no account-3 top-up; OpenGateway off; OPEN_ROUTER triage-only | this file |
 | 4 Jan 2027 | Record Seal Limited incorporation (scheduled) | pending |
 
