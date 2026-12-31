@@ -13,11 +13,18 @@
  *
  * Fail closed: an unreadable marker, an unreadable lockfile or an unparsable hidden lockfile is a refusal,
  * never a pass. The refused trees are printed before the hook exits non-zero.
+ *
+ * The refusal is honest on a machine with no cache too (2026-12-31): the cache-root is recorded, not
+ * assumed, and the restore command is printed **only for a tree whose lockfile actually has a cache entry
+ * the ops gate would accept**. `npm ci --ignore-scripts` is named for every refused tree either way — it
+ * always works, and the restore does not (2026-12-31: a test asserted the restore line and passed only on the
+ * machine that had the cache, the classic "it passes here" defect).
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 export const MARKER_NAME = ".paystage-preflight.json";
 export const MARKER_SCHEMA = 1;
@@ -39,16 +46,60 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-/** The exact restore command from the operator's brief, with real paths interpolated. */
+/** The exact restore command from the operator's brief, with real paths interpolated. Null when no module is
+ * installed — a command naming a module that is not there is a command that fails, which is not a fix. */
 export function restoreCommand({ worktree, cacheRoot = DEFAULT_CACHE_ROOT, repoRoot = DEFAULT_REPO_ROOT, opsModule = null }) {
   const module = opsModule ?? firstExisting(OPS_GATE_CANDIDATES);
-  if (!module) return null;
+  if (!module || !existsSync(module)) return null;
   return `node -e "import('${module}').then(m=>m.restoreDependencyCache({worktree:'${worktree}',cacheRoot:'${cacheRoot}',repoRoot:'${repoRoot}',log:console.log}))"`;
 }
 
 function firstExisting(paths) {
   for (const path of paths) if (existsSync(path)) return path;
   return null;
+}
+
+/**
+ * The repo key the ops dependency cache files a checkout under: the git common dir's basename — `paystage`
+ * for a lane worktree under `/work/.wt`, because a worktree's common dir resolves to the main checkout's
+ * `.git`. Mirrors `repoCacheKey` in the ops gate, including its fallback to the directory name.
+ */
+export function repoCacheKey(repoRoot = DEFAULT_REPO_ROOT) {
+  try {
+    const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
+      cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 2_000,
+    }).trim();
+    const parts = common.split("/").filter(Boolean);
+    const name = parts[parts.length - 1] === ".git" ? parts[parts.length - 2] : parts[parts.length - 1];
+    if (name) return name;
+  } catch { /* fall through to the directory name */ }
+  return resolve(repoRoot).split("/").filter(Boolean).pop() ?? "repo";
+}
+
+/** One tree's cache entry — the same layout the ops gate's `dependencyCacheEntry` writes. */
+export function dependencyCacheEntry({ cacheRoot = DEFAULT_CACHE_ROOT, repoKey, treeRel, lockHash }) {
+  const treeKey = treeRel === "." ? "root" : String(treeRel).replaceAll("/", "__");
+  return join(cacheRoot, "node_modules", repoKey, treeKey, String(lockHash).slice(0, 16));
+}
+
+/**
+ * Would `restoreDependencyCache` actually hit this entry? It demands a `marker.json` whose lockHash, lockfile
+ * name and tree agree with this checkout, plus the cached `node_modules` itself. An entry directory that
+ * exists but fails that check is a miss — printing the restore for it would name a command that does not fix
+ * anything, which is the defect this exists to prevent.
+ */
+export function hasDependencyCacheEntry({ cacheRoot, repoKey, treeRel, lockHash }) {
+  if (!cacheRoot || !repoKey || !treeRel || !lockHash) return false;
+  const entry = dependencyCacheEntry({ cacheRoot, repoKey, treeRel, lockHash });
+  try {
+    const marker = readJson(join(entry, "marker.json"));
+    return marker?.lockHash === lockHash
+      && marker?.lockfile === "package-lock.json"
+      && marker?.rel === treeRel
+      && existsSync(join(entry, "node_modules"));
+  } catch {
+    return false;
+  }
 }
 
 function installCommand(treeRel) {
@@ -170,46 +221,96 @@ export function checkTree({ worktree, treeRel }) {
  *   ok            true only when every tree is installed from its current lockfile
  *   trees         one verdict per tree
  *   refused       the trees to name in the refusal
+ *   restores      per-tree restore commands, only for trees whose lockfile has a cache entry that
+ *                 `restoreDependencyCache` would accept; empty on a clean runner (there is no cache)
+ *   cacheMisses   refused trees whose lockfile has no cache entry — why the restore is not offered there
  *   elapsedMs     the measured cost; the brief is five seconds, and the caller prints the number
+ *
+ * `cacheRoot`, `repoRoot` and `repoKey` are parameters so a fixture controls them: the refusal must say the
+ * same thing on a machine with the cache and on one without it.
  */
-export function preflight({ worktree, cacheRoot = DEFAULT_CACHE_ROOT, repoRoot = DEFAULT_REPO_ROOT, env = process.env, trees = NAMED_TREES } = {}) {
+export function preflight({
+  worktree, cacheRoot = DEFAULT_CACHE_ROOT, repoRoot = DEFAULT_REPO_ROOT, repoKey = null,
+  opsModule = null, env = process.env, trees = NAMED_TREES,
+} = {}) {
   const started = process.hrtime.bigint();
   const results = [];
   for (const treeRel of trees) results.push(checkTree({ worktree, treeRel }));
-  const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
   const active = results.filter((result) => !result.skip);
   const refused = active.filter((result) => result.state !== "ok");
-  const restore = restoreCommand({ worktree, cacheRoot, repoRoot, opsModule: env.PAYSTAGE_OPS_GATE_MODULE ?? null });
+  const key = refused.length ? repoKey ?? repoCacheKey(repoRoot) : repoKey ?? null;
+  const module = opsModule ?? env.PAYSTAGE_OPS_GATE_MODULE ?? null;
+  // The restore is offered tree by tree, and only where the cache entry exists (the command restores every
+  // tree it can, but a tree with no entry would be a miss and the reinstall is then the only fix that works).
+  const restores = [];
+  const cacheMisses = [];
+  for (const tree of refused) {
+    const cached = hasDependencyCacheEntry({ cacheRoot, repoKey: key, treeRel: tree.tree, lockHash: tree.lockHash });
+    if (cached) {
+      const command = restoreCommand({ worktree, cacheRoot, repoRoot, opsModule: module });
+      if (command) {
+        restores.push({ tree: tree.tree, command });
+        continue;
+      }
+    } else {
+      cacheMisses.push(tree.tree);
+    }
+  }
+  const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
   return {
     ok: refused.length === 0,
     worktree,
     cacheRoot,
     repoRoot,
+    repoKey: key,
     trees: active,
     skipped: results.filter((result) => result.skip).map((result) => result.tree),
     refused,
+    restores,
+    cacheMisses,
     elapsedMs,
     overBudget: elapsedMs > PREFLIGHT_BUDGET_MS,
-    restoreCommand: restore,
+    // Kept for the `--json` reader: the one command a refusal offers, or null when there is no cache for it.
+    restoreCommand: restores[0]?.command ?? null,
   };
 }
 
 /** Human lines for a refusal: which tree, why, and the exact commands that fix it. */
 export function formatRefusal(result) {
   const lines = [];
+  const restores = Array.isArray(result.restores)
+    ? result.restores
+    : result.restoreCommand
+      ? result.refused.map((tree) => ({ tree: tree.tree, command: result.restoreCommand }))
+      : [];
+  const label = (treeRel) => (treeRel === "." ? "root" : treeRel);
   for (const tree of result.refused) {
-    lines.push(`  ${tree.tree === "." ? "root" : tree.tree}: ${tree.state} — ${tree.why ?? "does not match the lockfile"}`);
+    lines.push(`  ${label(tree.tree)}: ${tree.state} — ${tree.why ?? "does not match the lockfile"}`);
   }
-  if (result.restoreCommand) lines.push(`  fix (restore the lockfile-keyed dependency cache):`);
-  if (result.restoreCommand) lines.push(`    ${result.restoreCommand}`);
+  // One restore command, however many trees it covers: it restores every tree it has an entry for, and
+  // printing the same long command three times reads as three different fixes.
+  const covered = restores.map((restore) => label(restore.tree));
+  if (covered.length) {
+    const scope = covered.length === result.refused.length ? "" : ` for ${covered.join(", ")}`;
+    lines.push(`  fix (restore the lockfile-keyed dependency cache${scope}):`);
+    for (const command of unique(restores.map((restore) => restore.command))) lines.push(`    ${command}`);
+  }
   const trees = result.refused.map((tree) => tree.tree);
   if (trees.length === 1) {
-    lines.push(`  or reinstall this tree: ${installCommand(trees[0])}`);
+    lines.push(`  ${covered.length ? "or " : ""}reinstall this tree: ${installCommand(trees[0])}`);
   } else {
-    lines.push("  or reinstall each refused tree:");
+    lines.push(`  ${covered.length ? "or " : ""}reinstall each refused tree:`);
     for (const tree of trees) lines.push(`    ${installCommand(tree)}`);
   }
+  const missing = (result.cacheMisses ?? []).map(label);
+  if (missing.length) {
+    lines.push(`  no lockfile-keyed cache entry under ${result.cacheRoot} for ${missing.join(", ")} — the reinstall command is the fix that works here`);
+  }
   return lines.join("\n");
+}
+
+function unique(values) {
+  return [...new Set(values)];
 }
 
 /** A one-line green summary naming how each tree verified. */
@@ -231,7 +332,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const worktree = valueOf("--worktree", process.cwd());
   const cacheRoot = valueOf("--cache-root", process.env.PAYSTAGE_DEPS_CACHE ?? DEFAULT_CACHE_ROOT);
   const repoRoot = valueOf("--repo-root", process.env.PAYSTAGE_REPO_ROOT ?? DEFAULT_REPO_ROOT);
-  const result = preflight({ worktree, cacheRoot, repoRoot });
+  const repoKey = valueOf("--repo-key", process.env.PAYSTAGE_DEPS_REPO_KEY ?? null);
+  const opsModule = valueOf("--ops-module", process.env.PAYSTAGE_OPS_GATE_MODULE ?? null);
+  const result = preflight({ worktree, cacheRoot, repoRoot, repoKey, opsModule });
   if (argv.includes("--json")) {
     console.log(JSON.stringify(result, null, 1));
   } else if (result.ok) {

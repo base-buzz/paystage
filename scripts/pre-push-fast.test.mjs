@@ -7,14 +7,17 @@
  *   - a pass for a *different* tree, a *changed* check set or a *different* hook must not be reused;
  *   - a pass that a later failure for the same tree supersedes must not be reused;
  *   - a missing `node_modules`, a changed lockfile, or a marker that cannot be verified must refuse, in the
- *     shape the hook prints, so the reader gets the command that fixes it;
+ *     shape the hook prints, so the reader gets the command that fixes it — and both cache environments are
+ *     covered from fixtures: the restore command appears only when the lockfile-keyed entry exists, while
+ *     `npm ci --ignore-scripts` is always named (2026-12-31: a test asserted the restore line and passed only
+ *     on the machine that had the cache);
  *   - `--timings` must never be a gate, and must not invent a table from an unreadable ledger.
  *
  *   node --test scripts/pre-push-fast.test.mjs
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -272,19 +275,120 @@ test("preflight: a prepared checkout with no marker heals from node_modules/.pac
   assert.equal(readFileSync(join(dir, "node_modules", ".paystage-preflight.json"), "utf8").includes(verdict.lockHash), true);
 });
 
-test("preflight: a stale installed set is named with the restore command and the reinstall command, inside the budget", () => {
+/**
+ * A stand-in for the ops gate module. The refusal only needs a real path to name the restore command, so the
+ * fixture supplies one and the test never depends on the machine having /work/ops.
+ */
+function fixtureOpsModule() {
+  const dir = tempDir("pre-push-ops-module-");
+  const path = join(dir, "ci-gate.mjs");
+  writeFileSync(path, "export function restoreDependencyCache() {}\n");
+  return path;
+}
+
+/**
+ * A lockfile-keyed dependency cache entry, laid out exactly as the ops gate's `dependencyCacheEntry` writes it:
+ * `<cacheRoot>/node_modules/<repoKey>/<treeKey>/<lockHash16>/{marker.json,node_modules}`.
+ */
+function cacheEntry({ cacheRoot, repoKey, treeRel, lockHash, marker = {} }) {
+  const treeKey = treeRel === "." ? "root" : treeRel.replaceAll("/", "__");
+  const entry = join(cacheRoot, "node_modules", repoKey, treeKey, lockHash.slice(0, 16));
+  mkdirSync(join(entry, "node_modules"), { recursive: true });
+  writeFileSync(join(entry, "marker.json"), `${JSON.stringify({
+    repo: repoKey, rel: treeRel, lockfile: "package-lock.json", lockHash, savedAt: "2026-12-31T00:00:00.000Z", ...marker,
+  }, null, 1)}\n`);
+  return entry;
+}
+
+/** The stale installed set: the lockfile wants `a` and `b`, the hidden lockfile proves only `a` is installed. */
+function staleTree() {
   const lock = lockfile({ "node_modules/a": { version: "1.0.0" }, "node_modules/b": { version: "1.0.0" } });
   const dir = treeOnDisk({ locks: { ".": { lock, hidden: { packages: { "node_modules/a": { version: "1.0.0" } } } } } });
-  const result = preflight({ worktree: dir, trees: ["."] });
+  return { dir, hash: shaOf(lock) };
+}
+
+/*
+ * Both environments, neither from ambient state. The 2026-12-31 red on GitHub was one test that asserted the
+ * restore line and passed only on the machine that happened to have the cache — a machine-local condition
+ * dressed as a property. The cache root and the ops module path are fixture parameters now, so the two cases
+ * differ in exactly one thing: whether the lockfile-keyed entry exists.
+ */
+
+test("preflight case A: with the lockfile-keyed cache entry, the refusal names the restore command and the reinstall command", () => {
+  const { dir, hash } = staleTree();
+  const cacheRoot = tempDir("pre-push-cache-present-");
+  const repoKey = "fixture-repo";
+  const entry = cacheEntry({ cacheRoot, repoKey, treeRel: ".", lockHash: hash });
+  assert.equal(existsSync(join(entry, "marker.json")), true, "the fixture writes the marker the ops gate requires");
+  const result = preflight({ worktree: dir, cacheRoot, repoKey, opsModule: fixtureOpsModule(), trees: ["."] });
   assert.equal(result.ok, false);
   assert.equal(result.refused.length, 1);
   assert.equal(result.refused[0].state, "stale");
   assert.match(result.refused[0].why, /missing from node_modules: node_modules\/b/);
+  assert.deepEqual(result.cacheMisses, [], "the entry is there, so no miss is reported");
+  assert.equal(result.restores.length, 1);
   const printed = formatRefusal(result);
   assert.match(printed, /fix \(restore the lockfile-keyed dependency cache\)/);
   assert.match(printed, /restoreDependencyCache\(\{worktree:/);
   assert.match(printed, /npm ci --ignore-scripts/);
+  assert.match(printed, /missing from node_modules: node_modules\/b/, "the reason is named whether or not the cache exists");
   assert.ok(result.elapsedMs < PREFLIGHT_BUDGET_MS, `preflight took ${result.elapsedMs}ms`);
+});
+
+test("preflight case B: with no cache (a clean runner), the refusal still refuses, names the reinstall and never claims a restore", () => {
+  const { dir } = staleTree();
+  const cacheRoot = tempDir("pre-push-cache-absent-");
+  assert.equal(readdirSync(cacheRoot).length, 0, "the fixture cache root is empty, not the machine's cache");
+  // The ops module is supplied, so the only thing missing is the cache entry: that isolates the bug.
+  const result = preflight({ worktree: dir, cacheRoot, repoKey: "fixture-repo", opsModule: fixtureOpsModule(), trees: ["."] });
+  assert.equal(result.ok, false, "stale dependencies are refused with no cache too");
+  assert.equal(result.refused[0].state, "stale");
+  assert.match(result.refused[0].why, /missing from node_modules: node_modules\/b/);
+  assert.deepEqual(result.restores, [], "no restore command is offered where the entry does not exist");
+  assert.deepEqual(result.cacheMisses, ["."]);
+  const printed = formatRefusal(result);
+  assert.doesNotMatch(printed, /restoreDependencyCache/, "a command that would miss must not be printed");
+  assert.doesNotMatch(printed, /restore the lockfile-keyed dependency cache/);
+  assert.match(printed, /npm ci --ignore-scripts/, "the reinstall always works and is always named");
+  assert.match(printed, /no lockfile-keyed cache entry under .* for root/);
+  assert.ok(result.elapsedMs < PREFLIGHT_BUDGET_MS, `preflight took ${result.elapsedMs}ms`);
+});
+
+test("preflight: the restore command is scoped to the trees with a cache entry; a tree without one gets only the reinstall", () => {
+  const rootLock = lockfile({ "node_modules/a": { version: "1.0.0" } });
+  const consoleLock = lockfile({ "node_modules/apps-only": { version: "1.0.0" } });
+  const dir = treeOnDisk({ locks: { ".": { lock: rootLock }, "apps/console": { lock: consoleLock } } });
+  const cacheRoot = tempDir("pre-push-cache-mixed-");
+  const repoKey = "fixture-repo";
+  cacheEntry({ cacheRoot, repoKey, treeRel: ".", lockHash: shaOf(rootLock) });
+  const result = preflight({ worktree: dir, cacheRoot, repoKey, opsModule: fixtureOpsModule(), trees: [".", "apps/console"] });
+  assert.equal(result.refused.length, 2);
+  assert.equal(result.refused[0].state, "missing");
+  assert.equal(result.refused[1].state, "missing");
+  assert.deepEqual(result.restores.map((restore) => restore.tree), ["."], "console has no entry, so it gets no restore");
+  assert.deepEqual(result.cacheMisses, ["apps/console"]);
+  const printed = formatRefusal(result);
+  assert.match(printed, /fix \(restore the lockfile-keyed dependency cache for root\):/);
+  assert.equal(printed.match(/restoreDependencyCache\(\{worktree:/g).length, 1, "one command, not one per tree");
+  assert.match(printed, /reinstall each refused tree:/);
+  assert.match(printed, /cd apps\/console && npm ci --ignore-scripts/);
+  assert.match(printed, /no lockfile-keyed cache entry under .* for apps\/console/);
+});
+
+test("preflight: a cache entry whose marker or hash disagrees with this lockfile is not a restore hit", () => {
+  const { dir, hash } = staleTree();
+  const cacheRoot = tempDir("pre-push-cache-mismatch-");
+  const repoKey = "fixture-repo";
+  // The entry exists at the right path, but its marker belongs to another lockfile: the ops gate would miss it.
+  cacheEntry({ cacheRoot, repoKey, treeRel: ".", lockHash: hash, marker: { lockHash: "0".repeat(64) } });
+  // A well-formed marker filed under another hash: same result.
+  cacheEntry({ cacheRoot, repoKey, treeRel: ".", lockHash: "1".repeat(64) });
+  const result = preflight({ worktree: dir, cacheRoot, repoKey, opsModule: fixtureOpsModule(), trees: ["."] });
+  assert.equal(result.refused[0].state, "stale");
+  assert.deepEqual(result.restores, []);
+  const printed = formatRefusal(result);
+  assert.doesNotMatch(printed, /restoreDependencyCache/);
+  assert.match(printed, /npm ci --ignore-scripts/);
 });
 
 test("preflight: the installed set comparison refuses an extra package and a version drift", () => {
