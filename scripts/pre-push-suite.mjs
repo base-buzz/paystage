@@ -153,9 +153,13 @@ function commandPresent(name) {
  * -------------------------------------------------------------------------------------------------------- */
 
 let sequence = 0;
-function step({ id, label, command, args, cwd = ROOT, refusal = "", tail = 8, grep = null, kind = "cheap", always = false, heavy = false, run = true, why = "", allowExit2 = false }) {
-  return { id, label, command, args, cwd, refusal, tail, grep, kind, always, heavy, run, why, allowExit2, order: sequence++ };
+function step({ id, label, command, args, cwd = ROOT, refusal = "", tail = 8, grep = null, kind = "cheap", always = false, heavy = false, run = true, why = "", allowExit2 = false, timeoutMs = 900_000 }) {
+  return { id, label, command, args, cwd, refusal, tail, grep, kind, always, heavy, run, why, allowExit2, timeoutMs, order: sequence++ };
 }
+
+/** The suite is one step that runs hundreds of things; the old hook gave it no ceiling at all. An hour is
+ *  a bound, not a limit anyone reaches — 900 s killed a legitimate sequential run on 2026-12-31. */
+const SUITE_TIMEOUT_MS = 60 * 60 * 1000;
 
 /**
  * The cheap guards. `check-claims` is the always-on safety set's fast half (the rewrite/force guard is in the
@@ -186,13 +190,13 @@ const SUITE_STEPS = [
     id: "ci-local", label: "ci-local suite", command: "node", args: ["scripts/ci-local.mjs"], kind: "suite", heavy: true,
     run: scopeWhy(BUILD_AFFECTING, "ci-local") !== null,
     why: scopeWhy(BUILD_AFFECTING, "ci-local") ?? "no build-affecting change",
-    refusal: "ci-local failed",
+    refusal: "ci-local failed", timeoutMs: SUITE_TIMEOUT_MS,
   }),
   step({
     id: "typecheck", label: "npm run typecheck", command: "npm", args: ["run", "typecheck"], kind: "suite", heavy: true, tail: 5,
     run: scopeWhy(TYPESCRIPT_AFFECTING, "typecheck") !== null,
     why: scopeWhy(TYPESCRIPT_AFFECTING, "typecheck") ?? "no packages/apps TypeScript change",
-    refusal: "typecheck failed",
+    refusal: "typecheck failed", timeoutMs: SUITE_TIMEOUT_MS,
   }),
 ];
 
@@ -271,7 +275,7 @@ function runSync(entry) {
   const before = procCpuSnapshot();
   const started = process.hrtime.bigint();
   const result = spawnSync(entry.command, entry.args, {
-    cwd: entry.cwd, encoding: "utf8", timeout: 900_000, stdio: ["ignore", "pipe", "pipe"], env: stepEnv(), maxBuffer: 64 * 1024 * 1024,
+    cwd: entry.cwd, encoding: "utf8", timeout: entry.timeoutMs ?? 900_000, stdio: ["ignore", "pipe", "pipe"], env: stepEnv(), maxBuffer: 64 * 1024 * 1024,
   });
   const ms = Number(process.hrtime.bigint() - started) / 1e6;
   const cpuMs = cpuDeltaMs(before, procCpuSnapshot());
@@ -288,7 +292,7 @@ function runAsync(entry) {
     let settled = false;
     let output = "";
     const child = spawn(entry.command, entry.args, { cwd: entry.cwd, env: stepEnv(), stdio: ["ignore", "pipe", "pipe"] });
-    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* already gone */ } }, 900_000);
+    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* already gone */ } }, entry.timeoutMs ?? 900_000);
     child.stdout?.on("data", (chunk) => { output += chunk; });
     child.stderr?.on("data", (chunk) => { output += chunk; });
     const finish = (status, signal, extra = "") => {
@@ -313,6 +317,8 @@ function reportFailure(entry, result) {
   try { writeFileSync(file, result.output ?? ""); } catch { /* the note below still names the path */ }
   if (result.signal === "SIGKILL" || result.status === 137) {
     note(`${entry.refusal} — the process was SIGKILLed (exit 137): memory pressure, not a code failure`);
+  } else if (result.signal) {
+    note(`${entry.refusal} — the process was killed by ${result.signal} at the ${Math.round((entry.timeoutMs ?? 900_000) / 1000)}s step ceiling (a ceiling, not a failed check)`);
   } else {
     note(`${entry.refusal} (exit ${result.status})`);
   }
@@ -406,7 +412,11 @@ if (failed) {
   process.exit(1);
 }
 
-if (ciLocalRan && scopedByDesign && SCOPE.known && IDENT.sha && IDENT.tree) {
+if (SEQUENTIAL) {
+  // The rollback is the pre-2026-12-31 hook: no reuse, no preflight, no pool, no scoping — and it did not write a
+  // pass record either. A sequential run stays silent on purpose, so a rollback cannot quietly reseed the fast path.
+  note("tree-keyed pass not recorded — sequential rollback mode writes no pass record");
+} else if (ciLocalRan && scopedByDesign && SCOPE.known && IDENT.sha && IDENT.tree) {
   // The record names the scope it ran under (`[scope-<fingerprint>]` in the reason), so a later push of the
   // same tree is only fast when its changed paths — and therefore its scoped steps — are the same. A scoped
   // step is skipped by the changed-path rules, not omitted, and the record says which scope that was.
@@ -426,8 +436,9 @@ try {
   const rows = runRows(readTimings(MAIN_ROOT).rows ?? [], RUN_ID);
   console.log("");
   console.log(formatTopTable(rows, { n: 10, title: "this run" }));
+  note("the \"ci-local suite\" line is the whole suite; the [shared]/test lines beneath it are its own steps");
   const summary = summarizeRows(rows);
-  note(`this run: ${summary.steps} step(s), ${summary.wallSeconds}s summed wall`);
+  note(`this run: ${summary.steps} step(s), ${summary.wallSeconds}s summed wall, ${summary.concurrent} concurrent`);
 } catch (error) {
   note(`timings table unavailable (${String(error?.message ?? error).slice(0, 120)})`);
 }
