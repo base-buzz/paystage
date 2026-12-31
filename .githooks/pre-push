@@ -163,7 +163,13 @@ if [ "${PAYSTAGE_PREPUSH_SEQUENTIAL:-}" = "1" ]; then
 else
   # 1. Tree-keyed reuse — the biggest lever. Same tree + same check set + same hook means those bytes already
   #    passed every check below. Anything less is "run it": a missing ledger is a refusal, never a pass.
-  if [ -z "$target_sha" ] || [ -z "$tree" ]; then
+  # 2026-12-31 (gb condition 2): reuse is OPT-IN until the record cannot be forged by dsh. The ledger
+  # (docs/state/push-gate-ledger.jsonl) lives inside the repo and is dsh-writable, so a reuse pass is a
+  # dsh-writable claim: exactly the thing a hook must not trust. Ship the parallel speed-up only; set
+  # PAYSTAGE_PREPUSH_REUSE=1 to opt in once the record is owned by a user dsh cannot write as.
+  if [ "${PAYSTAGE_PREPUSH_REUSE:-}" != "1" ]; then
+    note "tree-keyed reuse disabled (record is dsh-writable; PAYSTAGE_PREPUSH_REUSE=1 to opt in once record trust is fixed) — running the full suite"
+  elif [ -z "$target_sha" ] || [ -z "$tree" ]; then
     note "tree-keyed reuse not applied (no commit/tree for this push) — running the full suite"
   elif [ "$ref_count" -ne 1 ]; then
     note "tree-keyed reuse not applied (${ref_count} refs pushed, each with its own tree) — running the full suite"
