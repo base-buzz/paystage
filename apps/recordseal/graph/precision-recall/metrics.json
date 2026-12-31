@@ -1,0 +1,283 @@
+{
+  "schema": "recordseal.entity-resolution-precision-recall/v1",
+  "row": 2166,
+  "measured_at": "2026-12-30",
+  "sample": {
+    "frame": "resolved entities from RecordSeal buildGraph on the three staged US slices (2,000 raw records)",
+    "population_entities": 4569,
+    "raw_records": 2000,
+    "n": 200,
+    "seed": "recordseal-2166-sample-2026-12-30",
+    "strata": {
+      "merged": {
+        "population": 210,
+        "sampled": 100,
+        "order": "sha256(seed|entity_id)"
+      },
+      "singleton-ny-owner": {
+        "population": 1132,
+        "sampled": 50,
+        "order": "sha256(seed|ny|entity_id)"
+      },
+      "singleton-other": {
+        "population": 3227,
+        "sampled": 50,
+        "order": "sha256(seed|other|entity_id)"
+      }
+    },
+    "sample_file": "sample.jsonl",
+    "hand_check_file": "hand-check.jsonl"
+  },
+  "verdicts": {
+    "correct_merge": 95,
+    "false_merge": 1,
+    "unverified_merge": 4,
+    "correct_singleton": 99,
+    "missed_merge": 1
+  },
+  "precision": {
+    "merge_precision_strict": {
+      "k": 95,
+      "n": 100,
+      "rate": 0.95,
+      "wilson95": [
+        0.88825,
+        0.978456
+      ]
+    },
+    "merge_precision_confirmed": {
+      "k": 95,
+      "n": 96,
+      "rate": 0.989583,
+      "wilson95": [
+        0.943334,
+        0.998159
+      ],
+      "note": "excludes the unverified_merge entities from the denominator"
+    }
+  },
+  "false_merge": {
+    "known_false_merges_sample": 1,
+    "merged_entities_checked": 100,
+    "rate_per_merged_entity": 0.01,
+    "wilson95_per_merged_entity": [
+      0.001767,
+      0.054486
+    ],
+    "rate_per_sampled_entity": 0.005,
+    "pairwise_false_pairs": 14,
+    "pairwise_predicted_pairs": 1681,
+    "pairwise_false_merge_rate_strict": 0.010708,
+    "pairwise_false_merge_rate_confirmed": 0.008328,
+    "false_merges": [
+      {
+        "entity_id": 45,
+        "canonical_name": "HOMEOWNERS",
+        "merged_records": 7,
+        "false_pairs": 14,
+        "groups": [
+          {
+            "label": "Point Of Woods Homeowners",
+            "records": [
+              "ny-property-assessment-rolls:16",
+              "ny-property-assessment-rolls:55",
+              "ny-property-assessment-rolls:90",
+              "ny-property-assessment-rolls:124"
+            ]
+          },
+          {
+            "label": "Pinewood Manor Homeowners",
+            "records": [
+              "ny-property-assessment-rolls:542",
+              "ny-property-assessment-rolls:544"
+            ]
+          },
+          {
+            "label": "Greenwhich Condominium Homeowners",
+            "records": [
+              "ny-property-assessment-rolls:543"
+            ]
+          }
+        ]
+      }
+    ],
+    "unverified_merges": [
+      {
+        "entity_id": 2106,
+        "canonical_name": "Richard A Miller",
+        "merged_records": 2,
+        "rationale": "NY owner: same name Richard A Miller on two parcels but different mailing addresses (1206 Greenwich Dr Albany vs 111 Maple St Chicago IL) and no shared co-owner; name-only merge not corroborated."
+      },
+      {
+        "entity_id": 1609,
+        "canonical_name": "Ann Chin-Ling Shieh",
+        "merged_records": 2,
+        "rationale": "NY owner: same distinctive name Ann Chin-Ling Shieh on two parcels but different mailing addresses (8 Warbler Way vs 45 Rapp Rd) and no shared co-owner; name-only merge not corroborated."
+      },
+      {
+        "entity_id": 2795,
+        "canonical_name": "DAVID M KOONZ",
+        "merged_records": 2,
+        "rationale": "NY owner: same name DAVID M KOONZ on two parcels but different mailing addresses (130 Yardboro Ave with co-owner Carol A Koonz vs 7 Oakmont Ter) and no shared co-owner; name-only merge not corroborated."
+      },
+      {
+        "entity_id": 2462,
+        "canonical_name": "Ting Wei Chiang",
+        "merged_records": 2,
+        "rationale": "NY owner: same distinctive name Ting Wei Chiang / Ting-Wei Chiang on two parcels but different mailing addresses (1734 Delaware Tpke Delmar vs 18 Wilan Lane Albany) and no shared co-owner; name-only merge not corroborated."
+      }
+    ],
+    "full_graph_known_false_merges_count": 2,
+    "full_graph_merged_entities": 210,
+    "full_graph_known_false_merge_rate": 0.009524,
+    "full_graph_known_false_merges": [
+      {
+        "entity_id": 38,
+        "canonical_name": "Associates",
+        "merged_records": 2,
+        "reason": "generic second-slot token Associates merges r14 Crescent Village Associates with r548 Washington Commons Associates"
+      },
+      {
+        "entity_id": 45,
+        "canonical_name": "HOMEOWNERS",
+        "merged_records": 7,
+        "reason": "generic second-slot token HOMEOWNERS merges Point Of Woods Homeowners, Pinewood Manor Homeowners and Greenwhich Condominium Homeowners"
+      }
+    ]
+  },
+  "recall": {
+    "entity_recall_confirmed": {
+      "k": 192,
+      "n": 200,
+      "rate": 0.96,
+      "wilson95": [
+        0.923068,
+        0.979594
+      ],
+      "note": "sampled entities that are a correct merge or correct singleton and have no confirmed missed merge"
+    },
+    "entity_recall_strict": {
+      "k": 191,
+      "n": 200,
+      "rate": 0.955,
+      "wilson95": [
+        0.916703,
+        0.976147
+      ],
+      "note": "also counts uncertain missed merges against the entity"
+    },
+    "entities_with_confirmed_missed_merge": 5,
+    "entities_with_any_missed_merge": 6,
+    "missed_merge_rate_confirmed": 0.025,
+    "missed_merge_rate_any": 0.03,
+    "pairwise_true_pairs": 1663,
+    "pairwise_fn_confirmed": 12,
+    "pairwise_fn_uncertain": 4,
+    "pairwise_recall_confirmed": {
+      "k": 1663,
+      "n": 1675,
+      "rate": 0.992836,
+      "wilson95": [
+        0.987519,
+        0.995897
+      ]
+    },
+    "pairwise_recall_strict": {
+      "k": 1663,
+      "n": 1679,
+      "rate": 0.990471,
+      "wilson95": [
+        0.984576,
+        0.994126
+      ]
+    },
+    "missed_merges": [
+      {
+        "sample_index": 24,
+        "entity_id": 2709,
+        "canonical_name": "WILLIAM J CODY JR.",
+        "verdict": "correct_merge",
+        "missed_entity_id": 2756,
+        "missed_entity_name": "William Cody",
+        "confidence": "confirmed",
+        "record_pairs": 4,
+        "uncertain_pairs": 0,
+        "fragment": false,
+        "evidence": "r860 William Cody has mailing address 88 Lowell St, same as this entity; name variant without middle initial/Jr."
+      },
+      {
+        "sample_index": 29,
+        "entity_id": 2841,
+        "canonical_name": "Antonino Catalano",
+        "verdict": "correct_merge",
+        "missed_entity_id": 2773,
+        "missed_entity_name": "ANTONINO CATALANO SR.",
+        "confidence": "uncertain",
+        "record_pairs": 2,
+        "uncertain_pairs": 0,
+        "fragment": false,
+        "evidence": "r865 same mailing address 113 Yardboro Ave; suffix SR. differs (could be father/son or same person recorded with suffix)."
+      },
+      {
+        "sample_index": 44,
+        "entity_id": 7,
+        "canonical_name": "CTHoffman, L.P.",
+        "verdict": "correct_merge",
+        "missed_entity_id": 14,
+        "missed_entity_name": "CT Hoffman L.P.",
+        "confidence": "confirmed",
+        "record_pairs": 6,
+        "uncertain_pairs": 0,
+        "fragment": false,
+        "evidence": "r5 CT Hoffman L.P. has the same mailing address 25 Corporate Cir and same owner name with a space between CT and Hoffman."
+      },
+      {
+        "sample_index": 55,
+        "entity_id": 1609,
+        "canonical_name": "Ann Chin-Ling Shieh",
+        "verdict": "unverified_merge",
+        "missed_entity_id": 1606,
+        "missed_entity_name": "Ann Chin-Ling Shieh (Trustee)",
+        "confidence": "confirmed",
+        "record_pairs": 1,
+        "uncertain_pairs": 1,
+        "fragment": false,
+        "evidence": "r489 has the same mailing address 8 Warbler Way and the same name with a role suffix (Trustee); r490-r489 confirmed, r582-r489 uncertain (mail 45 Rapp Rd)."
+      },
+      {
+        "sample_index": 64,
+        "entity_id": 2795,
+        "canonical_name": "DAVID M KOONZ",
+        "verdict": "unverified_merge",
+        "missed_entity_id": 2894,
+        "missed_entity_name": "David Michael Koonz",
+        "confidence": "confirmed",
+        "record_pairs": 1,
+        "uncertain_pairs": 1,
+        "fragment": false,
+        "evidence": "r904 David Michael Koonz has the same mailing address 7 Oakmont Ter as r893 in this entity; r893-r904 confirmed, r871-r904 uncertain (mail 130 Yardboro Ave)."
+      },
+      {
+        "sample_index": 101,
+        "entity_id": 2883,
+        "canonical_name": "Self Reliance Ukranian Ameri-",
+        "verdict": "missed_merge",
+        "missed_entity_id": 2884,
+        "missed_entity_name": "can Federal Credit Union",
+        "confidence": "confirmed",
+        "record_pairs": 0,
+        "uncertain_pairs": 0,
+        "fragment": true,
+        "evidence": "r901 owner slots are the two halves of one line-wrapped name; both entities reference the same raw record r901 (entity-level fragmentation, no distinct record pair)."
+      }
+    ]
+  },
+  "pairwise": {
+    "predicted_pairs": 1681,
+    "true_pairs": 1663,
+    "false_pairs": 14,
+    "unverified_pairs": 4,
+    "precision_strict": 0.989292,
+    "precision_confirmed": 0.991652
+  }
+}

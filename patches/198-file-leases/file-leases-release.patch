@@ -1,0 +1,504 @@
+From a82037a7f20e762a12de8d32892ad76c53eef677 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Thu, 31 Dec 2026 18:19:18 +0000
+Subject: [PATCH] #198: release a row's file leases on exit/collect/kill and
+ filter the active list
+
+The lane-spawn active list read file_leases without checking its row's state,
+so a queued row with a leftover lease still refused queued #2200/#2308 as
+"touched by" #192/#193; and an expired file lease could hide a live taken
+row from the target_files fallback. activeLaneFiles() is now the one rule:
+live leases need an unexpired file lease and a taken/proposed row with a
+live-or-unknown row lease; expired leases and queued rows holding no lease
+are ignored.
+
+loop.file_leases is also deleted when a lane exits, is collected or is
+killed: watchLease releases on a gone lane (not on a refused renewal), and
+lane-collect releases on a final or gone lane with a taken_at guard. A
+taken->proposed collection used to keep its file leases forever because the
+row lifecycle trigger does not fire on proposed.
+
+No schema change.
+---
+ bin/file-scope.test.mjs     | 60 +++++++++++++++++++++++++++-
+ bin/lane-collect.mjs        | 48 +++++++++++++++++++---
+ bin/lane-spawn.mjs          | 26 ++++++------
+ bin/lib/file-scope.mjs      | 56 ++++++++++++++++++++++++++
+ bin/lib/lane-lease.mjs      | 51 +++++++++++++++++++++++-
+ bin/lib/lane-lease.test.mjs | 79 ++++++++++++++++++++++++++++++++++++-
+ 6 files changed, 294 insertions(+), 26 deletions(-)
+
+diff --git a/bin/file-scope.test.mjs b/bin/file-scope.test.mjs
+index 7db7bb72d..a6cfdb945 100644
+--- a/bin/file-scope.test.mjs
++++ b/bin/file-scope.test.mjs
+@@ -2,7 +2,8 @@
+ /** The collision rule has to be right in the cases that actually conflicted on 2026-12-14, not only in the happy path. */
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { normalizePath, filesFromRowText, pathsCollide, findCollision, collisionsWithActive, collisionRefusal, isSharedRoot, isGeneratedOutput, generatedOutputReducer, hotFileOf, hotFilesInText, HOT_FILES, hotSourceRefusal, overlapForClaim } from "./lib/file-scope.mjs";
++import { readFileSync } from "node:fs";
++import { normalizePath, filesFromRowText, pathsCollide, findCollision, collisionsWithActive, collisionRefusal, isSharedRoot, isGeneratedOutput, generatedOutputReducer, hotFileOf, hotFilesInText, HOT_FILES, hotSourceRefusal, overlapForClaim, activeLaneFiles } from "./lib/file-scope.mjs";
+ 
+ test("normalisation strips backticks, a leading ./ and a trailing slash", () => {
+   assert.equal(normalizePath("`apps/console/src/index.ts`"), "apps/console/src/index.ts");
+@@ -145,3 +146,60 @@ test("#1802: hot-source collisions ignore the row itself and non-hot overlap", (
+   assert.equal(overlapForClaim({ rowId: 9, files: ["bin/a.mjs"], text: "", active: [{ row_id: 7, files: ["bin/a.mjs"], text: "" }] }).hot.length, 0,
+     "the declared-files rule owns non-hot overlap, not this one");
+ });
++
++
++/* ── #198: the active list ignores expired leases and queued rows that hold no lease ─────────────────────────── */
++
++const AT = Date.parse("2026-12-31T12:00:00Z");
++const PAST = new Date(AT - 60_000).toISOString();
++const FUTURE = new Date(AT + 60 * 60_000).toISOString();
++
++test("a queued row with a leftover file_leases row holds nothing and does not refuse a queued candidate", () => {
++  // #2200/#2308 were refused as "touched by #192/#193" while #192/#193 sat queued with a stale file lease.
++  const leases = [{ row_id: 192, repo: "paystage", path: "apps/recordseal/landing/index.html", lease_expires_at: FUTURE }];
++  const items = [
++    { row_id: 192, state: "queued", target_files: ["apps/recordseal/landing/index.html"], lease_expires_at: null },
++    { row_id: 2200, state: "queued", target_files: ["apps/recordseal/landing/index.html"], lease_expires_at: null },
++  ];
++  const active = activeLaneFiles({ leases, items, now: AT });
++  assert.deepEqual(active, [], "a queued row that holds no lease is not an active lane");
++  assert.equal(collisionsWithActive({ rowId: 2200, files: ["apps/recordseal/landing/index.html"], active }).length, 0);
++});
++
++test("an expired file lease is ignored, and a live taken row still holds its target_files", () => {
++  const leases = [{ row_id: 2299, repo: "paystage", path: "apps/recordseal/api/src/receipt.js", lease_expires_at: PAST }];
++  const items = [{ row_id: 2299, state: "taken", target_files: ["apps/recordseal/api/src/receipt.js"], lease_expires_at: FUTURE }];
++  const active = activeLaneFiles({ leases, items, now: AT });
++  assert.deepEqual(active, [{ row_id: 2299, files: ["apps/recordseal/api/src/receipt.js"] }], "the expired file lease must not hide the taken row from the active list");
++  const hit = collisionsWithActive({ rowId: 2308, files: ["apps/recordseal/api/src/receipt.js"], active });
++  assert.equal(hit.length, 1);
++  assert.equal(hit[0].row_id, 2299);
++});
++
++test("a taken row whose row lease expired is not active, live file lease or not", () => {
++  const leases = [{ row_id: 7, repo: "paystage", path: "bin/a.mjs", lease_expires_at: FUTURE }];
++  const items = [{ row_id: 7, state: "taken", target_files: ["bin/a.mjs"], lease_expires_at: PAST }];
++  assert.deepEqual(activeLaneFiles({ leases, items, now: AT }), []);
++});
++
++test("a live taken lease is active and its file_leases paths win over target_files fallback", () => {
++  const leases = [{ row_id: 8, repo: "paystage", path: "bin/live.mjs", lease_expires_at: FUTURE }];
++  const items = [{ row_id: 8, state: "taken", target_files: ["bin/declared.mjs"], lease_expires_at: FUTURE }];
++  assert.deepEqual(activeLaneFiles({ leases, items, now: AT }), [{ row_id: 8, files: ["bin/live.mjs"] }]);
++});
++
++test("a proposed row is active only while its row lease is live; proposed with no row lease stays active", () => {
++  const leases = [];
++  const items = [
++    { row_id: 9, state: "proposed", target_files: ["bin/p.mjs"], lease_expires_at: null },
++    { row_id: 10, state: "proposed", target_files: ["bin/q.mjs"], lease_expires_at: PAST },
++  ];
++  assert.deepEqual(activeLaneFiles({ leases, items, now: AT }), [{ row_id: 9, files: ["bin/p.mjs"] }]);
++});
++
++test("lane-spawn's active list goes through activeLaneFiles, not the raw leaky union (#198)", () => {
++  const src = readFileSync(new URL("./lane-spawn.mjs", import.meta.url), "utf8");
++  assert.match(src, /import \{[^}]*activeLaneFiles[^}]*\} from "\.\/lib\/file-scope\.mjs"/);
++  assert.match(src, /activeLaneFiles\(\{ leases, items, now: Date\.now\(\) \}\)/);
++  assert.doesNotMatch(src, /from loop\.file_leases f where f\.lease_expires_at > now\(\)/, "the raw union is the leak of expired/queued leases");
++});
+diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
+index 755ee7b3f..885bd0139 100644
+--- a/bin/lane-collect.mjs
++++ b/bin/lane-collect.mjs
+@@ -22,7 +22,7 @@ import { archiveFinishedLaneSessions, preserveLaneLogs } from "./lib/lane-archiv
+ import { needsRebaseReason, rebaseOntoMain } from "./lib/lane-rebase.mjs";
+ import { laneReportPath, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { laneLogFinal } from "./lib/lane-state.mjs";
+-import { agentPidOf } from "./lib/lane-lease.mjs";
++import { agentPidOf, laneAlive, releaseFileLeases } from "./lib/lane-lease.mjs";
+ import { authCookie, rpc } from "./handover-manager.mjs";
+ import { mainCheckout, recordGateVerdict, repoName } from "./lib/pre-push-ci.mjs";
+ import { gatePushAsync, pushRefOrThrowAsync } from "./lib/lane-collect-async.mjs";
+@@ -114,14 +114,15 @@ async function takenLeases() {
+      * is never collected, expired or not.
+      */
+     const r = await client.query(
+-      `select row_id, repo, coalesce(title,'') as title, taken_by, lease_expires_at, lease_expires_at is not null and lease_expires_at <= now() as lease_expired
++      `select row_id, repo, coalesce(title,'') as title, taken_by, taken_at, lease_expires_at,
++              lease_expires_at is not null and lease_expires_at <= now() as lease_expired
+          from loop.items where state = 'taken' order by row_id`,
+     );
+     /**
+      * **The repo comes from the row, not from the flag (#1267).** `--repo` defaults to `ops`, so a paystage lane was looked up at `/work/.wt/ops-<id>` and reported "no worktree" while its
+      * worktree sat beside it at `paystage-<id>` — twelve finished paystage lanes were stuck as `taken` by that single default, holding the cap at 16 when only 4 lanes were really running.
+      */
+-    return r.rows.map((x) => ({ row: Number(x.row_id), repo: x.repo || repo, title: x.title || '', takenBy: x.taken_by ?? null, leaseExpired: Boolean(x.lease_expired) }));
++    return r.rows.map((x) => ({ row: Number(x.row_id), repo: x.repo || repo, title: x.title || '', takenBy: x.taken_by ?? null, takenAt: x.taken_at ?? null, leaseExpired: Boolean(x.lease_expired) }));
+   } finally {
+     await client.end().catch(() => {});
+   }
+@@ -158,6 +159,32 @@ async function adoptLease(row, from, to) {
+   } finally { await client.end().catch(() => {}); }
+ }
+ 
++/**
++ * **A row's file leases are released when its lane exits, is collected or is killed (#198).** `loop.file_leases`
++ * outlives a `taken -> proposed` proposal unless somebody deletes it, and a killed lane's leases sat until the
++ * row's TTL. The release is guarded by the claim's `taken_at`, so a row another lane re-took is never cleared here.
++ */
++async function releaseRowFileLeases(row, why, { session = null, expectTakenAt = null } = {}) {
++  if (dry) return { released: false, n: 0 };
++  try {
++    const client = connectPg(adminDsn());
++    await client.connect();
++    try {
++      const r = await releaseFileLeases(client, { row, session, expectTakenAt });
++      if (r?.released) {
++        summary.fileLeasesReleased += Number(r.n ?? 0);
++        if (r.n) console.log(`released #${row} — ${r.n} file lease(s) (${why})`);
++      } else if (r?.error) {
++        console.log(`note   #${row} — file leases not released: ${r.error}`);
++      }
++      return r;
++    } finally { await client.end().catch(() => {}); }
++  } catch (e) {
++    console.log(`note   #${row} — file leases not released: ${String(e.message).split("\n")[0].slice(0, 90)}`);
++    return { released: false, n: 0 };
++  }
++}
++
+ /**
+  * **A real conflict is recorded against the exact files (#1802).** "origin/main conflicts" with no file names is what
+  * made seven rows wait on someone to re-run the rebase and guess. The reason goes on the row itself (the next reader's
+@@ -311,7 +338,7 @@ async function ensureLaneSessionRegistered(worktree, row) {
+   }
+ }
+ 
+-const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0, queued: 0 };
++const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0, released: 0, queued: 0, fileLeasesReleased: 0 };
+ 
+ /** Which push path wrote a ledger line; the check itself may be run under another name. */
+ const pushGateSource = "lane-collect";
+@@ -347,7 +374,7 @@ async function noteFn(kind, evidence) {
+ 
+ const TOP = (worktree) => { try { return git(worktree, ["rev-parse", "--show-toplevel"]); } catch { return worktree; } };
+ 
+-for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTakenBy, leaseExpired }] of collectRows.entries()) {
++for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTakenBy, takenAt: rowTakenAt, leaseExpired }] of collectRows.entries()) {
+   beat("row", { row, stage: "start", index: collectIndex + 1 });
+   let worktree = join(WORKTREE_ROOT, `${rowRepo || repo}-${row}`);
+   if (!existsSync(worktree)) {
+@@ -357,6 +384,7 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+     if (valid) worktree = join("/work", valid);
+   }
+   if (!existsSync(worktree) || !existsSync(join(worktree, ".git"))) {
++    await releaseRowFileLeases(row, "no worktree — lane exited", { session: rowTakenBy, expectTakenAt: rowTakenAt });
+     console.log(`skip   #${row} — no git worktree at ${worktree} or /work/wt-${row}-*`);
+     summary.skipped++;
+     continue;
+@@ -367,10 +395,18 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+     const laneLog = join(worktree, "artefacts", "lane-run.jsonl");
+     if (existsSync(laneLog)) laneFinal = laneLogFinal(readFileSync(laneLog, "utf8"), { agentPid: agentPidOf(worktree) });
+     if (!laneFinal) {
++      const live = laneAlive({ worktree });
++      if (!live.alive) {
++        await releaseRowFileLeases(row, `lane exited or was killed (${live.why})`, { session: rowTakenBy, expectTakenAt: rowTakenAt });
++        console.log(`skip   #${row} — lane is gone without a final log (${live.why}) — file leases released`);
++        summary.skipped++;
++        continue;
++      }
+       console.log(`skip   #${row} — lane session still running (its lane-run.jsonl does not end in a final event)`);
+       summary.skipped++;
+       continue;
+     }
++    await releaseRowFileLeases(row, "lane exited (lane-run.jsonl final)", { session: rowTakenBy, expectTakenAt: rowTakenAt });
+   }
+   /**
+    * **A final lane with an expired lease is still this pass's work (#2032).** The handoff decision is the same one
+@@ -633,4 +669,4 @@ const archivedAlready = allArchived.filter((a) => a.archive?.status === "already
+ const archivedErrors = allArchived.filter((a) => a.archive?.status === "archive-error").length;
+ beat("done");
+ 
+-console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.queued} queued for a gate slot · ${summary.failed} failed · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
++console.log(`lane-collect: ${summary.proposed} proposed · ${summary.pushed} pushed · ${summary.dead} dead · ${summary.skipped} skipped · ${summary.queued} queued for a gate slot · ${summary.failed} failed · ${summary.fileLeasesReleased} file lease(s) released · research ${researchSummary.closed} closed/${researchSummary.released} released/${researchSummary.live} live · ${summary.released} exempt (recorded main-fix) · sessions archived ${archivedNew}${archivedAlready ? ` (${archivedAlready} already)` : ""}${archivedErrors ? ` · archive errors ${archivedErrors}` : ""} · logs kept ${keptLogs.size}${dry ? " (dry run)" : ""}${deferredTaken ? ` · deferred ${deferredTaken} taken row(s)` : ""}`);
+diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
+index 986825c8f..2f233cb44 100644
+--- a/bin/lane-spawn.mjs
++++ b/bin/lane-spawn.mjs
+@@ -48,7 +48,7 @@ import { pathToFileURL } from "node:url";
+ import pg from "pg";
+ import { connect } from "./lib/loop-db.mjs";
+ import * as loop from "./lib/loop-state.mjs";
+-import { collisionsWithActive, collisionRefusal, filesFromRowText, hotSourceCollisions, hotSourceRefusal } from "./lib/file-scope.mjs";
++import { activeLaneFiles, collisionsWithActive, collisionRefusal, filesFromRowText, hotSourceCollisions, hotSourceRefusal } from "./lib/file-scope.mjs";
+ import { RESULT_TEMPLATE } from "./lib/result-contract.mjs";
+ import { laneReportCandidates, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { readRows as readDependencyRows, openDependenciesOf, readRowBlock } from "./lib/row-deps.mjs";
+@@ -408,20 +408,16 @@ async function activeLanes(admin, opsRoot) {
+   const columns = await itemColumns(admin).catch(() => null);
+   const hasTargetFiles = !columns || columns.has("target_files");
+   try {
+-    const r = await admin.query(`
+-      select f.row_id, f.path from loop.file_leases f where f.lease_expires_at > now()
+-      ${hasTargetFiles ? `union all
+-      select i.row_id, p.path
+-        from loop.items i, unnest(coalesce(i.target_files, '{}'::text[])) p(path)
+-       where i.state in ('taken','proposed') and (i.lease_expires_at is null or i.lease_expires_at > now())
+-         and not exists (select 1 from loop.file_leases f where f.row_id = i.row_id)` : ""}`);
+-    const byRow = new Map();
+-    for (const row of r.rows) {
+-      const id = Number(row.row_id);
+-      if (!byRow.has(id)) byRow.set(id, []);
+-      byRow.get(id).push(row.path);
+-    }
+-    rows = [...byRow].map(([row_id, files]) => ({ row_id, files }));
++    /**
++     * **#198: the SQL is the raw union; `activeLaneFiles` is the rule.** It drops expired leases and queued rows
++     * that hold no lease (a stale `file_leases` row on a queued row was refusing queued candidates as "touched by"
++     * it), and the same function is covered by `bin/file-scope.test.mjs`.
++     */
++    const leases = (await admin.query("select row_id, repo, path, lease_expires_at from loop.file_leases")).rows;
++    const items = hasTargetFiles
++      ? (await admin.query("select row_id, state, target_files, lease_expires_at from loop.items where state in ('taken','proposed')")).rows
++      : (await admin.query("select row_id, state, lease_expires_at from loop.items where state in ('taken','proposed')")).rows;
++    rows = activeLaneFiles({ leases, items, now: Date.now() });
+   } catch (e) {
+     if (!/file_leases/.test(String(e.message))) throw e;
+     error(`lane-spawn: loop.file_leases is not in this store (${String(e.message).split("\n")[0].slice(0, 120)}) — falling back to target_files; apply docs/specs/loop-file-leases.sql`);
+diff --git a/bin/lib/file-scope.mjs b/bin/lib/file-scope.mjs
+index 5b0abdc83..26145b720 100644
+--- a/bin/lib/file-scope.mjs
++++ b/bin/lib/file-scope.mjs
+@@ -159,6 +159,62 @@ export function hotFilesInText(text) {
+   return [...new Set(out)];
+ }
+ 
++/**
++ * **The lane-spawn active list, filtered to what is actually in flight (#198).**
++ *
++ * `loop.file_leases` is a reservation table, not a history: a row's leases must be gone once its lane ends, but a
++ * leftover row must never refuse a queued candidate. The two ways a stale reservation used to leak into the
++ * conflict check:
++ *
++ *   - an **expired** file lease (or an expired row lease) still read as an active lane;
++ *   - a **queued** row that holds no row lease, but still had a `file_leases` row, was treated as active and its
++ *     path refused another row as "touched by" it (measured: #2200/#2308 refused behind queued #192/#193).
++ *
++ * A lease is live only when its own `lease_expires_at` is in the future **and** its owning item is `taken` or
++ * `proposed` with a live-or-unknown row lease. A row with no live file leases falls back to its `target_files`
++ * only when it is itself active. Expired leases are ignored in the same pass, so a taken row whose file lease
++ * ran out is not dropped from the guard while its row lease is still live.
++ */
++export function activeLaneFiles({ leases = [], items = [], now = Date.now() } = {}) {
++  const at = now instanceof Date ? now.getTime() : Number(now);
++  const expiryMs = (value) => {
++    if (value == null) return NaN;
++    const ms = value instanceof Date ? value.getTime() : Date.parse(value);
++    return Number.isFinite(ms) ? ms : NaN;
++  };
++  const itemsById = new Map((items ?? []).filter(Boolean).map((i) => [Number(i.row_id), i]));
++  const rowActive = (id) => {
++    const item = itemsById.get(Number(id));
++    if (!item) return false;
++    if (item.state !== "taken" && item.state !== "proposed") return false;
++    if (item.lease_expires_at == null) return true; // unknown stays in the guard
++    return expiryMs(item.lease_expires_at) > at;
++  };
++  const byRow = new Map();
++  const add = (id, path) => {
++    if (!path) return;
++    if (!byRow.has(id)) byRow.set(id, []);
++    const list = byRow.get(id);
++    if (!list.includes(path)) list.push(path);
++  };
++  const rowsWithLiveLease = new Set();
++  for (const lease of leases ?? []) {
++    if (!lease || lease.row_id == null || !lease.path) continue;
++    if (!(expiryMs(lease.lease_expires_at) > at)) continue;
++    const id = Number(lease.row_id);
++    if (!rowActive(id)) continue; // a queued/closed row with a stale file_leases row holds nothing
++    rowsWithLiveLease.add(id);
++    add(id, lease.path);
++  }
++  for (const item of items ?? []) {
++    if (!item || item.row_id == null) continue;
++    const id = Number(item.row_id);
++    if (!rowActive(id) || rowsWithLiveLease.has(id)) continue;
++    for (const path of item.target_files ?? []) add(id, path);
++  }
++  return [...byRow].map(([row_id, files]) => ({ row_id, files }));
++}
++
+ /**
+  * Hot-source collisions between a candidate and the active lanes. `files` is the candidate's declared set,
+  * `text` its title/block, `touched` the files a running lane has actually changed. A generated output in any of
+diff --git a/bin/lib/lane-lease.mjs b/bin/lib/lane-lease.mjs
+index 34152df9a..b1b3297a1 100644
+--- a/bin/lib/lane-lease.mjs
++++ b/bin/lib/lane-lease.mjs
+@@ -97,21 +97,68 @@ export async function renewLease(db, { session, row, leaseMin = LEASE_RENEW_MIN
+   }
+ }
+ 
++/**
++ * **A row's file leases are deleted when its lane exits, is collected or is killed (#198).**
++ *
++ * `loop.file_leases` is the reservation the claim path writes; the row lifecycle trigger only clears it on a
++ * transition that happens to fire, and a `proposed` (collected) row is not one of those states. So the exit and
++ * collect paths release explicitly:
++ *
++ *   - `expectTakenAt` guards a collect release against a row that was re-taken between the read and the delete;
++ *   - `session` narrows a watchdog release to the lease holder's own file rows;
++ *   - a connection without DELETE on `loop.file_leases` (the runtime `loop_writer`) falls back to `loop.release_files`.
++ *
++ * A refusal is returned, never thrown: a missing cleanup must not crash a watchdog or a collect pass.
++ */
++export async function releaseFileLeases(db, { row, session = null, expectTakenAt = null } = {}) {
++  if (row == null) return { released: false, n: 0, why: "no row" };
++  const guarded = expectTakenAt != null;
++  const bySession = !guarded && session != null;
++  const sql = guarded
++    ? "delete from loop.file_leases f using loop.items i where f.row_id = $1 and i.row_id = f.row_id and i.state in ('taken','proposed') and date_trunc('milliseconds', i.taken_at) = date_trunc('milliseconds', $2::timestamptz)"
++    : bySession
++      ? "delete from loop.file_leases where row_id = $1 and session_id = $2"
++      : "delete from loop.file_leases where row_id = $1";
++  const params = guarded ? [row, expectTakenAt] : bySession ? [row, session] : [row];
++  try {
++    const r = await db.query(rewriteSchema(sql), params);
++    return { released: true, n: Number(r?.rowCount ?? r?.rows?.length ?? 0) };
++  } catch (error) {
++    if (session != null) {
++      try {
++        const r = await db.query(rewriteSchema("select loop.release_files($1,$2) as n"), [row, session]);
++        return { released: true, n: Number(r?.rows?.[0]?.n ?? 0) };
++      } catch (inner) {
++        return { released: false, n: 0, error: String(inner?.message ?? inner).slice(0, 180) };
++      }
++    }
++    return { released: false, n: 0, error: String(error?.message ?? error).slice(0, 180) };
++  }
++}
++
+ /**
+  * Renew while the lane is alive, then stop. This loop is the watchdog's whole behaviour, kept pure enough to test with
+  * a stub clock: `alive` decides, `renew` writes, `sleep` waits. It stops on the first of: the lane is gone, the lease
+  * is refused, or `maxTicks` renewals happened (a runaway guard, not the normal exit).
++ *
++ * **#198: when the lane is gone (exited or killed), its file leases are released before the watchdog stops.** A
++ * refused renewal is not an exit — the row moved to another holder — so it does not delete anything.
+  */
+ export async function watchLease({
+   db, session, row, worktree, leaseMin = LEASE_RENEW_MIN, intervalMs = 10 * 60_000,
+-  alive = laneAlive, renew = renewLease, sleep = defaultSleep, log = () => {}, maxTicks = Infinity, now = Date.now,
++  alive = laneAlive, renew = renewLease, releaseFiles = releaseFileLeases,
++  sleep = defaultSleep, log = () => {}, maxTicks = Infinity, now = Date.now,
+ }) {
+   let renewals = 0;
+   for (let i = 0; i < maxTicks; i++) {
+     const a = alive({ worktree, now: now() });
+     if (!a.alive) {
++      let fileLeases = null;
++      try { fileLeases = await releaseFiles(db, { row, session }); } catch { /* the stop is still the watchdog's job */ }
++      if (fileLeases?.released) log(`lane-lease: #${row} released ${fileLeases.n} file lease(s) — ${a.why}`);
++      else if (fileLeases?.error) log(`lane-lease: #${row} file leases not released (${fileLeases.error})`);
+       log(`lane-lease: #${row} ${a.why} — watchdog stopping after ${renewals} renewal(s)`);
+-      return { renewals, stopped: "lane not alive", why: a.why };
++      return { renewals, stopped: "lane not alive", why: a.why, fileLeases };
+     }
+     const r = await renew(db, { session, row, leaseMin });
+     if (!r.renewed) {
+diff --git a/bin/lib/lane-lease.test.mjs b/bin/lib/lane-lease.test.mjs
+index 4d7c0354b..5b9bc6e5c 100644
+--- a/bin/lib/lane-lease.test.mjs
++++ b/bin/lib/lane-lease.test.mjs
+@@ -10,9 +10,9 @@
+  */
+ import test from "node:test";
+ import assert from "node:assert/strict";
+-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+-import { laneAlive, laneLogState, watchLease } from "./lane-lease.mjs";
++import { laneAlive, laneLogState, releaseFileLeases, watchLease } from "./lane-lease.mjs";
+ import { reclaimExpired } from "./reclaim.mjs";
+ 
+ /** Temp dirs stay in the worktree: the session TMPDIR (/work/tmp) is not writable by this user. */
+@@ -161,3 +161,78 @@ test("a lane that is gone and quiet is still parked at the second counted death"
+   assert.equal(result.parked, 1);
+   assert.equal(result.excusedLive, 0);
+ });
++
++
++/* ── #198: a row's file leases are released on exit / collect / kill ─────────────────────────────────────────── */
++
++test("releaseFileLeases deletes by row when the watchdog holds the session, and counts rows", async () => {
++  const calls = [];
++  const db = { async query(text, params) { calls.push({ text, params }); return { rowCount: 2, rows: [] }; } };
++  const r = await releaseFileLeases(db, { row: 198, session: "session-holder-0000" });
++  assert.equal(r.released, true);
++  assert.equal(r.n, 2);
++  assert.match(calls[0].text, /delete from loop\.file_leases/i);
++  assert.match(calls[0].text, /session_id = \$2/i);
++  assert.deepEqual(calls[0].params, [198, "session-holder-0000"]);
++});
++
++test("releaseFileLeases guards a collect release by taken_at so a re-taken row is untouched", async () => {
++  const calls = [];
++  const db = { async query(text, params) { calls.push({ text, params }); return { rowCount: 1, rows: [] }; } };
++  const r = await releaseFileLeases(db, { row: 198, session: "session-holder-0000", expectTakenAt: "2026-12-31T18:10:46.000Z" });
++  assert.equal(r.released, true);
++  assert.match(calls[0].text, /date_trunc\('milliseconds', i\.taken_at\) = date_trunc\('milliseconds', \$2::timestamptz\)/i);
++  assert.match(calls[0].text, /i\.state in \('taken','proposed'\)/i);
++  assert.deepEqual(calls[0].params, [198, "2026-12-31T18:10:46.000Z"]);
++});
++
++test("releaseFileLeases falls back to loop.release_files when the connection may not delete the table", async () => {
++  const calls = [];
++  const db = {
++    async query(text, params) {
++      calls.push({ text, params });
++      if (/delete from loop\.file_leases/i.test(text)) throw Object.assign(new Error("permission denied for table file_leases"), { code: "42501" });
++      if (/loop\.release_files/i.test(text)) return { rows: [{ n: 3 }], rowCount: 1 };
++      return { rows: [], rowCount: 0 };
++    },
++  };
++  const r = await releaseFileLeases(db, { row: 198, session: "session-holder-0000" });
++  assert.equal(r.released, true);
++  assert.equal(r.n, 3);
++  assert.match(calls.at(-1).text, /loop\.release_files\(\$1,\$2\)/);
++});
++
++test("the watchdog releases the row's file leases when the lane exits or is killed, not on a refused renewal", async () => {
++  const released = [];
++  const out = await watchLease({
++    db: {}, session: "session-holder-0000", row: 198, worktree: "/w",
++    alive: () => ({ alive: false, why: "agent pid 4242 is gone" }),
++    releaseFiles: async (_db, args) => { released.push(args); return { released: true, n: 4 }; },
++    renew: async () => ({ renewed: true }),
++    sleep: async () => {},
++  });
++  assert.equal(out.stopped, "lane not alive");
++  assert.equal(released.length, 1, "a gone lane releases its file leases before the watchdog stops");
++  assert.deepEqual(released[0], { row: 198, session: "session-holder-0000" });
++  assert.equal(out.fileLeases.n, 4);
++
++  released.length = 0;
++  const refused = await watchLease({
++    db: {}, session: "session-holder-0000", row: 198, worktree: "/w",
++    alive: () => ({ alive: true, why: "pid running" }),
++    releaseFiles: async (_db, args) => { released.push(args); return { released: true, n: 1 }; },
++    renew: async () => ({ renewed: false, error: "holds no lease" }),
++    sleep: async () => {},
++  });
++  assert.equal(refused.stopped, "renewal refused");
++  assert.equal(released.length, 0, "a renewal refusal means the row moved, so no file lease is deleted");
++});
++
++test("lane-collect releases the row's file leases when the lane has exited or is gone", () => {
++  const src = readFileSync(new URL("../lane-collect.mjs", import.meta.url), "utf8");
++  assert.match(src, /import \{[^}]*releaseFileLeases[^}]*\} from "\.\/lib\/lane-lease\.mjs"/);
++  assert.match(src, /releaseRowFileLeases\(row, `lane exited or was killed/, "a gone lane's file leases are released");
++  assert.match(src, /releaseRowFileLeases\(row, "lane exited \(lane-run\.jsonl final\)"/, "a finished lane's file leases are released when collected");
++  assert.match(src, /expectTakenAt: rowTakenAt/, "the release is guarded against a re-take");
++  assert.match(src, /fileLeasesReleased/, "the collect summary counts the release");
++});
+-- 
+2.53.0
+

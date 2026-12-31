@@ -3,6 +3,19 @@
 #
 # Enabled with: git config core.hooksPath .githooks
 # Bypass once with: git push --no-verify  (say why in the commit, not in silence)
+#
+# 2026-12-31 — the fast path. One one-commit push spent 933 s here: 489 steps summed to 861 s, run sequentially
+# in one Node process. The guards below stayed; the checks moved to `scripts/pre-push-suite.mjs`, and three
+# things now happen before a second of work is spent:
+#
+#   1. tree-keyed reuse — a recorded ci-local pass for the exact tree (same check-set fingerprint, same hook)
+#      exits 0 in about a second, because those bytes have already been judged;
+#   2. a dependency preflight — node_modules present and installed from the lockfile it has now, answered in
+#      under five seconds, with the exact fix command when it is not;
+#   3. a bounded pool, changed-file scoping that fails safe, and one timing line per step.
+#
+# PAYSTAGE_PREPUSH_SEQUENTIAL=1 restores the pre-2026-12-31 behaviour exactly: no reuse, no preflight, no pool,
+# no scoping — every check runs one at a time, in the old order, and the log says so.
 set -uo pipefail
 hook_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(git rev-parse --show-toplevel)
@@ -10,6 +23,15 @@ cd "$root" || exit 1
 
 fail=0
 note() { printf 'pre-push: %s\n' "$1"; }
+
+# Git hands pre-push one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+# Read it **once** into an array: two `while read` loops over the same stdin meant the second loop never ran,
+# which is why the merge-window guard below has never fired. The refs are reused by every guard that needs them.
+refs=()
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_ref:-}" ] || continue
+  refs+=("$local_ref|$local_sha|$remote_ref|$remote_sha")
+done
 
 # Scrub the repository location the invoking git process exported to this hook (#2126).
 #
@@ -22,6 +44,12 @@ note() { printf 'pre-push: %s\n' "$1"; }
 if ! . "$hook_dir/lib/scrub-git-env.sh"; then
   note "could not source $hook_dir/lib/scrub-git-env.sh — refusing to run with a leaked git environment"
   exit 1
+fi
+
+# --timings: the reporting command, never a gate. `bash .githooks/pre-push --timings`
+# It runs after the scrub above: a check may not run in the pushed repository's leaked git environment (#2126).
+if [ "${1:-}" = "--timings" ]; then
+  exec node scripts/pre-push-suite.mjs --timings "${@:2}"
 fi
 
 # 0a. Push identity is anchored to a file a container recreate cannot change (#120).
@@ -51,11 +79,12 @@ fi
 
 # 0. A force-push to the protected branch is the one destructive act this hook can still prevent.
 #
-# Git hands pre-push one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>. A non-zero remote sha
-# with a local sha that does not contain it is a rewrite — and on `main` that discards history other clones already have.
-# A plain push is unaffected; this only fires when the remote commit would be orphaned.
+# A non-zero remote sha with a local sha that does not contain it is a rewrite — and on `main` that discards
+# history other clones already have. A plain push is unaffected; this only fires when the remote commit would be
+# orphaned.
 protected="refs/heads/main"
-while read -r local_ref local_sha remote_ref remote_sha; do
+for entry in "${refs[@]}"; do
+  IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$entry"
   [ "$remote_ref" = "$protected" ] || continue
   case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac # deleting the branch
   [ "$remote_sha" = "0000000000000000000000000000000000000000" ] && continue      # first push, nothing to lose
@@ -68,9 +97,9 @@ done
 
 # 0a. **A merge in progress is not a push candidate** (#merge-window, 2026-12-03).
 #
-# Tonight's actual failure: `git merge --no-ff` in a worktree stopped and printed "Not committing merge", the tree was left mid-merge, `ci-local` went
-# red on a half-applied tree, and the push carried main's old head — a push that succeeded while the merge had not happened. `MERGE_HEAD` exists only
-# while a merge is unresolved, so this is one line and it is the exact condition that was invisible.
+# Tonight's actual failure: `git merge --no-ff` in a worktree stopped and printed "Not committing merge", the tree was left mid-merge,
+# `ci-local` went red on a half-applied tree, and the push carried main's old head — a push that succeeded while the merge had not
+# happened. `MERGE_HEAD` exists only while a merge is unresolved, so this is one line and it is the exact condition that was invisible.
 if [ -f "$(git rev-parse --git-path MERGE_HEAD 2>/dev/null)" ]; then
   note "a merge is in progress in this checkout (MERGE_HEAD exists) — finish it (git commit) before pushing"
   note "  a merge that printed \"Not committing merge\" is not a merge, and pushing around it ships main's old head"
@@ -79,11 +108,11 @@ fi
 
 # 0b. The merge window: one gate at a time on main (#merge-window, 2026-12-03).
 #
-# Three times tonight a session gated `main`, another landed a commit mid-gate, the gate went red on a rebase it had not done, and the push carried
-# main's old head — a push that succeeds while the fix does not ship. A window that only the polite obey is no window, so the refusal lives here.
-# The holder may push; anyone else is refused with the holder's name. An expired window is free, because a crashed gate must not block main.
-protected_window_is_main_here=1
-while read -r local_ref local_sha remote_ref remote_sha; do
+# Three times tonight a session gated `main`, another landed a commit mid-gate, the gate went red on a rebase it had not done, and the push
+# carried main's old head — a push that succeeds while the fix does not ship. A window that only the polite obey is no window, so the
+# refusal lives here. The holder may push; anyone else is refused with the holder's name. An expired window is free.
+for entry in "${refs[@]}"; do
+  IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$entry"
   [ "$remote_ref" = "$protected" ] || continue
   case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
   if [ ! -f bin/merge-window.mjs ]; then
@@ -94,160 +123,93 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   window_out=$(node bin/merge-window.mjs --status 2>/dev/null) || window_status=$?
   window_status=${window_status:-0}
   if [ "$window_status" -eq 10 ]; then
-    holder=$(printf '%s' "$window_out" | sed -n 's/.*held by \([^ ]*\) until.*/\1/p')
+    # `merge-window --acquire` records the worktree, so `--status` prints "held by <holder> from <worktree>
+    # until <expiresAt>"; a hand-written marker prints "held by <holder> until <expiresAt>". One anchored
+    # pattern reads the holder from both forms — the `merge-window:` prefix and the trailing `until` field
+    # keep it from matching prose that merely mentions a holder.
+    holder=$(printf '%s' "$window_out" | sed -n -E 's/^merge-window: held by ([^ ]*)( from .*)? until .*/\1/p')
     me="session-$(printf '%s' "${DSH_SESSION_ID:-}" | sed 's/^session-//' | cut -c1-8)"
-    if [ -n "$holder" ] && [ "$holder" != "$me" ]; then
+    if [ -z "$holder" ]; then
+      note "the merge window is held but its holder could not be read from: $window_out"
+      note "  refusing rather than pushing past a guard that cannot name the holder"
+      exit 1
+    fi
+    if [ "$holder" != "$me" ]; then
       note "the merge window is held by $holder — not pushing to $protected while a gate is running"
       note "  wait for it to clear, or take it with: node bin/merge-window.mjs --acquire 15"
       exit 1
     fi
   fi
-  break
 done
 
-# 1. Every package declares what it builds. @paystage/mcp shipped .d.ts files with no
-#    "types" field for three releases; nobody noticed because nobody imported it in TS.
-if ! node scripts/check-manifests.mjs; then
-  note "manifests failed — a package would ship untyped"
-  fail=1
+# Which commit is this push about? A single ref is the normal case; a multi-ref push has more than one tree,
+# so reuse is not applied and the suite runs once (the old behaviour).
+target_sha=""
+target_ref=""
+ref_count=0
+for entry in "${refs[@]}"; do
+  IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$entry"
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  ref_count=$((ref_count + 1))
+  [ -z "$target_sha" ] && target_sha="$local_sha"
+  [ -z "$target_ref" ] && target_ref="$local_sha"
+done
+if [ -z "$target_sha" ]; then
+  target_sha=$(git rev-parse HEAD 2>/dev/null || echo "")
 fi
-
-# 2. Copy drift: a README that hardcodes a version goes stale the next release, and nobody
-#    reads a README to find out it is wrong. Local links only here — network checks stay in
-#    CI so a push never waits on someone else's server.
-if ! node scripts/check-claims.mjs >/tmp/prepush-claims.txt 2>&1; then
-  note "copy claims drifted from the code — see /tmp/prepush-claims.txt"
-  cat /tmp/prepush-claims.txt
-  exit 1
+tree=""
+if [ -n "$target_sha" ]; then
+  tree=$(git rev-parse --verify "${target_sha}^{tree}" 2>/dev/null || echo "")
 fi
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
 
-# The same claim written in three places (README, lander, inventory) drifted within a week: four
-# destinations in one, six in another, and one badge claiming a listing nothing had verified.
-# Tool tables are generated from packages/mcp/src/tools.ts. Hand-written tables drifted three times this
-# week (five of nine, four of nine, and one stale table above a correct one), so the table is no longer
-# hand-written at all.
-if ! node scripts/sync-tool-docs.mjs --check >/tmp/prepush-tools.txt 2>&1; then
-  note "a tool table is stale — run: node scripts/sync-tool-docs.mjs --write"
-  grep DRIFT /tmp/prepush-tools.txt | sed 's/^/    /'
-  fail=1
-fi
+# The base the change is judged against: `origin/main`. Computed once, before the reuse lookup, because a
+# recorded pass is only reusable under the same changed-path scope (the scoped steps are chosen from this diff).
+base=$(git merge-base "${target_ref:-HEAD}" origin/main 2>/dev/null || echo "")
 
-# The runnable example asserts the four verdicts; if behaviour moves, this fails before the demo misleads anyone.
-if ! node examples/run.mjs >/tmp/prepush-examples.txt 2>&1; then
-  note "examples/run.mjs no longer matches the product — read /tmp/prepush-examples.txt"
-  tail -6 /tmp/prepush-examples.txt | sed 's/^/    /'
-  fail=1
-fi
-
-# The privacy page must describe the telemetry we actually write; understating collection is a lie with a footer link.
-if ! node scripts/check-contrast.mjs >/tmp/prepush-contrast.txt 2>&1; then
-  note "a text token fails WCAG AA — read /tmp/prepush-contrast.txt"
-  grep FAIL /tmp/prepush-contrast.txt | sed 's/^/    /'
-  fail=1
-fi
-
-if ! node scripts/sync-glossary.mjs --check >/tmp/prepush-glossary.txt 2>&1; then
-  note "the glossary's generated copy is stale — run: node scripts/sync-glossary.mjs --write"
-  fail=1
-fi
-
-if ! node scripts/check-privacy.mjs >/tmp/prepush-privacy.txt 2>&1; then
-  note "the privacy page no longer matches telemetry — read /tmp/prepush-privacy.txt"
-  grep DRIFT /tmp/prepush-privacy.txt | sed 's/^/    /'
-  fail=1
-fi
-
-if ! node scripts/check-listing-copy.mjs >/tmp/prepush-listings.txt 2>&1; then
-  note "where-we-are-listed drifted — README and the lander name different destinations"
-  grep "DRIFT" /tmp/prepush-listings.txt | sed 's/^/    /'
-  fail=1
-fi
-
-if ! node scripts/check-copy.mjs >/tmp/prepush-copy.txt 2>&1; then
-  note "copy check failed — a README names a stale version or a dead link"
-  tail -6 /tmp/prepush-copy.txt | sed 's/^/    /'
-  fail=1
-fi
-
-# 6. Internal doc links resolve (pre-push).
-if ! node scripts/check-doc-links.mjs; then
-  note "internal doc links are broken — see output above"
-  fail=1
-fi
-
-# 7. One version, one number: server.json, package.json and the console's tool count must agree.
-if ! node scripts/check-version-parity.mjs >/tmp/prepush-parity.txt 2>&1; then
-  note "version parity failed — a manifest describes a version nobody can install"
-  tail -6 /tmp/prepush-parity.txt | sed 's/^/    /'
-  fail=1
-fi
-
-# 8. Every hosted route is in the agent-facing documents, and every documented endpoint exists.
-if ! node scripts/check-route-docs.mjs; then
-  note "route documentation drifted — an endpoint an agent cannot find does not exist for it"
-  fail=1
-fi
-
-# 9. apps/hosted is outside the workspace: its file: deps must resolve and be in its own lockfile.
-if ! node scripts/check-hosted-deps.mjs; then
-  note "apps/hosted dependency drift — the deploy will fail on an unresolved import"
-  fail=1
-fi
-
-# 10. The full build, locally, before the push (operator, 2026-12-25: "lets fail on z440 first").
-#
-#     This stage ran `scripts/ci-local.mjs` from 2026-11 to 2026-12-03 and was removed as a speed lever: the same six to eight minutes CI runs,
-#     paid twice, on every push, and it was the reason pushes reached for `--no-verify`. The operator asked for it back for a trial period to
-#     measure the resource impact on this box (32 cores, 60 GB, SSD), arguing a fast machine should absorb it. So it runs again, but as a
-#     measured trial rather than a silent gate:
-#
-#       - every run appends one line to docs/state/pre-push-ci-local.jsonl (seconds, exit code, rows touched, memory/load before and after),
-#       - it is skipped when the push changes no code path that can break a build (docs/copy-only pushes still get every cheap check above),
-#       - PAYSTAGE_SKIP_CI_LOCAL=1 skips it once, and the skip is recorded in the same ledger with the reason,
-#       - after a few days the ledger decides whether it stays: the operator's question is impact, and the ledger is the answer.
-#
-#     It runs after the cheap checks above: they fail in seconds, and there is no point paying for a clean install to learn what
-#     check-claims already said. (`base` must be computed here — the dependency scoring below used to define it, 250 lines later,
-#     which would have made this stage's `[ -n "$base" ]` always false and the ci-local run a permanent no-op.)
-base=$(git merge-base HEAD origin/main 2>/dev/null || echo "")
-if [ -n "$base" ] && git diff --name-only "$base" HEAD | grep -qE '^(apps|packages|scripts|bin)/.*\.(ts|tsx|js|mjs|json|css|html)$|^(package-lock\.json|package\.json|apps/[^/]+/package(-lock)?\.json|\.github/workflows/)'; then
-  ledger="docs/state/pre-push-ci-local.jsonl"
-  mem_before=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
-  load_before=$(cut -d" " -f1 /proc/loadavg 2>/dev/null || echo 0)
-  rows=$(git diff --name-only "$base" HEAD | wc -l | tr -d " ")
-  if [ -n "${PAYSTAGE_SKIP_CI_LOCAL:-}" ]; then
-    note "ci-local skipped (PAYSTAGE_SKIP_CI_LOCAL=${PAYSTAGE_SKIP_CI_LOCAL})"
-    printf '{"at":"%s","sha":"%s","seconds":0,"exit":"skipped","reason":"%s","rows":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD)" "${PAYSTAGE_SKIP_CI_LOCAL//\"/}" "$rows" >> "$ledger"
-  else
-    t0=$(date +%s)
-    if node scripts/ci-local.mjs >/tmp/prepush-ci-local.txt 2>&1; then rc=0; else rc=$?; fi
-    t1=$(date +%s)
-    mem_after=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
-    load_after=$(cut -d" " -f1 /proc/loadavg 2>/dev/null || echo 0)
-    printf '{"at":"%s","sha":"%s","seconds":%s,"exit":%s,"rows":%s,"memAvailableKbBefore":%s,"memAvailableKbAfter":%s,"load1Before":%s,"load1After":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD)" "$((t1 - t0))" "$rc" "$rows" "$mem_before" "$mem_after" "$load_before" "$load_after" >> "$ledger"
-    if [ "$rc" != "0" ]; then
-      note "ci-local failed (exit $rc) after $((t1 - t0))s — see /tmp/prepush-ci-local.txt"
-      tail -8 /tmp/prepush-ci-local.txt | sed "s/^/    /"
-      fail=1
-    else
-      note "ci-local ok ($((t1 - t0))s)"
-    fi
-  fi
+if [ "${PAYSTAGE_PREPUSH_SEQUENTIAL:-}" = "1" ]; then
+  note "sequential rollback (PAYSTAGE_PREPUSH_SEQUENTIAL=1): tree-keyed reuse and the dependency preflight are off, no pool, no changed-file scoping — every check runs one at a time, exactly as before 2026-12-31"
 else
-  note "ci-local skipped (no build-affecting change)"
-fi
+  # 1. Tree-keyed reuse — the biggest lever. Same tree + same check set + same hook means those bytes already
+  #    passed every check below. Anything less is "run it": a missing ledger is a refusal, never a pass.
+  # 2026-12-31 (gb condition 2): reuse is OPT-IN until the record cannot be forged by dsh. The ledger
+  # (docs/state/push-gate-ledger.jsonl) lives inside the repo and is dsh-writable, so a reuse pass is a
+  # dsh-writable claim: exactly the thing a hook must not trust. Ship the parallel speed-up only; set
+  # PAYSTAGE_PREPUSH_REUSE=1 to opt in once the record is owned by a user dsh cannot write as.
+  if [ "${PAYSTAGE_PREPUSH_REUSE:-}" != "1" ]; then
+    note "tree-keyed reuse disabled (record is dsh-writable; PAYSTAGE_PREPUSH_REUSE=1 to opt in once record trust is fixed) — running the full suite"
+  elif [ -z "$target_sha" ] || [ -z "$tree" ]; then
+    note "tree-keyed reuse not applied (no commit/tree for this push) — running the full suite"
+  elif [ "$ref_count" -ne 1 ]; then
+    note "tree-keyed reuse not applied (${ref_count} refs pushed, each with its own tree) — running the full suite"
+  elif ! command -v node >/dev/null 2>&1; then
+    note "tree-keyed reuse not applied (node not found) — running the full suite"
+  else
+    reuse_line=$(node scripts/lib/pre-push-reuse.mjs --check --repo-root "$root" --hook-file "$hook_dir/pre-push" --sha "$target_sha" --tree "$tree" --base "$base" 2>&1)
+    reuse_status=$?
+    printf '%s\n' "$reuse_line" | sed 's/^/pre-push: /'
+    if [ "$reuse_status" -eq 0 ]; then
+      note "exiting 0 after ${SECONDS}s — no suite run (tree-keyed reuse)"
+      exit 0
+    fi
+    note "falling through to the full suite (fail closed)"
+  fi
 
-# 11. The OpenAPI document is a contract, not a summary: use/don't-use, formats, problem responses.
-if ! node scripts/check-openapi-contract.mjs; then
-  note "the agent-facing OpenAPI document lost its contract details"
-  fail=1
+  # 2. Dependency preflight — under five seconds, and the exact fix command when a tree is missing or stale.
+  #    This is the failure that cost eight minutes per retry: an almost-empty apps/console/node_modules.
+  preflight_out=$(node scripts/lib/pre-push-preflight.mjs --worktree "$root" 2>&1)
+  preflight_status=$?
+  printf '%s\n' "$preflight_out" | sed 's/^/pre-push: /'
+  if [ "$preflight_status" -ne 0 ]; then
+    note "refusing to run the suite with an unproven dependency tree (${SECONDS}s elapsed)"
+    exit 1
+  fi
 fi
 
 # 11b. **A bypass must be visible** (#merge-window speed lever, 2026-12-03).
 #
 # `--no-verify` skips this file entirely, so nothing here can record it. What *can* be recorded is the next push after a bypass: the branch's commits
-# carry no `ci-local` trace, and `bin/tick-report.mjs` counts pushes whose subject says so. The honest version is a wrapper, `bin/push.sh`, that logs the
-# invocation and then calls git — and the tick ledger records it. Refusing `--no-verify` is not possible; making it countable is.
+# carry no `ci-local` trace, and `bin/tick-report.mjs` counts pushes whose subject says so. Refusing `--no-verify` is not possible; making it countable is.
 if [ -n "${PUSH_BYPASS_REASON:-}" ]; then
   bypass_log="${ops_state_dir:+$ops_state_dir/push-bypasses.jsonl}"
   if [ -n "$bypass_log" ]; then
@@ -259,71 +221,15 @@ if [ -n "${PUSH_BYPASS_REASON:-}" ]; then
   fi
 fi
 
-# 12. Boundaries: credential-shaped files by path, write permissions on pull_request workflows, install scripts on
-#     published packages, and a lockfile that disagrees with its manifest.
-if ! node scripts/check-security.mjs; then
-  note "a security boundary is crossed — see above"
-  fail=1
-fi
-
-# 13. An agent must be able to map its task to a call: question table, JSON-LD, and only real tool names.
-if ! node scripts/check-agent-discovery.mjs; then
-  note "agent discovery surfaces drifted"
-  fail=1
-fi
-
-# 3. Any dependency added in this push gets scored before it lands.
-#
-#    The extraction is a diff grep, so it also sees `"version": "0.2.4"` in a manifest and scored *version* as a package
-#    (2026-11-20, caught while bumping velocity/mcp: "dependency version scored exit 0", with a warning about a 161-month-old
-#    package). Manifest keys are excluded by name; a real dependency is never one of these keys.
-base=$(git merge-base HEAD origin/main 2>/dev/null || echo "")
+# The checks themselves — every one the hook ran before 2026-12-31, in `scripts/pre-push-suite.mjs`.
 if [ -n "$base" ]; then
-  added=$(git diff "$base" HEAD -- 'packages/*/package.json' 'package.json' \
-    | grep -E '^\+\s+"[^"]+":\s+"[\^~0-9]' \
-    | sed -E 's/^\+\s+"([^"]+)".*/\1/' \
-    | grep -v '^@paystage/' \
-    | grep -vxE 'version|name|private|license|main|types|module|exports|files|engines|description|keywords|author|repository|homepage|scripts|dependencies|devDependencies|peerDependencies|optionalDependencies|publishConfig|bin' \
-    | sort -u)
-  if [ -n "$added" ]; then
-    for dep in $added; do
-      if ! node scripts/npm-check.mjs "$dep" >/tmp/prepush-dep.txt 2>&1; then
-        status=$?
-        note "dependency $dep scored exit $status — read /tmp/prepush-dep.txt"
-        sed -n '1,10p' /tmp/prepush-dep.txt | sed 's/^/    /'
-        [ "$status" = "1" ] && fail=1
-      fi
-    done
-  fi
-fi
-
-# 4. A push that changes source must typecheck. Skipped for docs-only pushes.
-if [ -n "$base" ] && git diff --name-only "$base" HEAD | grep -qE '^(packages|apps)/.*\.(ts|tsx)$'; then
-  if ! npm run typecheck >/tmp/prepush-tc.txt 2>&1; then
-    note "typecheck failed — see /tmp/prepush-tc.txt"
-    tail -5 /tmp/prepush-tc.txt | sed 's/^/    /'
-    fail=1
-  fi
-fi
-
-# 5. A Worker that bundles locally can still be rejected at deploy time by the *runtime*, and only the deploy asks.
-#
-#    2026-11-25: `#444` generated a per-isolate salt with `crypto.getRandomValues` at module scope. Every local check
-#    passed — build, every suite, `ci-local` — and `deploy-console` failed with Workers error 10021, "Disallowed
-#    operation called within global scope", because global-scope validation happens when the version is uploaded, not
-#    when the bundle is made. A dry run is bundle-only too, so this step is deliberately cheap and deliberately
-#    best-effort: it catches a syntax the bundler rejects, and says when it cannot run rather than pretending it did.
-if command -v npx >/dev/null 2>&1 && [ -x node_modules/.bin/wrangler ] && git diff --name-only "$base" HEAD 2>/dev/null | grep -qE '^apps/(hosted|console)/'; then
-  if ! npx wrangler deploy --dry-run --outdir /tmp/prepush-worker --config apps/hosted/wrangler.toml >/tmp/prepush-wrangler.txt 2>&1; then
-    note "wrangler dry run failed — see /tmp/prepush-wrangler.txt"
-    tail -5 /tmp/prepush-wrangler.txt | sed 's/^/    /'
-    fail=1
-  fi
+  node scripts/pre-push-suite.mjs --sha "${target_sha:-}" --tree "${tree:-}" --base "$base" --branch "$branch"
 else
-  note "wrangler dry run skipped (no wrangler binary, or no apps/ change)"
+  node scripts/pre-push-suite.mjs --sha "${target_sha:-}" --tree "${tree:-}" --branch "$branch"
 fi
+rc=$?
 
-if [ "$fail" = "1" ]; then
+if [ "$rc" != "0" ] || [ "$fail" = "1" ]; then
   note "blocked. Fix above, or push with --no-verify and say why."
   exit 1
 fi

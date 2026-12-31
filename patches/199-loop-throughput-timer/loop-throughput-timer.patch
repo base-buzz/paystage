@@ -1,0 +1,77 @@
+From 16f0f480aa9694454fbfccbbcbe03df7451b5a35 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Thu, 31 Dec 2026 02:26:38 +0000
+Subject: [PATCH] ops(199): add the hourly loop-throughput scoreboard systemd
+ timer
+
+---
+ docs/state/host-queue.md                 | 15 +++++++++++++++
+ systemd/paystage-loop-throughput.service | 14 ++++++++++++++
+ systemd/paystage-loop-throughput.timer   | 11 +++++++++++
+ 3 files changed, 40 insertions(+)
+ create mode 100644 systemd/paystage-loop-throughput.service
+ create mode 100644 systemd/paystage-loop-throughput.timer
+
+diff --git a/docs/state/host-queue.md b/docs/state/host-queue.md
+index 2697242..19fabde 100644
+--- a/docs/state/host-queue.md
++++ b/docs/state/host-queue.md
+@@ -1178,3 +1178,18 @@ journalctl -u paystage-push-lanes-audit.service -n 5 --no-pager | tail -5      #
+ cd /work/.wt/ops-run && bin/install-git-hooks.sh                              # installs pre-commit and the #2101 pre-push hook
+ git -C /work/.wt/ops-run config --get core.hooksPath                           # unset (uses .git/hooks) or bin/hooks
+ /work/.wt/ops-run/bin/loop-db-env.sh node /work/.wt/ops-run/bin/push-lanes.mjs --audit --no-fetch   # exit 0 when every unmerged lane tip has a recorded pass
++
++## 2026-12-31 — install the hourly loop-throughput scoreboard timer (#199)
++Why: row #199's scoreboard (`bin/loop-throughput.mjs` in paystage) is the hourly throughput report and emails gb each hour. A systemd timer is a host object, so it is installed here, not from a lane. The script reads the local `opsloop` Postgres (`loop.events` + `loop.spend`) and the lane-run logs the events point at, and sends through `ops-run/bin/gb-notify.mjs`.
++run:
++```
++sudo install -m 0644 /work/.wt/ops-run/systemd/paystage-loop-throughput.service /etc/systemd/system/paystage-loop-throughput.service
++sudo install -m 0644 /work/.wt/ops-run/systemd/paystage-loop-throughput.timer   /etc/systemd/system/paystage-loop-throughput.timer
++sudo systemctl enable --now paystage-loop-throughput.timer
++```
++verify:
++```
++systemctl list-timers paystage-loop-throughput.timer --no-pager | head -3
++journalctl -u paystage-loop-throughput.service -n 20 --no-pager | tail -20
++/work/.wt/ops-run/bin/loop-db-env.sh /usr/bin/node /work/paystage/bin/loop-throughput.mjs --hours 1
++```
+diff --git a/systemd/paystage-loop-throughput.service b/systemd/paystage-loop-throughput.service
+new file mode 100644
+index 0000000..f1df257
+--- /dev/null
++++ b/systemd/paystage-loop-throughput.service
+@@ -0,0 +1,14 @@
++[Unit]
++Description=PayStage hourly loop throughput scoreboard — emails gb the RecordSeal loop scoreboard (#199)
++After=network-online.target
++Wants=network-online.target
++
++[Service]
++Type=oneshot
++User=dsh
++WorkingDirectory=/work/paystage
++# Reads the LOCAL opsloop Postgres (loop.events + loop.spend) and the lane-run logs the events point at,
++# then sends the report to gb through ops-run/bin/gb-notify.mjs (which uses the mail secret).
++ExecStart=/work/.wt/ops-run/bin/loop-db-env.sh /usr/bin/node /work/paystage/bin/loop-throughput.mjs --hours 1 --send
++Nice=10
++TimeoutStartSec=5min
+diff --git a/systemd/paystage-loop-throughput.timer b/systemd/paystage-loop-throughput.timer
+new file mode 100644
+index 0000000..7b642e8
+--- /dev/null
++++ b/systemd/paystage-loop-throughput.timer
+@@ -0,0 +1,11 @@
++[Unit]
++Description=PayStage hourly loop throughput scoreboard (#199)
++
++[Timer]
++OnCalendar=hourly
++AccuracySec=1min
++Persistent=true
++Unit=paystage-loop-throughput.service
++
++[Install]
++WantedBy=timers.target
+-- 
+2.53.0
+

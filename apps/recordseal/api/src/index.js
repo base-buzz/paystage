@@ -2,20 +2,43 @@
  * RecordSeal API Worker.
  *
  * Routes (all JSON over HTTPS):
- *   GET  /health           — liveness and configuration booleans (never a secret value)
- *   POST /v1/keys/trial    — issue a trial API key (50 credits, no card)
- *   POST /v1/query/entity  — 1 credit; a schema-matched answer with a signed receipt
+ *   GET  /health                                  — liveness and configuration booleans (never a secret value)
+ *   GET  /.well-known/recordseal-receipt-key.json — public JWKS for Ed25519 receipt verification
+ *   GET  /v1/catalog                              — public catalogue manifest rows, paginated, no auth
+ *   POST /v1/keys/trial                           — issue a trial API key (50 credits, no card)
+ *   GET  /v1/credits/balance                      — read this key's credit balance and ledger
+ *   POST /v1/credits/checkout                     — create a Stripe prepaid USD credit checkout session
+ *   POST /v1/credits/webhook                      — Stripe webhook: credit a paid checkout to its key
+ *   POST /v1/query/entity                         — 1 credit; a schema-matched answer with a signed receipt
  *
- * Not built yet: real data ingestion, Stripe billing, licence checks against a stored
- * table, the other planned endpoints (/v1/synthesize, /v1/bounty, /v1/watchdogs).
- * Nothing here claims otherwise: /health lists the contract and the unimplemented
- * surface, and the answer's coverage says no source is ingested.
+ * The receipt is signed with an Ed25519 key as a compact JWS (`alg: EdDSA`, `kid`) over
+ * the canonical JSON payload. The licence gate is fail-closed against the authoritative
+ * licence row (`RECORDSEAL_LICENCES`): a missing, unclear, expired, past-review or
+ * unapproved row blocks the receipt and the paid answer before any credit is spent.
+ *
+ * Not built yet: real data ingestion, a populated recordseal_license_checks register,
+ * the other planned endpoints (/v1/synthesize, /v1/bounty, /v1/watchdogs). Nothing here
+ * claims otherwise: /health lists the contract and the unimplemented surface, and the
+ * answer's coverage says no source is ingested.
  */
 
 import { buildAnswer, contractSummary, ENTITY_TYPES, validateAnswer } from "./schema.js";
 import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
-import { authenticate, createKeyStore, mintTrialKey, QUERY_COST, spendCredits } from "./keys.js";
-import { checkLicences } from "./licence.js";
+import { handleCatalog } from "./routes/catalog.js";
+import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST, readBalance } from "./keys.js";
+import { checkLicences, createLicenceStore } from "./licence.js";
+import { checkTrialRateLimit, TrialRateLimiter } from "./rate-limit.js";
+import { JWKS_PATH, RECEIPT_KID_DEFAULT, publishedJwks, signingKeyFromEnv } from "./signing.js";
+import {
+  createCheckoutSession,
+  CREDIT_PRICE_CENTS,
+  isValidCreditPurchase,
+  MAX_PURCHASE_CREDITS,
+  MIN_PURCHASE_CREDITS,
+  stripeConfig,
+  topupCreditsFromEnv,
+  verifyStripeWebhook,
+} from "./stripe.js";
 
 const SERVICE = "recordseal-api";
 const SERVICE_VERSION = "0.1.0";
@@ -23,14 +46,14 @@ const SERVICE_VERSION = "0.1.0";
 /** Sources the v1 contract knows about; none is ingested yet. */
 const NOT_IMPLEMENTED = [
   "data ingestion (no source is ingested; answers carry an empty source set)",
-  "Stripe credit billing and top-up (a zero balance returns 402 with no top-up URL)",
-  "licence checks against a stored recordseal_license_checks table",
+  "a populated recordseal_license_checks register (licence rows are read from RECORDSEAL_LICENCES; no rows exist yet)",
   "POST /v1/synthesize",
   "POST /v1/bounty",
   "POST /v1/watchdogs",
 ];
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_WEBHOOK_BYTES = 64 * 1024;
 
 function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -65,6 +88,12 @@ function corsHeaders(request, env) {
   return {};
 }
 
+async function readText(request, maxBytes) {
+  const text = await request.text();
+  if (text.length > maxBytes) return { ok: false, status: 413, code: "payload_too_large", message: "Request body is too large." };
+  return { ok: true, text };
+}
+
 async function readJson(request) {
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) return { ok: false, status: 413, code: "payload_too_large", message: "Request body is too large." };
@@ -80,15 +109,10 @@ async function readJson(request) {
   }
 }
 
-function secretOf(env) {
-  const secret = env?.RECORDSEAL_RECEIPT_SECRET;
-  if (typeof secret !== "string" || secret.length < 16) return null;
-  return secret;
-}
-
 async function handleHealth(env) {
-  const secret = secretOf(env);
+  const signing = await signingKeyFromEnv(env);
   const kv = Boolean(env?.RECORDSEAL_KEYS);
+  const stripe = stripeConfig(env);
   return json(200, {
     ok: true,
     service: SERVICE,
@@ -97,12 +121,30 @@ async function handleHealth(env) {
     receipt: {
       alg: RECEIPT_ALG,
       schema: RECEIPT_SCHEMA,
-      kid: env?.RECORDSEAL_RECEIPT_KID ?? "hmac-v1",
-      configured: Boolean(secret),
+      kid: signing?.kid ?? (typeof env?.RECORDSEAL_RECEIPT_KID === "string" && env.RECORDSEAL_RECEIPT_KID.trim() ? env.RECORDSEAL_RECEIPT_KID.trim() : RECEIPT_KID_DEFAULT),
+      configured: Boolean(signing),
+      jwks: JWKS_PATH,
     },
-    storage: { configured: kv },
+    storage: { configured: kv, licences: Boolean(env?.RECORDSEAL_LICENCES) },
+    stripe: {
+      configured: stripe.configured,
+      mode: stripe.mode,
+      webhook_configured: stripe.webhookConfigured,
+      price_per_credit_cents: CREDIT_PRICE_CENTS,
+      min_purchase_credits: MIN_PURCHASE_CREDITS,
+      max_purchase_credits: MAX_PURCHASE_CREDITS,
+    },
     not_implemented: [...NOT_IMPLEMENTED],
   });
+}
+
+async function handleJwks(env) {
+  const keys = await publishedJwks(env);
+  return json(
+    200,
+    { keys, configured: keys.length > 0, alg: RECEIPT_ALG },
+    { "cache-control": keys.length > 0 ? "public, max-age=300, s-maxage=300" : "no-store" },
+  );
 }
 
 async function handleTrialKey(request, env) {
@@ -118,7 +160,23 @@ async function handleTrialKey(request, env) {
   if (!env?.RECORDSEAL_KEYS) {
     return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
   }
-  const { key, record } = await mintTrialKey({ useCase: useCase ?? null });
+  const now = typeof env?.RECORDSEAL_TRIAL_NOW === "function" ? env.RECORDSEAL_TRIAL_NOW() : new Date();
+  const quota = await checkTrialRateLimit(request, env, { now });
+  if (!quota.ok) {
+    return error(
+      429,
+      "rate_limited",
+      quota.message,
+      {
+        scope: quota.scope,
+        limit: quota.limit,
+        retry_after_seconds: quota.retry_after_seconds,
+        retry_at: quota.retry_at,
+      },
+      { "retry-after": String(quota.retry_after_seconds) },
+    );
+  }
+  const { key, record } = await mintTrialKey({ useCase: useCase ?? null, now });
   await createKeyStore(env.RECORDSEAL_KEYS).put(record);
   return json(201, {
     api_key: key,
@@ -127,16 +185,156 @@ async function handleTrialKey(request, env) {
     credits_granted: record.credits_granted,
     created_at: record.created_at,
     trial: true,
-    note: "The key is shown once. Send it as Authorization: Bearer <api_key>. 1 credit = $0.01 is the planned price; top-up billing is not implemented yet.",
+    note: "The key is shown once. Send it as Authorization: Bearer <api_key>. 1 credit = $0.01; top up with POST /v1/credits/checkout and read the balance with GET /v1/credits/balance.",
   });
 }
 
+async function handleBalance(request, env) {
+  if (!env?.RECORDSEAL_KEYS) return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
+  const auth = await authenticate(request.headers.get("authorization"), createKeyStore(env.RECORDSEAL_KEYS));
+  if (!auth.ok) {
+    const response = error(auth.status, auth.code, auth.message);
+    if (auth.status === 401) response.headers.set("www-authenticate", "Bearer");
+    return response;
+  }
+  return json(200, readBalance(auth.account));
+}
+
+async function handleCheckout(request, env) {
+  const stripe = stripeConfig(env);
+  if (!stripe.configured) return error(503, "stripe_unavailable", "Stripe billing is not configured on this deployment.");
+  if (!env?.RECORDSEAL_KEYS) return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
+  const auth = await authenticate(request.headers.get("authorization"), createKeyStore(env.RECORDSEAL_KEYS));
+  if (!auth.ok) {
+    const response = error(auth.status, auth.code, auth.message);
+    if (auth.status === 401) response.headers.set("www-authenticate", "Bearer");
+    return response;
+  }
+  const body = await readJson(request);
+  if (!body.ok) return error(body.status, body.code, body.message);
+  const { credits } = body.value;
+  if (!isValidCreditPurchase(credits)) {
+    return error(400, "invalid_request", `credits must be an integer between ${MIN_PURCHASE_CREDITS} and ${MAX_PURCHASE_CREDITS}.`);
+  }
+  try {
+    const session = await createCheckoutSession({
+      account: auth.account,
+      credits,
+      secretKey: stripe.secretKey,
+      env,
+      fetchImpl: env.RECORDSEAL_STRIPE_FETCH ?? fetch,
+    });
+    return json(201, {
+      id: session.id,
+      url: session.url,
+      mode: stripe.mode,
+      credits: session.credits,
+      amount_cents: session.amount_cents,
+      currency: session.currency,
+      price_per_credit_cents: CREDIT_PRICE_CENTS,
+      status: session.status,
+    });
+  } catch (err) {
+    console.error("recordseal-api: stripe checkout failed", err instanceof Error ? err.message : String(err));
+    return error(502, "stripe_error", "Could not create a Stripe checkout session.");
+  }
+}
+
+async function handleStripeWebhook(request, env) {
+  const stripe = stripeConfig(env);
+  if (!stripe.webhookConfigured) return error(503, "stripe_webhook_unavailable", "The Stripe webhook secret is not configured on this deployment.");
+  if (!env?.RECORDSEAL_KEYS) return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
+  const raw = await readText(request, MAX_WEBHOOK_BYTES);
+  if (!raw.ok) return error(raw.status, raw.code, raw.message);
+  const verified = await verifyStripeWebhook(raw.text, request.headers.get("stripe-signature"), stripe.webhookSecret);
+  if (!verified.ok) return error(verified.status, verified.code, verified.message);
+  const event = verified.event;
+
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") {
+    return json(200, { received: true, ignored: typeof event.type === "string" ? event.type : "unknown" });
+  }
+  const session = event.data?.object ?? {};
+  if (session.payment_status !== "paid") {
+    return json(200, { received: true, ignored: "payment_not_paid", payment_status: session.payment_status ?? null });
+  }
+  const keyHash = session.metadata?.key_hash;
+  const credits = Number(session.metadata?.credits);
+  const amountCents = Number(session.amount_total);
+  const currency = String(session.currency ?? "").toLowerCase();
+  if (
+    typeof session.id !== "string" ||
+    session.id.length === 0 ||
+    !/^[0-9a-f]{64}$/.test(String(keyHash ?? "")) ||
+    !Number.isInteger(credits) ||
+    credits <= 0 ||
+    amountCents !== credits * CREDIT_PRICE_CENTS ||
+    currency !== "usd"
+  ) {
+    return error(400, "invalid_event", "The checkout session metadata or amount does not match a RecordSeal credit purchase.");
+  }
+
+  const store = createKeyStore(env.RECORDSEAL_KEYS);
+  const result = await store.purchase(keyHash, {
+    credits,
+    stripeSessionId: session.id,
+    stripeEventId: typeof event.id === "string" ? event.id : null,
+    amountCents,
+    currency: "usd",
+  });
+  if (!result.ok) {
+    if (result.reason === "unknown_account") return json(200, { received: true, ignored: "unknown_account" });
+    if (result.reason === "revoked_account") return json(200, { received: true, ignored: "revoked_account" });
+    return error(result.status, result.code, result.message);
+  }
+  if (result.duplicate) {
+    return json(200, { received: true, duplicate: true, credits_remaining: result.account.credits_remaining });
+  }
+  return json(200, {
+    received: true,
+    credited: credits,
+    credits_remaining: result.account.credits_remaining,
+    session_id: session.id,
+  });
+}
+
+/**
+ * Resolve the source records that would contribute to this answer.
+ *
+ * The v1 Worker has no data ingestion yet, so the default is an empty list. A test or a
+ * future ingestion adapter may pass `env.RECORDSEAL_SOURCE_PROVIDER(query, env)` — never
+ * client input — returning source records each carrying a compact `licence_check`. Every
+ * returned source is subject to the licence-row gate before any credit is spent or any
+ * receipt is signed.
+ */
+async function resolveContributingSources(query, env) {
+  const provider = env?.RECORDSEAL_SOURCE_PROVIDER;
+  if (typeof provider !== "function") return [];
+  const result = await provider(query, env);
+  if (!Array.isArray(result)) throw new Error("RECORDSEAL_SOURCE_PROVIDER must return an array");
+  return result;
+}
+
+function receiptSource(source) {
+  return {
+    source_class: source.source_class,
+    native_id: source.native_id,
+    retrieved_at: source.retrieved_at,
+    raw_sha256: source.raw_sha256,
+    match_confidence: source.match_confidence,
+    coverage_limitation: source.coverage_limitation ?? null,
+    licence_check: source.licence_check,
+  };
+}
+
 async function handleQueryEntity(request, env) {
-  const secret = secretOf(env);
-  if (!secret) return error(503, "receipt_signing_unavailable", "The receipt secret is not configured on this deployment.");
+  const signing = await signingKeyFromEnv(env);
+  if (!signing) {
+    return error(503, "receipt_signing_unavailable", "The Ed25519 receipt signing key is not configured on this deployment.");
+  }
   if (!env?.RECORDSEAL_KEYS) return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
 
-  const auth = await authenticate(request.headers.get("authorization"), createKeyStore(env.RECORDSEAL_KEYS));
+  const store = createKeyStore(env.RECORDSEAL_KEYS);
+  const auth = await authenticate(request.headers.get("authorization"), store);
   if (!auth.ok) {
     const response = error(auth.status, auth.code, auth.message);
     if (auth.status === 401) response.headers.set("www-authenticate", "Bearer");
@@ -156,34 +354,75 @@ async function handleQueryEntity(request, env) {
     return error(400, "invalid_request", "jurisdiction must be a string of at most 100 characters.");
   }
 
-  const spend = spendCredits(auth.account, QUERY_COST);
-  if (!spend.ok) return error(spend.status, spend.code, spend.message);
-
-  // No source is ingested yet. The query path contributes no source records, so the
-  // licence gate passes with an empty list and the receipt says `no-sources-checked`.
-  const contributingSources = [];
-  const gate = checkLicences(contributingSources);
+  // Resolve contributing sources and run the mandatory licence gate BEFORE spending a
+  // credit or signing anything. Missing/invalid rows fail closed: 503, no receipt, no spend.
+  const contributingSources = await resolveContributingSources(body.value, env);
+  const licenceStore = createLicenceStore(env);
+  const gate = await checkLicences(contributingSources, { licenceStore, now: new Date() });
   if (!gate.ok) {
-    return error(503, "licence_check_failed", "A contributing source has no approved licence row; no answer is served.", { blockers: gate.blockers });
+    return error(
+      503,
+      "licence_check_failed",
+      "A contributing source does not have an approved licence row; no answer is served and no receipt is signed.",
+      { blockers: gate.blockers, review_reopened: gate.reviewReopened },
+    );
   }
 
+  const checkedSources = [...new Set(contributingSources.map((source) => source.source_class).filter((value) => typeof value === "string"))];
+  const matched = contributingSources.some(
+    (source) => source.matched === true || (Array.isArray(source.facts) && source.facts.length > 0),
+  );
   const built = buildAnswer({
     entity,
     id,
     jurisdiction: jurisdiction ?? null,
-    matched: false,
+    matched,
     sources: contributingSources,
-    checkedSources: [],
+    checkedSources,
   });
 
+  const receiptSources = contributingSources.map(receiptSource);
   const receipt = await buildReceipt({
     answer: built.answer,
     subject: built.subject,
-    sources: contributingSources,
+    sources: receiptSources,
     coverage: built.answer.coverage,
-    secret,
-    kid: env?.RECORDSEAL_RECEIPT_KID ?? "hmac-v1",
+    licenceSources: receiptSources.map((source) => source.licence_check),
+    privateKey: signing.privateKey,
+    kid: signing.kid,
   });
+
+  // Spend the credit atomically only after the answer and receipt are built, so a
+  // failed request never charges the key. Concurrent queries serialize in the key's
+  // Durable Object and cannot over-spend the balance.
+  const spend = await store.consume(auth.account.key_hash, QUERY_COST);
+  if (!spend.ok) {
+    const extra = {};
+    const headers = {};
+    if (spend.code === "insufficient_credits") {
+      const stripe = stripeConfig(env);
+      if (stripe.configured) {
+        try {
+          const topupCredits = topupCreditsFromEnv(env);
+          const session = await createCheckoutSession({
+            account: auth.account,
+            credits: topupCredits,
+            secretKey: stripe.secretKey,
+            env,
+            fetchImpl: env.RECORDSEAL_STRIPE_FETCH ?? fetch,
+          });
+          headers["x-topup-url"] = session.url;
+          extra.topup_url = session.url;
+          extra.topup_credits = topupCredits;
+        } catch (err) {
+          console.error("recordseal-api: top-up session failed", err instanceof Error ? err.message : String(err));
+        }
+      }
+    }
+    const response = error(spend.status, spend.code, spend.message, extra, headers);
+    if (spend.status === 401) response.headers.set("www-authenticate", "Bearer");
+    return response;
+  }
 
   const response = {
     schema: built.schema,
@@ -198,9 +437,10 @@ async function handleQueryEntity(request, env) {
     return error(500, "internal_error", "The answer did not match the locked v1 contract.", { problems });
   }
 
-  await createKeyStore(env.RECORDSEAL_KEYS).put(spend.account);
   return json(200, response);
 }
+
+export { KeyStore, TrialRateLimiter };
 
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -214,14 +454,27 @@ export async function handle(request, env) {
   let response;
   if (path === "/health") {
     response = request.method === "GET" ? await handleHealth(env) : error(405, "method_not_allowed", "Use GET /health.", {}, { allow: "GET" });
+  } else if (path === JWKS_PATH) {
+    response =
+      request.method === "GET"
+        ? await handleJwks(env)
+        : error(405, "method_not_allowed", `Use GET ${JWKS_PATH}.`, {}, { allow: "GET" });
+  } else if (path === "/v1/catalog") {
+    response = request.method === "GET" ? handleCatalog(request) : error(405, "method_not_allowed", "Use GET /v1/catalog.", {}, { allow: "GET" });
   } else if (path === "/v1/keys/trial") {
     response = request.method === "POST" ? await handleTrialKey(request, env) : error(405, "method_not_allowed", "Use POST /v1/keys/trial.", {}, { allow: "POST" });
+  } else if (path === "/v1/credits/balance") {
+    response = request.method === "GET" ? await handleBalance(request, env) : error(405, "method_not_allowed", "Use GET /v1/credits/balance.", {}, { allow: "GET" });
+  } else if (path === "/v1/credits/checkout") {
+    response = request.method === "POST" ? await handleCheckout(request, env) : error(405, "method_not_allowed", "Use POST /v1/credits/checkout.", {}, { allow: "POST" });
+  } else if (path === "/v1/credits/webhook") {
+    response = request.method === "POST" ? await handleStripeWebhook(request, env) : error(405, "method_not_allowed", "Use POST /v1/credits/webhook.", {}, { allow: "POST" });
   } else if (path === "/v1/query/entity") {
     response = request.method === "POST" ? await handleQueryEntity(request, env) : error(405, "method_not_allowed", "Use POST /v1/query/entity.", {}, { allow: "POST" });
   } else if (["/", "/v1", "/v1/", "/openapi.json", "/llms.txt"].includes(path)) {
     response = error(404, "not_found", "See GET /health for the implemented routes and the contract.");
   } else {
-    response = error(404, "not_found", "Unknown route. Implemented: GET /health, POST /v1/keys/trial, POST /v1/query/entity.");
+    response = error(404, "not_found", `Unknown route. Implemented: GET /health, GET ${JWKS_PATH}, GET /v1/catalog, POST /v1/keys/trial, GET /v1/credits/balance, POST /v1/credits/checkout, POST /v1/credits/webhook, POST /v1/query/entity.`);
   }
 
   for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);

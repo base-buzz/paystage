@@ -29,6 +29,8 @@ interface Entry {
   source?: string;
   json_path?: string;
   page?: string;
+  historical?: boolean;
+  retired_at?: string;
 }
 
 interface Registry {
@@ -107,6 +109,26 @@ describe("the checker fails where the registry would rot", () => {
     expect(result.stdout).toContain('measurement "checked-sellers.result.correct402" is stale');
     expect(result.stdout).toContain("refresh_days 30");
     expect(result.stdout).toContain("node scripts/gen-checked-sellers.mjs");
+  });
+
+  it("does not expire a retired historical snapshot, and requires its retired_at date", () => {
+    const kept = tempRegistry((value) => {
+      const entry = value.entries.find((e) => e.name === "economics.gas.price.gwei")!;
+      expect(entry.historical).toBe(true);
+      expect(entry.retired_at).toBeTruthy();
+      // Move the measured date far past refresh_days to prove a retired snapshot does not expire.
+      entry.measured_at = "2020-01-01";
+    });
+    const passed = run(kept);
+    expect(passed.status).toBe(0);
+    expect(passed.stdout).toContain("0 stale");
+
+    const missing = tempRegistry((value) => {
+      delete value.entries.find((e) => e.name === "economics.gas.price.gwei")!.retired_at;
+    });
+    const failed = run(missing);
+    expect(failed.status).toBe(1);
+    expect(failed.stdout).toContain('historical measurement "economics.gas.price.gwei" needs a readable retired_at date');
   });
 
   it("fails on a page number with no registry entry, naming the page and the value", () => {

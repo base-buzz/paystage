@@ -1,0 +1,66 @@
+{
+  "schema": "recordseal.entity-resolution-measurement/v1",
+  "row": 2166,
+  "measured_at": "2026-12-30",
+  "seed": "recordseal-2166-sample-2026-12-30",
+  "sample_size": 200,
+  "population_entities": 4569,
+  "raw_records": 2000,
+  "frame": {
+    "merged_entities": 210,
+    "singleton_entities": 4359,
+    "singleton_ny_owner_entities": 1132,
+    "singleton_other_entities": 3227
+  },
+  "strata": {
+    "merged": {
+      "population": 210,
+      "sampled": 100,
+      "order": "sha256(seed|entity_id)"
+    },
+    "singleton-ny-owner": {
+      "population": 1132,
+      "sampled": 50,
+      "order": "sha256(seed|ny|entity_id)"
+    },
+    "singleton-other": {
+      "population": 3227,
+      "sampled": 50,
+      "order": "sha256(seed|other|entity_id)"
+    }
+  },
+  "sources": {
+    "ny-property-assessment-rolls": {
+      "slice": "ny-property-assessment-slice-1000.csv",
+      "rows": 1000,
+      "sha256": "5459b57fc85378ef3dd553a12e70210270ede6d1ee4d88cf759bea0aa1c94077"
+    },
+    "chicago-traffic-crashes": {
+      "slice": "chicago-traffic-crashes-slice-500.csv",
+      "rows": 500,
+      "sha256": "d829e60dfcaa9db23df7390b8244f510c69a0af32fea79d18bdaae28d006e5c8"
+    },
+    "courtlistener-dockets-2026-09-30": {
+      "slice": "courtlistener-dockets-slice-500.csv",
+      "rows": 500,
+      "sha256": "5dbefd7d69b7a36af73ebcf56c9455d3c0f12eb50c2cbe191d666a6daf9e6523"
+    }
+  },
+  "staged_dir": "/srv/warehouse/datasets/recordseal/raw",
+  "resolver": "apps/recordseal/api/src/resolve.js",
+  "notes": "The sample is deterministic given the staged slices and the resolver on this branch. The committed sample.jsonl and hand-check.jsonl are the published sample and hand-check; measure.mjs recomputes the metrics offline and can re-derive the sample from --staged-dir.",
+  "full_graph_known_false_merges": [
+    {
+      "entity_id": 38,
+      "canonical_name": "Associates",
+      "merged_records": 2,
+      "reason": "generic second-slot token Associates merges r14 Crescent Village Associates with r548 Washington Commons Associates"
+    },
+    {
+      "entity_id": 45,
+      "canonical_name": "HOMEOWNERS",
+      "merged_records": 7,
+      "reason": "generic second-slot token HOMEOWNERS merges Point Of Woods Homeowners, Pinewood Manor Homeowners and Greenwhich Condominium Homeowners"
+    }
+  ]
+}

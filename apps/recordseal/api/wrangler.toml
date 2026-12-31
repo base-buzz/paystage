@@ -1,26 +1,47 @@
 # Cloudflare Worker for the RecordSeal API.
 #
 # Secrets are set out of band and never live in this file:
-#   npx wrangler secret put RECORDSEAL_RECEIPT_SECRET
+#   npx wrangler secret put RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8   # Ed25519 PKCS#8, base64/PEM
 # Optional:
-#   npx wrangler secret put RECORDSEAL_RECEIPT_KID
+#   npx wrangler secret put RECORDSEAL_RECEIPT_KID                 # default recordseal-receipt-v1
+#   npx wrangler secret put RECORDSEAL_RECEIPT_RETIRED_JWKS        # optional JSON array of retired public JWKs
+# Stripe prepaid credit checkout (test-mode or live key; webhook signing secret):
+#   npx wrangler secret put RECORDSEAL_STRIPE_SECRET_KEY
+#   npx wrangler secret put RECORDSEAL_STRIPE_WEBHOOK_SECRET
+# Licence rows (optional, fail closed): create a KV namespace and bind it as
+# RECORDSEAL_LICENCES with rows keyed licence:<licence_id>.
+# Trial-key rate limit (both optional, defaults 3 per UTC day):
+#   RECORDSEAL_TRIAL_KEYS_PER_IP_PER_DAY
+#   RECORDSEAL_TRIAL_KEYS_PER_NETWORK_PER_DAY
 #
-# The KV namespace holds trial-key account records (keyed by the SHA-256 of the key; the
-# plaintext key is never stored). Create it once with:
-#   npx wrangler kv namespace create RECORDSEAL_KEYS
-# and replace the placeholder id below with the printed namespace id. A deploy with the
-# placeholder fails on purpose rather than silently creating a second store.
+# The key store is the RECORDSEAL_KEYS Durable Object namespace: one Durable Object per
+# key hash (idFromName(sha256(key))). The object holds the account record and performs
+# the credit spend inside a storage transaction, so concurrent queries cannot over-spend
+# the 50-credit trial. The plaintext key is never stored.
 name = "recordseal-api"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
 
-# To test locally: `npx wrangler dev` (Miniflare simulates this KV binding locally).
+# To test locally: `npx wrangler dev` (Miniflare simulates the Durable Object locally).
 # The public surface is api.recordseal.app only; there is no workers.dev route.
-[[kv_namespaces]]
-binding = "RECORDSEAL_KEYS"
-id = "787569206a964294ab77f27babfb04c7"
-preview_id = "787569206a964294ab77f27babfb04c7"
+[[durable_objects.bindings]]
+name = "RECORDSEAL_KEYS"
+class_name = "KeyStore"
+
+# One Durable Object per client network (IPv4 /24 or IPv6 /64); holds the per-IP and
+# per-network daily trial-key counters so both are checked and incremented atomically.
+[[durable_objects.bindings]]
+name = "RECORDSEAL_TRIAL_LIMITS"
+class_name = "TrialRateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["KeyStore"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TrialRateLimiter"]
 
 # Deploying this route makes Cloudflare create the api.recordseal.app DNS record in the
 # existing recordseal.app zone. The zone exists; the record does not yet. No DNS change is

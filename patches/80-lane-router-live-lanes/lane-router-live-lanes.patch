@@ -1,0 +1,255 @@
+From 3b94d447472dfd1380e65ace32361d2ababd9b0a Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Thu, 31 Dec 2026 01:54:41 +0000
+Subject: [PATCH] fix(router): activeRouteAccounts counts live lanes, not taken
+ leases (#80)
+
+The lane router's per-route-account capacity count (activeRouteAccounts in
+bin/lane-start.mjs) joined taken rows with unexpired leases to the latest
+lane_spawn route_account. A finished-but-uncollected or dead lane keeps its
+row taken with a live lease, so the holiday route read 10 active against its
+8-concurrent cap when only 5 lanes were alive and chooseRoute spilled every
+new lane to account-3.
+
+activeRouteAccounts now calls liveRouteAccountsFromStore in
+bin/lib/lane-pool.mjs, which applies the same #2024 live-lane occupancy rule
+as lane-spawn's liveLeases (pid/lane-run liveness, expired lease or final
+lane-run past the grace window is a free slot) and groups the occupied rows
+by their latest lane_spawn route_account.
+
+check-lane-pool.mjs pins the #80 fixture: 10 taken / 5 live holiday rows
+count 5, chooseRoute keeps the holiday route under the 8 cap, and 8 live
+still spills to account-3; a static guard asserts lane-start no longer
+counts taken leases for route capacity.
+---
+ bin/check-lane-pool.mjs | 42 +++++++++++++++++-
+ bin/lane-start.mjs      | 21 +++------
+ bin/lib/lane-pool.mjs   | 95 +++++++++++++++++++++++++++++------------
+ 3 files changed, 114 insertions(+), 44 deletions(-)
+
+diff --git a/bin/check-lane-pool.mjs b/bin/check-lane-pool.mjs
+index 8bfcc36b8..9ce96d875 100644
+--- a/bin/check-lane-pool.mjs
++++ b/bin/check-lane-pool.mjs
+@@ -12,7 +12,8 @@
+ import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { buildLaneOccupancy, LANE_POOL_GRACE_MS } from "./lib/lane-pool.mjs";
++import { buildLaneOccupancy, liveRouteAccountsFromStore, LANE_POOL_GRACE_MS } from "./lib/lane-pool.mjs";
++import { chooseRoute } from "./lib/model-router.mjs";
+ 
+ const ROOT = fileURLToPath(new URL("..", import.meta.url));
+ const NOW = 1_800_000_000_000;
+@@ -69,10 +70,49 @@ check(fresh.occupied === 1 && fresh.free === 0, `a final lane inside the ${LANE_
+ const expired = buildLaneOccupancy([{ row_id: 2, lease_expires_at: new Date(NOW - MIN).toISOString(), worktree: "/fixture/ops-2" }], { now: NOW });
+ check(expired.occupied === 0 && expired.free === 1, `an expired lease must not occupy: ${JSON.stringify(expired)}`);
+ 
++/**
++ * #80: the lane router's per-account count uses the same live-lane rule. Ten taken rows on the holiday route with
++ * unexpired leases, only five live (five finished with a final lane-run past the grace window) → active 5, not 10,
++ * so the 8-concurrent cap is not full and chooseRoute keeps the holiday route instead of spilling to account-3.
++ */
++const holidayRows = Array.from({ length: 10 }, (_, i) => ({
++  row_id: 3001 + i,
++  taken_at: new Date(NOW - 30 * MIN).toISOString(),
++  lease_expires_at: new Date(NOW + 60 * MIN).toISOString(),
++  pid: null, started_at: null, worktree: `/fixture/ops-${3001 + i}`, account: "runcomputer-holiday",
++}));
++const holidayLive = new Set(holidayRows.slice(0, 5).map((r) => r.row_id));
++const holidayDb = { query: async () => ({ rows: holidayRows }) };
++const holidayActive = await liveRouteAccountsFromStore(holidayDb, {
++  now: NOW,
++  processAlive: () => false,
++  laneLiveness: (row) => ({ alive: holidayLive.has(Number(/\d+$/.exec(row.worktree)[0])), why: "fixture" }),
++  logState: () => ({ known: true, final: true, advancing: false, mtimeMs: NOW - 20 * MIN, reason: "lane-run.jsonl ended in a final event" }),
++});
++check(holidayActive["runcomputer-holiday"] === 5, `#80: 10 taken / 5 live holiday lanes must count 5, got ${JSON.stringify(holidayActive)}`);
++const holidayConfig = {
++  accounts: {
++    "runcomputer-holiday": { provider: "runcomputer", model: "deepseek-v4.1-flash-1214-holiday", keyEnv: "NEW_RUNCOMPUTER" },
++    "account-3": { provider: "open-design-ai3", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI3_API_KEY" },
++  },
++};
++const holidayPrefs = {
++  lane: [
++    { account: "runcomputer-holiday", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-holiday", key_env: "NEW_RUNCOMPUTER", max_concurrent: 8 },
++    { account: "account-3", provider: "open-design-ai3", model: "deepseek-v4.1-flash-1214", key_env: "OPEN_DESIGN_AI3_API_KEY" },
++  ],
++};
++const holidayRoute = chooseRoute({ role: "lane", config: holidayConfig, state: { accounts: {} }, freePool: [], now: NOW, preferences: holidayPrefs, activeByAccount: holidayActive });
++check(holidayRoute.account === "runcomputer-holiday" && !holidayRoute.hold, `#80: 5 live of 8 concurrent must keep the holiday route, got ${JSON.stringify(holidayRoute)}`);
++const fullRoute = chooseRoute({ role: "lane", config: holidayConfig, state: { accounts: {} }, freePool: [], now: NOW, preferences: holidayPrefs, activeByAccount: { "runcomputer-holiday": 8 } });
++check(fullRoute.account === "account-3", `#80: 8 live of 8 concurrent still spills to account-3, got ${JSON.stringify(fullRoute)}`);
++
+ // ── static: both admission paths count from the shared pool
+ const source = (rel) => readFileSync(join(ROOT, rel), "utf8");
+ check(/livePoolFromStore/.test(source("bin/lane-spawn.mjs")), "lane-spawn no longer counts live lanes through bin/lib/lane-pool.mjs");
+ check(/livePoolFromStore|researchLaneOccupancy/.test(source("bin/research-lane.mjs")), "research-lane no longer counts live lanes through bin/lib/lane-pool.mjs");
++check(/liveRouteAccountsFromStore/.test(source("bin/lane-start.mjs")), "lane-start's activeRouteAccounts no longer counts live lanes through bin/lib/lane-pool.mjs (#80)");
++check(!/i\.lease_expires_at > now\(\)/.test(source("bin/lane-start.mjs")), "lane-start still counts taken leases for route capacity (#80)");
+ const spawn = source("bin/lane-spawn.mjs");
+ check(spawn.indexOf("livePoolFromStore(admin)") > -1
+   && spawn.indexOf("livePoolFromStore(admin)") < spawn.indexOf("lease_expires_at > now()"),
+diff --git a/bin/lane-start.mjs b/bin/lane-start.mjs
+index c217caaeb..888da06fa 100755
+--- a/bin/lane-start.mjs
++++ b/bin/lane-start.mjs
+@@ -54,6 +54,7 @@ import { loadRouter, loadScorecard, chooseRoute, writeRouteOverlay, markAccountC
+ import { pauseAction, pauseLine, placePause, readPause } from "./lib/loop-pause.mjs";
+ import { loadRoutingPreferences } from "./lib/model-routing-config.mjs";
+ import { LEASE_RENEW_MIN } from "./lib/lane-lease.mjs";
++import { liveRouteAccountsFromStore } from "./lib/lane-pool.mjs";
+ import { laneReportCandidates } from "./lib/lane-report.mjs";
+ import {
+   DEFAULT_COMPLEXITY_THRESHOLD,
+@@ -517,8 +518,9 @@ async function recentLaneRuns({ env, error, hours = 48, limit = 500 }) {
+   }
+ }
+ 
+-/** Live lanes per route account (loop.items taken with a live lease → latest lane_spawn route_account), for the
+- *  provider concurrency caps in chooseRoute. Unreadable = caps not enforced this run, never a reason to stop spawning. */
++/** Live lanes per route account (#80: the #2024 live-lane rule in lane-pool.mjs, not taken leases) → latest
++ *  lane_spawn route_account, for the provider concurrency caps in chooseRoute. Unreadable = caps not enforced this
++ *  run, never a reason to stop spawning. */
+ async function activeRouteAccounts({ env, error }) {
+   if (!env.LOOP_DB_URL) return null;
+   let db;
+@@ -526,20 +528,7 @@ async function activeRouteAccounts({ env, error }) {
+     const pg = (await import("pg")).default;
+     db = new pg.Client({ connectionString: env.LOOP_DB_URL, ssl: { rejectUnauthorized: false }, statement_timeout: 20_000 });
+     await db.connect();
+-    const r = await db.query(`
+-      with latest as (
+-        select distinct on (row_id) row_id, evidence->>'route_account' as account
+-        from loop.events
+-        where kind = 'lane_spawn' and evidence->>'route_account' is not null
+-        order by row_id, id desc
+-      )
+-      select l.account, count(*)::int n
+-      from latest l join loop.items i on i.row_id = l.row_id
+-      where i.state = 'taken' and (i.lease_expires_at is null or i.lease_expires_at > now())
+-      group by l.account`);
+-    const out = {};
+-    for (const row of r.rows) if (row.account) out[row.account] = Number(row.n);
+-    return out;
++    return await liveRouteAccountsFromStore(db);
+   } catch (e) {
+     error(`lane-start: route capacity not readable (${String(e.message).slice(0, 120)}) — caps are not enforced this run`);
+     return null;
+diff --git a/bin/lib/lane-pool.mjs b/bin/lib/lane-pool.mjs
+index 05450fb97..b350deac1 100644
+--- a/bin/lib/lane-pool.mjs
++++ b/bin/lib/lane-pool.mjs
+@@ -131,6 +131,72 @@ export function buildRowAlive(row, { now = Date.now(), processAlive = laneProces
+   return laneLiveness({ worktree: row?.worktree, now });
+ }
+ 
++/** Taken rows with the latest started event's pid/worktree and the latest lane_spawn route_account. */
++async function readTakenRows(db) {
++  try {
++    return (await db.query(`
++      select i.row_id, i.taken_at, i.lease_expires_at,
++             e.evidence->>'pid' as pid, e.at as started_at, e.evidence->>'worktree' as worktree,
++             r.evidence->>'route_account' as account
++        from loop.items i
++        left join lateral (
++          select at, evidence from loop.events
++           where kind = 'lane_spawn' and row_id = i.row_id and outcome = 'started'
++           order by id desc limit 1
++        ) e on true
++        left join lateral (
++          select evidence from loop.events
++           where kind = 'lane_spawn' and row_id = i.row_id and evidence->>'route_account' is not null
++           order by id desc limit 1
++        ) r on true
++       where i.state = 'taken'`)).rows ?? [];
++  } catch {
++    return ((await db.query(`select row_id, taken_at, lease_expires_at from loop.items where state = 'taken'`)).rows ?? [])
++      .map((r) => ({ ...r, pid: null, started_at: null, worktree: null, account: null }));
++  }
++}
++
++/** No recorded worktree: the lane's naming convention is the only path to its log. */
++function withWorktreeOf(row, worktreeRoot = "/work/.wt") {
++  if (row.worktree) return row;
++  const id = Number(row.row_id);
++  for (const repo of ["ops", "paystage"]) {
++    const path = join(worktreeRoot, `${repo}-${id}`);
++    if (existsSync(path)) return { ...row, worktree: path };
++  }
++  return row;
++}
++
++/**
++ * Live lanes per route account (#80): the same #2024 occupancy rule as livePoolFromStore, grouped by the row's
++ * latest lane_spawn route_account. A stale taken row that the pool counts as free (expired lease, dead lane with
++ * a final lane-run past the grace window) does not count against a provider concurrency cap.
++ */
++export async function liveRouteAccountsFromStore(db, {
++  now = Date.now(),
++  graceMs = LANE_POOL_GRACE_MS,
++  processAlive = laneProcessAlive,
++  laneLiveness = laneAlive,
++  logState = laneLogState,
++  worktreeRoot = "/work/.wt",
++} = {}) {
++  const rows = await readTakenRows(db);
++  const occupancy = buildLaneOccupancy(rows.map((row) => withWorktreeOf(row, worktreeRoot)), {
++    alive: (row) => buildRowAlive(row, { now, processAlive, laneLiveness }),
++    logState,
++    now,
++    graceMs,
++  });
++  const occupied = new Set(occupancy.occupiedRows);
++  const out = {};
++  for (const row of rows) {
++    const id = Number(row.row_id);
++    if (!occupied.has(id) || !row.account) continue;
++    out[row.account] = (out[row.account] ?? 0) + 1;
++  }
++  return out;
++}
++
+ /**
+  * The pool as the store sees it: taken rows (latest started event joined) and unclosed research claims.
+  * `db.query` is any loop connection (the admin client in `lane-spawn`, the runtime login in `research-lane`).
+@@ -150,33 +216,8 @@ export async function livePoolFromStore(db, {
+   researchTurnOf,
+   worktreeRoot = "/work/.wt",
+ } = {}) {
+-  let buildRows;
+-  try {
+-    buildRows = (await db.query(`
+-      select i.row_id, i.taken_at, i.lease_expires_at,
+-             e.evidence->>'pid' as pid, e.at as started_at, e.evidence->>'worktree' as worktree
+-        from loop.items i
+-        left join lateral (
+-          select at, evidence from loop.events
+-           where kind = 'lane_spawn' and row_id = i.row_id and outcome = 'started'
+-           order by id desc limit 1
+-        ) e on true
+-       where i.state = 'taken'`)).rows ?? [];
+-  } catch {
+-    buildRows = ((await db.query(`select row_id, taken_at, lease_expires_at from loop.items where state = 'taken'`)).rows ?? [])
+-      .map((r) => ({ ...r, pid: null, started_at: null, worktree: null }));
+-  }
+-  /** No recorded worktree: the lane's naming convention is the only path to its log. */
+-  const withWorktree = (row) => {
+-    if (row.worktree) return row;
+-    const id = Number(row.row_id);
+-    for (const repo of ["ops", "paystage"]) {
+-      const path = join(worktreeRoot, `${repo}-${id}`);
+-      if (existsSync(path)) return { ...row, worktree: path };
+-    }
+-    return row;
+-  };
+-  const build = buildLaneOccupancy(buildRows.map(withWorktree), {
++  const buildRows = await readTakenRows(db);
++  const build = buildLaneOccupancy(buildRows.map((row) => withWorktreeOf(row, worktreeRoot)), {
+     alive: (row) => buildRowAlive(row, { now, processAlive, laneLiveness }),
+     logState,
+     now,
+-- 
+2.53.0
+
