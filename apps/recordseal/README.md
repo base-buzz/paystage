@@ -6,8 +6,11 @@
 - `@recordseal/mcp-server` is **not published** to npm.
 - **No data is ingested.** Every query returns `answer.status: "incomplete-coverage"`,
   zero facts and the full unchecked-source list. There is no demo or sample record.
-- The pre-launch landing ([landing/index.html](landing/index.html)) and its
-  [llms.txt](landing/llms.txt) are unchanged and still say the API is in preparation.
+- The landing ([landing/index.html](landing/index.html)) and its
+  [llms.txt](landing/llms.txt) describe the live v1.4 API; the legal pages
+  ([terms](landing/terms/index.html), [privacy](landing/privacy/index.html),
+  [compliance](landing/compliance/index.html)) carry the FCRA/DPPA pack and the
+  not-advice / not-a-warranty stance.
 
 ## What is here
 
@@ -16,6 +19,8 @@
 | [api/](api/) | Cloudflare Worker: `GET /health`, `GET /.well-known/recordseal-receipt-key.json`, `POST /v1/keys/trial`, `GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook`, `POST /v1/query/entity` |
 | [api/schema/answer.v1.schema.json](api/schema/answer.v1.schema.json) | The locked v1 answer/receipt contract |
 | [mcp/](mcp/) | `@recordseal/mcp-server` — stdio MCP server with two tools calling the API |
+| [landing/](landing/) | landing, `llms.txt`, and the `/terms`, `/privacy`, `/compliance` pages |
+| [scripts/check-recordseal-compliance.mjs](../../scripts/check-recordseal-compliance.mjs) | copy guard: FCRA/DPPA named, not-advice / not-a-warranty stance, no record called safe, clear or clean |
 
 ## What works today, locally
 
