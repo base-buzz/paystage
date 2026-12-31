@@ -90,8 +90,9 @@ LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop node bin/master-plan-fr
 
 - The units are a host object: the lane has no sudo and writes outside `/work` is forbidden, so the
   timer is not installed yet — the install card is in `docs/state/host-queue.md` (2026-12-31).
-- The recordseal checkout `/work/tmp/rs-standalone/recordseal` is not writable by a headless lane, so
-  the plan-missing run above reads the current `main` (`9c1e83a8b`) with no `docs/MASTER-PLAN.md`
-  until the push identity mirrors #195's plan there. Once mirrored, the watcher will report the 14
-  closed RecordSeal rows (#78, #2157-#2160, #2161, #2168, #2179, #2180, #2182, #2189, #2197, #2201,
-  #2204) it does not yet name, and queue one update lane row.
+- The plan was mirrored into `/work/tmp/rs-standalone/recordseal/docs/MASTER-PLAN.md` (20,818 bytes,
+  2026-12-31 01:02Z) after the plan-missing run above. Re-run against the live checkout and store on
+  2026-12-31: `BEHIND — 8 differing item(s)` (the closed RecordSeal rows #2182, #2189, #2179, #2168,
+  #2204, #2201, #2180, #78), exit 10, `would file: RecordSeal master plan update: append 8 completion
+  event(s), refresh 0 status item(s) [master-plan-freshness]`. The rows the mirrored plan already
+  names (#2157-#2161, #2197, #2161) no longer differ.
