@@ -287,3 +287,19 @@ identity.
   (`git ls-remote origin refs/heads/lane/190-recordseal*` empty); `/work/.wt/ops-run` is still unwritable from this
   lane (`touch` -> Permission denied). The live done-when (one real auto-merge pass whose push advances paystage
   main) remains owned by the push identity; this lane cannot push (rule 14) and cannot write the ops tree.
+
+## Update 2026-12-31 04:56Z — resumed lane re-verification
+
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`d727d670a`): `bin/auto-merge.test.mjs`
+  45 pass / 0 fail; `bin/option1-gate-fix.test.mjs` 11 pass / 0 fail / 5 skipped; `bin/push-main.test.mjs` 9 pass /
+  0 fail / 1 skipped; `node bin/check-option1-gate-fix.mjs` PASS; `node --check` both patched libs PASS. Only the scratch
+  clone's test `WORKTMP` was pointed inside the lane artefacts dir because the sandbox denies `/work/tmp`; that edit is
+  not part of the patch. Paystage `npm run typecheck` exit 0; `npm test` exit 0 (20 tests, 19 pass, 1 skipped, 0 fail)
+  with `TMPDIR` inside lane artefacts.
+- Live state at 04:56Z unchanged: ops `origin/main` `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228 still
+  returns `landedSha: sha`; ops tree still unwritable from this lane (`touch` -> Permission denied); paystage `origin/main`
+  `b18f48f05`; this lane branch still not on origin (`git ls-remote origin refs/heads/lane/190-recordseal*` empty), so
+  `lane-propose` cannot propose it. Store: #78 closed; #77 and #2164 `failed` (attempt 2, ci-failed); #79 `taken`; #80
+  `queued`; #190 `taken`. `/work/.wt/automerge-paystage` at 04:56Z is merge commit `8b1b93fd6` (HEAD contains
+  `origin/main`), i.e. the same failing shape. The live done-when still needs the push identity to apply this patch to
+  `/work/.wt/ops-run`, push this lane branch, and run one real auto-merge pass over a proposed paystage row.
