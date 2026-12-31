@@ -3,8 +3,8 @@
 One line, because this is the number that decides whether per-call pricing is viable at all:
 
 > **A call sells for $0.002000 and costs about $0.000650 to settle on Base — 32% of revenue, before any facilitator fee.**
-> Measured 2026-12-24: gas price **0.006 gwei**, ETH **$1,536.95**, **65,000** gas for an EIP-3009 transfer
-> (`$0.000599` = 65,000 × 0.006 gwei × $1,536.95).
+> Measured 2026-12-31: gas price **0.006 gwei**, ETH **$1,632.21**, **65,000** gas for an EIP-3009 transfer
+> (`$0.000637` = 65,000 × 0.006 gwei × $1,632.21).
 
 ## The gas price is a distribution, and a calm sample is not a bound
 
@@ -13,24 +13,24 @@ A single reading cannot say what the floor does on a busy afternoon, so it was s
 
 | | gwei | cost per transfer |
 |---|---|---|
-| p10 | 0.005000 | $0.000540 |
-| p50 | 0.005000 | $0.000540 |
-| **p90** | **0.005001** | **$0.000540** |
-| max | 0.005533 | $0.000598 |
+| p10 | 0.005000 | $0.000530 |
+| p50 | 0.005000 | $0.000530 |
+| **p90** | **0.005001** | **$0.000531** |
+| max | 0.005533 | $0.000587 |
 
 **Two things this sample does not say**, and the honest reading is the second one:
 
 1. **Base sat on its 0.005 gwei floor for the whole sample.** The p90 is 0.2% above the p50 — there is no distribution to speak of
    here, only a floor.
 2. **Therefore the sample contains no busy period**, and a p90 over three quiet days is not a bound on a spike. The `$0.000650`
-   planning figure stays, because it is *conservative* against what we measured (20% above the p90) rather than because it was right.
+   planning figure stays, because it is *conservative* against what we measured (23% above the p90) rather than because it was right.
 
 What the sample does establish: our published floor is not optimistic. If anything it overstates settlement cost, which is the safe
 direction to be wrong in. When a busy period appears in a sample, this table is where it shows up.
 
 ## Why it is written down
 
-Because a price that is 32% gas has an expiry date that nobody wrote on it: at **0.0092 gwei** — one and a half times
+Because a price that is 32% gas has an expiry date that nobody wrote on it: at **0.0094 gwei** — one and a half times
 today's price, which Base reaches on an ordinary busy afternoon — gas passes **50% of revenue**. Below that line,
 per-call selling works; above it, every call is a donation with extra steps. The number moves with ETH, not with us.
 
@@ -44,8 +44,8 @@ the sentence and the arithmetic cannot drift apart.
 |---|---|---|
 | `PRICE_ATOMIC` | `2000` (USDC, 6 decimals → $0.002) | the `accepts[]` entry our route returns |
 | `GAS_UNITS` | `65,000` | one EIP-3009 `transferWithAuthorization` on Base |
-| `GAS_PRICE_GWEI` | `0.006` | `eth_gasPrice` on Base, 2026-12-24 |
-| `ETH_USD` | `1536.95` | spot at the same moment |
+| `GAS_PRICE_GWEI` | `0.006` | `eth_gasPrice` on Base, 2026-12-31 |
+| `ETH_USD` | `1632.21` | spot at the same moment |
 
 ## What is *not* in it
 

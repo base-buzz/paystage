@@ -247,7 +247,15 @@ function record({ entry, result, parallel }) {
 }
 
 function stepEnv() {
-  return { ...process.env, PAYSTAGE_PREPUSH_RUN_ID: RUN_ID, PAYSTAGE_PREPUSH_VITEST_WORKERS: String(VITEST_WORKERS) };
+  // The suite's own step records must name the commit and tree this run is gating, and the run id that
+  // groups them with the hook's rows — a timing line without a commit cannot be compared with anything.
+  return {
+    ...process.env,
+    PAYSTAGE_PREPUSH_RUN_ID: RUN_ID,
+    PAYSTAGE_PREPUSH_VITEST_WORKERS: String(VITEST_WORKERS),
+    PAYSTAGE_PREPUSH_SHA: IDENT.sha ?? "",
+    PAYSTAGE_PREPUSH_TREE: IDENT.tree ?? "",
+  };
 }
 
 function allowed(entry, status) {
