@@ -98,3 +98,13 @@ commit `56b97c50b`):
 - `node bin/check-lane-pool.mjs` — ok;
 - `node bin/check-loop-api-claims.mjs` — ok;
 - `node bin/lane-cap.mjs --capacity --write --json --samples 30 --interval-ms 2000` — regenerated `docs/state/host-capacity.md` and printed the JSON sample (30 samples, 60 s).
+
+### Re-verified against ops main `d95b6e776` (2026-12-31 10:17–10:19Z)
+
+`git am patches/202-host-capacity/host-capacity.patch` applied cleanly to a fresh export of ops `origin/main`
+`d95b6e7768bcfc58a51e393f4aedbc16011351c3` (2026-12-31), and all checks were re-run in that tree:
+`node --test bin/lib/lane-cap.test.mjs bin/lane-spawn-load.test.mjs bin/lib/alive-lanes.test.mjs` — 24 pass, 0 fail
+(TMPDIR set to a writable scratch dir); `node bin/check-lane-cap.mjs` — exit 0, `lane-cap: 45 (memory-bound) … disk 68,
+cpu 72, memory 45`; `node bin/check-ci-gate-cap.mjs` — PASS; `check-queue-health`, `check-ci-gate-cache`,
+`check-lane-alive`, `check-lane-pool` and `check-loop-api-claims` — all ok. The unpatched ops main still reports
+`cap 100` at 0.455 GB/lane, so the patch is still required to set the measured cap.
