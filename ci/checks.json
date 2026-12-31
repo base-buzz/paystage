@@ -54,6 +54,7 @@
           "check-coinbase-wallet-channels.test",
           "check-closure-pir.test",
           "close-shipped.test",
+          "loop-throughput.test",
           "pre-push-git-env.test",
           "pre-push-fast.test",
           "check-profile-probes.test",
@@ -471,6 +472,11 @@
     {
       "id": "close-shipped.test",
       "run": "node --test bin/close-shipped.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "loop-throughput.test",
+      "run": "node --test bin/loop-throughput.test.mjs",
       "cwd": "."
     },
     {
