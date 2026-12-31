@@ -1,0 +1,1125 @@
+From 0bf62aa100704f135f4ba584a411ac06142873e0 Mon Sep 17 00:00:00 2001
+From: lane <lane@example.com>
+Date: Thu, 31 Dec 2026 00:43:12 +0000
+Subject: [PATCH] #196: RecordSeal master plan freshness cron watcher
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Adds bin/master-plan-freshness.mjs (every 3 hours via systemd timer): compares
+docs/MASTER-PLAN.md in recordseal/recordseal with closed RecordSeal loop rows,
+live recordseal.app / api.recordseal.app state and recordseal repo commits,
+reports 'behind' with the differing items, and files+queues one update lane row
+in loop.items rather than editing the plan. Every run writes a state record
+(docs/state/master-plan-freshness.json) so it is never a silent no-op; exit 0
+fresh, 10 behind, 2 unreadable.
+
+- bin/lib/master-plan-freshness.mjs: pure comparison/decision/row shaping
+- bin/master-plan-freshness.mjs: CLI over plan, loop store, live probes, git log
+- bin/master-plan-freshness.test.mjs: 16 fixture tests
+- bin/check-master-plan-freshness.mjs: deterministic guard (registered in ci/ops-checks.json)
+- systemd/paystage-master-plan-freshness.{service,timer}: 00,03,06,09,12,15,18,21:17 UTC
+- docs/state/crons.md §23, docs/state/host-queue.md install card, script-index entry
+---
+ .gitignore                                    |   3 +
+ bin/check-master-plan-freshness.mjs           | 136 +++++++++
+ bin/lib/master-plan-freshness.mjs             | 280 ++++++++++++++++++
+ bin/master-plan-freshness.mjs                 | 258 ++++++++++++++++
+ bin/master-plan-freshness.test.mjs            | 247 +++++++++++++++
+ ci/ops-checks.json                            |   2 +
+ docs/runbooks/script-index.md                 |   1 +
+ docs/state/crons.md                           |  22 ++
+ docs/state/host-queue.md                      |  21 ++
+ .../paystage-master-plan-freshness.service    |  18 ++
+ systemd/paystage-master-plan-freshness.timer  |  12 +
+ 11 files changed, 1000 insertions(+)
+ create mode 100644 bin/check-master-plan-freshness.mjs
+ create mode 100644 bin/lib/master-plan-freshness.mjs
+ create mode 100644 bin/master-plan-freshness.mjs
+ create mode 100644 bin/master-plan-freshness.test.mjs
+ create mode 100644 systemd/paystage-master-plan-freshness.service
+ create mode 100644 systemd/paystage-master-plan-freshness.timer
+
+diff --git a/.gitignore b/.gitignore
+index 27f6f11b1..470083b0c 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -66,3 +66,6 @@ docs/state/pre-push-advisory.json
+ # #2100 · runtime verdict written by bin/main-ci-local.mjs (the 30-minute timer); like the push-gate ledger it is
+ # working-tree state, not source, and safe-reset must not revert a live timer reading to a stale seed.
+ docs/state/main-ci-local.json
++
++# #196 · runtime state written by the 3-hour RecordSeal master plan freshness watcher (never committed)
++docs/state/master-plan-freshness.json
+diff --git a/bin/check-master-plan-freshness.mjs b/bin/check-master-plan-freshness.mjs
+new file mode 100644
+index 000000000..d0003da0e
+--- /dev/null
++++ b/bin/check-master-plan-freshness.mjs
+@@ -0,0 +1,136 @@
++#!/usr/bin/env node
++/**
++ * #196 — the guard for the RecordSeal master plan freshness watcher.
++ *
++ *   node bin/check-master-plan-freshness.mjs
++ *     # 0 the fixture proves fresh→0, behind→10 with named items, missing plan→10, unreadable store→2,
++ *     #   the row is queued once, and docs/state/crons.md + systemd units record the 2-4h schedule
++ *     # 1 a property is broken (named) · 2 an input is unreadable
++ *
++ * Rule 17: every failure becomes a guard. This check is deterministic (no database, no network): it drives
++ * the CLI over temp fixtures and reads the committed schedule record and systemd units.
++ */
++import { execFileSync } from "node:child_process";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { comparePlan, decideAction, buildUpdateRow } from "./lib/master-plan-freshness.mjs";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const CLI = join(ROOT, "bin/master-plan-freshness.mjs");
++const failures = [];
++const check = (name, ok, detail = "") => {
++  if (!ok) failures.push(`${name}${detail ? ` (${detail})` : ""}`);
++  else console.log(`check-master-plan-freshness: ok — ${name}`);
++};
++
++function scratchDir() {
++  try { return mkdtempSync(join(tmpdir(), "master-plan-freshness-check-")); } catch (error) {
++    if (error?.code !== "EACCES" && error?.code !== "EPERM" && error?.code !== "ENOENT") throw error;
++    const base = join(ROOT, "tmp", "scratch");
++    mkdirSync(base, { recursive: true });
++    return mkdtempSync(join(base, "master-plan-freshness-check-"));
++  }
++}
++
++/* ── the schedule record, the units and the host card ─────────────────────────────────────────────────── */
++const CRONS = join(ROOT, "docs/state/crons.md");
++if (!existsSync(CRONS)) { console.error(`check-master-plan-freshness: ${CRONS} is missing`); process.exit(2); }
++const crons = readFileSync(CRONS, "utf8");
++check("crons.md records the freshness watcher", /bin\/master-plan-freshness\.mjs/.test(crons) && /#196/.test(crons), "docs/state/crons.md");
++check("crons.md records the 2-4 hour cadence", /every 3 hours/i.test(crons) && /paystage-master-plan-freshness\.timer/.test(crons), "docs/state/crons.md §23");
++
++const SERVICE = join(ROOT, "systemd/paystage-master-plan-freshness.service");
++const TIMER = join(ROOT, "systemd/paystage-master-plan-freshness.timer");
++check("systemd service exists and runs the watcher under loop-db-env", existsSync(SERVICE) && /master-plan-freshness\.mjs/.test(readFileSync(SERVICE, "utf8")) && /loop-db-env\.sh/.test(readFileSync(SERVICE, "utf8")), SERVICE);
++let cadenceHours = null;
++if (existsSync(TIMER)) {
++  const timer = readFileSync(TIMER, "utf8");
++  const active = /OnUnitActiveSec=(\d+)\s*(h|min)/i.exec(timer);
++  const calendar = /OnCalendar=([^\n]+)/i.exec(timer);
++  if (active) cadenceHours = active[2].toLowerCase() === "h" ? Number(active[1]) : Number(active[1]) / 60;
++  else if (calendar) {
++    const hours = /(?:^|\s)([0-9,]+):\d{2}(?::\d{2})?/.exec(calendar[1])?.[1];
++    if (hours && hours.includes(",")) cadenceHours = 24 / hours.split(",").filter(Boolean).length;
++  }
++  check("the timer fires every 2-4 hours", cadenceHours !== null && cadenceHours >= 2 && cadenceHours <= 4, `cadence=${cadenceHours}h`);
++  check("the timer is persistent", /Persistent=true/i.test(timer), TIMER);
++} else {
++  check("systemd timer exists", false, TIMER);
++}
++const HOST_QUEUE = join(ROOT, "docs/state/host-queue.md");
++check("host-queue carries the timer install card", existsSync(HOST_QUEUE) && /paystage-master-plan-freshness\.timer/.test(readFileSync(HOST_QUEUE, "utf8")), "docs/state/host-queue.md");
++
++/* ── the fixture: fresh, behind, missing plan, unreadable store, one-row dedupe ───────────────────────── */
++const PLAN = `# RecordSeal Master Plan
++
++**Single source of truth for RecordSeal.** Last updated **31 December 2026** (NZDT).
++
++| Surface | State on 31 December 2026 | Evidence |
++|---|---|---|
++| \`recordseal.app\` | **Live** (HTTP 200), light theme default | recordseal/recordseal main \`9c1e83a8b\` |
++| \`api.recordseal.app\` | **Live** \`/health\` HTTP 200, **version 0.1.0**, \`receipt.alg: HMAC-SHA256\` | recordseal/recordseal main \`9c1e83a8b\` |
++
++## Milestones
++| 30 Dec | API MVP, trial keys, signed receipt + licence gate, MCP server, US staging rows filed and closed (#2157-#2161) | rows #2157-#2161 |
++`;
++const LIVE = { landing: { ok: true, status: 200 }, api: { ok: true, status: 200, version: "0.1.0", alg: "HMAC-SHA256" } };
++const CLOSED = [
++  { id: 2157, title: "Build the Recordseal API MVP", closed_at: "2026-12-29T23:51:55Z" },
++  { id: 2160, title: "Build the Recordseal signed receipt and licence-check gate", closed_at: "2026-12-30T18:43:15Z" },
++];
++const COMMITS = [{ sha: "9c1e83a8b182a9bce3f413e675c6995f2dbbc644", date: "2026-12-30T23:49:09Z", subject: "feat(recordseal): light mode default" }];
++
++const dir = scratchDir();
++try {
++  const plan = join(dir, "plan.md");
++  const closed = join(dir, "closed.json");
++  const live = join(dir, "live.json");
++  const commits = join(dir, "commits.json");
++  const state = join(dir, "state.json");
++  writeFileSync(plan, PLAN);
++  writeFileSync(closed, JSON.stringify(CLOSED));
++  writeFileSync(live, JSON.stringify(LIVE));
++  writeFileSync(commits, JSON.stringify(COMMITS));
++
++  const run = (args, env = {}) => {
++    try {
++      const out = execFileSync(process.execPath, [CLI, ...args], {
++        cwd: ROOT, encoding: "utf8", timeout: 60_000, env: { ...process.env, LOOP_DB_URL: "", ...env },
++      });
++      return { code: 0, out };
++    } catch (error) {
++      return { code: error?.status ?? 1, out: String(error?.stdout ?? ""), err: String(error?.stderr ?? "") };
++    }
++  };
++  const base = ["--plan", plan, "--closed-rows", closed, "--live", live, "--commits", commits, "--state", state, "--now", "2026-12-31T03:17:00Z"];
++
++  const fresh = run([...base, "--no-file"]);
++  check("a current plan exits 0 and prints fresh", fresh.code === 0 && /master-plan-freshness: fresh/.test(fresh.out), fresh.out.trim().slice(0, 160));
++  check("the run writes a state record (never a silent no-op)", existsSync(state) && JSON.parse(readFileSync(state, "utf8")).verdict === "fresh", state);
++
++  writeFileSync(closed, JSON.stringify([...CLOSED, { id: 2204, title: "RecordSeal source module: Queens County, NY", closed_at: "2026-12-30T15:37:40Z" }]));
++  const behind = run([...base, "--dry-run"]);
++  check("a behind plan exits 10 and names the differing item", behind.code === 10 && /master-plan-freshness: behind/.test(behind.out) && /#2204/.test(behind.out), behind.out.trim().slice(0, 200));
++  check("a behind plan queues an update lane row", /would file: RecordSeal master plan update/.test(behind.out), behind.out.trim().slice(-160));
++
++  const missing = run(["--plan", join(dir, "absent.md"), "--closed-rows", closed, "--live", live, "--commits", commits, "--state", state, "--dry-run"]);
++  check("a missing plan exits 10 with plan-missing, never fresh", missing.code === 10 && /missing from the recordseal/.test(missing.out), missing.out.trim().slice(0, 160));
++
++  const unreadable = run(["--plan", plan, "--live", live, "--commits", commits, "--state", state, "--dry-run"]);
++  check("an unreadable store exits 2, never fresh", unreadable.code === 2 && /unverified/.test(unreadable.out), unreadable.out.trim().slice(0, 160));
++
++  const cmp = comparePlan({ planText: PLAN, planExists: true, closedRows: [...CLOSED, { id: 2204, title: "Queens" }], live: LIVE, commits: COMMITS });
++  const row = buildUpdateRow({ items: cmp.items, at: "2026-12-31T03:17:00Z" });
++  check("the filed row names the differing item and carries the tag", /#2204/.test(row.bodyLines.join("\n")) && /tag: master-plan-freshness/.test(row.bodyLines.join("\n")));
++  check("the same differing set files one row, not one per tick", decideAction({ verdict: "behind", signature: cmp.signature, previous: { signature: cmp.signature }, openRow: { id: 42 } }).action === "none");
++} finally {
++  rmSync(dir, { recursive: true, force: true });
++}
++
++if (failures.length) {
++  for (const f of failures) console.error(`check-master-plan-freshness: FAIL — ${f}`);
++  process.exit(1);
++}
++console.log("check-master-plan-freshness: PASS — fresh→0, behind→10 with named items and a queued update row, missing plan→10, unreadable store→2, 2-4h timer recorded");
+diff --git a/bin/lib/master-plan-freshness.mjs b/bin/lib/master-plan-freshness.mjs
+new file mode 100644
+index 000000000..f26138475
+--- /dev/null
++++ b/bin/lib/master-plan-freshness.mjs
+@@ -0,0 +1,280 @@
++/**
++ * #196 — RecordSeal master plan freshness: pure comparison, decision and row-shaping logic.
++ *
++ * The CLI (`bin/master-plan-freshness.mjs`) does the I/O (plan file, loop store, live probes, git log);
++ * everything that decides "behind" and "file one update row" lives here so fixtures can drive it with no
++ * database, no network and no clock.
++ *
++ *   parsePlan(text)                      -> { updatedAt, rowIds, commitShas, apiVersions }
++ *   comparePlan({ planText, planExists, closedRows, live, commits }) -> { verdict, items, unverified, signature }
++ *   decideAction({ verdict, signature, previous, openRow })          -> { action: file|none|clear, why }
++ *   buildUpdateRow({ items, at, signature })                         -> the backlog row this cron files
++ *   fileAndQueue({ db, session, row, fileRow, enqueue, register })   -> files the row and queues it in loop.items
++ *
++ * **Never a silent no-op.** `comparePlan` always returns a verdict: `fresh` (nothing differs), `behind`
++ * (differing items named one by one) or `unknown` (an input could not be read — never treated as fresh).
++ * The CLI writes a state record on every run and exits 0/10/2 respectively.
++ */
++export const TAG = "master-plan-freshness";
++export const PLAN_REL = "docs/MASTER-PLAN.md";
++
++const MONTHS = {
++  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
++  july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
++  jan: 1, feb: 2, mar: 3, apr: 4, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
++};
++
++const pad = (n) => String(n).padStart(2, "0");
++
++/** A date the plan states it was last updated, in ISO `YYYY-MM-DD` form (or null). */
++export function planUpdatedAt(text) {
++  const head = String(text ?? "");
++  let m = /(?:last\s+updated|updated|status\s+as\s+of)[^\n]{0,80}?(\d{4}-\d{2}-\d{2})/i.exec(head);
++  if (m) return m[1];
++  m = /(?:last\s+updated|updated|status\s+as\s+of)[^\n]{0,80}?(\d{1,2})\s+([A-Za-z]+)\.?,?\s+(\d{4})/i.exec(head);
++  if (m) {
++    const month = MONTHS[m[2].toLowerCase()];
++    if (month) return `${m[3]}-${pad(month)}-${pad(Number(m[1]))}`;
++  }
++  // Fallback: the first date in the opening 60 lines (the header block).
++  const opening = head.split("\n").slice(0, 60).join("\n");
++  m = /(\d{4}-\d{2}-\d{2})/.exec(opening);
++  if (m) return m[1];
++  m = /(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/i.exec(opening);
++  if (m) {
++    const month = MONTHS[m[2].toLowerCase()];
++    if (month) return `${m[3]}-${pad(month)}-${pad(Number(m[1]))}`;
++  }
++  return null;
++}
++
++/** Row ids the plan names: `#2157`, `row 2157`, and ranges like `#2157-#2161`. */
++export function planRowIds(text) {
++  const ids = new Set();
++  const s = String(text ?? "");
++  for (const m of s.matchAll(/#(\d{3,5})\s*[-–—]\s*#?(\d{3,5})/g)) {
++    const from = Number(m[1]);
++    const to = Number(m[2]);
++    if (to >= from && to - from <= 200) for (let id = from; id <= to; id += 1) ids.add(id);
++  }
++  for (const m of s.matchAll(/#(\d{3,5})\b/g)) ids.add(Number(m[1]));
++  for (const m of s.matchAll(/\brows?\s+#?(\d{3,5})\b/gi)) ids.add(Number(m[1]));
++  return ids;
++}
++
++/** Commit shas the plan cites (7-40 hex chars). */
++export function planCommitShas(text) {
++  const shas = new Set();
++  for (const m of String(text ?? "").matchAll(/\b([0-9a-f]{7,40})\b/gi)) {
++    const sha = m[1].toLowerCase();
++    // Ignore plain decimal-looking tokens (e.g. a date fragment) and very short words.
++    if (/^\d+$/.test(sha)) continue;
++    shas.add(sha);
++  }
++  return shas;
++}
++
++function linesMentioning(text, host) {
++  return String(text ?? "").split("\n").filter((line) => line.toLowerCase().includes(host.toLowerCase()));
++}
++
++const POSITIVE = /\b(?:live|serving|deployed|published|answers?)\b/i;
++const NEGATED_POSITIVE = /\bnot\s+(?:yet\s+)?(?:live|serving|deployed|published)\b/i;
++const NEGATIVE = /\b(?:not\s+(?:yet\s+)?(?:live|serving|deployed|published)|no\s+(?:A\s+record|site|website)|in\s+preparation|on\s+hold|registered\b)/i;
++
++/** What a set of plan lines claims about a surface: `live`, `not-live` or `unknown`. */
++export function claimFromLines(lines) {
++  let live = false;
++  let notLive = false;
++  for (const line of lines) {
++    const positiveText = line.replace(/\bnot\s+(?:yet\s+)?(?:live|serving|deployed|published)\b/gi, " ");
++    const pos = POSITIVE.test(positiveText);
++    const neg = NEGATIVE.test(line);
++    if (pos) live = true;
++    if (neg) notLive = true;
++  }
++  if (live) return "live";
++  if (notLive) return "not-live";
++  return "unknown";
++}
++
++/** The API versions the plan states on lines about api.recordseal.app / the API. */
++export function planApiVersions(apiLines) {
++  const versions = new Set();
++  for (const line of apiLines) {
++    for (const m of line.matchAll(/\bv?(\d+\.\d+\.\d+)\b/g)) versions.add(m[1]);
++  }
++  return versions;
++}
++
++export function signatureOf(items) {
++  const keys = (items ?? []).map((i) => String(i.key ?? i.kind ?? i.detail ?? "")).sort();
++  return `${TAG}|${keys.join("|")}`;
++}
++
++/**
++ * Compare the plan against the three evidence streams.
++ *
++ * - `closedRows`: `[{ id, title, closed_at }]` from loop.items/backlog_rows (RecordSeal rows, status done).
++ * - `live`: `{ landing: { ok, status, error? }, api: { ok, status, version?, alg?, error? } }`.
++ * - `commits`: `[{ sha, date, subject }]` on recordseal main.
++ *
++ * A closed row is a differing item when its `#id` is not named in the plan. A repo commit is a differing
++ * item when its date is after the plan's stated last-updated date and its sha is not cited. A live surface
++ * is a differing item when the plan's claim contradicts the probe, or when the plan states no claim/version.
++ * Probe failures are `unverified` (exit 2), never silently green.
++ */
++export function comparePlan({ planText, planExists, closedRows = [], live = null, commits = [] } = {}) {
++  const items = [];
++  const unverified = [];
++  const text = String(planText ?? "");
++  const updatedAt = planExists ? planUpdatedAt(text) : null;
++  const rowIds = planExists ? planRowIds(text) : new Set();
++  const commitShas = planExists ? planCommitShas(text) : new Set();
++  if (!planExists) {
++    items.push({
++      kind: "plan-missing",
++      key: "plan-missing",
++      detail: `${PLAN_REL} is missing from the recordseal/recordseal checkout`,
++    });
++  }
++
++  for (const row of closedRows) {
++    const id = Number(row.id ?? row.row_id);
++    if (!Number.isInteger(id) || id < 1) continue;
++    if (rowIds.has(id)) continue;
++    const title = String(row.title ?? "").replace(/\s+/g, " ").trim();
++    const closed = row.closed_at ? String(row.closed_at).slice(0, 10) : null;
++    items.push({
++      kind: "closed-row",
++      key: `closed-row:${id}`,
++      id,
++      detail: `closed RecordSeal row #${id} (${title.slice(0, 90)}) is not named in ${PLAN_REL}${closed ? ` (closed ${closed})` : ""}`,
++    });
++  }
++
++  if (!planExists) {
++    // no plan to compare commits against; the plan-missing item already names the fault
++  } else if (!updatedAt) {
++    items.push({
++      kind: "plan-undated",
++      key: "plan-undated",
++      detail: `${PLAN_REL} carries no dated "Last updated" line, so repo changes cannot be compared`,
++    });
++  } else {
++    for (const commit of commits) {
++      const sha = String(commit.sha ?? "").toLowerCase();
++      const date = String(commit.date ?? "").slice(0, 10);
++      if (!sha || !date || date <= updatedAt) continue;
++      const short = sha.slice(0, 9);
++      if (commitShas.has(short) || commitShas.has(sha)) continue;
++      items.push({
++        kind: "repo-commit",
++        key: `repo-commit:${short}`,
++        sha: short,
++        detail: `recordseal commit ${short} (${date}) "${String(commit.subject ?? "").slice(0, 80)}" is newer than the plan (${updatedAt})`,
++      });
++    }
++  }
++
++  if (live && planExists) {
++    const landing = live.landing ?? {};
++    const api = live.api ?? {};
++    const landingText = text.replace(/api\.recordseal\.app/gi, "api");
++    const landingClaim = claimFromLines(linesMentioning(landingText, "recordseal.app"));
++    if (landing.error) {
++      unverified.push({ kind: "live-probe", key: "live-probe:recordseal.app", detail: `recordseal.app probe failed: ${landing.error}` });
++    } else if (landing.ok && landingClaim === "not-live") {
++      items.push({ kind: "live-landing", key: "live-landing", detail: `recordseal.app answers HTTP ${landing.status} but the plan says it is not serving` });
++    } else if (!landing.ok && landingClaim === "live") {
++      items.push({ kind: "live-landing", key: "live-landing", detail: `recordseal.app returned HTTP ${landing.status || 0} but the plan says it is live` });
++    } else if (landingClaim === "unknown") {
++      items.push({ kind: "live-landing-unknown", key: "live-landing-unknown", detail: `${PLAN_REL} does not state the live state of recordseal.app` });
++    }
++
++    const apiLines = text.split("\n").filter((line) => /api\.recordseal\.app|\bAPI\b/.test(line));
++    const apiClaim = claimFromLines(apiLines);
++    if (api.error) {
++      unverified.push({ kind: "live-probe", key: "live-probe:api.recordseal.app", detail: `api.recordseal.app probe failed: ${api.error}` });
++    } else {
++      if (api.ok && apiClaim === "not-live") {
++        items.push({ kind: "live-api", key: "live-api", detail: `api.recordseal.app answers HTTP ${api.status}${api.version ? ` (version ${api.version})` : ""} but the plan says it is not live` });
++      } else if (!api.ok && apiClaim === "live") {
++        items.push({ kind: "live-api", key: "live-api", detail: `api.recordseal.app returned HTTP ${api.status || 0} but the plan says it is live` });
++      } else if (apiClaim === "unknown") {
++        items.push({ kind: "live-api-unknown", key: "live-api-unknown", detail: `${PLAN_REL} does not state the live state of api.recordseal.app` });
++      }
++      if (api.ok && api.version) {
++        const versions = planApiVersions(apiLines);
++        if (versions.size === 0) {
++          items.push({ kind: "live-api-version", key: "live-api-version", detail: `api.recordseal.app serves version ${api.version} but ${PLAN_REL} states no API version` });
++        } else if (!versions.has(api.version)) {
++          items.push({ kind: "live-api-version", key: "live-api-version", detail: `api.recordseal.app serves version ${api.version} but ${PLAN_REL} states ${[...versions].join(", ")}` });
++        }
++      }
++      if (api.ok && api.alg) {
++        const apiLineText = apiLines.join("\n");
++        if (!apiLineText.includes(api.alg)) {
++          items.push({ kind: "live-api-receipt", key: "live-api-receipt", detail: `api.recordseal.app receipt.alg is ${api.alg} but the plan's API line does not state it` });
++        }
++      }
++    }
++  }
++
++  const verdict = items.length ? "behind" : (unverified.length ? "unknown" : "fresh");
++  return { verdict, items, unverified, signature: signatureOf(items), planUpdatedAt: updatedAt, planRowIds: [...rowIds] };
++}
++
++/** The once-only filing edge (same shape as auto-stall): file on behind with no open row; clear on fresh. */
++export function decideAction({ verdict, signature, previous = null, openRow = null } = {}) {
++  if (verdict === "fresh") return { action: "clear", why: "the plan is current" };
++  if (verdict === "unknown") return { action: "none", why: "an input could not be verified; not filing a doc update" };
++  if (openRow) {
++    if (previous?.signature === signature) return { action: "none", why: `behind, already recorded in open row #${openRow.id}` };
++    return { action: "none", why: `behind, open update row #${openRow.id} already queued` };
++  }
++  return { action: "file", why: "behind with no open update row" };
++}
++
++/** The update lane row this cron files. It names every differing item; it never edits the plan itself. */
++export function buildUpdateRow({ items = [], at = new Date().toISOString(), signature = signatureOf(items) } = {}) {
++  const closed = items.filter((i) => i.kind === "closed-row").length;
++  const rest = items.length - closed;
++  const title = `RecordSeal master plan update: append ${closed} completion event(s), refresh ${rest} status item(s) [${TAG}]`;
++  const source = `${TAG} cron (#196) at ${at}: ${items.length} differing item(s) — ${items.slice(0, 3).map((i) => i.key).join(", ")}${items.length > 3 ? ", …" : ""}`;
++  const doneWhen = `${PLAN_REL} in recordseal/recordseal covers the ${items.length} differing item(s) named in this row (closed RecordSeal rows in the dated milestones log, live recordseal.app / api.recordseal.app state, recordseal repo commits), passes scripts/scan-terms.mjs with 0 hits, and the next bin/master-plan-freshness.mjs run reports fresh`;
++  const bodyLines = [
++    `    - tag: ${TAG}`,
++    `    - files: ${PLAN_REL}`,
++    `    - signature: ${signature}`,
++    ...items.slice(0, 20).map((i) => `    - behind: ${i.detail}`),
++    ...(items.length > 20 ? [`    - behind: … and ${items.length - 20} more`] : []),
++  ];
++  return { title: title.slice(0, 200), source, doneWhen, gate: "none", property: "recordseal.app", bodyLines };
++}
++
++/**
++ * File the update row and queue it in loop.items. The caller passes the real `fileRow` / `enqueue` /
++ * `register` functions; tests pass fakes and assert the order and the queue entry.
++ */
++export async function fileAndQueue({ db, session, row, fileRow, enqueue, register, table }) {
++  const filed = await fileRow(db, {
++    title: row.title,
++    source: row.source,
++    doneWhen: row.doneWhen,
++    gate: row.gate ?? "none",
++    property: row.property,
++    filedBy: `${TAG} cron (#196)`,
++    bodyLines: row.bodyLines,
++  }, { table });
++  await register(db, { session, role: "producer" });
++  await enqueue(db, {
++    session,
++    row: filed.id,
++    title: row.title.slice(0, 200),
++    kind: "product",
++    repo: "paystage",
++    doneWhen: row.doneWhen,
++  });
++  return filed;
++}
+diff --git a/bin/master-plan-freshness.mjs b/bin/master-plan-freshness.mjs
+new file mode 100644
+index 000000000..a78f202df
+--- /dev/null
++++ b/bin/master-plan-freshness.mjs
+@@ -0,0 +1,258 @@
++#!/usr/bin/env node
++/**
++ * #196 — RecordSeal master plan freshness cron watcher (every 3 hours, no LLM).
++ *
++ *   cd /work/.wt/ops-run && bin/loop-db-env.sh node bin/master-plan-freshness.mjs
++ *   node bin/master-plan-freshness.mjs --dry-run          # read-only: report, never file
++ *   node bin/master-plan-freshness.mjs --json
++ *   node bin/master-plan-freshness.mjs --plan F --repo D --now ISO --state F   # fixtures
++ *
++ * Compares `docs/MASTER-PLAN.md` in the recordseal/recordseal checkout against:
++ *   1. closed RecordSeal rows in the loop store (loop.items closed / backlog_rows done),
++ *   2. the live state of https://recordseal.app/ and https://api.recordseal.app/health,
++ *   3. recordseal repo commits newer than the plan's stated "Last updated" date.
++ *
++ * It **reports `behind` with the differing items and queues one update lane row** (`kind: product`,
++ * `repo: paystage`, property `recordseal.app`) through `public.backlog_rows` + `loop.items`; it never edits
++ * the plan. One open `[master-plan-freshness]` row is enough: a repeated tick with the same differing set
++ * files nothing. A tick always writes a state record (`docs/state/master-plan-freshness.json`), so a run is
++ * never a silent no-op.
++ *
++ * Exit 0 fresh · 10 behind (row filed, or already recorded in an open row) · 2 an input was unverifiable
++ * (plan missing, store/network unreadable — never treated as fresh).
++ */
++import { execFileSync } from "node:child_process";
++import { existsSync, readFileSync, writeFileSync } from "node:fs";
++import { dirname, join, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import {
++  TAG, PLAN_REL, comparePlan, decideAction, buildUpdateRow, fileAndQueue, signatureOf,
++} from "./lib/master-plan-freshness.mjs";
++
++const ROOT = resolve(process.env.OPS_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), ".."));
++const argv = process.argv.slice(2);
++const has = (name) => argv.includes(`--${name}`);
++const flag = (name, fallback = null) => {
++  const i = argv.indexOf(`--${name}`);
++  return i > -1 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : fallback;
++};
++
++const JSON_OUT = has("json");
++const DRY = has("dry-run");
++const NO_FILE = has("no-file");
++const NOW = new Date(flag("now", new Date().toISOString()));
++if (Number.isNaN(NOW.getTime())) { console.error("master-plan-freshness: --now is not a date"); process.exit(2); }
++const RECORDSEAL_REPO = resolve(flag("repo", process.env.RECORDSEAL_REPO ?? "/work/tmp/rs-standalone/recordseal"));
++const PLAN_PATH = resolve(flag("plan", join(RECORDSEAL_REPO, PLAN_REL)));
++const STATE_PATH = resolve(flag("state", join(ROOT, "docs/state/master-plan-freshness.json")));
++const STATE_REL = "docs/state/master-plan-freshness.json";
++const SESSION = process.env.MASTER_PLAN_FRESHNESS_SESSION ?? "session-master-plan-freshness";
++const PROBE_TIMEOUT_MS = 15_000;
++const CLOSED_FIXTURE = flag("closed-rows", null);
++const LIVE_FIXTURE = flag("live", null);
++const COMMITS_FIXTURE = flag("commits", null);
++const say = (line) => { if (!JSON_OUT) console.log(line); };
++
++/* ── the plan: local checkout only; a missing file is behind, not fresh ─────────────────────────────── */
++const planExists = existsSync(PLAN_PATH);
++const planText = planExists ? readFileSync(PLAN_PATH, "utf8") : "";
++
++/* ── the recordseal commits: the local checkout's history (no fetch; the push identity updates it) ────── */
++let commits = [];
++let commitsError = null;
++if (COMMITS_FIXTURE) {
++  try { commits = JSON.parse(readFileSync(resolve(COMMITS_FIXTURE), "utf8")); }
++  catch (error) { commitsError = `commits fixture unreadable: ${String(error?.message ?? error).slice(0, 120)}`; }
++} else {
++  try {
++    const out = execFileSync("git", ["-C", RECORDSEAL_REPO, "log", "-n", "80", "--format=%H%x09%cI%x09%s"], {
++      encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"],
++    });
++    commits = out.split("\n").filter(Boolean).map((line) => {
++      const [sha, date, ...rest] = line.split("\t");
++      return { sha, date, subject: rest.join(" ") };
++    });
++  } catch (error) {
++    commitsError = `recordseal git log unreadable at ${RECORDSEAL_REPO}: ${String(error?.message ?? error).split("\n")[0].slice(0, 120)}`;
++  }
++}
++
++/* ── the live probes ─────────────────────────────────────────────────────────────────────────────────── */
++async function probe(url, parseJson) {
++  try {
++    const res = await fetch(url, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS), redirect: "follow" });
++    let body = null;
++    if (parseJson) { try { body = await res.json(); } catch { body = null; } }
++    return { ok: res.ok, status: res.status, body };
++  } catch (error) {
++    return { ok: false, status: 0, error: String(error?.name === "TimeoutError" ? `timeout after ${PROBE_TIMEOUT_MS}ms` : (error?.message ?? error)).slice(0, 140) };
++  }
++}
++let live;
++if (LIVE_FIXTURE) {
++  try { live = JSON.parse(readFileSync(resolve(LIVE_FIXTURE), "utf8")); }
++  catch (error) { live = { landing: { ok: false, status: 0, error: `live fixture unreadable: ${String(error?.message ?? error).slice(0, 100)}` }, api: { ok: false, status: 0, error: "live fixture unreadable" } }; }
++} else {
++  const landingProbe = await probe("https://recordseal.app/", false);
++  const apiProbe = await probe("https://api.recordseal.app/health", true);
++  live = {
++    landing: { ok: landingProbe.ok, status: landingProbe.status, ...(landingProbe.error ? { error: landingProbe.error } : {}) },
++    api: {
++      ok: apiProbe.ok,
++      status: apiProbe.status,
++      ...(apiProbe.body?.version ? { version: String(apiProbe.body.version) } : {}),
++      ...(apiProbe.body?.receipt?.alg ? { alg: String(apiProbe.body.receipt.alg) } : {}),
++      ...(apiProbe.error ? { error: apiProbe.error } : {}),
++    },
++  };
++}
++
++/* ── the loop store: closed RecordSeal rows + the open update row + the previous state ─────────────────── */
++let store = null;
++let storeError = null;
++let closedRows = [];
++let openRow = null;
++let previous = null;
++async function openStore() {
++  if (store !== null) return store;
++  if (!process.env.LOOP_DB_URL) { storeError = "LOOP_DB_URL is unset (run under bin/loop-db-env.sh)"; store = false; return store; }
++  try {
++    const { connect } = await import("./lib/loop-db.mjs");
++    store = await connect();
++  } catch (error) {
++    storeError = `loop store unreadable: ${String(error?.message ?? error).split("\n")[0].slice(0, 140)}`;
++    store = false;
++  }
++  return store;
++}
++let conn = null;
++const needStore = !CLOSED_FIXTURE || (!DRY && !NO_FILE);
++if (needStore) conn = await openStore();
++if (CLOSED_FIXTURE) {
++  try { closedRows = JSON.parse(readFileSync(resolve(CLOSED_FIXTURE), "utf8")); }
++  catch (error) { storeError = `closed-rows fixture unreadable: ${String(error?.message ?? error).slice(0, 120)}`; }
++} else if (conn) {
++  try {
++    closedRows = (await conn.db.query(
++      `select b.id, b.title, b.status, i.closed_at
++         from public.backlog_rows b
++         join loop.items i on i.row_id = b.id
++        where i.state = 'closed'
++          and (b.title ilike '%recordseal%' or b.raw ilike '%recordseal.app%')
++        order by b.id desc limit 100`,
++    )).rows;
++  } catch (error) {
++    storeError = `closed RecordSeal rows unreadable: ${String(error?.message ?? error).split("\n")[0].slice(0, 140)}`;
++  }
++}
++if (conn) {
++  try {
++    const open = (await conn.db.query(
++      `select id, title from public.backlog_rows where status = 'open' and title ilike $1 order by id desc limit 1`,
++      [`%[${TAG}]%`],
++    )).rows[0];
++    openRow = open ? { id: Number(open.id), title: open.title } : null;
++  } catch { /* best effort; the state signature still dedupes */ }
++  try {
++    const saved = (await conn.db.query(`select body from loop.state_files where path = $1`, [STATE_REL])).rows[0];
++    previous = saved ? JSON.parse(saved.body) : null;
++  } catch { /* no record = no previous */ }
++}
++if (!previous) {
++  try { previous = JSON.parse(readFileSync(STATE_PATH, "utf8")); } catch { previous = null; }
++}
++
++/* ── compare and decide ─────────────────────────────────────────────────────────────────────────────── */
++const comparison = comparePlan({ planText, planExists, closedRows, live, commits });
++const unverified = [...comparison.unverified];
++if (commitsError) unverified.push({ kind: "repo", key: "repo:recordseal", detail: commitsError });
++if (storeError) unverified.push({ kind: "store", key: "store:loop", detail: storeError });
++const verdict = storeError && comparison.verdict === "fresh" ? "unknown" : comparison.verdict;
++const signature = signatureOf(comparison.items);
++const decision = decideAction({ verdict, signature, previous, openRow });
++
++const out = {
++  at: NOW.toISOString(),
++  tag: TAG,
++  plan: PLAN_PATH,
++  planUpdatedAt: comparison.planUpdatedAt,
++  verdict,
++  signature,
++  items: comparison.items,
++  unverified,
++  openRow,
++  decision,
++  row: null,
++  state: null,
++};
++
++/* ── file the update row + queue it (one row per differing set, never a silent edit) ─────────────────── */
++if (verdict === "behind" && decision.action === "file") {
++  const row = buildUpdateRow({ items: comparison.items, at: NOW.toISOString(), signature });
++  if (DRY || NO_FILE) {
++    out.row = storeError ? { ...row, dryRun: true, why: `would file, but the store is unreadable: ${storeError}` } : { ...row, dryRun: true };
++  } else if (conn) {
++    try {
++      const { fileRow, tableName } = await import("./lib/backlog-db.mjs");
++      const { enqueue, register } = await import("./lib/loop-state.mjs");
++      const filed = await fileAndQueue({
++        db: conn.db,
++        session: SESSION,
++        row,
++        fileRow,
++        enqueue,
++        register,
++        table: tableName(),
++      });
++      out.row = { ...row, filed: true, id: Number(filed.id), queued: `queued in loop.items as ${SESSION} (product, paystage)` };
++    } catch (error) {
++      const detail = String(error?.message ?? error).split("\n")[0].slice(0, 200);
++      out.row = { ...row, filed: false, why: detail };
++      unverified.push({ kind: "file", key: "file:row", detail: `could not file the update row: ${detail}` });
++    }
++  }
++}
++
++/* ── always write the state record: a run is never a silent no-op ─────────────────────────────────────── */
++const stateRecord = {
++  at: NOW.toISOString(),
++  tag: TAG,
++  verdict: out.verdict,
++  signature,
++  items: comparison.items,
++  unverified,
++  openRow,
++  filedRow: out.row?.id ?? (openRow?.id ?? null),
++  planUpdatedAt: comparison.planUpdatedAt,
++  previousVerdict: previous?.verdict ?? null,
++};
++if (!DRY) {
++  try { writeFileSync(STATE_PATH, `${JSON.stringify(stateRecord, null, 1)}\n`); } catch (error) {
++    unverified.push({ kind: "state", key: "state:write", detail: `state file not written: ${String(error?.message ?? error).slice(0, 100)}` });
++  }
++  if (conn) {
++    try {
++      await conn.db.query(`select loop.put_state_file($1,$2,'json',$3)`, [STATE_REL, JSON.stringify(stateRecord), process.env.DSH_SESSION_ID ?? null]);
++    } catch (error) {
++      unverified.push({ kind: "state", key: "state:store", detail: `state store refused: ${String(error?.message ?? error).split("\n")[0].slice(0, 100)}` });
++    }
++  }
++}
++out.state = { path: STATE_PATH, written: !DRY };
++if (conn?.close) await conn.close().catch(() => {});
++
++/* ── report and exit ─────────────────────────────────────────────────────────────────────────────────── */
++if (JSON_OUT) {
++  console.log(JSON.stringify(out, null, 1));
++} else {
++  const items = comparison.items;
++  say(`master-plan-freshness: ${out.verdict}${items.length ? ` — ${items.length} differing item(s)` : ""}${out.verdict === "behind" && items.length ? `: ${items.map((i) => i.detail).join(" · ")}` : ""}`);
++  for (const u of out.unverified) say(`master-plan-freshness: unverified — ${u.detail}`);
++  say(`master-plan-freshness: ${decision.action} — ${decision.why}${out.row ? (out.row.filed ? ` · filed #${out.row.id} (${out.row.queued})` : out.row.dryRun ? ` · would file: ${out.row.title}` : ` · NOT filed (${out.row.why})`) : ""}${openRow ? ` · open update row #${openRow.id}` : ""}`);
++}
++if (out.verdict === "fresh") process.exit(0);
++if (out.verdict === "behind") {
++  if (out.row && out.row.filed === false && !out.row.dryRun) process.exit(2);
++  process.exit(10);
++}
++process.exit(2);
+diff --git a/bin/master-plan-freshness.test.mjs b/bin/master-plan-freshness.test.mjs
+new file mode 100644
+index 000000000..ccda7e29e
+--- /dev/null
++++ b/bin/master-plan-freshness.test.mjs
+@@ -0,0 +1,247 @@
++#!/usr/bin/env node
++/**
++ * #196 — fixtures for the RecordSeal master plan freshness watcher.
++ *
++ *   node --test bin/master-plan-freshness.test.mjs
++ *
++ * Pure functions plus the CLI over temp fixtures (no database, no network): a current plan exits 0 and
++ * writes a state record; a behind plan names every differing item and exits 10; a missing plan or
++ * unreadable store exits 2 and is never treated as fresh; a repeated tick with the same signature files
++ * nothing; and the row this cron files is queued in loop.items, never an edit of the plan.
++ */
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import {
++  TAG, planUpdatedAt, planRowIds, planCommitShas, claimFromLines, comparePlan, decideAction,
++  buildUpdateRow, fileAndQueue, signatureOf,
++} from "./lib/master-plan-freshness.mjs";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const CLI = join(ROOT, "bin/master-plan-freshness.mjs");
++
++const PLAN = `# RecordSeal Master Plan
++
++**Single source of truth for RecordSeal.** Last updated **31 December 2026** (NZDT).
++
++| Surface | State on 31 December 2026 | Evidence |
++|---|---|---|
++| \`recordseal.app\` | **Live** (HTTP 200), light theme default | recordseal/recordseal main \`9c1e83a8b\` |
++| \`api.recordseal.app\` | **Live** \`/health\` HTTP 200, **version 0.1.0**, \`receipt.alg: HMAC-SHA256\` | recordseal/recordseal main \`9c1e83a8b\` |
++
++## Milestones
++
++| 30 Dec | API MVP, trial keys, signed receipt + licence gate, MCP server, US staging rows filed and closed (#2157-#2161) | rows #2157-#2161 |
++| 31 Dec | White paper published live | \`5c9fb28d9\`, \`4ef183b7f\` |
++`;
++
++const LIVE_OK = {
++  landing: { ok: true, status: 200 },
++  api: { ok: true, status: 200, version: "0.1.0", alg: "HMAC-SHA256" },
++};
++const CLOSED = [
++  { id: 2157, title: "Build the Recordseal API MVP", closed_at: "2026-12-29T23:51:55Z" },
++  { id: 2160, title: "Build the Recordseal signed receipt and licence-check gate", closed_at: "2026-12-30T18:43:15Z" },
++];
++const COMMITS = [
++  { sha: "9c1e83a8b182a9bce3f413e675c6995f2dbbc644", date: "2026-12-30T23:49:09Z", subject: "feat(recordseal): make light mode the default theme on recordseal.app" },
++];
++
++test("plan dates parse both ISO and the 31 December 2026 header form", () => {
++  assert.equal(planUpdatedAt(PLAN), "2026-12-31");
++  assert.equal(planUpdatedAt("Last updated: 2026-12-30\n"), "2026-12-30");
++  assert.equal(planUpdatedAt("# Plan\nno date here\n"), null);
++});
++
++test("row ids include ranges like #2157-#2161 and plain #id mentions", () => {
++  const ids = planRowIds(PLAN);
++  for (const id of [2157, 2158, 2159, 2160, 2161]) assert.ok(ids.has(id), `missing ${id}`);
++  assert.ok(planRowIds("rows #193 and row 2198").has(193));
++  assert.ok(planRowIds("rows #193 and row 2198").has(2198));
++});
++
++test("commit shas are extracted from the plan and decimal tokens are ignored", () => {
++  const shas = planCommitShas(PLAN);
++  assert.ok(shas.has("9c1e83a8b"));
++  assert.ok(shas.has("5c9fb28d9"));
++  assert.ok(!shas.has("2026"));
++});
++
++test("a current plan is fresh: closed rows named, live state matches, no newer commits", () => {
++  const out = comparePlan({ planText: PLAN, planExists: true, closedRows: CLOSED, live: LIVE_OK, commits: COMMITS });
++  assert.equal(out.verdict, "fresh");
++  assert.deepEqual(out.items, []);
++  assert.deepEqual(out.unverified, []);
++});
++
++test("a closed RecordSeal row not named in the plan is a differing item", () => {
++  const out = comparePlan({
++    planText: PLAN, planExists: true, live: LIVE_OK, commits: COMMITS,
++    closedRows: [...CLOSED, { id: 2204, title: "RecordSeal source module: Queens County, NY", closed_at: "2026-12-30T15:37:40Z" }],
++  });
++  assert.equal(out.verdict, "behind");
++  assert.equal(out.items.length, 1);
++  assert.equal(out.items[0].kind, "closed-row");
++  assert.match(out.items[0].detail, /#2204/);
++  assert.match(out.items[0].detail, /Queens County/);
++});
++
++test("a live surface that contradicts the plan is a differing item", () => {
++  const notServing = PLAN.replace(/\*\*Live\*\* \(HTTP 200\), light theme default/, "registered, no A record, not serving");
++  const out = comparePlan({ planText: notServing, planExists: true, closedRows: CLOSED, live: LIVE_OK, commits: COMMITS });
++  assert.ok(out.items.some((i) => i.kind === "live-landing" && /answers HTTP 200/.test(i.detail)));
++
++  const wrongVersion = { ...LIVE_OK, api: { ok: true, status: 200, version: "0.2.0", alg: "HMAC-SHA256" } };
++  const v = comparePlan({ planText: PLAN, planExists: true, closedRows: CLOSED, live: wrongVersion, commits: COMMITS });
++  assert.ok(v.items.some((i) => i.kind === "live-api-version" && /0\.2\.0/.test(i.detail)));
++
++  const wrongAlg = { ...LIVE_OK, api: { ok: true, status: 200, version: "0.1.0", alg: "EdDSA" } };
++  const a = comparePlan({ planText: PLAN, planExists: true, closedRows: CLOSED, live: wrongAlg, commits: COMMITS });
++  assert.ok(a.items.some((i) => i.kind === "live-api-receipt" && /EdDSA/.test(i.detail)));
++
++  const down = { landing: { ok: false, status: 503 }, api: { ok: false, status: 0, error: "timeout" } };
++  const d = comparePlan({ planText: PLAN, planExists: true, closedRows: CLOSED, live: down, commits: COMMITS });
++  assert.ok(d.items.some((i) => i.kind === "live-landing"));
++  assert.ok(d.unverified.some((u) => /api\.recordseal\.app probe failed/.test(u.detail)));
++});
++
++test("a commit newer than the plan date and not cited is a differing item", () => {
++  const newer = [...COMMITS, { sha: "abcdef1234567890", date: "2027-01-02T01:00:00Z", subject: "feat(recordseal): new thing" }];
++  const out = comparePlan({ planText: PLAN, planExists: true, closedRows: CLOSED, live: LIVE_OK, commits: newer });
++  assert.equal(out.verdict, "behind");
++  assert.ok(out.items.some((i) => i.kind === "repo-commit" && /abcdef123/.test(i.detail)));
++});
++
++test("a missing plan is behind with plan-missing, never fresh", () => {
++  const out = comparePlan({ planText: "", planExists: false, closedRows: CLOSED, live: LIVE_OK, commits: COMMITS });
++  assert.equal(out.verdict, "behind");
++  assert.equal(out.items[0].kind, "plan-missing");
++});
++
++test("a probe failure alone is unknown, not fresh and not a doc-update row", () => {
++  const out = comparePlan({
++    planText: PLAN, planExists: true, closedRows: CLOSED, commits: COMMITS,
++    live: { landing: { ok: false, status: 0, error: "ENOTFOUND" }, api: { ok: true, status: 200, version: "0.1.0", alg: "HMAC-SHA256" } },
++  });
++  assert.equal(out.verdict, "unknown");
++  assert.equal(decideAction({ verdict: out.verdict, signature: out.signature }).action, "none");
++});
++
++test("the filing edge files once, dedupes the same signature, and clears on fresh", () => {
++  const behind = comparePlan({ planText: PLAN, planExists: true, closedRows: [...CLOSED, { id: 2204, title: "Queens" }], live: LIVE_OK, commits: COMMITS });
++  assert.equal(decideAction({ verdict: "behind", signature: behind.signature }).action, "file");
++  assert.equal(decideAction({ verdict: "behind", signature: behind.signature, previous: { signature: behind.signature }, openRow: { id: 42 } }).action, "none");
++  assert.equal(decideAction({ verdict: "behind", signature: behind.signature, openRow: { id: 42 } }).action, "none");
++  assert.equal(decideAction({ verdict: "fresh", signature: signatureOf([]) }).action, "clear");
++});
++
++test("the update row names every differing item, carries the tag, and never edits the plan", () => {
++  const items = [
++    { kind: "closed-row", key: "closed-row:2204", detail: "closed RecordSeal row #2204 is not named in docs/MASTER-PLAN.md" },
++    { kind: "repo-commit", key: "repo-commit:abcdef123", detail: "recordseal commit abcdef123 is newer than the plan" },
++  ];
++  const row = buildUpdateRow({ items, at: "2026-12-31T03:17:00Z" });
++  assert.match(row.title, /RecordSeal master plan update/);
++  assert.match(row.title, new RegExp(`\\[${TAG}\\]`));
++  assert.equal(row.property, "recordseal.app");
++  assert.equal(row.gate, "none");
++  assert.ok(row.bodyLines.some((l) => l.includes("tag: master-plan-freshness")));
++  assert.ok(row.bodyLines.some((l) => l.includes("#2204")));
++  assert.ok(row.bodyLines.some((l) => l.includes("abcdef123")));
++  assert.match(row.doneWhen, /MASTER-PLAN\.md/);
++});
++
++test("fileAndQueue files the row then queues it in loop.items as a paystage product lane", async () => {
++  const calls = [];
++  const filed = await fileAndQueue({
++    db: { fake: true },
++    session: "session-master-plan-freshness",
++    row: buildUpdateRow({ items: [{ kind: "closed-row", key: "closed-row:2204", detail: "row #2204" }] }),
++    table: "public.backlog_rows",
++    fileRow: async (_db, input, opts) => { calls.push(["fileRow", input, opts]); return { id: 4242 }; },
++    register: async (_db, input) => { calls.push(["register", input]); return input; },
++    enqueue: async (_db, input) => { calls.push(["enqueue", input]); return input; },
++  });
++  assert.equal(filed.id, 4242);
++  assert.deepEqual(calls.map((c) => c[0]), ["fileRow", "register", "enqueue"]);
++  assert.equal(calls[0][1].property, "recordseal.app");
++  assert.equal(calls[1][1].role, "producer");
++  assert.equal(calls[2][1].row, 4242);
++  assert.equal(calls[2][1].kind, "product");
++  assert.equal(calls[2][1].repo, "paystage");
++  assert.match(calls[2][1].doneWhen, /MASTER-PLAN\.md/);
++});
++
++function fixtureDir() {
++  const dir = mkdtempSync(join(tmpdir(), "master-plan-freshness-"));
++  writeFileSync(join(dir, "plan.md"), PLAN);
++  writeFileSync(join(dir, "closed.json"), JSON.stringify(CLOSED));
++  writeFileSync(join(dir, "live.json"), JSON.stringify(LIVE_OK));
++  writeFileSync(join(dir, "commits.json"), JSON.stringify(COMMITS));
++  return dir;
++}
++function runCli(dir, extra = [], env = {}) {
++  const args = [CLI, "--plan", join(dir, "plan.md"), "--closed-rows", join(dir, "closed.json"),
++    "--live", join(dir, "live.json"), "--commits", join(dir, "commits.json"), "--state", join(dir, "state.json"), "--now", "2026-12-31T03:17:00Z", ...extra];
++  try {
++    const out = execFileSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", timeout: 60_000, env: { ...process.env, LOOP_DB_URL: "", ...env } });
++    return { code: 0, out };
++  } catch (error) {
++    return { code: error?.status ?? 1, out: String(error?.stdout ?? ""), err: String(error?.stderr ?? "") };
++  }
++}
++
++test("CLI: a current plan exits 0, prints fresh, and writes the state record (not a silent no-op)", () => {
++  const dir = fixtureDir();
++  try {
++    const r = runCli(dir, ["--no-file"]);
++    assert.equal(r.code, 0, r.out + r.err);
++    assert.match(r.out, /master-plan-freshness: fresh/);
++    const state = JSON.parse(readFileSync(join(dir, "state.json"), "utf8"));
++    assert.equal(state.verdict, "fresh");
++    assert.equal(new Date(state.at).toISOString(), "2026-12-31T03:17:00.000Z");
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++});
++
++test("CLI: a behind plan exits 10 and names the differing items", () => {
++  const dir = fixtureDir();
++  try {
++    writeFileSync(join(dir, "closed.json"), JSON.stringify([...CLOSED, { id: 2204, title: "Queens County module" }]));
++    const r = runCli(dir, ["--dry-run"]);
++    assert.equal(r.code, 10, r.out + r.err);
++    assert.match(r.out, /master-plan-freshness: behind/);
++    assert.match(r.out, /#2204/);
++    assert.match(r.out, /would file: RecordSeal master plan update/);
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++});
++
++test("CLI: a missing plan exits 10 with plan-missing, never fresh", () => {
++  const dir = fixtureDir();
++  try {
++    const args = [CLI, "--plan", join(dir, "absent.md"), "--closed-rows", join(dir, "closed.json"),
++      "--live", join(dir, "live.json"), "--commits", join(dir, "commits.json"), "--state", join(dir, "state.json"), "--dry-run"];
++    let code = 0, out = "";
++    try { out = execFileSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, LOOP_DB_URL: "" } }); }
++    catch (error) { code = error?.status ?? 1; out = String(error?.stdout ?? ""); }
++    assert.equal(code, 10, out);
++    assert.match(out, /missing from the recordseal/);
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++});
++
++test("CLI: an unreadable store exits 2 and never reports fresh", () => {
++  const dir = fixtureDir();
++  try {
++    // No --closed-rows fixture and no LOOP_DB_URL: the closed rows cannot be read, so the run must not pass.
++    const args = [CLI, "--plan", join(dir, "plan.md"), "--live", join(dir, "live.json"),
++      "--commits", join(dir, "commits.json"), "--state", join(dir, "state.json"), "--dry-run"];
++    let code = 0, out = "";
++    try { out = execFileSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, LOOP_DB_URL: "" } }); }
++    catch (error) { code = error?.status ?? 1; out = String(error?.stdout ?? ""); }
++    assert.equal(code, 2, out);
++    assert.match(out, /unverified — LOOP_DB_URL is unset/);
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++});
+diff --git a/ci/ops-checks.json b/ci/ops-checks.json
+index 72194cb75..3eee1d082 100644
+--- a/ci/ops-checks.json
++++ b/ci/ops-checks.json
+@@ -139,6 +139,8 @@
+     "bin/check-market-definitions.test.mjs",
+     "bin/check-market-header.mjs",
+     "bin/check-market-liveness-classes.mjs",
++    "bin/check-master-plan-freshness.mjs",
++    "bin/master-plan-freshness.test.mjs",
+     "bin/check-mcp-catalogue-windows.mjs",
+     "bin/check-mcp-catalogue.mjs",
+     "bin/check-mcp-second-catalogue.mjs",
+diff --git a/docs/runbooks/script-index.md b/docs/runbooks/script-index.md
+index b97f121bb..a384523d5 100644
+--- a/docs/runbooks/script-index.md
++++ b/docs/runbooks/script-index.md
+@@ -31,4 +31,5 @@ If it is here, run the script. If you have typed the same check three times, add
+ 
+ ## Cron watchers (systemd, no LLM)
+ 
++- `bin/master-plan-freshness.mjs` — RecordSeal master plan freshness every 3 hours from `systemd/paystage-master-plan-freshness.timer`; compares `docs/MASTER-PLAN.md` in recordseal/recordseal with closed RecordSeal rows, live `recordseal.app` / `api.recordseal.app` state and recordseal commits, reports `behind` with the differing items and queues one update lane row (never edits the plan, never silent). See `docs/state/crons.md` §23.
+ - `bin/mail-watch.mjs` — gb mail watcher; polls every minute from `systemd/paystage-mail-watch.timer`, exits quietly unless a new gb mail wakes the cos-chat session (`bin/mail-read.py` reads the body). See `docs/runbooks/cron-watchers.md`.
+diff --git a/docs/state/crons.md b/docs/state/crons.md
+index f380abf65..05d622907 100644
+--- a/docs/state/crons.md
++++ b/docs/state/crons.md
+@@ -418,3 +418,25 @@ from a stored series instead of a re-fetch. The capture writes the line to `docs
+ push (rule 14). **Exit 1:** a step failed and is named (`capture`, `import`, `git commit`) — report it and do not backfill by hand. **Exit 2:** could not run.
+ `pipeline-status` runs `node bin/check-market-series-age.mjs` as `market-series-age`: it fails when the newest line is older than 26 h (from 00:00 UTC of
+ the day it describes), when a day is duplicated or unparseable, or when there is no series; a line naming a missing snapshot is an advisory, not a red.
++
++## 23 · RecordSeal master plan freshness — every 3 hours (`00,03,06,09,12,15,18,21:17` UTC) — systemd `paystage-master-plan-freshness.timer` (#196)
++
++**Installed on the host from `docs/state/host-queue.md` (systemd timer; rule 53 — no LLM on the tick).** The timer runs
++`bin/master-plan-freshness.mjs` under `loop-db-env.sh`. It never edits `docs/MASTER-PLAN.md` itself and never pushes.
++
++```
++cd /work/.wt/ops-run && ./bin/loop-db-env.sh node bin/master-plan-freshness.mjs
++```
++
++Compares `docs/MASTER-PLAN.md` in the recordseal/recordseal checkout (`RECORDSEAL_REPO`, default
++`/work/tmp/rs-standalone/recordseal`) with the loop's closed RecordSeal rows (`public.backlog_rows` status `done` /
++`loop.items` closed), the live `recordseal.app` landing and `api.recordseal.app/health` state (HTTP status, API version,
++receipt algorithm), and recordseal commits newer than the plan's stated "Last updated" date. **Every run reports — never
++a silent no-op:** `FRESH` (exit 0, state record written), `BEHIND` with the differing items named one by one and one update
++lane row filed + queued (exit 10), or `UNKNOWN`/unreadable input (exit 2 — never treated as fresh). The state record is
++`docs/state/master-plan-freshness.json` (also in `loop.state_files`); the log is `/work/tmp/master-plan-freshness.log`.
++
++When behind it files one `RecordSeal master plan update: … [master-plan-freshness]` row (property `recordseal.app`,
++`kind: product`, `repo: paystage`, done-when: the plan covers every differing item and the next run reports fresh) and
++queues it in `loop.items`; an open row with the same tag is reused, so a repeated tick files nothing. The update lane
++appends completion events and refreshes status — the watcher only reports and queues.
+diff --git a/docs/state/host-queue.md b/docs/state/host-queue.md
+index 269724230..299ddadd6 100644
+--- a/docs/state/host-queue.md
++++ b/docs/state/host-queue.md
+@@ -1178,3 +1178,24 @@ journalctl -u paystage-push-lanes-audit.service -n 5 --no-pager | tail -5      #
+ cd /work/.wt/ops-run && bin/install-git-hooks.sh                              # installs pre-commit and the #2101 pre-push hook
+ git -C /work/.wt/ops-run config --get core.hooksPath                           # unset (uses .git/hooks) or bin/hooks
+ /work/.wt/ops-run/bin/loop-db-env.sh node /work/.wt/ops-run/bin/push-lanes.mjs --audit --no-fetch   # exit 0 when every unmerged lane tip has a recorded pass
++
++## 2026-12-31 — install the RecordSeal master plan freshness timer every 3 hours (#196)
++Why: the row's done-when is a scheduled job on the Z440 every 2-4 hours that compares `docs/MASTER-PLAN.md` in
++recordseal/recordseal with closed RecordSeal loop rows, live `recordseal.app` / `api.recordseal.app` state and recordseal
++repo commits, reports `behind` with the differing items, and queues an update lane row instead of editing the plan. The
++systemd units are in the ops repo (`systemd/paystage-master-plan-freshness.{service,timer}`); a timer is a host object, so
++it is installed here, not from a lane. The watcher writes `docs/state/master-plan-freshness.json` and
++`/work/tmp/master-plan-freshness.log` on every run (never a silent no-op) and exits 0 fresh / 10 behind / 2 unreadable.
++run:
++```
++sudo install -m 0644 /work/.wt/ops-run/systemd/paystage-master-plan-freshness.service /etc/systemd/system/paystage-master-plan-freshness.service
++sudo install -m 0644 /work/.wt/ops-run/systemd/paystage-master-plan-freshness.timer   /etc/systemd/system/paystage-master-plan-freshness.timer
++sudo systemctl enable --now paystage-master-plan-freshness.timer
++```
++verify:
++```
++systemctl list-timers paystage-master-plan-freshness.timer --no-pager | head -3      # active, next fire within 3h
++journalctl -u paystage-master-plan-freshness.service -n 5 --no-pager | tail -5       # a master-plan-freshness: FRESH|BEHIND line
++/work/.wt/ops-run/bin/loop-db-env.sh node /work/.wt/ops-run/bin/master-plan-freshness.mjs --dry-run  # exit 0 or 10, never silent
++node /work/.wt/ops-run/bin/check-master-plan-freshness.mjs                           # exit 0
++```
+diff --git a/systemd/paystage-master-plan-freshness.service b/systemd/paystage-master-plan-freshness.service
+new file mode 100644
+index 000000000..b11a9500b
+--- /dev/null
++++ b/systemd/paystage-master-plan-freshness.service
+@@ -0,0 +1,18 @@
++[Unit]
++Description=RecordSeal master plan freshness — compares docs/MASTER-PLAN.md with closed rows, live deploys and repo commits (#196)
++After=network-online.target
++Wants=network-online.target
++
++[Service]
++Type=oneshot
++User=dsh
++WorkingDirectory=/work/.wt/ops-run
++Environment=HOME=/home/dsh
++Environment=TMPDIR=/work/tmp
++Environment=RECORDSEAL_REPO=/work/tmp/rs-standalone/recordseal
++# The watcher files one update lane row in the local loop store when behind; it never edits the plan and never pushes.
++ExecStart=/work/.wt/ops-run/bin/loop-db-env.sh /usr/bin/node /work/.wt/ops-run/bin/master-plan-freshness.mjs
++StandardOutput=append:/work/tmp/master-plan-freshness.log
++StandardError=append:/work/tmp/master-plan-freshness.log
++Nice=10
++TimeoutStartSec=5min
+diff --git a/systemd/paystage-master-plan-freshness.timer b/systemd/paystage-master-plan-freshness.timer
+new file mode 100644
+index 000000000..ffca4b8ab
+--- /dev/null
++++ b/systemd/paystage-master-plan-freshness.timer
+@@ -0,0 +1,12 @@
++[Unit]
++Description=RecordSeal master plan freshness every 3 hours (#196)
++
++[Timer]
++Unit=paystage-master-plan-freshness.service
++# Every 3 hours at :17 UTC — inside the row's 2-4 hour window.
++OnCalendar=*-*-* 00,03,06,09,12,15,18,21:17:00 UTC
++Persistent=true
++AccuracySec=1min
++
++[Install]
++WantedBy=timers.target
+-- 
+2.53.0
+
