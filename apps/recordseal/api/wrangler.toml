@@ -10,6 +10,9 @@
 #   npx wrangler secret put RECORDSEAL_STRIPE_WEBHOOK_SECRET
 # Licence rows (optional, fail closed): create a KV namespace and bind it as
 # RECORDSEAL_LICENCES with rows keyed licence:<licence_id>.
+# Trial-key rate limit (both optional, defaults 3 per UTC day):
+#   RECORDSEAL_TRIAL_KEYS_PER_IP_PER_DAY
+#   RECORDSEAL_TRIAL_KEYS_PER_NETWORK_PER_DAY
 #
 # The key store is the RECORDSEAL_KEYS Durable Object namespace: one Durable Object per
 # key hash (idFromName(sha256(key))). The object holds the account record and performs
@@ -26,9 +29,19 @@ workers_dev = false
 name = "RECORDSEAL_KEYS"
 class_name = "KeyStore"
 
+# One Durable Object per client network (IPv4 /24 or IPv6 /64); holds the per-IP and
+# per-network daily trial-key counters so both are checked and incremented atomically.
+[[durable_objects.bindings]]
+name = "RECORDSEAL_TRIAL_LIMITS"
+class_name = "TrialRateLimiter"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["KeyStore"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TrialRateLimiter"]
 
 # Deploying this route makes Cloudflare create the api.recordseal.app DNS record in the
 # existing recordseal.app zone. The zone exists; the record does not yet. No DNS change is
