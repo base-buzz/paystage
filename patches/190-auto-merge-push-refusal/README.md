@@ -266,3 +266,24 @@ identity.
   `/work/.wt/ops-run`. The row therefore remains `taken`; it needs the push identity to apply this patch to the ops
   tree, push this lane branch (blocked by push-lanes' `--limit=3` head-of-line starvation, #2120), and verify one
   real auto-merge merge+push of a proposed paystage row.
+
+## Update 2026-12-31 04:35Z — resumed lane re-verification; real #77 merge exercised through the real hook
+
+- Patch re-verified against a fresh ops clone at `7fa016846` (`6f7444e4c`): `node --test bin/auto-merge.test.mjs`
+  45 pass / 0 fail; `node --test bin/option1-gate-fix.test.mjs` 11 pass / 0 fail / 5 skipped (sudo);
+  `node --test bin/push-main.test.mjs` 9 pass / 0 fail / 1 skipped (sudo); `node bin/check-option1-gate-fix.mjs` PASS;
+  `node --check` on both patched libs PASS. Paystage `npm run typecheck` exit 0 and `npm test` exit 0
+  (20 tests, 19 pass, 1 skipped, 0 fail) with `TMPDIR` inside lane artefacts.
+- **Real #77 branch merge through the real root hook (scratch, no push).** In a shared scratch clone at
+  origin/main `b18f48f05` with local `lane/77` tip `6faf8ebf0`, the patched `mergeBranch()` merged `lane/77`
+  and returned `landedSha = HEAD = 3179c0559` (merge commit; HEAD contains `origin/main`, the lane tip does not).
+  Running the installed `/usr/local/lib/paystage-push/hooks/paystage-pre-push` with the old ref line
+  `HEAD 6faf8ebf0 refs/heads/main b18f48f05` exited 1 with `this push would rewrite refs/heads/main`; running the
+  same hook with the patched ref line `HEAD 3179c0559 refs/heads/main b18f48f05` passed the rewrite guard and
+  reached the later copy-claims stage (which independently reports 2 stale measurement claims in `docs/economics.md`
+  measured 2026-12-24, unrelated to this patch).
+- Live state unchanged at 04:35Z: ops `origin/main` `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228
+  still returns `landedSha: sha`; paystage `origin/main` `b18f48f05`; this lane branch is still **not on origin**
+  (`git ls-remote origin refs/heads/lane/190-recordseal*` empty); `/work/.wt/ops-run` is still unwritable from this
+  lane (`touch` -> Permission denied). The live done-when (one real auto-merge pass whose push advances paystage
+  main) remains owned by the push identity; this lane cannot push (rule 14) and cannot write the ops tree.
