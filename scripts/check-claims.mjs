@@ -446,10 +446,23 @@ function checkMeasurements() {
     if (typeof entry?.refresh_days !== 'number' || !(entry.refresh_days > 0)) {
       problems.push(`measurement "${label}" needs a positive refresh_days`);
     }
+    if (entry?.historical !== undefined && typeof entry.historical !== 'boolean') {
+      problems.push(`measurement "${label}" has a non-boolean historical`);
+    }
+    const historical = entry?.historical === true;
 
     const measuredAt = Date.parse(entry?.measured_at);
     if (Number.isNaN(measuredAt)) {
       problems.push(`measurement "${label}" has an unreadable measured_at: ${entry?.measured_at}`);
+    } else if (historical) {
+      // A retired, dated snapshot is never presented as current, so it does not expire;
+      // it must instead say when it was retired.
+      const retiredAt = Date.parse(entry?.retired_at);
+      if (Number.isNaN(retiredAt)) {
+        problems.push(
+          `historical measurement "${label}" needs a readable retired_at date — record when it stopped being current`,
+        );
+      }
     } else if (Number.isFinite(MEASUREMENTS_ASOF)) {
       const ageDays = (MEASUREMENTS_ASOF - measuredAt) / 86_400_000;
       if (ageDays > entry.refresh_days) {
