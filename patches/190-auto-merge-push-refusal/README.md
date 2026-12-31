@@ -246,3 +246,23 @@ identity.
   `b18f48f05`. The live done-when (one real auto-merge merge+push of #77 or #78 with the patch
   applied to ops) still requires the push identity to apply the patch to `/work/.wt/ops-run` and a
   fresh proposed row.
+
+## Update 2026-12-31 04:17Z — resumed lane re-verification; release refused by session/lock
+
+- Re-applied the mbox patch to a fresh clone of ops `origin/main` `7fa016846` (`6f7444e4c`) and re-ran the tests
+  green: `bin/auto-merge.test.mjs` 45 pass / 0 fail; `bin/option1-gate-fix.test.mjs` 11 pass / 0 fail / 5 skipped;
+  `bin/push-main.test.mjs` 9 pass / 0 fail / 1 skipped; `node bin/check-option1-gate-fix.mjs` PASS; `node --check`
+  both patched libs PASS. (Scratch clone only had its test `WORKTMP` pointed at the lane artefacts dir because the
+  sandbox denies `/work/tmp`; not part of the patch.) Paystage `npm run typecheck` exit 0; `npm test` exit 0
+  (final suite 19 pass / 1 skipped, 0 fail) with `TMPDIR` inside lane artefacts.
+- Live state unchanged at 04:10Z: ops `origin/main` `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228
+  still returns `landedSha: sha`; paystage `origin/main` `b18f48f05`; our lane branch is still not on origin
+  (`git ls-remote origin 'refs/heads/lane/190-recordseal*'` empty); the ops tree is still unwritable from this lane
+  (`touch` -> Permission denied under workspace-write).
+- The brief's fallback (`loop-state tick`, then `release`) is refused from this lane: the agent's
+  `DSH_SESSION_ID` is `session-77ba30b4-145f-4124-9f3b-77e68d62b8b3`, which is not registered in `loop.sessions`
+  (tick -> `LO001 session ... is not registered`, exit 3), while the row is claimed by Master session
+  `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; `backlog-lock --acquire` fails with EACCES writing inside
+  `/work/.wt/ops-run`. The row therefore remains `taken`; it needs the push identity to apply this patch to the ops
+  tree, push this lane branch (blocked by push-lanes' `--limit=3` head-of-line starvation, #2120), and verify one
+  real auto-merge merge+push of a proposed paystage row.
