@@ -10,6 +10,7 @@ the deploy steps and what is not done.
 |---|---|---|---|---|
 | `GET` | `/health` | none | — | live in the Worker |
 | `GET` | `/.well-known/recordseal-receipt-key.json` | none | — | public Ed25519 JWKS for receipt verification |
+| `GET` | `/v1/catalog` | none | — | public catalogue manifest rows, paginated (`limit`, `offset`) |
 | `POST` | `/v1/keys/trial` | none | — | issues a trial key (50 credits, no card) |
 | `GET` | `/v1/credits/balance` | `Authorization: Bearer rsk_…` | — | reads this key's balance and ledger |
 | `POST` | `/v1/credits/checkout` | `Authorization: Bearer rsk_…` | — | creates a Stripe prepaid USD checkout session |
@@ -18,6 +19,30 @@ the deploy steps and what is not done.
 
 Not implemented: `/v1/synthesize`, `/v1/bounty`, `/v1/watchdogs`. `/health` names them
 in `not_implemented` rather than pretending the surface is complete.
+
+### `GET /v1/catalog`
+
+Read-only and unauthenticated. Returns the current catalogue rows from
+[../catalog/manifest.jsonl](../catalog/manifest.jsonl) — the same rows and the same
+fields — paginated with `limit` (1–100, default 50) and `offset` (default 0):
+
+```sh
+curl -s 'http://127.0.0.1:8787/v1/catalog?limit=10&offset=0'
+```
+
+```json
+{
+  "schema": "recordseal.catalog.v1",
+  "rows": [{ "source_id": "oh-parcels", "jurisdiction": "Ohio", "…": "…" }],
+  "pagination": { "limit": 10, "offset": 0, "total": 28, "returned": 10, "next_offset": 10, "has_more": true }
+}
+```
+
+The Worker has no filesystem, so it serves a generated copy
+`src/routes/catalog.manifest.json`; regenerate it with
+`node apps/recordseal/catalog/emit-api-catalog.mjs` after editing the manifest.
+`tests/catalog.test.mjs` asserts the endpoint's rows and fields agree with the manifest.
+An invalid `limit`/`offset` returns `400 invalid_request`; non-GET returns `405`.
 
 ### `POST /v1/keys/trial`
 
