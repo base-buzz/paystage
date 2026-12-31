@@ -99,3 +99,17 @@ The real merge of #77 or #78 (the row's done-when) is the next auto-merge pass a
 applied to `/work/.wt/ops-run`. Row #77 is already `proposed` at
 `6faf8ebf0fc75a7e6eb8dac5185ac3bf93ef185a` on origin; a paystage lane cannot push or run the ops
 auto-merge pass (rule 14, and the sandbox cannot write `/work/.wt/ops-run`).
+
+## Live state observed 2026-12-31 00:25Z (patch not yet applied to ops)
+
+- **#78 merged at 23:50:38Z** (`b18f48f05` on paystage `origin/main`), but that does not exercise
+  this fix: #78's lane tip already contained `origin/main` (it was itself a merge commit), so
+  `mergeBranch()`'s old `landedSha: sha` happened to contain the remote commit and the push passed.
+- **#77 is still refused** — `/work/tmp/loop-merge.log` line 515:
+  `auto-merge: push to paystage failed for #77 — pre-push: this push would rewrite refs/heads/main
+  (the remote commit is not an ancestor) — refusing`. #77's tip `6faf8ebf0` does not contain
+  `origin/main`, so the merge commit is `HEAD` while the old code reports the lane tip.
+- **#2164 is still refused** the same way (line 536, after #78 merged).
+- `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228 still returns `landedSha: sha`, and
+  `bin/lib/push-identity.mjs` has no `--expect`/`--source` guard; the patch is not applied there.
+  Applying it to the ops tree and running one auto-merge pass over #77 is the remaining live step.
