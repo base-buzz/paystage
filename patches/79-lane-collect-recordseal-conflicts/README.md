@@ -68,8 +68,9 @@ Run in a fresh clone of ops `origin/main` `7fa016846` with the patch applied by 
   plus 6 new #79 tests: classification, RecordSeal README/llms prose resolves to main while lane
   code lands, RecordSeal code conflict still aborts, mixed prose+code is not partially resolved,
   deleted root RESULT.txt restored, non-runtime dirt reported as `dirty`);
-- `TMPDIR=/tmp node --test bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs` — **18 pass,
-  0 fail**;
+- `TMPDIR=/tmp node --test bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs` — **21 pass,
+  0 fail** (re-verified 2026-12-31 in a fresh clone of ops `7fa016846` with `git am` of this exact
+  patch: all three files together 35 pass, 0 fail);
 - `node --check bin/lib/lane-rebase.mjs bin/lane-collect.mjs` — clean;
 - real-branch replay in a scratch paystage clone against `origin/main` `b18f48f05` using the
   patched `rebaseOntoMain`:
