@@ -1,0 +1,8030 @@
+{
+  "id" : "7vem-aaz7",
+  "name" : "Property Assessment Data from Local Assessment Rolls",
+  "assetType" : "dataset",
+  "attribution" : "Department of Taxation and Finance",
+  "attributionLink" : "https://www.tax.ny.gov/pit/property/learn/index.htm",
+  "averageRating" : 0,
+  "category" : "Government & Finance",
+  "createdAt" : 1643994582,
+  "description" : "This dataset is comprised of the final assessment rolls submitted to the New York State Department of Taxation and Finance – Office of Real Property Tax Services by 996 local governments. Together, the assessment rolls provide the details of the more than 4.7 million parcels in New York State.  \r\n \r\nThe dataset includes assessment rolls for all cities and towns, except New York City. (For New York City assessment roll data, see NYC Open Data [https://opendata.cityofnewyork.us]) \r\n \r\nFor each property, the dataset includes assessed value, full market value, property size, owners, exemption information, and other fields. \r\n  \r\nTip: For a unique identifier for every property in New York State, combine the SWIS code and print key fields.",
+  "diciBackend" : false,
+  "displayType" : "table",
+  "downloadCount" : 17557,
+  "hideFromCatalog" : false,
+  "hideFromDataJson" : false,
+  "locked" : false,
+  "newBackend" : true,
+  "numberOfComments" : 0,
+  "oid" : 41878494,
+  "provenance" : "official",
+  "publicationAppendEnabled" : false,
+  "publicationDate" : 1768530499,
+  "publicationGroup" : 18585976,
+  "publicationStage" : "published",
+  "rowClass" : "",
+  "rowsUpdatedAt" : 1795117578,
+  "rowsUpdatedBy" : "xzik-pf59",
+  "tableId" : 20236639,
+  "totalTimesRated" : 0,
+  "viewCount" : 106542,
+  "viewLastModified" : 1795117539,
+  "viewType" : "tabular",
+  "approvals" : [ {
+    "reviewedAt" : 1770046658,
+    "reviewedAutomatically" : true,
+    "state" : "approved",
+    "submissionId" : 7334330,
+    "submissionObject" : "public_audience_request",
+    "submissionOutcome" : "change_audience",
+    "submittedAt" : 1770046658,
+    "targetAudience" : "public",
+    "workflowId" : 2254,
+    "submissionDetails" : {
+      "permissionType" : "READ"
+    },
+    "submissionOutcomeApplication" : {
+      "endedAt" : 1770046658,
+      "failureCount" : 0,
+      "startedAt" : 1770046658,
+      "status" : "success"
+    },
+    "submitter" : {
+      "id" : "28jg-4c4u",
+      "displayName" : "Open Data Administrator 1"
+    }
+  } ],
+  "clientContext" : {
+    "clientContextVariables" : [ ],
+    "inheritedVariables" : { }
+  },
+  "columns" : [ {
+    "id" : 624765435,
+    "name" : "Roll Year",
+    "dataTypeName" : "number",
+    "description" : "The calendar year in which the assessment roll was filed.",
+    "fieldName" : "roll_year",
+    "position" : 1,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802399,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "2025",
+      "null" : "0",
+      "top" : [ {
+        "item" : "2025",
+        "count" : "4740915"
+      }, {
+        "item" : "2024",
+        "count" : "4735228"
+      }, {
+        "item" : "2023",
+        "count" : "4731002"
+      }, {
+        "item" : "2021",
+        "count" : "4717168"
+      }, {
+        "item" : "2022",
+        "count" : "4683929"
+      }, {
+        "item" : "23",
+        "count" : "1"
+      } ],
+      "smallest" : "23",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765436,
+    "name" : "County Name",
+    "dataTypeName" : "text",
+    "description" : "The name of the county in which the parcel resides.",
+    "fieldName" : "county_name",
+    "position" : 2,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802449,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "Yates",
+      "null" : "0",
+      "top" : [ {
+        "item" : "Suffolk",
+        "count" : "2932736"
+      }, {
+        "item" : "Nassau",
+        "count" : "2217161"
+      }, {
+        "item" : "Erie",
+        "count" : "1876751"
+      }, {
+        "item" : "Monroe",
+        "count" : "1343516"
+      }, {
+        "item" : "Westchester",
+        "count" : "1260540"
+      }, {
+        "item" : "Onondaga",
+        "count" : "919721"
+      }, {
+        "item" : "Orange",
+        "count" : "720336"
+      }, {
+        "item" : "Albany",
+        "count" : "568021"
+      }, {
+        "item" : "Dutchess",
+        "count" : "556598"
+      }, {
+        "item" : "Oneida",
+        "count" : "535601"
+      }, {
+        "item" : "Saratoga",
+        "count" : "515131"
+      }, {
+        "item" : "Niagara",
+        "count" : "473636"
+      }, {
+        "item" : "Chautauqua",
+        "count" : "471662"
+      }, {
+        "item" : "Rockland",
+        "count" : "459771"
+      }, {
+        "item" : "Ulster",
+        "count" : "443249"
+      }, {
+        "item" : "Broome",
+        "count" : "430554"
+      }, {
+        "item" : "St Lawrence",
+        "count" : "344982"
+      }, {
+        "item" : "Sullivan",
+        "count" : "339342"
+      }, {
+        "item" : "Rensselaer",
+        "count" : "328587"
+      }, {
+        "item" : "Oswego",
+        "count" : "303134"
+      } ],
+      "smallest" : "Albany",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765437,
+    "name" : "Municipality Code",
+    "dataTypeName" : "text",
+    "description" : "Six-digit code that uniquely identifies each municipality.",
+    "fieldName" : "municipality_code",
+    "position" : 3,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140805310,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "573600",
+      "null" : "0",
+      "top" : [ {
+        "item" : "282000",
+        "count" : "1158808"
+      }, {
+        "item" : "472200",
+        "count" : "923170"
+      }, {
+        "item" : "282400",
+        "count" : "512522"
+      }, {
+        "item" : "472800",
+        "count" : "493938"
+      }, {
+        "item" : "140200",
+        "count" : "469758"
+      }, {
+        "item" : "472600",
+        "count" : "370656"
+      }, {
+        "item" : "282200",
+        "count" : "370163"
+      }, {
+        "item" : "472000",
+        "count" : "348826"
+      }, {
+        "item" : "261400",
+        "count" : "325531"
+      }, {
+        "item" : "473600",
+        "count" : "261728"
+      }, {
+        "item" : "142200",
+        "count" : "224022"
+      }, {
+        "item" : "473400",
+        "count" : "217677"
+      }, {
+        "item" : "311500",
+        "count" : "208273"
+      }, {
+        "item" : "551800",
+        "count" : "182436"
+      }, {
+        "item" : "143000",
+        "count" : "178332"
+      }, {
+        "item" : "262800",
+        "count" : "172902"
+      }, {
+        "item" : "012600",
+        "count" : "162996"
+      }, {
+        "item" : "392600",
+        "count" : "160028"
+      }, {
+        "item" : "010100",
+        "count" : "148317"
+      }, {
+        "item" : "552600",
+        "count" : "145049"
+      } ],
+      "smallest" : "010100",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765438,
+    "name" : "Municipality Name",
+    "dataTypeName" : "text",
+    "description" : "The name of the city or town in which the parcel resides.",
+    "fieldName" : "municipality_name",
+    "position" : 4,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802385,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "Yorktown",
+      "null" : "0",
+      "top" : [ {
+        "item" : "Hempstead",
+        "count" : "1158808"
+      }, {
+        "item" : "Brookhaven",
+        "count" : "923170"
+      }, {
+        "item" : "Oyster Bay",
+        "count" : "512522"
+      }, {
+        "item" : "Islip",
+        "count" : "493938"
+      }, {
+        "item" : "Buffalo",
+        "count" : "469758"
+      }, {
+        "item" : "Huntington",
+        "count" : "370656"
+      }, {
+        "item" : "North Hempstead",
+        "count" : "370163"
+      }, {
+        "item" : "Rochester",
+        "count" : "350046"
+      }, {
+        "item" : "Babylon",
+        "count" : "348826"
+      }, {
+        "item" : "Southampton",
+        "count" : "261728"
+      }, {
+        "item" : "Amherst",
+        "count" : "224022"
+      }, {
+        "item" : "Smithtown",
+        "count" : "217677"
+      }, {
+        "item" : "Syracuse",
+        "count" : "208273"
+      }, {
+        "item" : "Yonkers",
+        "count" : "182436"
+      }, {
+        "item" : "Cheektowaga",
+        "count" : "178332"
+      }, {
+        "item" : "Tonawanda",
+        "count" : "176517"
+      }, {
+        "item" : "Greece",
+        "count" : "172902"
+      }, {
+        "item" : "Colonie",
+        "count" : "162996"
+      }, {
+        "item" : "Ramapo",
+        "count" : "160028"
+      }, {
+        "item" : "Albany",
+        "count" : "148317"
+      } ],
+      "smallest" : "Adams",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765439,
+    "name" : "School District Code",
+    "dataTypeName" : "text",
+    "description" : "Six-digit code that uniquely identifies each school district.",
+    "fieldName" : "school_district_code",
+    "position" : 5,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140805309,
+    "cachedContents" : {
+      "non_null" : "23608128",
+      "largest" : "999999",
+      "null" : "115",
+      "top" : [ {
+        "item" : "140200",
+        "count" : "469758"
+      }, {
+        "item" : "261400",
+        "count" : "325531"
+      }, {
+        "item" : "311500",
+        "count" : "208273"
+      }, {
+        "item" : "551800",
+        "count" : "182436"
+      }, {
+        "item" : "010100",
+        "count" : "148317"
+      }, {
+        "item" : "135601",
+        "count" : "144638"
+      }, {
+        "item" : "262801",
+        "count" : "143247"
+      }, {
+        "item" : "142203",
+        "count" : "143104"
+      }, {
+        "item" : "472205",
+        "count" : "135804"
+      }, {
+        "item" : "146401",
+        "count" : "132944"
+      }, {
+        "item" : "392602",
+        "count" : "130525"
+      }, {
+        "item" : "472212",
+        "count" : "127047"
+      }, {
+        "item" : "412402",
+        "count" : "126964"
+      }, {
+        "item" : "312403",
+        "count" : "124328"
+      }, {
+        "item" : "291100",
+        "count" : "114080"
+      }, {
+        "item" : "265401",
+        "count" : "111321"
+      }, {
+        "item" : "281000",
+        "count" : "111294"
+      }, {
+        "item" : "146801",
+        "count" : "110970"
+      }, {
+        "item" : "331100",
+        "count" : "110956"
+      }, {
+        "item" : "510800",
+        "count" : "109721"
+      } ],
+      "smallest" : "000000",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765440,
+    "name" : "School District Name",
+    "dataTypeName" : "text",
+    "description" : "The name of the school district in which the parcel resides.",
+    "fieldName" : "school_district_name",
+    "position" : 6,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802404,
+    "cachedContents" : {
+      "non_null" : "23603764",
+      "largest" : "Yorktown",
+      "null" : "4479",
+      "top" : [ {
+        "item" : "Buffalo",
+        "count" : "469758"
+      }, {
+        "item" : "Rochester",
+        "count" : "325531"
+      }, {
+        "item" : "Syracuse",
+        "count" : "208273"
+      }, {
+        "item" : "Yonkers",
+        "count" : "182436"
+      }, {
+        "item" : "Albany",
+        "count" : "148317"
+      }, {
+        "item" : "Wappingers",
+        "count" : "144638"
+      }, {
+        "item" : "Greece",
+        "count" : "143247"
+      }, {
+        "item" : "Williamsville",
+        "count" : "143104"
+      }, {
+        "item" : "Sachem",
+        "count" : "135804"
+      }, {
+        "item" : "Kenmore",
+        "count" : "132944"
+      }, {
+        "item" : "East Ramapo",
+        "count" : "130525"
+      }, {
+        "item" : "Longwood",
+        "count" : "127047"
+      }, {
+        "item" : "Shenendehowa",
+        "count" : "126964"
+      }, {
+        "item" : "North Syracuse",
+        "count" : "124328"
+      }, {
+        "item" : "Niagara Falls",
+        "count" : "114080"
+      }, {
+        "item" : "Webster",
+        "count" : "111321"
+      }, {
+        "item" : "Long Beach",
+        "count" : "111294"
+      }, {
+        "item" : "West Seneca",
+        "count" : "110970"
+      }, {
+        "item" : "Newburgh",
+        "count" : "110956"
+      }, {
+        "item" : "Kingston",
+        "count" : "109721"
+      } ],
+      "smallest" : "Addison",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765441,
+    "name" : "SWIS Code",
+    "dataTypeName" : "text",
+    "description" : "Six-digit code that identifies subsections of a city or town, such as a village that resides within.",
+    "fieldName" : "swis_code",
+    "position" : 7,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140805311,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "573689",
+      "null" : "0",
+      "top" : [ {
+        "item" : "472289",
+        "count" : "852885"
+      }, {
+        "item" : "282089",
+        "count" : "790138"
+      }, {
+        "item" : "472889",
+        "count" : "474360"
+      }, {
+        "item" : "140200",
+        "count" : "469758"
+      }, {
+        "item" : "282489",
+        "count" : "408426"
+      }, {
+        "item" : "472689",
+        "count" : "342206"
+      }, {
+        "item" : "261400",
+        "count" : "325531"
+      }, {
+        "item" : "472089",
+        "count" : "263182"
+      }, {
+        "item" : "142289",
+        "count" : "213261"
+      }, {
+        "item" : "311500",
+        "count" : "208273"
+      }, {
+        "item" : "473489",
+        "count" : "206977"
+      }, {
+        "item" : "473689",
+        "count" : "204266"
+      }, {
+        "item" : "551800",
+        "count" : "182436"
+      }, {
+        "item" : "262800",
+        "count" : "172902"
+      }, {
+        "item" : "282289",
+        "count" : "162542"
+      }, {
+        "item" : "143089",
+        "count" : "149911"
+      }, {
+        "item" : "010100",
+        "count" : "148317"
+      }, {
+        "item" : "012689",
+        "count" : "141237"
+      }, {
+        "item" : "392089",
+        "count" : "134388"
+      }, {
+        "item" : "146489",
+        "count" : "115913"
+      } ],
+      "smallest" : "010100",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765442,
+    "name" : "Tax Class",
+    "dataTypeName" : "text",
+    "description" : "Tax class used in municipalities where class assessing is applicable.",
+    "fieldName" : "tax_class",
+    "position" : 8,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802391,
+    "cachedContents" : {
+      "non_null" : "5569777",
+      "largest" : "S",
+      "null" : "18038466",
+      "top" : [ {
+        "item" : "H",
+        "count" : "2951011"
+      }, {
+        "item" : "1",
+        "count" : "1966141"
+      }, {
+        "item" : "N",
+        "count" : "445287"
+      }, {
+        "item" : "4",
+        "count" : "145592"
+      }, {
+        "item" : "2",
+        "count" : "33896"
+      }, {
+        "item" : "S",
+        "count" : "14640"
+      }, {
+        "item" : "3",
+        "count" : "11781"
+      }, {
+        "item" : "8",
+        "count" : "1087"
+      }, {
+        "item" : "6",
+        "count" : "234"
+      }, {
+        "item" : "5",
+        "count" : "88"
+      }, {
+        "item" : "7",
+        "count" : "20"
+      } ],
+      "smallest" : "1",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765443,
+    "name" : "Roll Section",
+    "dataTypeName" : "number",
+    "description" : "The section of the assessment roll on which the property resides. 1 - Ordinary taxable property including that which is partially exempt. 3 - Taxable State Owned Land. All property owned by the State of New York that is subject to general tax levies. 5 - Special Franchise. Real property owned by public utilities, such as cables, transmission or distribution wires, mains, etc., which is located under, above, or upon any public right of way. 6 - Utilities and Non-Ceiling Railroads. all property owned by public utility companies and privately held railroad companies except special franchise and ceiling railroad property. 7 - Ceiling Railroads. All railroad transportation property whose assessments are subject to a ceiling imposed by the Office of Real Property Tax Services. 8 - Wholly Exempt Property. includes all parcels which are entirely exempt from property taxes for the general levies. Many properties in this section are required to pay some special district taxes, however. Sections 2 and 4 are not currently in use.",
+    "fieldName" : "roll_section",
+    "position" : 9,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802407,
+    "cachedContents" : {
+      "non_null" : "23608196",
+      "largest" : "9",
+      "null" : "47",
+      "top" : [ {
+        "item" : "1",
+        "count" : "22239166"
+      }, {
+        "item" : "8",
+        "count" : "941687"
+      }, {
+        "item" : "6",
+        "count" : "210638"
+      }, {
+        "item" : "3",
+        "count" : "114470"
+      }, {
+        "item" : "5",
+        "count" : "92717"
+      }, {
+        "item" : "7",
+        "count" : "8360"
+      }, {
+        "item" : "0",
+        "count" : "1150"
+      }, {
+        "item" : "9",
+        "count" : "8"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765444,
+    "name" : "Property Class",
+    "dataTypeName" : "number",
+    "description" : "A three digit code, established by ORPS for categorizing property by use.",
+    "fieldName" : "property_class",
+    "position" : 10,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802411,
+    "cachedContents" : {
+      "non_null" : "23606955",
+      "largest" : "999",
+      "null" : "1288",
+      "top" : [ {
+        "item" : "210",
+        "count" : "14564004"
+      }, {
+        "item" : "311",
+        "count" : "1477817"
+      }, {
+        "item" : "220",
+        "count" : "1090862"
+      }, {
+        "item" : "314",
+        "count" : "560241"
+      }, {
+        "item" : "240",
+        "count" : "462145"
+      }, {
+        "item" : "411",
+        "count" : "437503"
+      }, {
+        "item" : "270",
+        "count" : "361324"
+      }, {
+        "item" : "312",
+        "count" : "347577"
+      }, {
+        "item" : "260",
+        "count" : "342512"
+      }, {
+        "item" : "322",
+        "count" : "342411"
+      }, {
+        "item" : "330",
+        "count" : "193324"
+      }, {
+        "item" : "105",
+        "count" : "187108"
+      }, {
+        "item" : "230",
+        "count" : "132971"
+      }, {
+        "item" : "323",
+        "count" : "119859"
+      }, {
+        "item" : "280",
+        "count" : "101142"
+      }, {
+        "item" : "120",
+        "count" : "100034"
+      }, {
+        "item" : "215",
+        "count" : "90515"
+      }, {
+        "item" : "412",
+        "count" : "84005"
+      }, {
+        "item" : "484",
+        "count" : "78060"
+      }, {
+        "item" : "449",
+        "count" : "77486"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765445,
+    "name" : "Property Class Description",
+    "dataTypeName" : "text",
+    "description" : "Literal text description of the property class assigned to the parcel.",
+    "fieldName" : "property_class_description",
+    "position" : 11,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802440,
+    "cachedContents" : {
+      "non_null" : "23543711",
+      "largest" : "YMCA's, YWCA's, etc.",
+      "null" : "64532",
+      "top" : [ {
+        "item" : "One Family Year-Round Residence",
+        "count" : "14564004"
+      }, {
+        "item" : "Residential Vacant Land",
+        "count" : "1477817"
+      }, {
+        "item" : "Two Family Year-Round Residence",
+        "count" : "1090862"
+      }, {
+        "item" : "Rural Vacant Lots of 10 Acres or less",
+        "count" : "560241"
+      }, {
+        "item" : "Rural Residence with Acreage",
+        "count" : "462145"
+      }, {
+        "item" : "Apartments",
+        "count" : "437503"
+      }, {
+        "item" : "Mobile Home",
+        "count" : "361324"
+      }, {
+        "item" : "Residential Land Including a Small Improvement",
+        "count" : "347577"
+      }, {
+        "item" : "Seasonal Residences",
+        "count" : "342512"
+      }, {
+        "item" : "Residential Vacant Land Over 10 Acres",
+        "count" : "342411"
+      }, {
+        "item" : "Vacant Land Located in Commercial Areas",
+        "count" : "193324"
+      }, {
+        "item" : "Agricultural Vacant Land (Productive)",
+        "count" : "187108"
+      }, {
+        "item" : "Three Family Year-Round Residence",
+        "count" : "132971"
+      }, {
+        "item" : "Other Rural Vacant Lands",
+        "count" : "119859"
+      }, {
+        "item" : "Residential - Multi_Purpose/Multi-Structure",
+        "count" : "101142"
+      }, {
+        "item" : "Field Crops",
+        "count" : "100034"
+      }, {
+        "item" : "One Family Year-Round Residence with Accessory Apartment",
+        "count" : "90515"
+      }, {
+        "item" : "Office Building",
+        "count" : "88218"
+      }, {
+        "item" : "Condominium",
+        "count" : "84005"
+      }, {
+        "item" : "One Story Small Structure",
+        "count" : "78060"
+      } ],
+      "smallest" : "Abandoned Agricultural Land",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765446,
+    "name" : "Print Key Code",
+    "dataTypeName" : "text",
+    "description" : "Unique identifier for the parcel within a given municipality.",
+    "fieldName" : "print_key_code",
+    "position" : 12,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802416,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "CAMP-114-033D",
+      "null" : "0",
+      "top" : [ {
+        "item" : "4.-1-3",
+        "count" : "255"
+      }, {
+        "item" : "7.-1-4",
+        "count" : "250"
+      }, {
+        "item" : "2.-1-5",
+        "count" : "244"
+      }, {
+        "item" : "4.-1-5",
+        "count" : "240"
+      }, {
+        "item" : "1.-1-4",
+        "count" : "235"
+      }, {
+        "item" : "4.-1-9",
+        "count" : "235"
+      }, {
+        "item" : "15.-1-6",
+        "count" : "235"
+      }, {
+        "item" : "4.-1-8",
+        "count" : "235"
+      }, {
+        "item" : "9.-1-2",
+        "count" : "232"
+      }, {
+        "item" : "2.-1-4",
+        "count" : "231"
+      }, {
+        "item" : "4.-1-4",
+        "count" : "230"
+      }, {
+        "item" : "10.-1-5",
+        "count" : "229"
+      }, {
+        "item" : "8.-1-3",
+        "count" : "228"
+      }, {
+        "item" : "9.-1-3",
+        "count" : "225"
+      }, {
+        "item" : "4.-1-2",
+        "count" : "225"
+      }, {
+        "item" : "6.-1-1",
+        "count" : "225"
+      }, {
+        "item" : "12.-1-15",
+        "count" : "224"
+      }, {
+        "item" : "5.-1-2",
+        "count" : "224"
+      }, {
+        "item" : "6.-1-3",
+        "count" : "224"
+      }, {
+        "item" : "8.-1-7",
+        "count" : "223"
+      } ],
+      "smallest" : "0.-0-0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765447,
+    "name" : "Parcel Address Number",
+    "dataTypeName" : "text",
+    "description" : "Street number associated with the physical location of the property.",
+    "fieldName" : "parcel_address_number",
+    "position" : 13,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802406,
+    "cachedContents" : {
+      "non_null" : "20502448",
+      "largest" : "Z Camp",
+      "null" : "3105795",
+      "top" : [ {
+        "item" : "5",
+        "count" : "205428"
+      }, {
+        "item" : "10",
+        "count" : "204456"
+      }, {
+        "item" : "6",
+        "count" : "201947"
+      }, {
+        "item" : "7",
+        "count" : "201889"
+      }, {
+        "item" : "4",
+        "count" : "196308"
+      }, {
+        "item" : "11",
+        "count" : "195031"
+      }, {
+        "item" : "8",
+        "count" : "194060"
+      }, {
+        "item" : "15",
+        "count" : "191340"
+      }, {
+        "item" : "3",
+        "count" : "190188"
+      }, {
+        "item" : "9",
+        "count" : "184904"
+      }, {
+        "item" : "12",
+        "count" : "177587"
+      }, {
+        "item" : "2",
+        "count" : "175665"
+      }, {
+        "item" : "1",
+        "count" : "169990"
+      }, {
+        "item" : "14",
+        "count" : "165105"
+      }, {
+        "item" : "16",
+        "count" : "159282"
+      }, {
+        "item" : "20",
+        "count" : "152906"
+      }, {
+        "item" : "18",
+        "count" : "148529"
+      }, {
+        "item" : "17",
+        "count" : "147792"
+      }, {
+        "item" : "19",
+        "count" : "145506"
+      }, {
+        "item" : "21",
+        "count" : "137925"
+      } ],
+      "smallest" : "``````````",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765448,
+    "name" : "Parcel Address Street",
+    "dataTypeName" : "text",
+    "description" : "Street name associated with the physical location of the property.",
+    "fieldName" : "parcel_address_street",
+    "position" : 14,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802367,
+    "cachedContents" : {
+      "non_null" : "23531895",
+      "largest" : "Zzz",
+      "null" : "76348",
+      "top" : [ {
+        "item" : "Main",
+        "count" : "204289"
+      }, {
+        "item" : "Lake",
+        "count" : "78854"
+      }, {
+        "item" : "Maple",
+        "count" : "62295"
+      }, {
+        "item" : "River",
+        "count" : "56555"
+      }, {
+        "item" : "Ridge",
+        "count" : "54228"
+      }, {
+        "item" : "Park",
+        "count" : "49814"
+      }, {
+        "item" : "Washington",
+        "count" : "48462"
+      }, {
+        "item" : "North",
+        "count" : "47807"
+      }, {
+        "item" : "Church",
+        "count" : "46392"
+      }, {
+        "item" : "South",
+        "count" : "39740"
+      }, {
+        "item" : "Broadway",
+        "count" : "36151"
+      }, {
+        "item" : "Clinton",
+        "count" : "34294"
+      }, {
+        "item" : "East",
+        "count" : "34172"
+      }, {
+        "item" : "Elm",
+        "count" : "33112"
+      }, {
+        "item" : "Second",
+        "count" : "32695"
+      }, {
+        "item" : "West",
+        "count" : "32679"
+      }, {
+        "item" : "Center",
+        "count" : "30395"
+      }, {
+        "item" : "Prospect",
+        "count" : "30390"
+      }, {
+        "item" : "Seneca",
+        "count" : "29877"
+      }, {
+        "item" : "Mill",
+        "count" : "29331"
+      } ],
+      "smallest" : "_",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765449,
+    "name" : "Parcel Address Suff",
+    "dataTypeName" : "text",
+    "description" : "Street suffix associated with the physical location of the property.",
+    "fieldName" : "parcel_address_suff",
+    "position" : 15,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802443,
+    "cachedContents" : {
+      "non_null" : "15721252",
+      "largest" : "Xrd",
+      "null" : "7886991",
+      "top" : [ {
+        "item" : "Rd",
+        "count" : "5925618"
+      }, {
+        "item" : "St",
+        "count" : "2790001"
+      }, {
+        "item" : "Ave",
+        "count" : "1823365"
+      }, {
+        "item" : "Dr",
+        "count" : "1806312"
+      }, {
+        "item" : "Ln",
+        "count" : "820424"
+      }, {
+        "item" : "Ct",
+        "count" : "298192"
+      }, {
+        "item" : "AVE",
+        "count" : "214347"
+      }, {
+        "item" : "Pl",
+        "count" : "206709"
+      }, {
+        "item" : "Way",
+        "count" : "181749"
+      }, {
+        "item" : "Blvd",
+        "count" : "180568"
+      }, {
+        "item" : "DR",
+        "count" : "173487"
+      }, {
+        "item" : "Cir",
+        "count" : "167091"
+      }, {
+        "item" : "RD",
+        "count" : "164287"
+      }, {
+        "item" : "ST",
+        "count" : "101418"
+      }, {
+        "item" : "Ter",
+        "count" : "97523"
+      }, {
+        "item" : "LN",
+        "count" : "92510"
+      }, {
+        "item" : "Trl",
+        "count" : "83556"
+      }, {
+        "item" : "Pkwy",
+        "count" : "61089"
+      }, {
+        "item" : "CT",
+        "count" : "60976"
+      }, {
+        "item" : "Ext",
+        "count" : "44538"
+      } ],
+      "smallest" : ".",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765450,
+    "name" : "Front",
+    "dataTypeName" : "number",
+    "description" : "The width of the parcel from the front in feet.",
+    "fieldName" : "front",
+    "position" : 16,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802410,
+    "cachedContents" : {
+      "non_null" : "23580051",
+      "largest" : "97147",
+      "null" : "28192",
+      "top" : [ {
+        "item" : "0",
+        "count" : "13245335"
+      }, {
+        "item" : "50",
+        "count" : "781796"
+      }, {
+        "item" : "100",
+        "count" : "641568"
+      }, {
+        "item" : "40",
+        "count" : "433813"
+      }, {
+        "item" : "60",
+        "count" : "365192"
+      }, {
+        "item" : "80",
+        "count" : "277037"
+      }, {
+        "item" : "75",
+        "count" : "264520"
+      }, {
+        "item" : "30",
+        "count" : "242497"
+      }, {
+        "item" : "70",
+        "count" : "187647"
+      }, {
+        "item" : "90",
+        "count" : "157038"
+      }, {
+        "item" : "150",
+        "count" : "156278"
+      }, {
+        "item" : "66",
+        "count" : "133001"
+      }, {
+        "item" : "200",
+        "count" : "117431"
+      }, {
+        "item" : "35",
+        "count" : "113322"
+      }, {
+        "item" : "45",
+        "count" : "107165"
+      }, {
+        "item" : "65",
+        "count" : "100713"
+      }, {
+        "item" : "120",
+        "count" : "99020"
+      }, {
+        "item" : "33",
+        "count" : "96948"
+      }, {
+        "item" : "25",
+        "count" : "91670"
+      }, {
+        "item" : "125",
+        "count" : "86841"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765451,
+    "name" : "Depth",
+    "dataTypeName" : "number",
+    "description" : "Measurement from the front to the rear line of the parcel in feet.",
+    "fieldName" : "depth",
+    "position" : 17,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802396,
+    "cachedContents" : {
+      "non_null" : "23580051",
+      "largest" : "73510.7",
+      "null" : "28192",
+      "top" : [ {
+        "item" : "0",
+        "count" : "14782182"
+      }, {
+        "item" : "100",
+        "count" : "566208"
+      }, {
+        "item" : "150",
+        "count" : "399899"
+      }, {
+        "item" : "120",
+        "count" : "341238"
+      }, {
+        "item" : "125",
+        "count" : "258057"
+      }, {
+        "item" : "200",
+        "count" : "232816"
+      }, {
+        "item" : "140",
+        "count" : "161003"
+      }, {
+        "item" : "110",
+        "count" : "148055"
+      }, {
+        "item" : "130",
+        "count" : "143974"
+      }, {
+        "item" : "132",
+        "count" : "126572"
+      }, {
+        "item" : "115",
+        "count" : "97543"
+      }, {
+        "item" : "135",
+        "count" : "91831"
+      }, {
+        "item" : "165",
+        "count" : "90030"
+      }, {
+        "item" : "160",
+        "count" : "89964"
+      }, {
+        "item" : "105",
+        "count" : "82539"
+      }, {
+        "item" : "175",
+        "count" : "79157"
+      }, {
+        "item" : "90",
+        "count" : "60098"
+      }, {
+        "item" : "145",
+        "count" : "56758"
+      }, {
+        "item" : "180",
+        "count" : "56201"
+      }, {
+        "item" : "170",
+        "count" : "52195"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765452,
+    "name" : "Bank",
+    "dataTypeName" : "text",
+    "description" : "Identifier for the bank used in the latest sale transaction.",
+    "fieldName" : "bank",
+    "position" : 18,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802455,
+    "cachedContents" : {
+      "non_null" : "5982175",
+      "largest" : "ZZZZ995",
+      "null" : "17626068",
+      "top" : [ {
+        "item" : "0900030",
+        "count" : "310146"
+      }, {
+        "item" : "0000000",
+        "count" : "263979"
+      }, {
+        "item" : "CORE",
+        "count" : "96181"
+      }, {
+        "item" : "9-58055",
+        "count" : "92587"
+      }, {
+        "item" : "999",
+        "count" : "84595"
+      }, {
+        "item" : "0900035",
+        "count" : "78185"
+      }, {
+        "item" : "0000900",
+        "count" : "68702"
+      }, {
+        "item" : "C000000",
+        "count" : "59253"
+      }, {
+        "item" : "9-12322",
+        "count" : "51524"
+      }, {
+        "item" : "C",
+        "count" : "46304"
+      }, {
+        "item" : "CL",
+        "count" : "45870"
+      }, {
+        "item" : "58",
+        "count" : "45121"
+      }, {
+        "item" : "0900181",
+        "count" : "44165"
+      }, {
+        "item" : "F329",
+        "count" : "43795"
+      }, {
+        "item" : "9",
+        "count" : "43722"
+      }, {
+        "item" : "N140687",
+        "count" : "42637"
+      }, {
+        "item" : "CORELOGIC",
+        "count" : "41403"
+      }, {
+        "item" : "9-10203",
+        "count" : "39873"
+      }, {
+        "item" : "CRL",
+        "count" : "39797"
+      }, {
+        "item" : "54",
+        "count" : "37918"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765453,
+    "name" : "Grid Coordinates East",
+    "dataTypeName" : "number",
+    "description" : "Information from the tax map process that represents an easting reading from the point of origin, of the appropriate zone, of the New York coordinate system to the visual center of each land parcel.",
+    "fieldName" : "grid_coordinates_east",
+    "position" : 19,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802467,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "9999999",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "4131959"
+      }, {
+        "item" : "584397",
+        "count" : "4183"
+      }, {
+        "item" : "38965",
+        "count" : "3145"
+      }, {
+        "item" : "661180",
+        "count" : "3060"
+      }, {
+        "item" : "990000",
+        "count" : "1998"
+      }, {
+        "item" : "620286",
+        "count" : "1730"
+      }, {
+        "item" : "692738",
+        "count" : "1615"
+      }, {
+        "item" : "603150",
+        "count" : "1550"
+      }, {
+        "item" : "723959",
+        "count" : "1518"
+      }, {
+        "item" : "2302889",
+        "count" : "1512"
+      }, {
+        "item" : "630844",
+        "count" : "1500"
+      }, {
+        "item" : "695116",
+        "count" : "1472"
+      }, {
+        "item" : "53173",
+        "count" : "1465"
+      }, {
+        "item" : "2266076",
+        "count" : "1450"
+      }, {
+        "item" : "451400",
+        "count" : "1346"
+      }, {
+        "item" : "804320",
+        "count" : "1285"
+      }, {
+        "item" : "695585",
+        "count" : "1278"
+      }, {
+        "item" : "2279262",
+        "count" : "1240"
+      }, {
+        "item" : "662627",
+        "count" : "1222"
+      }, {
+        "item" : "2349770",
+        "count" : "1220"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true"
+    }
+  }, {
+    "id" : 624765454,
+    "name" : "Grid Coordinates North",
+    "dataTypeName" : "number",
+    "description" : "Information from the tax map process that represents an northing reading from the point of origin, of the appropriate zone, of the New York coordinate system to the visual center of each land parcel.",
+    "fieldName" : "grid_coordinates_north",
+    "position" : 20,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802405,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "9999999",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "3938161"
+      }, {
+        "item" : "1000000",
+        "count" : "7740"
+      }, {
+        "item" : "1566001",
+        "count" : "4167"
+      }, {
+        "item" : "780762",
+        "count" : "2930"
+      }, {
+        "item" : "424059",
+        "count" : "2611"
+      }, {
+        "item" : "859212",
+        "count" : "1715"
+      }, {
+        "item" : "800979",
+        "count" : "1627"
+      }, {
+        "item" : "792483",
+        "count" : "1525"
+      }, {
+        "item" : "228642",
+        "count" : "1512"
+      }, {
+        "item" : "41923",
+        "count" : "1480"
+      }, {
+        "item" : "996635",
+        "count" : "1470"
+      }, {
+        "item" : "199717",
+        "count" : "1455"
+      }, {
+        "item" : "799073",
+        "count" : "1430"
+      }, {
+        "item" : "433900",
+        "count" : "1390"
+      }, {
+        "item" : "1701600",
+        "count" : "1346"
+      }, {
+        "item" : "1127710",
+        "count" : "1270"
+      }, {
+        "item" : "803926",
+        "count" : "1255"
+      }, {
+        "item" : "229065",
+        "count" : "1245"
+      }, {
+        "item" : "200650",
+        "count" : "1233"
+      }, {
+        "item" : "227380",
+        "count" : "1225"
+      } ],
+      "smallest" : "-781759",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true"
+    }
+  }, {
+    "id" : 624765455,
+    "name" : "Deed Book",
+    "dataTypeName" : "number",
+    "description" : "When deeds are recorded, they are assigned a book number which is used by the record office to locate the deed when it needs to be retrieved.",
+    "fieldName" : "deed_book",
+    "position" : 21,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802426,
+    "cachedContents" : {
+      "non_null" : "12867976",
+      "largest" : "99995",
+      "null" : "10740267",
+      "top" : [ {
+        "item" : "2021",
+        "count" : "361117"
+      }, {
+        "item" : "2020",
+        "count" : "286919"
+      }, {
+        "item" : "2019",
+        "count" : "268162"
+      }, {
+        "item" : "2022",
+        "count" : "263947"
+      }, {
+        "item" : "2018",
+        "count" : "251486"
+      }, {
+        "item" : "2017",
+        "count" : "213850"
+      }, {
+        "item" : "2023",
+        "count" : "180689"
+      }, {
+        "item" : "2016",
+        "count" : "174765"
+      }, {
+        "item" : "2015",
+        "count" : "133435"
+      }, {
+        "item" : "2024",
+        "count" : "112772"
+      }, {
+        "item" : "2014",
+        "count" : "110542"
+      }, {
+        "item" : "2013",
+        "count" : "110399"
+      }, {
+        "item" : "2012",
+        "count" : "95566"
+      }, {
+        "item" : "2011",
+        "count" : "85429"
+      }, {
+        "item" : "2010",
+        "count" : "75023"
+      }, {
+        "item" : "2025",
+        "count" : "64602"
+      }, {
+        "item" : "2009",
+        "count" : "60290"
+      }, {
+        "item" : "2007",
+        "count" : "46213"
+      }, {
+        "item" : "2008",
+        "count" : "45529"
+      }, {
+        "item" : "2006",
+        "count" : "39250"
+      } ],
+      "smallest" : "3",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765456,
+    "name" : "Page",
+    "dataTypeName" : "number",
+    "description" : "When deeds are recorded, they are assigned a page number which is used by the record office to locate the deed when it needs to be retrieved.",
+    "fieldName" : "page",
+    "position" : 22,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802377,
+    "cachedContents" : {
+      "non_null" : "12867976",
+      "largest" : "99999",
+      "null" : "10740267",
+      "top" : [ {
+        "item" : "1",
+        "count" : "37559"
+      }, {
+        "item" : "3001",
+        "count" : "14346"
+      }, {
+        "item" : "5",
+        "count" : "13515"
+      }, {
+        "item" : "4001",
+        "count" : "11704"
+      }, {
+        "item" : "8001",
+        "count" : "11658"
+      }, {
+        "item" : "2001",
+        "count" : "11608"
+      }, {
+        "item" : "5001",
+        "count" : "11416"
+      }, {
+        "item" : "6001",
+        "count" : "11301"
+      }, {
+        "item" : "9001",
+        "count" : "11258"
+      }, {
+        "item" : "7001",
+        "count" : "11107"
+      }, {
+        "item" : "13",
+        "count" : "11096"
+      }, {
+        "item" : "9",
+        "count" : "11060"
+      }, {
+        "item" : "17",
+        "count" : "11040"
+      }, {
+        "item" : "76",
+        "count" : "10953"
+      }, {
+        "item" : "44",
+        "count" : "10933"
+      }, {
+        "item" : "162",
+        "count" : "10919"
+      }, {
+        "item" : "88",
+        "count" : "10905"
+      }, {
+        "item" : "180",
+        "count" : "10899"
+      }, {
+        "item" : "271",
+        "count" : "10862"
+      }, {
+        "item" : "239",
+        "count" : "10855"
+      } ],
+      "smallest" : "1",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765457,
+    "name" : "Primary Owner First Name",
+    "dataTypeName" : "text",
+    "description" : "Primary Owner First Name",
+    "fieldName" : "primary_owner_first_name",
+    "position" : 23,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802368,
+    "cachedContents" : {
+      "non_null" : "14524698",
+      "largest" : "Zytiah",
+      "null" : "9083545",
+      "top" : [ {
+        "item" : "Michael",
+        "count" : "423694"
+      }, {
+        "item" : "John",
+        "count" : "410060"
+      }, {
+        "item" : "Robert",
+        "count" : "361783"
+      }, {
+        "item" : "James",
+        "count" : "330260"
+      }, {
+        "item" : "David",
+        "count" : "322471"
+      }, {
+        "item" : "William",
+        "count" : "246964"
+      }, {
+        "item" : "Richard",
+        "count" : "245296"
+      }, {
+        "item" : "Thomas",
+        "count" : "239529"
+      }, {
+        "item" : "Joseph",
+        "count" : "234279"
+      }, {
+        "item" : "Daniel",
+        "count" : "165720"
+      }, {
+        "item" : "Mark",
+        "count" : "151575"
+      }, {
+        "item" : "Christopher",
+        "count" : "143333"
+      }, {
+        "item" : "Paul",
+        "count" : "137420"
+      }, {
+        "item" : "Charles",
+        "count" : "116272"
+      }, {
+        "item" : "Brian",
+        "count" : "114865"
+      }, {
+        "item" : "Timothy",
+        "count" : "113914"
+      }, {
+        "item" : "Jeffrey",
+        "count" : "111661"
+      }, {
+        "item" : "Matthew",
+        "count" : "106437"
+      }, {
+        "item" : "Donald",
+        "count" : "106429"
+      }, {
+        "item" : "Steven",
+        "count" : "105304"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765458,
+    "name" : "Primary Owner MI",
+    "dataTypeName" : "text",
+    "description" : "Primary Owner Middle Initial",
+    "fieldName" : "primary_owner_mi",
+    "position" : 24,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802387,
+    "cachedContents" : {
+      "non_null" : "7695525",
+      "largest" : "Z",
+      "null" : "15912718",
+      "top" : [ {
+        "item" : "J",
+        "count" : "1089012"
+      }, {
+        "item" : "A",
+        "count" : "971344"
+      }, {
+        "item" : "M",
+        "count" : "860258"
+      }, {
+        "item" : "L",
+        "count" : "603701"
+      }, {
+        "item" : "E",
+        "count" : "516128"
+      }, {
+        "item" : "R",
+        "count" : "499665"
+      }, {
+        "item" : "C",
+        "count" : "391411"
+      }, {
+        "item" : "D",
+        "count" : "374085"
+      }, {
+        "item" : "P",
+        "count" : "323809"
+      }, {
+        "item" : "W",
+        "count" : "316181"
+      }, {
+        "item" : "S",
+        "count" : "299819"
+      }, {
+        "item" : "F",
+        "count" : "246935"
+      }, {
+        "item" : "G",
+        "count" : "220099"
+      }, {
+        "item" : "T",
+        "count" : "212433"
+      }, {
+        "item" : "H",
+        "count" : "200536"
+      }, {
+        "item" : "B",
+        "count" : "180415"
+      }, {
+        "item" : "K",
+        "count" : "137107"
+      }, {
+        "item" : "N",
+        "count" : "87606"
+      }, {
+        "item" : "V",
+        "count" : "69103"
+      }, {
+        "item" : "I",
+        "count" : "35232"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765459,
+    "name" : "Primary Owner Last Name",
+    "dataTypeName" : "text",
+    "description" : "Primary Owner Last Name",
+    "fieldName" : "primary_owner_last_name",
+    "position" : 25,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802454,
+    "cachedContents" : {
+      "non_null" : "23608002",
+      "largest" : "ZZZ Property LLC",
+      "null" : "241",
+      "top" : [ {
+        "item" : "Smith",
+        "count" : "107414"
+      }, {
+        "item" : "State Of New York",
+        "count" : "66717"
+      }, {
+        "item" : "Miller",
+        "count" : "58181"
+      }, {
+        "item" : "Brown",
+        "count" : "51760"
+      }, {
+        "item" : "Johnson",
+        "count" : "50746"
+      }, {
+        "item" : "Williams",
+        "count" : "41859"
+      }, {
+        "item" : "Jones",
+        "count" : "37885"
+      }, {
+        "item" : "Martin",
+        "count" : "32528"
+      }, {
+        "item" : "Davis",
+        "count" : "31266"
+      }, {
+        "item" : "Clark",
+        "count" : "29453"
+      }, {
+        "item" : "TOWN OF BROOKHAVEN",
+        "count" : "28100"
+      }, {
+        "item" : "White",
+        "count" : "26377"
+      }, {
+        "item" : "Wilson",
+        "count" : "25172"
+      }, {
+        "item" : "SUFFOLK COUNTY",
+        "count" : "23409"
+      }, {
+        "item" : "Murphy",
+        "count" : "23261"
+      }, {
+        "item" : "Anderson",
+        "count" : "22712"
+      }, {
+        "item" : "Baker",
+        "count" : "22203"
+      }, {
+        "item" : "Moore",
+        "count" : "22201"
+      }, {
+        "item" : "Thomas",
+        "count" : "21894"
+      }, {
+        "item" : "Thompson",
+        "count" : "21612"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765460,
+    "name" : "Primary Owner Suffix",
+    "dataTypeName" : "text",
+    "description" : "Primary Owner Suffix",
+    "fieldName" : "primary_owner_suffix",
+    "position" : 26,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802438,
+    "cachedContents" : {
+      "non_null" : "831753",
+      "largest" : "WT",
+      "null" : "22776490",
+      "top" : [ {
+        "item" : "Jr",
+        "count" : "382707"
+      }, {
+        "item" : "III",
+        "count" : "81755"
+      }, {
+        "item" : "Sr",
+        "count" : "60901"
+      }, {
+        "item" : "&",
+        "count" : "56523"
+      }, {
+        "item" : "Jr.",
+        "count" : "44419"
+      }, {
+        "item" : "Trustee",
+        "count" : "44163"
+      }, {
+        "item" : "II",
+        "count" : "39509"
+      }, {
+        "item" : "(LU)",
+        "count" : "11550"
+      }, {
+        "item" : "LT",
+        "count" : "11459"
+      }, {
+        "item" : "Trust",
+        "count" : "9979"
+      }, {
+        "item" : "IV",
+        "count" : "9595"
+      }, {
+        "item" : "Sr.",
+        "count" : "7854"
+      }, {
+        "item" : "LE",
+        "count" : "6010"
+      }, {
+        "item" : "Life Use",
+        "count" : "5217"
+      }, {
+        "item" : "(LE)",
+        "count" : "4775"
+      }, {
+        "item" : "JR",
+        "count" : "2870"
+      }, {
+        "item" : "(Estate)",
+        "count" : "2852"
+      }, {
+        "item" : "LLC",
+        "count" : "2630"
+      }, {
+        "item" : "(L.E.)",
+        "count" : "2179"
+      }, {
+        "item" : "Jr &",
+        "count" : "2045"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765461,
+    "name" : "Additional Owner 1 First Name",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #1 First Name",
+    "fieldName" : "additional_owner_1_first",
+    "position" : 27,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802463,
+    "cachedContents" : {
+      "non_null" : "7906830",
+      "largest" : "Z Zenny",
+      "null" : "15701413",
+      "top" : [ {
+        "item" : "Susan",
+        "count" : "112403"
+      }, {
+        "item" : "Mary",
+        "count" : "110771"
+      }, {
+        "item" : "Patricia",
+        "count" : "108506"
+      }, {
+        "item" : "Linda",
+        "count" : "93479"
+      }, {
+        "item" : "Jennifer",
+        "count" : "86747"
+      }, {
+        "item" : "Barbara",
+        "count" : "84258"
+      }, {
+        "item" : "Kathleen",
+        "count" : "82721"
+      }, {
+        "item" : "Karen",
+        "count" : "81830"
+      }, {
+        "item" : "Lisa",
+        "count" : "73086"
+      }, {
+        "item" : "Elizabeth",
+        "count" : "70713"
+      }, {
+        "item" : "Nancy",
+        "count" : "70690"
+      }, {
+        "item" : "Deborah",
+        "count" : "66794"
+      }, {
+        "item" : "Donna",
+        "count" : "59556"
+      }, {
+        "item" : "Christine",
+        "count" : "57983"
+      }, {
+        "item" : "Carol",
+        "count" : "57521"
+      }, {
+        "item" : "Michael",
+        "count" : "54284"
+      }, {
+        "item" : "Sandra",
+        "count" : "52152"
+      }, {
+        "item" : "Diane",
+        "count" : "50759"
+      }, {
+        "item" : "John",
+        "count" : "50132"
+      }, {
+        "item" : "Margaret",
+        "count" : "49411"
+      } ],
+      "smallest" : "-",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765462,
+    "name" : "Additional Owner 1 MI",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #1 Middle Initial",
+    "fieldName" : "additional_owner_1_mi",
+    "position" : 28,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802394,
+    "cachedContents" : {
+      "non_null" : "3844474",
+      "largest" : "Z",
+      "null" : "19763769",
+      "top" : [ {
+        "item" : "M",
+        "count" : "691655"
+      }, {
+        "item" : "A",
+        "count" : "648288"
+      }, {
+        "item" : "L",
+        "count" : "493142"
+      }, {
+        "item" : "J",
+        "count" : "364983"
+      }, {
+        "item" : "E",
+        "count" : "264463"
+      }, {
+        "item" : "R",
+        "count" : "180571"
+      }, {
+        "item" : "C",
+        "count" : "163755"
+      }, {
+        "item" : "S",
+        "count" : "153060"
+      }, {
+        "item" : "D",
+        "count" : "124180"
+      }, {
+        "item" : "B",
+        "count" : "96931"
+      }, {
+        "item" : "K",
+        "count" : "95004"
+      }, {
+        "item" : "P",
+        "count" : "82847"
+      }, {
+        "item" : "F",
+        "count" : "75629"
+      }, {
+        "item" : "H",
+        "count" : "73237"
+      }, {
+        "item" : "G",
+        "count" : "73173"
+      }, {
+        "item" : "T",
+        "count" : "69275"
+      }, {
+        "item" : "W",
+        "count" : "63556"
+      }, {
+        "item" : "N",
+        "count" : "46645"
+      }, {
+        "item" : "V",
+        "count" : "28404"
+      }, {
+        "item" : "I",
+        "count" : "23891"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765463,
+    "name" : "Additional Owner 1 Last Name",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #1 Last Name",
+    "fieldName" : "additional_owner_1_last_name",
+    "position" : 29,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802370,
+    "cachedContents" : {
+      "non_null" : "8291829",
+      "largest" : "Zzie",
+      "null" : "15316414",
+      "top" : [ {
+        "item" : "Smith",
+        "count" : "56189"
+      }, {
+        "item" : "Miller",
+        "count" : "33105"
+      }, {
+        "item" : "Brown",
+        "count" : "26641"
+      }, {
+        "item" : "Johnson",
+        "count" : "25942"
+      }, {
+        "item" : "Williams",
+        "count" : "20174"
+      }, {
+        "item" : "Jones",
+        "count" : "19200"
+      }, {
+        "item" : "Martin",
+        "count" : "19035"
+      }, {
+        "item" : "Davis",
+        "count" : "15900"
+      }, {
+        "item" : "Clark",
+        "count" : "15169"
+      }, {
+        "item" : "White",
+        "count" : "13634"
+      }, {
+        "item" : "Murphy",
+        "count" : "13157"
+      }, {
+        "item" : "Wilson",
+        "count" : "12959"
+      }, {
+        "item" : "State of New York",
+        "count" : "12503"
+      }, {
+        "item" : "Anderson",
+        "count" : "12035"
+      }, {
+        "item" : "Moore",
+        "count" : "11989"
+      }, {
+        "item" : "Baker",
+        "count" : "11985"
+      }, {
+        "item" : "Thomas",
+        "count" : "11515"
+      }, {
+        "item" : "Taylor",
+        "count" : "11331"
+      }, {
+        "item" : "Allen",
+        "count" : "11290"
+      }, {
+        "item" : "Thompson",
+        "count" : "11281"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765464,
+    "name" : "Additional Owner 1 Suffix",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #1 Suffix",
+    "fieldName" : "additional_owner_1_suffix",
+    "position" : 30,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802414,
+    "cachedContents" : {
+      "non_null" : "161280",
+      "largest" : "Young",
+      "null" : "23446963",
+      "top" : [ {
+        "item" : "Jr",
+        "count" : "43467"
+      }, {
+        "item" : "Trustee",
+        "count" : "31350"
+      }, {
+        "item" : "III",
+        "count" : "11144"
+      }, {
+        "item" : "Jr.",
+        "count" : "8045"
+      }, {
+        "item" : "Sr",
+        "count" : "7681"
+      }, {
+        "item" : "II",
+        "count" : "5240"
+      }, {
+        "item" : "RM",
+        "count" : "4730"
+      }, {
+        "item" : "LT",
+        "count" : "3991"
+      }, {
+        "item" : "(LU)",
+        "count" : "3580"
+      }, {
+        "item" : "Trust",
+        "count" : "3330"
+      }, {
+        "item" : "ETAL",
+        "count" : "2374"
+      }, {
+        "item" : "ET AL",
+        "count" : "2041"
+      }, {
+        "item" : "etal",
+        "count" : "1918"
+      }, {
+        "item" : "Life Use",
+        "count" : "1754"
+      }, {
+        "item" : "LE",
+        "count" : "1693"
+      }, {
+        "item" : "IV",
+        "count" : "1543"
+      }, {
+        "item" : "Ttee",
+        "count" : "1431"
+      }, {
+        "item" : "*",
+        "count" : "1274"
+      }, {
+        "item" : "(LE)",
+        "count" : "1245"
+      }, {
+        "item" : "Sr.",
+        "count" : "1074"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765465,
+    "name" : "Additional Owner 2 First Name",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #2 First Name",
+    "fieldName" : "additional_owner_2_first",
+    "position" : 31,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802448,
+    "cachedContents" : {
+      "non_null" : "577454",
+      "largest" : "Zygmunt",
+      "null" : "23030789",
+      "top" : [ {
+        "item" : "Michael",
+        "count" : "13110"
+      }, {
+        "item" : "John",
+        "count" : "9464"
+      }, {
+        "item" : "Robert",
+        "count" : "8971"
+      }, {
+        "item" : "David",
+        "count" : "8900"
+      }, {
+        "item" : "James",
+        "count" : "8384"
+      }, {
+        "item" : "Joseph",
+        "count" : "6345"
+      }, {
+        "item" : "Thomas",
+        "count" : "6034"
+      }, {
+        "item" : "William",
+        "count" : "5769"
+      }, {
+        "item" : "Richard",
+        "count" : "5678"
+      }, {
+        "item" : "Susan",
+        "count" : "5203"
+      }, {
+        "item" : "Daniel",
+        "count" : "4914"
+      }, {
+        "item" : "Mark",
+        "count" : "4900"
+      }, {
+        "item" : "Jennifer",
+        "count" : "4784"
+      }, {
+        "item" : "Christopher",
+        "count" : "4671"
+      }, {
+        "item" : "Patricia",
+        "count" : "4521"
+      }, {
+        "item" : "Mary",
+        "count" : "4411"
+      }, {
+        "item" : "Karen",
+        "count" : "4208"
+      }, {
+        "item" : "Brian",
+        "count" : "4150"
+      }, {
+        "item" : "Jeffrey",
+        "count" : "4125"
+      }, {
+        "item" : "Lisa",
+        "count" : "4022"
+      } ],
+      "smallest" : "07/10/2002",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765466,
+    "name" : "Additional Owner 2 MI",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #2 Middle Initial",
+    "fieldName" : "additional_owner_2_mi",
+    "position" : 32,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802429,
+    "cachedContents" : {
+      "non_null" : "306521",
+      "largest" : "Z",
+      "null" : "23301722",
+      "top" : [ {
+        "item" : "M",
+        "count" : "44337"
+      }, {
+        "item" : "A",
+        "count" : "43972"
+      }, {
+        "item" : "J",
+        "count" : "39181"
+      }, {
+        "item" : "L",
+        "count" : "29479"
+      }, {
+        "item" : "E",
+        "count" : "20559"
+      }, {
+        "item" : "R",
+        "count" : "17452"
+      }, {
+        "item" : "C",
+        "count" : "14695"
+      }, {
+        "item" : "D",
+        "count" : "12646"
+      }, {
+        "item" : "S",
+        "count" : "12116"
+      }, {
+        "item" : "P",
+        "count" : "11025"
+      }, {
+        "item" : "W",
+        "count" : "9172"
+      }, {
+        "item" : "F",
+        "count" : "7865"
+      }, {
+        "item" : "T",
+        "count" : "7761"
+      }, {
+        "item" : "G",
+        "count" : "7397"
+      }, {
+        "item" : "B",
+        "count" : "7065"
+      }, {
+        "item" : "H",
+        "count" : "6627"
+      }, {
+        "item" : "K",
+        "count" : "6107"
+      }, {
+        "item" : "N",
+        "count" : "3154"
+      }, {
+        "item" : "V",
+        "count" : "2534"
+      }, {
+        "item" : "I",
+        "count" : "1324"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765467,
+    "name" : "Additional Owner 2 Last Name",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #2 Last Name",
+    "fieldName" : "additional_owner_2_last_name",
+    "position" : 33,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802446,
+    "cachedContents" : {
+      "non_null" : "614075",
+      "largest" : "Zyzes",
+      "null" : "22994168",
+      "top" : [ {
+        "item" : "Smith",
+        "count" : "4372"
+      }, {
+        "item" : "Miller",
+        "count" : "2116"
+      }, {
+        "item" : "Brown",
+        "count" : "1756"
+      }, {
+        "item" : "Johnson",
+        "count" : "1723"
+      }, {
+        "item" : "Williams",
+        "count" : "1327"
+      }, {
+        "item" : "Jones",
+        "count" : "1226"
+      }, {
+        "item" : "Martin",
+        "count" : "1183"
+      }, {
+        "item" : "Clark",
+        "count" : "1079"
+      }, {
+        "item" : "Davis",
+        "count" : "1051"
+      }, {
+        "item" : "Murphy",
+        "count" : "1012"
+      }, {
+        "item" : "Young",
+        "count" : "999"
+      }, {
+        "item" : "Allen",
+        "count" : "939"
+      }, {
+        "item" : "Moore",
+        "count" : "934"
+      }, {
+        "item" : "White",
+        "count" : "902"
+      }, {
+        "item" : "Baker",
+        "count" : "896"
+      }, {
+        "item" : "Anderson",
+        "count" : "856"
+      }, {
+        "item" : "Wilson",
+        "count" : "834"
+      }, {
+        "item" : "Thompson",
+        "count" : "762"
+      }, {
+        "item" : "Thomas",
+        "count" : "758"
+      }, {
+        "item" : "Kelly",
+        "count" : "719"
+      } ],
+      "smallest" : "-+",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765468,
+    "name" : "Additional Owner 2 Suffix",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #2 Suffix",
+    "fieldName" : "additional_owner_2_suffix",
+    "position" : 34,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802380,
+    "cachedContents" : {
+      "non_null" : "42492",
+      "largest" : "W",
+      "null" : "23565751",
+      "top" : [ {
+        "item" : "Jr",
+        "count" : "10879"
+      }, {
+        "item" : "Trustee",
+        "count" : "8581"
+      }, {
+        "item" : "RM",
+        "count" : "4232"
+      }, {
+        "item" : "III",
+        "count" : "2764"
+      }, {
+        "item" : "Jr.",
+        "count" : "1807"
+      }, {
+        "item" : "Sr",
+        "count" : "1357"
+      }, {
+        "item" : "II",
+        "count" : "1295"
+      }, {
+        "item" : "ET AL",
+        "count" : "897"
+      }, {
+        "item" : "TR RM",
+        "count" : "842"
+      }, {
+        "item" : "Ttee",
+        "count" : "642"
+      }, {
+        "item" : "LE",
+        "count" : "600"
+      }, {
+        "item" : "-Trustee",
+        "count" : "472"
+      }, {
+        "item" : "IV",
+        "count" : "386"
+      }, {
+        "item" : "Trust",
+        "count" : "347"
+      }, {
+        "item" : "ETAL",
+        "count" : "344"
+      }, {
+        "item" : "Irrev Tr",
+        "count" : "338"
+      }, {
+        "item" : "trustee",
+        "count" : "333"
+      }, {
+        "item" : "Etal",
+        "count" : "271"
+      }, {
+        "item" : "Tr RM",
+        "count" : "259"
+      }, {
+        "item" : "-Rem",
+        "count" : "229"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765469,
+    "name" : "Additional Owner 3 First Name",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #3 First Name",
+    "fieldName" : "additional_owner_3_first",
+    "position" : 35,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802424,
+    "cachedContents" : {
+      "non_null" : "217885",
+      "largest" : "Zubair Bin Mohammad",
+      "null" : "23390358",
+      "top" : [ {
+        "item" : "Michael",
+        "count" : "4871"
+      }, {
+        "item" : "John",
+        "count" : "3812"
+      }, {
+        "item" : "David",
+        "count" : "3383"
+      }, {
+        "item" : "James",
+        "count" : "3023"
+      }, {
+        "item" : "Robert",
+        "count" : "2857"
+      }, {
+        "item" : "Joseph",
+        "count" : "2525"
+      }, {
+        "item" : "Thomas",
+        "count" : "2357"
+      }, {
+        "item" : "Susan",
+        "count" : "2149"
+      }, {
+        "item" : "Daniel",
+        "count" : "2015"
+      }, {
+        "item" : "William",
+        "count" : "1974"
+      }, {
+        "item" : "Mark",
+        "count" : "1941"
+      }, {
+        "item" : "Christopher",
+        "count" : "1918"
+      }, {
+        "item" : "Jennifer",
+        "count" : "1899"
+      }, {
+        "item" : "Richard",
+        "count" : "1826"
+      }, {
+        "item" : "Brian",
+        "count" : "1743"
+      }, {
+        "item" : "Mary",
+        "count" : "1714"
+      }, {
+        "item" : "Matthew",
+        "count" : "1709"
+      }, {
+        "item" : "Karen",
+        "count" : "1674"
+      }, {
+        "item" : "Jeffrey",
+        "count" : "1671"
+      }, {
+        "item" : "Lisa",
+        "count" : "1613"
+      } ],
+      "smallest" : "2022 Rvc Liv Trust",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765470,
+    "name" : "Additional Owner 3 MI",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #3 Middle Initial",
+    "fieldName" : "additional_owner_3_mi",
+    "position" : 36,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802423,
+    "cachedContents" : {
+      "non_null" : "116752",
+      "largest" : "Z",
+      "null" : "23491491",
+      "top" : [ {
+        "item" : "M",
+        "count" : "17888"
+      }, {
+        "item" : "A",
+        "count" : "17286"
+      }, {
+        "item" : "J",
+        "count" : "14684"
+      }, {
+        "item" : "L",
+        "count" : "11298"
+      }, {
+        "item" : "E",
+        "count" : "7470"
+      }, {
+        "item" : "R",
+        "count" : "7065"
+      }, {
+        "item" : "C",
+        "count" : "5273"
+      }, {
+        "item" : "D",
+        "count" : "4978"
+      }, {
+        "item" : "S",
+        "count" : "4976"
+      }, {
+        "item" : "P",
+        "count" : "4225"
+      }, {
+        "item" : "W",
+        "count" : "3289"
+      }, {
+        "item" : "F",
+        "count" : "2809"
+      }, {
+        "item" : "T",
+        "count" : "2750"
+      }, {
+        "item" : "B",
+        "count" : "2673"
+      }, {
+        "item" : "G",
+        "count" : "2538"
+      }, {
+        "item" : "K",
+        "count" : "2368"
+      }, {
+        "item" : "H",
+        "count" : "2211"
+      }, {
+        "item" : "N",
+        "count" : "1141"
+      }, {
+        "item" : "V",
+        "count" : "708"
+      }, {
+        "item" : "O",
+        "count" : "402"
+      } ],
+      "smallest" : "A",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765471,
+    "name" : "Additional Owner 3 Last Name",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #3 Last Name",
+    "fieldName" : "additional_owner_3_last_name",
+    "position" : 37,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802425,
+    "cachedContents" : {
+      "non_null" : "226842",
+      "largest" : "Zyzes",
+      "null" : "23381401",
+      "top" : [ {
+        "item" : "Smith",
+        "count" : "1557"
+      }, {
+        "item" : "Miller",
+        "count" : "783"
+      }, {
+        "item" : "Brown",
+        "count" : "704"
+      }, {
+        "item" : "Johnson",
+        "count" : "575"
+      }, {
+        "item" : "Williams",
+        "count" : "512"
+      }, {
+        "item" : "Clark",
+        "count" : "444"
+      }, {
+        "item" : "Jones",
+        "count" : "415"
+      }, {
+        "item" : "Young",
+        "count" : "412"
+      }, {
+        "item" : "Martin",
+        "count" : "387"
+      }, {
+        "item" : "Moore",
+        "count" : "379"
+      }, {
+        "item" : "Murphy",
+        "count" : "373"
+      }, {
+        "item" : "Thompson",
+        "count" : "364"
+      }, {
+        "item" : "Davis",
+        "count" : "338"
+      }, {
+        "item" : "White",
+        "count" : "333"
+      }, {
+        "item" : "Baker",
+        "count" : "331"
+      }, {
+        "item" : "Wilson",
+        "count" : "326"
+      }, {
+        "item" : "Thomas",
+        "count" : "298"
+      }, {
+        "item" : "Taylor",
+        "count" : "297"
+      }, {
+        "item" : "Anderson",
+        "count" : "295"
+      }, {
+        "item" : "Wright",
+        "count" : "292"
+      } ],
+      "smallest" : ".",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765472,
+    "name" : "Additional Owner 3 Suffix",
+    "dataTypeName" : "text",
+    "description" : "Additional Owner #3 Suffix",
+    "fieldName" : "additional_owner_3_suffix",
+    "position" : 38,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802374,
+    "cachedContents" : {
+      "non_null" : "14059",
+      "largest" : "W",
+      "null" : "23594184",
+      "top" : [ {
+        "item" : "Jr",
+        "count" : "3331"
+      }, {
+        "item" : "Trustee",
+        "count" : "2013"
+      }, {
+        "item" : "RM",
+        "count" : "1967"
+      }, {
+        "item" : "III",
+        "count" : "904"
+      }, {
+        "item" : "Jr.",
+        "count" : "568"
+      }, {
+        "item" : "ET AL",
+        "count" : "507"
+      }, {
+        "item" : "LE",
+        "count" : "471"
+      }, {
+        "item" : "II",
+        "count" : "416"
+      }, {
+        "item" : "TR RM",
+        "count" : "400"
+      }, {
+        "item" : "Sr",
+        "count" : "374"
+      }, {
+        "item" : "Ttee",
+        "count" : "236"
+      }, {
+        "item" : "ETAL",
+        "count" : "180"
+      }, {
+        "item" : "-Trustee",
+        "count" : "136"
+      }, {
+        "item" : "-Rem",
+        "count" : "134"
+      }, {
+        "item" : "Etal",
+        "count" : "132"
+      }, {
+        "item" : "IV",
+        "count" : "111"
+      }, {
+        "item" : "trustee",
+        "count" : "86"
+      }, {
+        "item" : "Trust",
+        "count" : "85"
+      }, {
+        "item" : "Tr RM",
+        "count" : "78"
+      }, {
+        "item" : "50%",
+        "count" : "76"
+      } ],
+      "smallest" : "*",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765473,
+    "name" : "Mailing Address Prefix",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Street Prefix",
+    "fieldName" : "mailing_address_prefix",
+    "position" : 39,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802388,
+    "cachedContents" : {
+      "non_null" : "598525",
+      "largest" : "W",
+      "null" : "23009718",
+      "top" : [ {
+        "item" : "W",
+        "count" : "165271"
+      }, {
+        "item" : "E",
+        "count" : "164531"
+      }, {
+        "item" : "N",
+        "count" : "136824"
+      }, {
+        "item" : "S",
+        "count" : "113493"
+      }, {
+        "item" : "NW",
+        "count" : "5251"
+      }, {
+        "item" : "SW",
+        "count" : "5184"
+      }, {
+        "item" : "SE",
+        "count" : "4327"
+      }, {
+        "item" : "NE",
+        "count" : "3639"
+      }, {
+        "item" : "SM",
+        "count" : "5"
+      } ],
+      "smallest" : "E",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765474,
+    "name" : "Mailing Address Number",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Street Number",
+    "fieldName" : "mailing_address_number",
+    "position" : 40,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802400,
+    "cachedContents" : {
+      "non_null" : "21966675",
+      "largest" : "Y293",
+      "null" : "1641568",
+      "top" : [ {
+        "item" : "1",
+        "count" : "265653"
+      }, {
+        "item" : "10",
+        "count" : "216252"
+      }, {
+        "item" : "4",
+        "count" : "209974"
+      }, {
+        "item" : "6",
+        "count" : "209778"
+      }, {
+        "item" : "5",
+        "count" : "208294"
+      }, {
+        "item" : "7",
+        "count" : "204656"
+      }, {
+        "item" : "3",
+        "count" : "198888"
+      }, {
+        "item" : "11",
+        "count" : "198539"
+      }, {
+        "item" : "15",
+        "count" : "198404"
+      }, {
+        "item" : "8",
+        "count" : "196648"
+      }, {
+        "item" : "2",
+        "count" : "190210"
+      }, {
+        "item" : "9",
+        "count" : "189142"
+      }, {
+        "item" : "12",
+        "count" : "178338"
+      }, {
+        "item" : "14",
+        "count" : "165809"
+      }, {
+        "item" : "16",
+        "count" : "164385"
+      }, {
+        "item" : "20",
+        "count" : "156393"
+      }, {
+        "item" : "18",
+        "count" : "149550"
+      }, {
+        "item" : "17",
+        "count" : "147348"
+      }, {
+        "item" : "19",
+        "count" : "144302"
+      }, {
+        "item" : "21",
+        "count" : "139107"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765475,
+    "name" : "Mailing Address Street",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Street Name",
+    "fieldName" : "mailing_address_street",
+    "position" : 41,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802390,
+    "cachedContents" : {
+      "non_null" : "22397388",
+      "largest" : "Zylstra",
+      "null" : "1210855",
+      "top" : [ {
+        "item" : "Main",
+        "count" : "222539"
+      }, {
+        "item" : "Lake",
+        "count" : "57291"
+      }, {
+        "item" : "Maple",
+        "count" : "56953"
+      }, {
+        "item" : "Park",
+        "count" : "53717"
+      }, {
+        "item" : "Broadway",
+        "count" : "53018"
+      }, {
+        "item" : "Ridge",
+        "count" : "51862"
+      }, {
+        "item" : "State",
+        "count" : "51442"
+      }, {
+        "item" : "Washington",
+        "count" : "50529"
+      }, {
+        "item" : "River",
+        "count" : "47295"
+      }, {
+        "item" : "North",
+        "count" : "43658"
+      }, {
+        "item" : "Church",
+        "count" : "43358"
+      }, {
+        "item" : "South",
+        "count" : "41255"
+      }, {
+        "item" : "Niagara",
+        "count" : "35908"
+      }, {
+        "item" : "Smith",
+        "count" : "35263"
+      }, {
+        "item" : "Center",
+        "count" : "31885"
+      }, {
+        "item" : "Erie",
+        "count" : "31815"
+      }, {
+        "item" : "Clinton",
+        "count" : "31801"
+      }, {
+        "item" : "East",
+        "count" : "31127"
+      }, {
+        "item" : "Elm",
+        "count" : "30446"
+      }, {
+        "item" : "INDEPENDENCE",
+        "count" : "28625"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765476,
+    "name" : "Mailing Address Suff",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Street Suffix",
+    "fieldName" : "mailing_address_suff",
+    "position" : 42,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802422,
+    "cachedContents" : {
+      "non_null" : "15083323",
+      "largest" : "XRD",
+      "null" : "8524920",
+      "top" : [ {
+        "item" : "Rd",
+        "count" : "5020494"
+      }, {
+        "item" : "St",
+        "count" : "2815651"
+      }, {
+        "item" : "Dr",
+        "count" : "1908362"
+      }, {
+        "item" : "Ave",
+        "count" : "1892191"
+      }, {
+        "item" : "Ln",
+        "count" : "791965"
+      }, {
+        "item" : "Ct",
+        "count" : "344691"
+      }, {
+        "item" : "Blvd",
+        "count" : "245040"
+      }, {
+        "item" : "Pl",
+        "count" : "234075"
+      }, {
+        "item" : "Cir",
+        "count" : "188865"
+      }, {
+        "item" : "DR",
+        "count" : "184613"
+      }, {
+        "item" : "AVE",
+        "count" : "175385"
+      }, {
+        "item" : "Way",
+        "count" : "166055"
+      }, {
+        "item" : "RD",
+        "count" : "146525"
+      }, {
+        "item" : "Ter",
+        "count" : "107829"
+      }, {
+        "item" : "ST",
+        "count" : "93262"
+      }, {
+        "item" : "LN",
+        "count" : "78674"
+      }, {
+        "item" : "Pkwy",
+        "count" : "76413"
+      }, {
+        "item" : "Trl",
+        "count" : "71349"
+      }, {
+        "item" : "CT",
+        "count" : "58768"
+      }, {
+        "item" : "Sq",
+        "count" : "41039"
+      } ],
+      "smallest" : "11",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765477,
+    "name" : "Mailing Address City",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address City",
+    "fieldName" : "mailing_address_city",
+    "position" : 43,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802381,
+    "cachedContents" : {
+      "non_null" : "23589710",
+      "largest" : "Zurit",
+      "null" : "18533",
+      "top" : [ {
+        "item" : "Rochester",
+        "count" : "728939"
+      }, {
+        "item" : "Buffalo",
+        "count" : "489841"
+      }, {
+        "item" : "Syracuse",
+        "count" : "370154"
+      }, {
+        "item" : "Albany",
+        "count" : "270045"
+      }, {
+        "item" : "Schenectady",
+        "count" : "204286"
+      }, {
+        "item" : "Yonkers",
+        "count" : "148149"
+      }, {
+        "item" : "Binghamton",
+        "count" : "141846"
+      }, {
+        "item" : "Poughkeepsie",
+        "count" : "133632"
+      }, {
+        "item" : "New York",
+        "count" : "130878"
+      }, {
+        "item" : "Cheektowaga",
+        "count" : "127302"
+      }, {
+        "item" : "Niagara Falls",
+        "count" : "125657"
+      }, {
+        "item" : "Williamsville",
+        "count" : "123901"
+      }, {
+        "item" : "Brooklyn",
+        "count" : "120211"
+      }, {
+        "item" : "Utica",
+        "count" : "114997"
+      }, {
+        "item" : "Amherst",
+        "count" : "113029"
+      }, {
+        "item" : "Webster",
+        "count" : "107393"
+      }, {
+        "item" : "Middletown",
+        "count" : "101641"
+      }, {
+        "item" : "West Seneca",
+        "count" : "101065"
+      }, {
+        "item" : "Troy",
+        "count" : "99544"
+      }, {
+        "item" : "Lockport",
+        "count" : "99255"
+      } ],
+      "smallest" : ",",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765478,
+    "name" : "Mailing Address State",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Street Name",
+    "fieldName" : "mailing_address_state",
+    "position" : 44,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802462,
+    "cachedContents" : {
+      "non_null" : "23528023",
+      "largest" : "YO",
+      "null" : "80220",
+      "top" : [ {
+        "item" : "NY",
+        "count" : "22383342"
+      }, {
+        "item" : "NJ",
+        "count" : "177086"
+      }, {
+        "item" : "FL",
+        "count" : "166170"
+      }, {
+        "item" : "PA",
+        "count" : "123944"
+      }, {
+        "item" : "TX",
+        "count" : "100076"
+      }, {
+        "item" : "CT",
+        "count" : "61150"
+      }, {
+        "item" : "CA",
+        "count" : "55855"
+      }, {
+        "item" : "MA",
+        "count" : "44084"
+      }, {
+        "item" : "ME",
+        "count" : "41027"
+      }, {
+        "item" : "NC",
+        "count" : "39021"
+      }, {
+        "item" : "VA",
+        "count" : "31742"
+      }, {
+        "item" : "OH",
+        "count" : "31719"
+      }, {
+        "item" : "GA",
+        "count" : "24781"
+      }, {
+        "item" : "MD",
+        "count" : "24066"
+      }, {
+        "item" : "CO",
+        "count" : "20177"
+      }, {
+        "item" : "VT",
+        "count" : "18028"
+      }, {
+        "item" : "AZ",
+        "count" : "16553"
+      }, {
+        "item" : "SC",
+        "count" : "15367"
+      }, {
+        "item" : "IL",
+        "count" : "14370"
+      }, {
+        "item" : "MO",
+        "count" : "13217"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765479,
+    "name" : "Mailing Address Zip",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Zip Code",
+    "fieldName" : "mailing_address_zip",
+    "position" : 45,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802445,
+    "cachedContents" : {
+      "non_null" : "23288757",
+      "largest" : "Y0224GD",
+      "null" : "319486",
+      "top" : [ {
+        "item" : "14580",
+        "count" : "111081"
+      }, {
+        "item" : "14094",
+        "count" : "97461"
+      }, {
+        "item" : "11758",
+        "count" : "96659"
+      }, {
+        "item" : "14120",
+        "count" : "93320"
+      }, {
+        "item" : "11561",
+        "count" : "91349"
+      }, {
+        "item" : "14701",
+        "count" : "89181"
+      }, {
+        "item" : "12866",
+        "count" : "87345"
+      }, {
+        "item" : "14221",
+        "count" : "86969"
+      }, {
+        "item" : "14450",
+        "count" : "85903"
+      }, {
+        "item" : "12065",
+        "count" : "85029"
+      }, {
+        "item" : "14850",
+        "count" : "84175"
+      }, {
+        "item" : "10950",
+        "count" : "83297"
+      }, {
+        "item" : "11706",
+        "count" : "81833"
+      }, {
+        "item" : "10940",
+        "count" : "79504"
+      }, {
+        "item" : "14624",
+        "count" : "78314"
+      }, {
+        "item" : "12550",
+        "count" : "77877"
+      }, {
+        "item" : "12401",
+        "count" : "76549"
+      }, {
+        "item" : "11757",
+        "count" : "74145"
+      }, {
+        "item" : "11787",
+        "count" : "73416"
+      }, {
+        "item" : "14534",
+        "count" : "73403"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765480,
+    "name" : "Mailing Address Country",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address Country",
+    "fieldName" : "mailing_address_country",
+    "position" : 46,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802401,
+    "cachedContents" : {
+      "non_null" : "21153",
+      "largest" : "Z",
+      "null" : "23587090",
+      "top" : [ {
+        "item" : "Canada",
+        "count" : "12683"
+      }, {
+        "item" : "ON",
+        "count" : "1399"
+      }, {
+        "item" : "CANADA",
+        "count" : "932"
+      }, {
+        "item" : "CA",
+        "count" : "540"
+      }, {
+        "item" : "UK",
+        "count" : "292"
+      }, {
+        "item" : "United Kingdom",
+        "count" : "280"
+      }, {
+        "item" : "Germany",
+        "count" : "238"
+      }, {
+        "item" : "`",
+        "count" : "187"
+      }, {
+        "item" : "Ontario, Canada",
+        "count" : "183"
+      }, {
+        "item" : "Ontario",
+        "count" : "175"
+      }, {
+        "item" : "Australia",
+        "count" : "170"
+      }, {
+        "item" : "England",
+        "count" : "158"
+      }, {
+        "item" : "Israel",
+        "count" : "131"
+      }, {
+        "item" : "France",
+        "count" : "120"
+      }, {
+        "item" : "Ontario Canada",
+        "count" : "111"
+      }, {
+        "item" : "On",
+        "count" : "99"
+      }, {
+        "item" : "AB",
+        "count" : "91"
+      }, {
+        "item" : ".",
+        "count" : "76"
+      }, {
+        "item" : "Japan",
+        "count" : "73"
+      }, {
+        "item" : "Hong Kong",
+        "count" : "64"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765481,
+    "name" : "Mailing Address PO Box",
+    "dataTypeName" : "text",
+    "description" : "Mailing Address PO Box",
+    "fieldName" : "mailing_address_po_box",
+    "position" : 47,
+    "renderTypeName" : "text",
+    "tableColumnId" : 140802395,
+    "cachedContents" : {
+      "non_null" : "1318920",
+      "largest" : "Z",
+      "null" : "22289323",
+      "top" : [ {
+        "item" : "2749",
+        "count" : "22619"
+      }, {
+        "item" : "2629",
+        "count" : "17875"
+      }, {
+        "item" : "187",
+        "count" : "13829"
+      }, {
+        "item" : "7467",
+        "count" : "6718"
+      }, {
+        "item" : "1800",
+        "count" : "5864"
+      }, {
+        "item" : "144",
+        "count" : "4967"
+      }, {
+        "item" : "191",
+        "count" : "4226"
+      }, {
+        "item" : "9",
+        "count" : "4011"
+      }, {
+        "item" : "65",
+        "count" : "3994"
+      }, {
+        "item" : "1",
+        "count" : "3835"
+      }, {
+        "item" : "1006",
+        "count" : "3503"
+      }, {
+        "item" : "69",
+        "count" : "3431"
+      }, {
+        "item" : "2",
+        "count" : "3415"
+      }, {
+        "item" : "6",
+        "count" : "3347"
+      }, {
+        "item" : "212",
+        "count" : "3242"
+      }, {
+        "item" : "5",
+        "count" : "3206"
+      }, {
+        "item" : "8",
+        "count" : "3204"
+      }, {
+        "item" : "64",
+        "count" : "3156"
+      }, {
+        "item" : "3",
+        "count" : "3095"
+      }, {
+        "item" : "18",
+        "count" : "3051"
+      } ],
+      "smallest" : "`",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : { }
+  }, {
+    "id" : 624765482,
+    "name" : "Exemption Code 1",
+    "dataTypeName" : "number",
+    "description" : "A four digit number assigned by the Office of Real Property Tax Services (ORPTS) to every exemption granted by statute in New York State. The exemption code associated with exemption #1.",
+    "fieldName" : "exemption_code_1",
+    "position" : 48,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802459,
+    "cachedContents" : {
+      "non_null" : "10447881",
+      "largest" : "9999",
+      "null" : "13160362",
+      "top" : [ {
+        "item" : "4185",
+        "count" : "4327394"
+      }, {
+        "item" : "4183",
+        "count" : "1231186"
+      }, {
+        "item" : "4012",
+        "count" : "1114557"
+      }, {
+        "item" : "4112",
+        "count" : "711099"
+      }, {
+        "item" : "4113",
+        "count" : "508468"
+      }, {
+        "item" : "4180",
+        "count" : "438890"
+      }, {
+        "item" : "4172",
+        "count" : "375334"
+      }, {
+        "item" : "1350",
+        "count" : "174885"
+      }, {
+        "item" : "1310",
+        "count" : "98708"
+      }, {
+        "item" : "1335",
+        "count" : "97539"
+      }, {
+        "item" : "4422",
+        "count" : "96703"
+      }, {
+        "item" : "2511",
+        "count" : "86151"
+      }, {
+        "item" : "4110",
+        "count" : "80637"
+      }, {
+        "item" : "4116",
+        "count" : "74025"
+      }, {
+        "item" : "9999",
+        "count" : "67175"
+      }, {
+        "item" : "1210",
+        "count" : "60294"
+      }, {
+        "item" : "1365",
+        "count" : "58381"
+      }, {
+        "item" : "4173",
+        "count" : "53746"
+      }, {
+        "item" : "5100",
+        "count" : "41977"
+      }, {
+        "item" : "1802",
+        "count" : "37061"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765483,
+    "name" : "Exemption Application Number 1",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #1 applies. 0 - County, City/Town, and school. 1 - County and City/Town. 2 - County only. 3 - City/Town only. 4 - School only. 5 - County and school. 6 - City/Town and school purposes. 7 - Village only",
+    "fieldName" : "exemption_application_number",
+    "position" : 49,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802439,
+    "cachedContents" : {
+      "non_null" : "10447881",
+      "largest" : "9",
+      "null" : "13160362",
+      "top" : [ {
+        "item" : "4",
+        "count" : "5317734"
+      }, {
+        "item" : "0",
+        "count" : "3412578"
+      }, {
+        "item" : "1",
+        "count" : "928322"
+      }, {
+        "item" : "2",
+        "count" : "387135"
+      }, {
+        "item" : "6",
+        "count" : "266290"
+      }, {
+        "item" : "9",
+        "count" : "67179"
+      }, {
+        "item" : "3",
+        "count" : "46337"
+      }, {
+        "item" : "5",
+        "count" : "20104"
+      }, {
+        "item" : "7",
+        "count" : "1932"
+      }, {
+        "item" : "8",
+        "count" : "270"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765484,
+    "name" : "Exemption Amount County 1",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #1 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_1",
+    "position" : 50,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802458,
+    "cachedContents" : {
+      "non_null" : "10447881",
+      "largest" : "1759500000",
+      "null" : "13160362",
+      "top" : [ {
+        "item" : "0",
+        "count" : "7589543"
+      }, {
+        "item" : "12000",
+        "count" : "33180"
+      }, {
+        "item" : "15000",
+        "count" : "24809"
+      }, {
+        "item" : "20000",
+        "count" : "23650"
+      }, {
+        "item" : "30000",
+        "count" : "21986"
+      }, {
+        "item" : "45000",
+        "count" : "18876"
+      }, {
+        "item" : "18000",
+        "count" : "18142"
+      }, {
+        "item" : "36000",
+        "count" : "15553"
+      }, {
+        "item" : "27000",
+        "count" : "14460"
+      }, {
+        "item" : "9000",
+        "count" : "14437"
+      }, {
+        "item" : "5000",
+        "count" : "14147"
+      }, {
+        "item" : "1500",
+        "count" : "13853"
+      }, {
+        "item" : "2000",
+        "count" : "13789"
+      }, {
+        "item" : "25000",
+        "count" : "12901"
+      }, {
+        "item" : "100",
+        "count" : "12704"
+      }, {
+        "item" : "60000",
+        "count" : "11822"
+      }, {
+        "item" : "1000",
+        "count" : "11194"
+      }, {
+        "item" : "300",
+        "count" : "11153"
+      }, {
+        "item" : "6000",
+        "count" : "10186"
+      }, {
+        "item" : "75000",
+        "count" : "9721"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765485,
+    "name" : "Exemption Amount City 1",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #1 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_1",
+    "position" : 51,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802436,
+    "cachedContents" : {
+      "non_null" : "10447881",
+      "largest" : "1759500000",
+      "null" : "13160362",
+      "top" : [ {
+        "item" : "0",
+        "count" : "7650521"
+      }, {
+        "item" : "12000",
+        "count" : "32663"
+      }, {
+        "item" : "30000",
+        "count" : "30666"
+      }, {
+        "item" : "20100",
+        "count" : "26650"
+      }, {
+        "item" : "20000",
+        "count" : "22156"
+      }, {
+        "item" : "18490",
+        "count" : "21314"
+      }, {
+        "item" : "18000",
+        "count" : "19263"
+      }, {
+        "item" : "27000",
+        "count" : "18354"
+      }, {
+        "item" : "20030",
+        "count" : "17881"
+      }, {
+        "item" : "17830",
+        "count" : "17131"
+      }, {
+        "item" : "15870",
+        "count" : "16502"
+      }, {
+        "item" : "15000",
+        "count" : "16200"
+      }, {
+        "item" : "45000",
+        "count" : "15788"
+      }, {
+        "item" : "14120",
+        "count" : "15204"
+      }, {
+        "item" : "36000",
+        "count" : "14945"
+      }, {
+        "item" : "920",
+        "count" : "14147"
+      }, {
+        "item" : "5000",
+        "count" : "14123"
+      }, {
+        "item" : "2000",
+        "count" : "14061"
+      }, {
+        "item" : "1500",
+        "count" : "13884"
+      }, {
+        "item" : "6000",
+        "count" : "13726"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765486,
+    "name" : "Exemption Amount School 1",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #1 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_1",
+    "position" : 52,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802431,
+    "cachedContents" : {
+      "non_null" : "10447881",
+      "largest" : "1759500000",
+      "null" : "13160362",
+      "top" : [ {
+        "item" : "0",
+        "count" : "4169221"
+      }, {
+        "item" : "30000",
+        "count" : "621562"
+      }, {
+        "item" : "27300",
+        "count" : "64433"
+      }, {
+        "item" : "74900",
+        "count" : "59018"
+      }, {
+        "item" : "70700",
+        "count" : "50503"
+      }, {
+        "item" : "26700",
+        "count" : "42967"
+      }, {
+        "item" : "27600",
+        "count" : "42571"
+      }, {
+        "item" : "27900",
+        "count" : "41640"
+      }, {
+        "item" : "28500",
+        "count" : "41465"
+      }, {
+        "item" : "81400",
+        "count" : "39669"
+      }, {
+        "item" : "86100",
+        "count" : "36244"
+      }, {
+        "item" : "26400",
+        "count" : "35231"
+      }, {
+        "item" : "20100",
+        "count" : "34595"
+      }, {
+        "item" : "12000",
+        "count" : "34512"
+      }, {
+        "item" : "84000",
+        "count" : "33829"
+      }, {
+        "item" : "530",
+        "count" : "31457"
+      }, {
+        "item" : "27000",
+        "count" : "30226"
+      }, {
+        "item" : "23760",
+        "count" : "27305"
+      }, {
+        "item" : "25500",
+        "count" : "26540"
+      }, {
+        "item" : "28800",
+        "count" : "26285"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765487,
+    "name" : "Exemption Code 2",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #2.",
+    "fieldName" : "exemption_code_2",
+    "position" : 53,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802418,
+    "cachedContents" : {
+      "non_null" : "2602293",
+      "largest" : "9999",
+      "null" : "21005950",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "680895"
+      }, {
+        "item" : "4185",
+        "count" : "674426"
+      }, {
+        "item" : "4112",
+        "count" : "281796"
+      }, {
+        "item" : "4180",
+        "count" : "229781"
+      }, {
+        "item" : "4114",
+        "count" : "205655"
+      }, {
+        "item" : "4113",
+        "count" : "194170"
+      }, {
+        "item" : "4422",
+        "count" : "94332"
+      }, {
+        "item" : "4116",
+        "count" : "37296"
+      }, {
+        "item" : "4193",
+        "count" : "27592"
+      }, {
+        "item" : "4110",
+        "count" : "23241"
+      }, {
+        "item" : "4172",
+        "count" : "22459"
+      }, {
+        "item" : "5100",
+        "count" : "21345"
+      }, {
+        "item" : "4950",
+        "count" : "16330"
+      }, {
+        "item" : "4168",
+        "count" : "10360"
+      }, {
+        "item" : "4210",
+        "count" : "9271"
+      }, {
+        "item" : "4117",
+        "count" : "8790"
+      }, {
+        "item" : "4163",
+        "count" : "8065"
+      }, {
+        "item" : "4421",
+        "count" : "7479"
+      }, {
+        "item" : "4111",
+        "count" : "5727"
+      }, {
+        "item" : "9999",
+        "count" : "5318"
+      } ],
+      "smallest" : "1000",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765488,
+    "name" : "Exemption Application Number 2",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #2 applies.",
+    "fieldName" : "exemption_application_number_1",
+    "position" : 54,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802457,
+    "cachedContents" : {
+      "non_null" : "2602293",
+      "largest" : "9",
+      "null" : "21005950",
+      "top" : [ {
+        "item" : "4",
+        "count" : "1626686"
+      }, {
+        "item" : "0",
+        "count" : "336529"
+      }, {
+        "item" : "1",
+        "count" : "244341"
+      }, {
+        "item" : "3",
+        "count" : "207528"
+      }, {
+        "item" : "2",
+        "count" : "76452"
+      }, {
+        "item" : "6",
+        "count" : "70707"
+      }, {
+        "item" : "5",
+        "count" : "19143"
+      }, {
+        "item" : "7",
+        "count" : "12458"
+      }, {
+        "item" : "9",
+        "count" : "5318"
+      }, {
+        "item" : "8",
+        "count" : "3131"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765489,
+    "name" : "Exemption Amount County 2",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #2 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_2",
+    "position" : 55,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802389,
+    "cachedContents" : {
+      "non_null" : "2602293",
+      "largest" : "56766300",
+      "null" : "21005950",
+      "top" : [ {
+        "item" : "0",
+        "count" : "2149525"
+      }, {
+        "item" : "40000",
+        "count" : "6899"
+      }, {
+        "item" : "300",
+        "count" : "4922"
+      }, {
+        "item" : "60000",
+        "count" : "3688"
+      }, {
+        "item" : "30000",
+        "count" : "2927"
+      }, {
+        "item" : "5000",
+        "count" : "2856"
+      }, {
+        "item" : "20000",
+        "count" : "2480"
+      }, {
+        "item" : "50000",
+        "count" : "2390"
+      }, {
+        "item" : "90000",
+        "count" : "2381"
+      }, {
+        "item" : "100000",
+        "count" : "1980"
+      }, {
+        "item" : "120000",
+        "count" : "1678"
+      }, {
+        "item" : "15000",
+        "count" : "1667"
+      }, {
+        "item" : "12000",
+        "count" : "1637"
+      }, {
+        "item" : "200",
+        "count" : "1418"
+      }, {
+        "item" : "1500",
+        "count" : "1315"
+      }, {
+        "item" : "10000",
+        "count" : "1277"
+      }, {
+        "item" : "24000",
+        "count" : "1233"
+      }, {
+        "item" : "32000",
+        "count" : "1228"
+      }, {
+        "item" : "25000",
+        "count" : "1145"
+      }, {
+        "item" : "3000",
+        "count" : "1109"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765490,
+    "name" : "Exemption Amount City 2",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #2 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_2",
+    "position" : 56,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802366,
+    "cachedContents" : {
+      "non_null" : "2602293",
+      "largest" : "298368940",
+      "null" : "21005950",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1985497"
+      }, {
+        "item" : "12000",
+        "count" : "9059"
+      }, {
+        "item" : "20000",
+        "count" : "8954"
+      }, {
+        "item" : "40000",
+        "count" : "7440"
+      }, {
+        "item" : "60000",
+        "count" : "5465"
+      }, {
+        "item" : "15000",
+        "count" : "5242"
+      }, {
+        "item" : "300",
+        "count" : "4994"
+      }, {
+        "item" : "30000",
+        "count" : "4492"
+      }, {
+        "item" : "50170",
+        "count" : "4464"
+      }, {
+        "item" : "6000",
+        "count" : "3720"
+      }, {
+        "item" : "10000",
+        "count" : "3461"
+      }, {
+        "item" : "9000",
+        "count" : "3292"
+      }, {
+        "item" : "90000",
+        "count" : "3080"
+      }, {
+        "item" : "5000",
+        "count" : "2947"
+      }, {
+        "item" : "18000",
+        "count" : "2863"
+      }, {
+        "item" : "36000",
+        "count" : "2410"
+      }, {
+        "item" : "63700",
+        "count" : "2278"
+      }, {
+        "item" : "45000",
+        "count" : "2196"
+      }, {
+        "item" : "120000",
+        "count" : "2192"
+      }, {
+        "item" : "27000",
+        "count" : "2110"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765491,
+    "name" : "Exemption Amount School 2",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #2 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_2",
+    "position" : 57,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802383,
+    "cachedContents" : {
+      "non_null" : "2602293",
+      "largest" : "88292000",
+      "null" : "21005950",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1406455"
+      }, {
+        "item" : "30000",
+        "count" : "55685"
+      }, {
+        "item" : "74900",
+        "count" : "31676"
+      }, {
+        "item" : "70700",
+        "count" : "30725"
+      }, {
+        "item" : "81400",
+        "count" : "22351"
+      }, {
+        "item" : "84000",
+        "count" : "18448"
+      }, {
+        "item" : "86100",
+        "count" : "17781"
+      }, {
+        "item" : "40000",
+        "count" : "7782"
+      }, {
+        "item" : "20000",
+        "count" : "7089"
+      }, {
+        "item" : "27300",
+        "count" : "5128"
+      }, {
+        "item" : "300",
+        "count" : "4823"
+      }, {
+        "item" : "50170",
+        "count" : "4462"
+      }, {
+        "item" : "28500",
+        "count" : "4148"
+      }, {
+        "item" : "64340",
+        "count" : "4010"
+      }, {
+        "item" : "1420",
+        "count" : "3996"
+      }, {
+        "item" : "70000",
+        "count" : "3865"
+      }, {
+        "item" : "68880",
+        "count" : "3842"
+      }, {
+        "item" : "27600",
+        "count" : "3818"
+      }, {
+        "item" : "65910",
+        "count" : "3618"
+      }, {
+        "item" : "15000",
+        "count" : "3605"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765492,
+    "name" : "Exemption Code 3",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #3.",
+    "fieldName" : "exemption_code_3",
+    "position" : 58,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802430,
+    "cachedContents" : {
+      "non_null" : "918946",
+      "largest" : "9999",
+      "null" : "22689297",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "357676"
+      }, {
+        "item" : "4185",
+        "count" : "194063"
+      }, {
+        "item" : "4180",
+        "count" : "99968"
+      }, {
+        "item" : "4112",
+        "count" : "73224"
+      }, {
+        "item" : "4114",
+        "count" : "71719"
+      }, {
+        "item" : "4113",
+        "count" : "47390"
+      }, {
+        "item" : "4422",
+        "count" : "13837"
+      }, {
+        "item" : "4193",
+        "count" : "8432"
+      }, {
+        "item" : "4116",
+        "count" : "7925"
+      }, {
+        "item" : "4210",
+        "count" : "6509"
+      }, {
+        "item" : "4950",
+        "count" : "3947"
+      }, {
+        "item" : "4172",
+        "count" : "3757"
+      }, {
+        "item" : "5100",
+        "count" : "3525"
+      }, {
+        "item" : "4117",
+        "count" : "3506"
+      }, {
+        "item" : "4421",
+        "count" : "3102"
+      }, {
+        "item" : "4164",
+        "count" : "2863"
+      }, {
+        "item" : "4163",
+        "count" : "2705"
+      }, {
+        "item" : "9999",
+        "count" : "2680"
+      }, {
+        "item" : "4169",
+        "count" : "1971"
+      }, {
+        "item" : "4190",
+        "count" : "1577"
+      } ],
+      "smallest" : "1312",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765493,
+    "name" : "Exemption Application Number 3",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #3 applies.",
+    "fieldName" : "exemption_application_number_2",
+    "position" : 59,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802460,
+    "cachedContents" : {
+      "non_null" : "918946",
+      "largest" : "9",
+      "null" : "22689297",
+      "top" : [ {
+        "item" : "4",
+        "count" : "690940"
+      }, {
+        "item" : "0",
+        "count" : "58227"
+      }, {
+        "item" : "1",
+        "count" : "56377"
+      }, {
+        "item" : "2",
+        "count" : "46454"
+      }, {
+        "item" : "6",
+        "count" : "35779"
+      }, {
+        "item" : "3",
+        "count" : "15551"
+      }, {
+        "item" : "7",
+        "count" : "7740"
+      }, {
+        "item" : "5",
+        "count" : "4403"
+      }, {
+        "item" : "9",
+        "count" : "2680"
+      }, {
+        "item" : "8",
+        "count" : "795"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765494,
+    "name" : "Exemption Amount County 3",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #3 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_3",
+    "position" : 60,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802464,
+    "cachedContents" : {
+      "non_null" : "918946",
+      "largest" : "8132091",
+      "null" : "22689297",
+      "top" : [ {
+        "item" : "0",
+        "count" : "805576"
+      }, {
+        "item" : "300",
+        "count" : "1351"
+      }, {
+        "item" : "30000",
+        "count" : "1052"
+      }, {
+        "item" : "40000",
+        "count" : "1047"
+      }, {
+        "item" : "5000",
+        "count" : "656"
+      }, {
+        "item" : "50000",
+        "count" : "655"
+      }, {
+        "item" : "1500",
+        "count" : "629"
+      }, {
+        "item" : "12000",
+        "count" : "586"
+      }, {
+        "item" : "15000",
+        "count" : "485"
+      }, {
+        "item" : "20000",
+        "count" : "473"
+      }, {
+        "item" : "10000",
+        "count" : "399"
+      }, {
+        "item" : "3000",
+        "count" : "354"
+      }, {
+        "item" : "24600",
+        "count" : "322"
+      }, {
+        "item" : "4000",
+        "count" : "318"
+      }, {
+        "item" : "100000",
+        "count" : "306"
+      }, {
+        "item" : "26700",
+        "count" : "291"
+      }, {
+        "item" : "8000",
+        "count" : "289"
+      }, {
+        "item" : "60000",
+        "count" : "284"
+      }, {
+        "item" : "32000",
+        "count" : "271"
+      }, {
+        "item" : "18000",
+        "count" : "267"
+      } ],
+      "smallest" : "-860",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765495,
+    "name" : "Exemption Amount City 3",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #3 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_3",
+    "position" : 61,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802402,
+    "cachedContents" : {
+      "non_null" : "918946",
+      "largest" : "8132091",
+      "null" : "22689297",
+      "top" : [ {
+        "item" : "0",
+        "count" : "803187"
+      }, {
+        "item" : "44410",
+        "count" : "3114"
+      }, {
+        "item" : "46600",
+        "count" : "3106"
+      }, {
+        "item" : "42540",
+        "count" : "2961"
+      }, {
+        "item" : "84000",
+        "count" : "2659"
+      }, {
+        "item" : "39400",
+        "count" : "2609"
+      }, {
+        "item" : "300",
+        "count" : "1347"
+      }, {
+        "item" : "30000",
+        "count" : "1332"
+      }, {
+        "item" : "20030",
+        "count" : "1206"
+      }, {
+        "item" : "17830",
+        "count" : "1127"
+      }, {
+        "item" : "15870",
+        "count" : "1021"
+      }, {
+        "item" : "14120",
+        "count" : "923"
+      }, {
+        "item" : "5000",
+        "count" : "645"
+      }, {
+        "item" : "1500",
+        "count" : "626"
+      }, {
+        "item" : "40000",
+        "count" : "552"
+      }, {
+        "item" : "35530",
+        "count" : "509"
+      }, {
+        "item" : "20000",
+        "count" : "449"
+      }, {
+        "item" : "36300",
+        "count" : "435"
+      }, {
+        "item" : "3000",
+        "count" : "426"
+      }, {
+        "item" : "37390",
+        "count" : "421"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765496,
+    "name" : "Exemption Amount School 3",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #3 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_3",
+    "position" : 62,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802453,
+    "cachedContents" : {
+      "non_null" : "918946",
+      "largest" : "298368940",
+      "null" : "22689297",
+      "top" : [ {
+        "item" : "0",
+        "count" : "401095"
+      }, {
+        "item" : "30000",
+        "count" : "23742"
+      }, {
+        "item" : "74900",
+        "count" : "15321"
+      }, {
+        "item" : "70700",
+        "count" : "14902"
+      }, {
+        "item" : "84000",
+        "count" : "10823"
+      }, {
+        "item" : "81400",
+        "count" : "10596"
+      }, {
+        "item" : "86100",
+        "count" : "8431"
+      }, {
+        "item" : "46600",
+        "count" : "3524"
+      }, {
+        "item" : "44410",
+        "count" : "3114"
+      }, {
+        "item" : "42540",
+        "count" : "2962"
+      }, {
+        "item" : "39400",
+        "count" : "2612"
+      }, {
+        "item" : "1420",
+        "count" : "2511"
+      }, {
+        "item" : "12000",
+        "count" : "2402"
+      }, {
+        "item" : "68880",
+        "count" : "2152"
+      }, {
+        "item" : "20000",
+        "count" : "1974"
+      }, {
+        "item" : "70000",
+        "count" : "1957"
+      }, {
+        "item" : "6000",
+        "count" : "1925"
+      }, {
+        "item" : "10000",
+        "count" : "1887"
+      }, {
+        "item" : "27300",
+        "count" : "1872"
+      }, {
+        "item" : "50470",
+        "count" : "1836"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765497,
+    "name" : "Exemption Code 4",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #4.",
+    "fieldName" : "exemption_code_4",
+    "position" : 63,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802456,
+    "cachedContents" : {
+      "non_null" : "301817",
+      "largest" : "9999",
+      "null" : "23306426",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "112755"
+      }, {
+        "item" : "4114",
+        "count" : "67219"
+      }, {
+        "item" : "4185",
+        "count" : "56250"
+      }, {
+        "item" : "4180",
+        "count" : "43154"
+      }, {
+        "item" : "4117",
+        "count" : "3041"
+      }, {
+        "item" : "4422",
+        "count" : "2616"
+      }, {
+        "item" : "4113",
+        "count" : "2286"
+      }, {
+        "item" : "4210",
+        "count" : "1966"
+      }, {
+        "item" : "5100",
+        "count" : "1829"
+      }, {
+        "item" : "4950",
+        "count" : "1527"
+      }, {
+        "item" : "4168",
+        "count" : "1507"
+      }, {
+        "item" : "4193",
+        "count" : "1370"
+      }, {
+        "item" : "4163",
+        "count" : "828"
+      }, {
+        "item" : "4421",
+        "count" : "682"
+      }, {
+        "item" : "4116",
+        "count" : "635"
+      }, {
+        "item" : "4164",
+        "count" : "634"
+      }, {
+        "item" : "4190",
+        "count" : "534"
+      }, {
+        "item" : "4172",
+        "count" : "527"
+      }, {
+        "item" : "9999",
+        "count" : "356"
+      }, {
+        "item" : "4112",
+        "count" : "328"
+      } ],
+      "smallest" : "4110",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765498,
+    "name" : "Exemption Application Number 4",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #4 applies.",
+    "fieldName" : "exemption_application_number_3",
+    "position" : 64,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802376,
+    "cachedContents" : {
+      "non_null" : "301817",
+      "largest" : "9",
+      "null" : "23306426",
+      "top" : [ {
+        "item" : "4",
+        "count" : "216597"
+      }, {
+        "item" : "3",
+        "count" : "29800"
+      }, {
+        "item" : "1",
+        "count" : "15634"
+      }, {
+        "item" : "0",
+        "count" : "12964"
+      }, {
+        "item" : "2",
+        "count" : "11668"
+      }, {
+        "item" : "6",
+        "count" : "10321"
+      }, {
+        "item" : "7",
+        "count" : "2852"
+      }, {
+        "item" : "5",
+        "count" : "1253"
+      }, {
+        "item" : "8",
+        "count" : "372"
+      }, {
+        "item" : "9",
+        "count" : "356"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765499,
+    "name" : "Exemption Amount County 4",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #4 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_4",
+    "position" : 65,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802415,
+    "cachedContents" : {
+      "non_null" : "301817",
+      "largest" : "4469573",
+      "null" : "23306426",
+      "top" : [ {
+        "item" : "0",
+        "count" : "276320"
+      }, {
+        "item" : "300",
+        "count" : "484"
+      }, {
+        "item" : "50000",
+        "count" : "320"
+      }, {
+        "item" : "5000",
+        "count" : "200"
+      }, {
+        "item" : "40000",
+        "count" : "195"
+      }, {
+        "item" : "10000",
+        "count" : "151"
+      }, {
+        "item" : "200",
+        "count" : "142"
+      }, {
+        "item" : "15000",
+        "count" : "141"
+      }, {
+        "item" : "20000",
+        "count" : "109"
+      }, {
+        "item" : "4000",
+        "count" : "93"
+      }, {
+        "item" : "1000",
+        "count" : "91"
+      }, {
+        "item" : "1500",
+        "count" : "87"
+      }, {
+        "item" : "12000",
+        "count" : "79"
+      }, {
+        "item" : "6000",
+        "count" : "78"
+      }, {
+        "item" : "8000",
+        "count" : "68"
+      }, {
+        "item" : "2000",
+        "count" : "67"
+      }, {
+        "item" : "3500",
+        "count" : "66"
+      }, {
+        "item" : "150000",
+        "count" : "66"
+      }, {
+        "item" : "120000",
+        "count" : "62"
+      }, {
+        "item" : "30000",
+        "count" : "59"
+      } ],
+      "smallest" : "-49500",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765500,
+    "name" : "Exemption Amount City 4",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #4 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_4",
+    "position" : 66,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802451,
+    "cachedContents" : {
+      "non_null" : "301817",
+      "largest" : "4469573",
+      "null" : "23306426",
+      "top" : [ {
+        "item" : "0",
+        "count" : "247772"
+      }, {
+        "item" : "40000",
+        "count" : "1185"
+      }, {
+        "item" : "20100",
+        "count" : "826"
+      }, {
+        "item" : "20000",
+        "count" : "745"
+      }, {
+        "item" : "18490",
+        "count" : "651"
+      }, {
+        "item" : "50170",
+        "count" : "564"
+      }, {
+        "item" : "300",
+        "count" : "491"
+      }, {
+        "item" : "47370",
+        "count" : "382"
+      }, {
+        "item" : "50180",
+        "count" : "372"
+      }, {
+        "item" : "30000",
+        "count" : "337"
+      }, {
+        "item" : "84000",
+        "count" : "328"
+      }, {
+        "item" : "39400",
+        "count" : "312"
+      }, {
+        "item" : "46600",
+        "count" : "304"
+      }, {
+        "item" : "22750",
+        "count" : "287"
+      }, {
+        "item" : "63700",
+        "count" : "284"
+      }, {
+        "item" : "44410",
+        "count" : "277"
+      }, {
+        "item" : "19200",
+        "count" : "254"
+      }, {
+        "item" : "120000",
+        "count" : "231"
+      }, {
+        "item" : "42540",
+        "count" : "226"
+      }, {
+        "item" : "5000",
+        "count" : "222"
+      } ],
+      "smallest" : "-49500",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765501,
+    "name" : "Exemption Amount School 4",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #4 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_4",
+    "position" : 67,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802433,
+    "cachedContents" : {
+      "non_null" : "301817",
+      "largest" : "7084880",
+      "null" : "23306426",
+      "top" : [ {
+        "item" : "0",
+        "count" : "176691"
+      }, {
+        "item" : "70700",
+        "count" : "4085"
+      }, {
+        "item" : "74900",
+        "count" : "3911"
+      }, {
+        "item" : "30000",
+        "count" : "2666"
+      }, {
+        "item" : "81400",
+        "count" : "2465"
+      }, {
+        "item" : "86100",
+        "count" : "2433"
+      }, {
+        "item" : "84000",
+        "count" : "2422"
+      }, {
+        "item" : "1420",
+        "count" : "915"
+      }, {
+        "item" : "20100",
+        "count" : "848"
+      }, {
+        "item" : "74070",
+        "count" : "731"
+      }, {
+        "item" : "18490",
+        "count" : "648"
+      }, {
+        "item" : "20000",
+        "count" : "625"
+      }, {
+        "item" : "69720",
+        "count" : "620"
+      }, {
+        "item" : "68880",
+        "count" : "596"
+      }, {
+        "item" : "50180",
+        "count" : "572"
+      }, {
+        "item" : "50170",
+        "count" : "564"
+      }, {
+        "item" : "70000",
+        "count" : "492"
+      }, {
+        "item" : "300",
+        "count" : "492"
+      }, {
+        "item" : "64340",
+        "count" : "431"
+      }, {
+        "item" : "110730",
+        "count" : "423"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765502,
+    "name" : "Exemption Code 5",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #5.",
+    "fieldName" : "exemption_code_5",
+    "position" : 68,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802434,
+    "cachedContents" : {
+      "non_null" : "105363",
+      "largest" : "9999",
+      "null" : "23502880",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "47292"
+      }, {
+        "item" : "4185",
+        "count" : "20815"
+      }, {
+        "item" : "4114",
+        "count" : "15824"
+      }, {
+        "item" : "4180",
+        "count" : "13863"
+      }, {
+        "item" : "4422",
+        "count" : "1671"
+      }, {
+        "item" : "5100",
+        "count" : "684"
+      }, {
+        "item" : "4117",
+        "count" : "639"
+      }, {
+        "item" : "4113",
+        "count" : "624"
+      }, {
+        "item" : "9999",
+        "count" : "390"
+      }, {
+        "item" : "4950",
+        "count" : "371"
+      }, {
+        "item" : "4172",
+        "count" : "347"
+      }, {
+        "item" : "4421",
+        "count" : "340"
+      }, {
+        "item" : "4193",
+        "count" : "334"
+      }, {
+        "item" : "4210",
+        "count" : "318"
+      }, {
+        "item" : "4168",
+        "count" : "273"
+      }, {
+        "item" : "4190",
+        "count" : "249"
+      }, {
+        "item" : "4163",
+        "count" : "217"
+      }, {
+        "item" : "4169",
+        "count" : "185"
+      }, {
+        "item" : "4164",
+        "count" : "158"
+      }, {
+        "item" : "4116",
+        "count" : "137"
+      } ],
+      "smallest" : "4111",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765503,
+    "name" : "Exemption Application Number 5",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #5 applies.",
+    "fieldName" : "exemption_application_number_4",
+    "position" : 69,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802393,
+    "cachedContents" : {
+      "non_null" : "105363",
+      "largest" : "9",
+      "null" : "23502880",
+      "top" : [ {
+        "item" : "4",
+        "count" : "80018"
+      }, {
+        "item" : "3",
+        "count" : "8777"
+      }, {
+        "item" : "6",
+        "count" : "6239"
+      }, {
+        "item" : "0",
+        "count" : "4806"
+      }, {
+        "item" : "2",
+        "count" : "2631"
+      }, {
+        "item" : "1",
+        "count" : "1809"
+      }, {
+        "item" : "9",
+        "count" : "390"
+      }, {
+        "item" : "7",
+        "count" : "359"
+      }, {
+        "item" : "5",
+        "count" : "270"
+      }, {
+        "item" : "8",
+        "count" : "64"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765504,
+    "name" : "Exemption Amount County 5",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #5 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_5",
+    "position" : 70,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802444,
+    "cachedContents" : {
+      "non_null" : "105363",
+      "largest" : "1633165",
+      "null" : "23502880",
+      "top" : [ {
+        "item" : "0",
+        "count" : "96688"
+      }, {
+        "item" : "300",
+        "count" : "151"
+      }, {
+        "item" : "1500",
+        "count" : "84"
+      }, {
+        "item" : "5000",
+        "count" : "58"
+      }, {
+        "item" : "10000",
+        "count" : "46"
+      }, {
+        "item" : "200",
+        "count" : "36"
+      }, {
+        "item" : "15000",
+        "count" : "30"
+      }, {
+        "item" : "4000",
+        "count" : "30"
+      }, {
+        "item" : "3000",
+        "count" : "27"
+      }, {
+        "item" : "40000",
+        "count" : "26"
+      }, {
+        "item" : "20000",
+        "count" : "24"
+      }, {
+        "item" : "50000",
+        "count" : "24"
+      }, {
+        "item" : "30000",
+        "count" : "21"
+      }, {
+        "item" : "8000",
+        "count" : "20"
+      }, {
+        "item" : "83025",
+        "count" : "20"
+      }, {
+        "item" : "22000",
+        "count" : "19"
+      }, {
+        "item" : "12000",
+        "count" : "17"
+      }, {
+        "item" : "100350",
+        "count" : "17"
+      }, {
+        "item" : "3400",
+        "count" : "16"
+      }, {
+        "item" : "500",
+        "count" : "16"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765505,
+    "name" : "Exemption Amount City 5",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #5 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_5",
+    "position" : 71,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802369,
+    "cachedContents" : {
+      "non_null" : "105363",
+      "largest" : "1633165",
+      "null" : "23502880",
+      "top" : [ {
+        "item" : "0",
+        "count" : "87303"
+      }, {
+        "item" : "30000",
+        "count" : "655"
+      }, {
+        "item" : "46600",
+        "count" : "642"
+      }, {
+        "item" : "44410",
+        "count" : "608"
+      }, {
+        "item" : "42540",
+        "count" : "569"
+      }, {
+        "item" : "50170",
+        "count" : "499"
+      }, {
+        "item" : "39400",
+        "count" : "466"
+      }, {
+        "item" : "84000",
+        "count" : "442"
+      }, {
+        "item" : "20030",
+        "count" : "317"
+      }, {
+        "item" : "17830",
+        "count" : "296"
+      }, {
+        "item" : "15870",
+        "count" : "284"
+      }, {
+        "item" : "47370",
+        "count" : "258"
+      }, {
+        "item" : "14120",
+        "count" : "257"
+      }, {
+        "item" : "63700",
+        "count" : "214"
+      }, {
+        "item" : "50000",
+        "count" : "212"
+      }, {
+        "item" : "50180",
+        "count" : "212"
+      }, {
+        "item" : "20000",
+        "count" : "200"
+      }, {
+        "item" : "300",
+        "count" : "153"
+      }, {
+        "item" : "90000",
+        "count" : "108"
+      }, {
+        "item" : "1500",
+        "count" : "87"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765506,
+    "name" : "Exemption Amount School 5",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #5 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_5",
+    "position" : 72,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802417,
+    "cachedContents" : {
+      "non_null" : "105363",
+      "largest" : "6867600",
+      "null" : "23502880",
+      "top" : [ {
+        "item" : "0",
+        "count" : "56909"
+      }, {
+        "item" : "30000",
+        "count" : "2093"
+      }, {
+        "item" : "70700",
+        "count" : "1382"
+      }, {
+        "item" : "74900",
+        "count" : "1341"
+      }, {
+        "item" : "84000",
+        "count" : "1103"
+      }, {
+        "item" : "81400",
+        "count" : "857"
+      }, {
+        "item" : "86100",
+        "count" : "710"
+      }, {
+        "item" : "46600",
+        "count" : "656"
+      }, {
+        "item" : "44410",
+        "count" : "608"
+      }, {
+        "item" : "42540",
+        "count" : "569"
+      }, {
+        "item" : "50170",
+        "count" : "499"
+      }, {
+        "item" : "39400",
+        "count" : "468"
+      }, {
+        "item" : "50180",
+        "count" : "376"
+      }, {
+        "item" : "50470",
+        "count" : "333"
+      }, {
+        "item" : "20030",
+        "count" : "317"
+      }, {
+        "item" : "1420",
+        "count" : "313"
+      }, {
+        "item" : "17830",
+        "count" : "296"
+      }, {
+        "item" : "15870",
+        "count" : "282"
+      }, {
+        "item" : "47370",
+        "count" : "258"
+      }, {
+        "item" : "14120",
+        "count" : "257"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765507,
+    "name" : "Exemption Code 6",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #6.",
+    "fieldName" : "exemption_code_6",
+    "position" : 73,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808777,
+    "cachedContents" : {
+      "non_null" : "31014",
+      "largest" : "9999",
+      "null" : "23577229",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "12262"
+      }, {
+        "item" : "4114",
+        "count" : "8390"
+      }, {
+        "item" : "4185",
+        "count" : "4463"
+      }, {
+        "item" : "4180",
+        "count" : "3478"
+      }, {
+        "item" : "4422",
+        "count" : "906"
+      }, {
+        "item" : "4113",
+        "count" : "184"
+      }, {
+        "item" : "4950",
+        "count" : "169"
+      }, {
+        "item" : "4193",
+        "count" : "162"
+      }, {
+        "item" : "4168",
+        "count" : "152"
+      }, {
+        "item" : "4421",
+        "count" : "142"
+      }, {
+        "item" : "4117",
+        "count" : "120"
+      }, {
+        "item" : "5100",
+        "count" : "111"
+      }, {
+        "item" : "4190",
+        "count" : "95"
+      }, {
+        "item" : "4116",
+        "count" : "86"
+      }, {
+        "item" : "4210",
+        "count" : "50"
+      }, {
+        "item" : "4163",
+        "count" : "44"
+      }, {
+        "item" : "4164",
+        "count" : "40"
+      }, {
+        "item" : "4172",
+        "count" : "27"
+      }, {
+        "item" : "9999",
+        "count" : "25"
+      }, {
+        "item" : "4212",
+        "count" : "18"
+      } ],
+      "smallest" : "4112",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765508,
+    "name" : "Exemption Application Number 6",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #6 applies.",
+    "fieldName" : "exemption_application_number_5",
+    "position" : 74,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808764,
+    "cachedContents" : {
+      "non_null" : "31014",
+      "largest" : "9",
+      "null" : "23577229",
+      "top" : [ {
+        "item" : "4",
+        "count" : "24932"
+      }, {
+        "item" : "0",
+        "count" : "1716"
+      }, {
+        "item" : "7",
+        "count" : "1311"
+      }, {
+        "item" : "6",
+        "count" : "1258"
+      }, {
+        "item" : "3",
+        "count" : "783"
+      }, {
+        "item" : "1",
+        "count" : "618"
+      }, {
+        "item" : "2",
+        "count" : "268"
+      }, {
+        "item" : "5",
+        "count" : "91"
+      }, {
+        "item" : "9",
+        "count" : "25"
+      }, {
+        "item" : "8",
+        "count" : "12"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765509,
+    "name" : "Exemption Amount County 6",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #6 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_6",
+    "position" : 75,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808774,
+    "cachedContents" : {
+      "non_null" : "31014",
+      "largest" : "1574463",
+      "null" : "23577229",
+      "top" : [ {
+        "item" : "0",
+        "count" : "28138"
+      }, {
+        "item" : "300",
+        "count" : "38"
+      }, {
+        "item" : "5000",
+        "count" : "29"
+      }, {
+        "item" : "10000",
+        "count" : "21"
+      }, {
+        "item" : "200",
+        "count" : "16"
+      }, {
+        "item" : "20000",
+        "count" : "13"
+      }, {
+        "item" : "15000",
+        "count" : "12"
+      }, {
+        "item" : "19508",
+        "count" : "10"
+      }, {
+        "item" : "25000",
+        "count" : "10"
+      }, {
+        "item" : "110000",
+        "count" : "10"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "41400",
+        "count" : "9"
+      }, {
+        "item" : "14063",
+        "count" : "9"
+      }, {
+        "item" : "3500",
+        "count" : "9"
+      }, {
+        "item" : "19720",
+        "count" : "8"
+      }, {
+        "item" : "25660",
+        "count" : "8"
+      }, {
+        "item" : "29200",
+        "count" : "8"
+      }, {
+        "item" : "7500",
+        "count" : "8"
+      }, {
+        "item" : "15600",
+        "count" : "7"
+      }, {
+        "item" : "20063",
+        "count" : "7"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765510,
+    "name" : "Exemption Amount City 6",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #6 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_6",
+    "position" : 76,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808769,
+    "cachedContents" : {
+      "non_null" : "31014",
+      "largest" : "474495",
+      "null" : "23577229",
+      "top" : [ {
+        "item" : "0",
+        "count" : "26651"
+      }, {
+        "item" : "52515",
+        "count" : "46"
+      }, {
+        "item" : "39400",
+        "count" : "42"
+      }, {
+        "item" : "54450",
+        "count" : "41"
+      }, {
+        "item" : "84000",
+        "count" : "41"
+      }, {
+        "item" : "300",
+        "count" : "39"
+      }, {
+        "item" : "65700",
+        "count" : "35"
+      }, {
+        "item" : "5000",
+        "count" : "34"
+      }, {
+        "item" : "30000",
+        "count" : "30"
+      }, {
+        "item" : "10000",
+        "count" : "26"
+      }, {
+        "item" : "46600",
+        "count" : "25"
+      }, {
+        "item" : "44410",
+        "count" : "25"
+      }, {
+        "item" : "200",
+        "count" : "18"
+      }, {
+        "item" : "42540",
+        "count" : "16"
+      }, {
+        "item" : "15000",
+        "count" : "14"
+      }, {
+        "item" : "15600",
+        "count" : "12"
+      }, {
+        "item" : "20000",
+        "count" : "12"
+      }, {
+        "item" : "12000",
+        "count" : "11"
+      }, {
+        "item" : "25000",
+        "count" : "11"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765511,
+    "name" : "Exemption Amount School 6",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #6 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_6",
+    "position" : 77,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808779,
+    "cachedContents" : {
+      "non_null" : "31014",
+      "largest" : "6261420",
+      "null" : "23577229",
+      "top" : [ {
+        "item" : "0",
+        "count" : "18639"
+      }, {
+        "item" : "20000",
+        "count" : "497"
+      }, {
+        "item" : "40000",
+        "count" : "450"
+      }, {
+        "item" : "70700",
+        "count" : "230"
+      }, {
+        "item" : "74900",
+        "count" : "207"
+      }, {
+        "item" : "86100",
+        "count" : "163"
+      }, {
+        "item" : "17000",
+        "count" : "152"
+      }, {
+        "item" : "81400",
+        "count" : "149"
+      }, {
+        "item" : "84000",
+        "count" : "138"
+      }, {
+        "item" : "74070",
+        "count" : "118"
+      }, {
+        "item" : "90000",
+        "count" : "108"
+      }, {
+        "item" : "30000",
+        "count" : "94"
+      }, {
+        "item" : "69720",
+        "count" : "92"
+      }, {
+        "item" : "15300",
+        "count" : "82"
+      }, {
+        "item" : "14960",
+        "count" : "74"
+      }, {
+        "item" : "12600",
+        "count" : "72"
+      }, {
+        "item" : "13980",
+        "count" : "72"
+      }, {
+        "item" : "15860",
+        "count" : "68"
+      }, {
+        "item" : "14680",
+        "count" : "57"
+      }, {
+        "item" : "34000",
+        "count" : "48"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765512,
+    "name" : "Exemption Code 7",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #7.",
+    "fieldName" : "exemption_code_7",
+    "position" : 78,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808781,
+    "cachedContents" : {
+      "non_null" : "10672",
+      "largest" : "9999",
+      "null" : "23597571",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "5035"
+      }, {
+        "item" : "4185",
+        "count" : "3063"
+      }, {
+        "item" : "4180",
+        "count" : "1251"
+      }, {
+        "item" : "4114",
+        "count" : "370"
+      }, {
+        "item" : "4422",
+        "count" : "175"
+      }, {
+        "item" : "5100",
+        "count" : "129"
+      }, {
+        "item" : "4193",
+        "count" : "120"
+      }, {
+        "item" : "4116",
+        "count" : "92"
+      }, {
+        "item" : "4172",
+        "count" : "67"
+      }, {
+        "item" : "4163",
+        "count" : "53"
+      }, {
+        "item" : "4421",
+        "count" : "48"
+      }, {
+        "item" : "4113",
+        "count" : "47"
+      }, {
+        "item" : "4950",
+        "count" : "46"
+      }, {
+        "item" : "4168",
+        "count" : "43"
+      }, {
+        "item" : "4164",
+        "count" : "22"
+      }, {
+        "item" : "4190",
+        "count" : "19"
+      }, {
+        "item" : "4140",
+        "count" : "17"
+      }, {
+        "item" : "9999",
+        "count" : "13"
+      }, {
+        "item" : "4166",
+        "count" : "13"
+      }, {
+        "item" : "4210",
+        "count" : "11"
+      } ],
+      "smallest" : "4113",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765513,
+    "name" : "Exemption Application Number 7",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #7 applies.",
+    "fieldName" : "exemption_application_number_6",
+    "position" : 79,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808773,
+    "cachedContents" : {
+      "non_null" : "10672",
+      "largest" : "9",
+      "null" : "23597571",
+      "top" : [ {
+        "item" : "4",
+        "count" : "7627"
+      }, {
+        "item" : "6",
+        "count" : "1370"
+      }, {
+        "item" : "0",
+        "count" : "788"
+      }, {
+        "item" : "2",
+        "count" : "423"
+      }, {
+        "item" : "1",
+        "count" : "271"
+      }, {
+        "item" : "3",
+        "count" : "83"
+      }, {
+        "item" : "5",
+        "count" : "58"
+      }, {
+        "item" : "7",
+        "count" : "35"
+      }, {
+        "item" : "9",
+        "count" : "13"
+      }, {
+        "item" : "8",
+        "count" : "4"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765514,
+    "name" : "Exemption Amount County 7",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #7 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_7",
+    "position" : 80,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808770,
+    "cachedContents" : {
+      "non_null" : "10672",
+      "largest" : "1574463",
+      "null" : "23597571",
+      "top" : [ {
+        "item" : "0",
+        "count" : "8705"
+      }, {
+        "item" : "1500",
+        "count" : "12"
+      }, {
+        "item" : "15000",
+        "count" : "11"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "19508",
+        "count" : "10"
+      }, {
+        "item" : "300",
+        "count" : "9"
+      }, {
+        "item" : "10000",
+        "count" : "9"
+      }, {
+        "item" : "19720",
+        "count" : "8"
+      }, {
+        "item" : "240000",
+        "count" : "8"
+      }, {
+        "item" : "3500",
+        "count" : "8"
+      }, {
+        "item" : "6000",
+        "count" : "8"
+      }, {
+        "item" : "45000",
+        "count" : "7"
+      }, {
+        "item" : "40000",
+        "count" : "7"
+      }, {
+        "item" : "14063",
+        "count" : "7"
+      }, {
+        "item" : "50000",
+        "count" : "6"
+      }, {
+        "item" : "13300",
+        "count" : "6"
+      }, {
+        "item" : "35560",
+        "count" : "6"
+      }, {
+        "item" : "51000",
+        "count" : "6"
+      }, {
+        "item" : "17738",
+        "count" : "6"
+      }, {
+        "item" : "20063",
+        "count" : "6"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765515,
+    "name" : "Exemption Amount City 7",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #7 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_7",
+    "position" : 81,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808758,
+    "cachedContents" : {
+      "non_null" : "10672",
+      "largest" : "703066",
+      "null" : "23597571",
+      "top" : [ {
+        "item" : "0",
+        "count" : "7522"
+      }, {
+        "item" : "20100",
+        "count" : "211"
+      }, {
+        "item" : "18490",
+        "count" : "189"
+      }, {
+        "item" : "44410",
+        "count" : "102"
+      }, {
+        "item" : "42540",
+        "count" : "102"
+      }, {
+        "item" : "46600",
+        "count" : "97"
+      }, {
+        "item" : "50170",
+        "count" : "95"
+      }, {
+        "item" : "39400",
+        "count" : "92"
+      }, {
+        "item" : "84000",
+        "count" : "87"
+      }, {
+        "item" : "22750",
+        "count" : "81"
+      }, {
+        "item" : "50180",
+        "count" : "65"
+      }, {
+        "item" : "47370",
+        "count" : "59"
+      }, {
+        "item" : "63700",
+        "count" : "47"
+      }, {
+        "item" : "1500",
+        "count" : "12"
+      }, {
+        "item" : "28900",
+        "count" : "10"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "10000",
+        "count" : "9"
+      }, {
+        "item" : "300",
+        "count" : "9"
+      }, {
+        "item" : "3500",
+        "count" : "8"
+      }, {
+        "item" : "29198",
+        "count" : "8"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765516,
+    "name" : "Exemption Amount School 7",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #7 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_7",
+    "position" : 82,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808776,
+    "cachedContents" : {
+      "non_null" : "10672",
+      "largest" : "7050300",
+      "null" : "23597571",
+      "top" : [ {
+        "item" : "0",
+        "count" : "3992"
+      }, {
+        "item" : "30000",
+        "count" : "297"
+      }, {
+        "item" : "20100",
+        "count" : "215"
+      }, {
+        "item" : "18490",
+        "count" : "189"
+      }, {
+        "item" : "84000",
+        "count" : "177"
+      }, {
+        "item" : "70700",
+        "count" : "117"
+      }, {
+        "item" : "74900",
+        "count" : "113"
+      }, {
+        "item" : "81400",
+        "count" : "108"
+      }, {
+        "item" : "44410",
+        "count" : "102"
+      }, {
+        "item" : "42540",
+        "count" : "102"
+      }, {
+        "item" : "46600",
+        "count" : "98"
+      }, {
+        "item" : "50170",
+        "count" : "95"
+      }, {
+        "item" : "39400",
+        "count" : "92"
+      }, {
+        "item" : "86100",
+        "count" : "91"
+      }, {
+        "item" : "22750",
+        "count" : "81"
+      }, {
+        "item" : "50180",
+        "count" : "65"
+      }, {
+        "item" : "47370",
+        "count" : "59"
+      }, {
+        "item" : "53380",
+        "count" : "57"
+      }, {
+        "item" : "25160",
+        "count" : "53"
+      }, {
+        "item" : "31000",
+        "count" : "48"
+      } ],
+      "smallest" : "-8903",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765517,
+    "name" : "Exemption Code 8",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #8.",
+    "fieldName" : "exemption_code_8",
+    "position" : 83,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808772,
+    "cachedContents" : {
+      "non_null" : "2434",
+      "largest" : "9999",
+      "null" : "23605809",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "890"
+      }, {
+        "item" : "4180",
+        "count" : "487"
+      }, {
+        "item" : "4185",
+        "count" : "385"
+      }, {
+        "item" : "4114",
+        "count" : "166"
+      }, {
+        "item" : "5100",
+        "count" : "150"
+      }, {
+        "item" : "4116",
+        "count" : "108"
+      }, {
+        "item" : "4193",
+        "count" : "68"
+      }, {
+        "item" : "4168",
+        "count" : "32"
+      }, {
+        "item" : "4163",
+        "count" : "30"
+      }, {
+        "item" : "4113",
+        "count" : "29"
+      }, {
+        "item" : "4950",
+        "count" : "16"
+      }, {
+        "item" : "4422",
+        "count" : "15"
+      }, {
+        "item" : "4117",
+        "count" : "14"
+      }, {
+        "item" : "4169",
+        "count" : "11"
+      }, {
+        "item" : "9999",
+        "count" : "6"
+      }, {
+        "item" : "4421",
+        "count" : "5"
+      }, {
+        "item" : "4164",
+        "count" : "5"
+      }, {
+        "item" : "4186",
+        "count" : "5"
+      }, {
+        "item" : "4172",
+        "count" : "4"
+      }, {
+        "item" : "4182",
+        "count" : "3"
+      } ],
+      "smallest" : "4113",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765518,
+    "name" : "Exemption Application Number 8",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #8 applies.",
+    "fieldName" : "exemption_application_number_7",
+    "position" : 84,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808775,
+    "cachedContents" : {
+      "non_null" : "2434",
+      "largest" : "9",
+      "null" : "23605809",
+      "top" : [ {
+        "item" : "4",
+        "count" : "1322"
+      }, {
+        "item" : "3",
+        "count" : "237"
+      }, {
+        "item" : "6",
+        "count" : "232"
+      }, {
+        "item" : "0",
+        "count" : "201"
+      }, {
+        "item" : "2",
+        "count" : "181"
+      }, {
+        "item" : "7",
+        "count" : "115"
+      }, {
+        "item" : "1",
+        "count" : "113"
+      }, {
+        "item" : "5",
+        "count" : "24"
+      }, {
+        "item" : "9",
+        "count" : "6"
+      }, {
+        "item" : "8",
+        "count" : "3"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765519,
+    "name" : "Exemption Amount County 8",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #8 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_8",
+    "position" : 85,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808778,
+    "cachedContents" : {
+      "non_null" : "2434",
+      "largest" : "1574463",
+      "null" : "23605809",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1822"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "20000",
+        "count" : "9"
+      }, {
+        "item" : "17738",
+        "count" : "6"
+      }, {
+        "item" : "73150",
+        "count" : "6"
+      }, {
+        "item" : "18233",
+        "count" : "5"
+      }, {
+        "item" : "19320",
+        "count" : "5"
+      }, {
+        "item" : "38815",
+        "count" : "5"
+      }, {
+        "item" : "26160",
+        "count" : "5"
+      }, {
+        "item" : "211",
+        "count" : "5"
+      }, {
+        "item" : "9630",
+        "count" : "5"
+      }, {
+        "item" : "35560",
+        "count" : "5"
+      }, {
+        "item" : "12050",
+        "count" : "5"
+      }, {
+        "item" : "18148",
+        "count" : "5"
+      }, {
+        "item" : "4250",
+        "count" : "5"
+      }, {
+        "item" : "22015",
+        "count" : "5"
+      }, {
+        "item" : "13300",
+        "count" : "5"
+      }, {
+        "item" : "16193",
+        "count" : "5"
+      }, {
+        "item" : "23630",
+        "count" : "5"
+      }, {
+        "item" : "36720",
+        "count" : "5"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765520,
+    "name" : "Exemption Amount City 8",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #8 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_8",
+    "position" : 86,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808763,
+    "cachedContents" : {
+      "non_null" : "2434",
+      "largest" : "1344000",
+      "null" : "23605809",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1585"
+      }, {
+        "item" : "50170",
+        "count" : "72"
+      }, {
+        "item" : "63700",
+        "count" : "34"
+      }, {
+        "item" : "47370",
+        "count" : "31"
+      }, {
+        "item" : "50180",
+        "count" : "20"
+      }, {
+        "item" : "30000",
+        "count" : "13"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "20000",
+        "count" : "9"
+      }, {
+        "item" : "26250",
+        "count" : "7"
+      }, {
+        "item" : "32640",
+        "count" : "6"
+      }, {
+        "item" : "13300",
+        "count" : "5"
+      }, {
+        "item" : "12840",
+        "count" : "5"
+      }, {
+        "item" : "211",
+        "count" : "5"
+      }, {
+        "item" : "26988",
+        "count" : "5"
+      }, {
+        "item" : "15000",
+        "count" : "5"
+      }, {
+        "item" : "21590",
+        "count" : "5"
+      }, {
+        "item" : "12000",
+        "count" : "5"
+      }, {
+        "item" : "4250",
+        "count" : "5"
+      }, {
+        "item" : "18750",
+        "count" : "5"
+      }, {
+        "item" : "26860",
+        "count" : "5"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765521,
+    "name" : "Exemption Amount School 8",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #8 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_8",
+    "position" : 87,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808780,
+    "cachedContents" : {
+      "non_null" : "2434",
+      "largest" : "7063760",
+      "null" : "23605809",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1296"
+      }, {
+        "item" : "50170",
+        "count" : "72"
+      }, {
+        "item" : "63700",
+        "count" : "34"
+      }, {
+        "item" : "47370",
+        "count" : "31"
+      }, {
+        "item" : "30000",
+        "count" : "23"
+      }, {
+        "item" : "50180",
+        "count" : "20"
+      }, {
+        "item" : "86100",
+        "count" : "16"
+      }, {
+        "item" : "70700",
+        "count" : "16"
+      }, {
+        "item" : "84000",
+        "count" : "14"
+      }, {
+        "item" : "74900",
+        "count" : "12"
+      }, {
+        "item" : "81400",
+        "count" : "11"
+      }, {
+        "item" : "74070",
+        "count" : "10"
+      }, {
+        "item" : "69720",
+        "count" : "10"
+      }, {
+        "item" : "20000",
+        "count" : "9"
+      }, {
+        "item" : "73050",
+        "count" : "7"
+      }, {
+        "item" : "211",
+        "count" : "5"
+      }, {
+        "item" : "59640",
+        "count" : "5"
+      }, {
+        "item" : "15000",
+        "count" : "5"
+      }, {
+        "item" : "14390",
+        "count" : "5"
+      }, {
+        "item" : "76080",
+        "count" : "5"
+      } ],
+      "smallest" : "-24700",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765522,
+    "name" : "Exemption Code 9",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #9.",
+    "fieldName" : "exemption_code_9",
+    "position" : 88,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808768,
+    "cachedContents" : {
+      "non_null" : "1113",
+      "largest" : "9999",
+      "null" : "23607130",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "295"
+      }, {
+        "item" : "4180",
+        "count" : "287"
+      }, {
+        "item" : "4185",
+        "count" : "240"
+      }, {
+        "item" : "4114",
+        "count" : "84"
+      }, {
+        "item" : "4116",
+        "count" : "79"
+      }, {
+        "item" : "4193",
+        "count" : "52"
+      }, {
+        "item" : "4117",
+        "count" : "21"
+      }, {
+        "item" : "4163",
+        "count" : "13"
+      }, {
+        "item" : "5100",
+        "count" : "10"
+      }, {
+        "item" : "4950",
+        "count" : "9"
+      }, {
+        "item" : "4168",
+        "count" : "8"
+      }, {
+        "item" : "4164",
+        "count" : "4"
+      }, {
+        "item" : "9999",
+        "count" : "4"
+      }, {
+        "item" : "4421",
+        "count" : "3"
+      }, {
+        "item" : "4422",
+        "count" : "1"
+      }, {
+        "item" : "4210",
+        "count" : "1"
+      }, {
+        "item" : "4165",
+        "count" : "1"
+      }, {
+        "item" : "8888",
+        "count" : "1"
+      } ],
+      "smallest" : "4114",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765523,
+    "name" : "Exemption Application Number 9",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #9 applies.",
+    "fieldName" : "exemption_application_number_8",
+    "position" : 89,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808767,
+    "cachedContents" : {
+      "non_null" : "1113",
+      "largest" : "9",
+      "null" : "23607130",
+      "top" : [ {
+        "item" : "4",
+        "count" : "825"
+      }, {
+        "item" : "0",
+        "count" : "121"
+      }, {
+        "item" : "1",
+        "count" : "51"
+      }, {
+        "item" : "2",
+        "count" : "46"
+      }, {
+        "item" : "6",
+        "count" : "25"
+      }, {
+        "item" : "5",
+        "count" : "15"
+      }, {
+        "item" : "3",
+        "count" : "15"
+      }, {
+        "item" : "7",
+        "count" : "10"
+      }, {
+        "item" : "9",
+        "count" : "4"
+      }, {
+        "item" : "8",
+        "count" : "1"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765524,
+    "name" : "Exemption Amount County 9",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #9 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_9",
+    "position" : 90,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808757,
+    "cachedContents" : {
+      "non_null" : "1113",
+      "largest" : "1574463",
+      "null" : "23607130",
+      "top" : [ {
+        "item" : "0",
+        "count" : "731"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "253",
+        "count" : "6"
+      }, {
+        "item" : "38815",
+        "count" : "5"
+      }, {
+        "item" : "13300",
+        "count" : "5"
+      }, {
+        "item" : "36720",
+        "count" : "5"
+      }, {
+        "item" : "29200",
+        "count" : "5"
+      }, {
+        "item" : "35560",
+        "count" : "5"
+      }, {
+        "item" : "26160",
+        "count" : "5"
+      }, {
+        "item" : "12050",
+        "count" : "5"
+      }, {
+        "item" : "9630",
+        "count" : "5"
+      }, {
+        "item" : "4250",
+        "count" : "5"
+      }, {
+        "item" : "15000",
+        "count" : "5"
+      }, {
+        "item" : "19320",
+        "count" : "5"
+      }, {
+        "item" : "13100",
+        "count" : "4"
+      }, {
+        "item" : "9613",
+        "count" : "4"
+      }, {
+        "item" : "33930",
+        "count" : "4"
+      }, {
+        "item" : "5000",
+        "count" : "4"
+      }, {
+        "item" : "7840",
+        "count" : "4"
+      }, {
+        "item" : "16538",
+        "count" : "3"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765525,
+    "name" : "Exemption Amount City 9",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #9 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_9",
+    "position" : 91,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808771,
+    "cachedContents" : {
+      "non_null" : "1113",
+      "largest" : "720000",
+      "null" : "23607130",
+      "top" : [ {
+        "item" : "0",
+        "count" : "719"
+      }, {
+        "item" : "7160",
+        "count" : "10"
+      }, {
+        "item" : "13300",
+        "count" : "5"
+      }, {
+        "item" : "15000",
+        "count" : "5"
+      }, {
+        "item" : "4250",
+        "count" : "5"
+      }, {
+        "item" : "12840",
+        "count" : "5"
+      }, {
+        "item" : "5000",
+        "count" : "4"
+      }, {
+        "item" : "7840",
+        "count" : "4"
+      }, {
+        "item" : "12050",
+        "count" : "4"
+      }, {
+        "item" : "29613",
+        "count" : "3"
+      }, {
+        "item" : "13100",
+        "count" : "3"
+      }, {
+        "item" : "35560",
+        "count" : "3"
+      }, {
+        "item" : "9938",
+        "count" : "3"
+      }, {
+        "item" : "26820",
+        "count" : "3"
+      }, {
+        "item" : "9889",
+        "count" : "3"
+      }, {
+        "item" : "10125",
+        "count" : "3"
+      }, {
+        "item" : "2515",
+        "count" : "3"
+      }, {
+        "item" : "9125",
+        "count" : "3"
+      }, {
+        "item" : "138",
+        "count" : "3"
+      }, {
+        "item" : "40080",
+        "count" : "3"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765526,
+    "name" : "Exemption Amount School 9",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #9 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_9",
+    "position" : 92,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808766,
+    "cachedContents" : {
+      "non_null" : "1113",
+      "largest" : "7406920",
+      "null" : "23607130",
+      "top" : [ {
+        "item" : "0",
+        "count" : "549"
+      }, {
+        "item" : "30000",
+        "count" : "15"
+      }, {
+        "item" : "81400",
+        "count" : "14"
+      }, {
+        "item" : "84000",
+        "count" : "13"
+      }, {
+        "item" : "40000",
+        "count" : "13"
+      }, {
+        "item" : "74900",
+        "count" : "10"
+      }, {
+        "item" : "15000",
+        "count" : "10"
+      }, {
+        "item" : "70700",
+        "count" : "9"
+      }, {
+        "item" : "86100",
+        "count" : "9"
+      }, {
+        "item" : "180000",
+        "count" : "5"
+      }, {
+        "item" : "12000",
+        "count" : "5"
+      }, {
+        "item" : "20000",
+        "count" : "5"
+      }, {
+        "item" : "34000",
+        "count" : "5"
+      }, {
+        "item" : "5000",
+        "count" : "4"
+      }, {
+        "item" : "9938",
+        "count" : "3"
+      }, {
+        "item" : "70460",
+        "count" : "3"
+      }, {
+        "item" : "58770",
+        "count" : "3"
+      }, {
+        "item" : "726",
+        "count" : "3"
+      }, {
+        "item" : "13210",
+        "count" : "3"
+      }, {
+        "item" : "1016",
+        "count" : "2"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765527,
+    "name" : "Exemption Code 10",
+    "dataTypeName" : "number",
+    "description" : "The exemption code associated with exemption #10.",
+    "fieldName" : "exemption_code_10",
+    "position" : 93,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808762,
+    "cachedContents" : {
+      "non_null" : "629",
+      "largest" : "9999",
+      "null" : "23607614",
+      "top" : [ {
+        "item" : "4183",
+        "count" : "205"
+      }, {
+        "item" : "4180",
+        "count" : "156"
+      }, {
+        "item" : "4185",
+        "count" : "151"
+      }, {
+        "item" : "4193",
+        "count" : "22"
+      }, {
+        "item" : "4114",
+        "count" : "22"
+      }, {
+        "item" : "4168",
+        "count" : "21"
+      }, {
+        "item" : "4163",
+        "count" : "10"
+      }, {
+        "item" : "9999",
+        "count" : "8"
+      }, {
+        "item" : "4164",
+        "count" : "7"
+      }, {
+        "item" : "4116",
+        "count" : "6"
+      }, {
+        "item" : "4172",
+        "count" : "5"
+      }, {
+        "item" : "4169",
+        "count" : "5"
+      }, {
+        "item" : "4117",
+        "count" : "4"
+      }, {
+        "item" : "4421",
+        "count" : "3"
+      }, {
+        "item" : "8888",
+        "count" : "2"
+      }, {
+        "item" : "4140",
+        "count" : "2"
+      } ],
+      "smallest" : "4114",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765528,
+    "name" : "Exemption Application Number 10",
+    "dataTypeName" : "number",
+    "description" : "The taxing purposes to which exemption #10 applies.",
+    "fieldName" : "exemption_application_number_9",
+    "position" : 94,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808761,
+    "cachedContents" : {
+      "non_null" : "629",
+      "largest" : "9",
+      "null" : "23607614",
+      "top" : [ {
+        "item" : "4",
+        "count" : "407"
+      }, {
+        "item" : "0",
+        "count" : "102"
+      }, {
+        "item" : "1",
+        "count" : "29"
+      }, {
+        "item" : "3",
+        "count" : "28"
+      }, {
+        "item" : "6",
+        "count" : "18"
+      }, {
+        "item" : "2",
+        "count" : "15"
+      }, {
+        "item" : "5",
+        "count" : "11"
+      }, {
+        "item" : "7",
+        "count" : "9"
+      }, {
+        "item" : "9",
+        "count" : "8"
+      }, {
+        "item" : "8",
+        "count" : "2"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "noCommas" : "true",
+      "align" : "center"
+    }
+  }, {
+    "id" : 624765529,
+    "name" : "Exemption Amount County 10",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #10 for county taxation purposes.",
+    "fieldName" : "exemption_amount_county_10",
+    "position" : 95,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808760,
+    "cachedContents" : {
+      "non_null" : "629",
+      "largest" : "4015626",
+      "null" : "23607614",
+      "top" : [ {
+        "item" : "0",
+        "count" : "396"
+      }, {
+        "item" : "7160",
+        "count" : "5"
+      }, {
+        "item" : "36720",
+        "count" : "5"
+      }, {
+        "item" : "9630",
+        "count" : "5"
+      }, {
+        "item" : "38815",
+        "count" : "4"
+      }, {
+        "item" : "19320",
+        "count" : "4"
+      }, {
+        "item" : "9613",
+        "count" : "4"
+      }, {
+        "item" : "346",
+        "count" : "3"
+      }, {
+        "item" : "43160",
+        "count" : "3"
+      }, {
+        "item" : "29613",
+        "count" : "3"
+      }, {
+        "item" : "4250",
+        "count" : "3"
+      }, {
+        "item" : "42705",
+        "count" : "3"
+      }, {
+        "item" : "10125",
+        "count" : "3"
+      }, {
+        "item" : "13300",
+        "count" : "3"
+      }, {
+        "item" : "16538",
+        "count" : "3"
+      }, {
+        "item" : "680",
+        "count" : "2"
+      }, {
+        "item" : "1500",
+        "count" : "2"
+      }, {
+        "item" : "4933",
+        "count" : "2"
+      }, {
+        "item" : "1351",
+        "count" : "2"
+      }, {
+        "item" : "1341",
+        "count" : "2"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765530,
+    "name" : "Exemption Amount City 10",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #10 for city/town taxation purposes.",
+    "fieldName" : "exemption_amount_city_10",
+    "position" : 96,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808765,
+    "cachedContents" : {
+      "non_null" : "629",
+      "largest" : "385706",
+      "null" : "23607614",
+      "top" : [ {
+        "item" : "0",
+        "count" : "385"
+      }, {
+        "item" : "12840",
+        "count" : "5"
+      }, {
+        "item" : "7160",
+        "count" : "5"
+      }, {
+        "item" : "20100",
+        "count" : "4"
+      }, {
+        "item" : "346",
+        "count" : "3"
+      }, {
+        "item" : "4250",
+        "count" : "3"
+      }, {
+        "item" : "13300",
+        "count" : "3"
+      }, {
+        "item" : "10125",
+        "count" : "3"
+      }, {
+        "item" : "29613",
+        "count" : "3"
+      }, {
+        "item" : "5088",
+        "count" : "2"
+      }, {
+        "item" : "173",
+        "count" : "2"
+      }, {
+        "item" : "4906",
+        "count" : "2"
+      }, {
+        "item" : "393",
+        "count" : "2"
+      }, {
+        "item" : "895",
+        "count" : "2"
+      }, {
+        "item" : "315",
+        "count" : "2"
+      }, {
+        "item" : "563",
+        "count" : "2"
+      }, {
+        "item" : "2766",
+        "count" : "2"
+      }, {
+        "item" : "200",
+        "count" : "2"
+      }, {
+        "item" : "1500",
+        "count" : "2"
+      }, {
+        "item" : "540",
+        "count" : "2"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765531,
+    "name" : "Exemption Amount School 10",
+    "dataTypeName" : "number",
+    "description" : "The dollar amount of exemption #10 for school taxation purposes.",
+    "fieldName" : "exemption_amount_school_10",
+    "position" : 97,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140808759,
+    "cachedContents" : {
+      "non_null" : "629",
+      "largest" : "3611250",
+      "null" : "23607614",
+      "top" : [ {
+        "item" : "0",
+        "count" : "331"
+      }, {
+        "item" : "20100",
+        "count" : "4"
+      }, {
+        "item" : "726",
+        "count" : "3"
+      }, {
+        "item" : "346",
+        "count" : "3"
+      }, {
+        "item" : "30000",
+        "count" : "3"
+      }, {
+        "item" : "908",
+        "count" : "2"
+      }, {
+        "item" : "18490",
+        "count" : "2"
+      }, {
+        "item" : "20334",
+        "count" : "2"
+      }, {
+        "item" : "5194",
+        "count" : "2"
+      }, {
+        "item" : "1588",
+        "count" : "2"
+      }, {
+        "item" : "173",
+        "count" : "2"
+      }, {
+        "item" : "895",
+        "count" : "2"
+      }, {
+        "item" : "14576",
+        "count" : "2"
+      }, {
+        "item" : "540",
+        "count" : "2"
+      }, {
+        "item" : "4906",
+        "count" : "2"
+      }, {
+        "item" : "1016",
+        "count" : "2"
+      }, {
+        "item" : "2766",
+        "count" : "2"
+      }, {
+        "item" : "1500",
+        "count" : "2"
+      }, {
+        "item" : "4933",
+        "count" : "2"
+      }, {
+        "item" : "16430",
+        "count" : "2"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765532,
+    "name" : "Full Market Value",
+    "dataTypeName" : "number",
+    "description" : "The hypothetical price that a property would bring if exposed for sale in the open market, in an arm's length transaction between a willing seller and a willing buyer, both of whom are knowledgeable concerning all the uses to which it is adapted and for which it is capable of being used.",
+    "fieldName" : "full_market_value",
+    "position" : 98,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802412,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "29441262745",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "2122343"
+      }, {
+        "item" : "200000",
+        "count" : "37023"
+      }, {
+        "item" : "100000",
+        "count" : "31899"
+      }, {
+        "item" : "250000",
+        "count" : "31354"
+      }, {
+        "item" : "150000",
+        "count" : "28178"
+      }, {
+        "item" : "500000",
+        "count" : "26420"
+      }, {
+        "item" : "125000",
+        "count" : "23730"
+      }, {
+        "item" : "300000",
+        "count" : "22137"
+      }, {
+        "item" : "50000",
+        "count" : "21390"
+      }, {
+        "item" : "160000",
+        "count" : "20814"
+      }, {
+        "item" : "120000",
+        "count" : "20413"
+      }, {
+        "item" : "1000",
+        "count" : "19547"
+      }, {
+        "item" : "400000",
+        "count" : "18592"
+      }, {
+        "item" : "140000",
+        "count" : "18584"
+      }, {
+        "item" : "175000",
+        "count" : "18257"
+      }, {
+        "item" : "80000",
+        "count" : "17904"
+      }, {
+        "item" : "180000",
+        "count" : "17388"
+      }, {
+        "item" : "2000",
+        "count" : "17143"
+      }, {
+        "item" : "130000",
+        "count" : "16301"
+      }, {
+        "item" : "5000",
+        "count" : "16139"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765533,
+    "name" : "Assessment Land",
+    "dataTypeName" : "number",
+    "description" : "The assessed value of only the land associated with the parcel.",
+    "fieldName" : "assessment_land",
+    "position" : 99,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802397,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "317360000",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "543227"
+      }, {
+        "item" : "300",
+        "count" : "300985"
+      }, {
+        "item" : "200",
+        "count" : "254122"
+      }, {
+        "item" : "1000",
+        "count" : "225567"
+      }, {
+        "item" : "400",
+        "count" : "177556"
+      }, {
+        "item" : "500",
+        "count" : "176340"
+      }, {
+        "item" : "2000",
+        "count" : "168354"
+      }, {
+        "item" : "10000",
+        "count" : "156277"
+      }, {
+        "item" : "100",
+        "count" : "148577"
+      }, {
+        "item" : "5000",
+        "count" : "144158"
+      }, {
+        "item" : "15000",
+        "count" : "139347"
+      }, {
+        "item" : "20000",
+        "count" : "132106"
+      }, {
+        "item" : "12000",
+        "count" : "122429"
+      }, {
+        "item" : "150",
+        "count" : "115691"
+      }, {
+        "item" : "25000",
+        "count" : "110537"
+      }, {
+        "item" : "3000",
+        "count" : "109388"
+      }, {
+        "item" : "8000",
+        "count" : "107628"
+      }, {
+        "item" : "600",
+        "count" : "106976"
+      }, {
+        "item" : "4000",
+        "count" : "105627"
+      }, {
+        "item" : "30000",
+        "count" : "103535"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765534,
+    "name" : "Assessment Total",
+    "dataTypeName" : "number",
+    "description" : "A figure in dollars, determined by an assessor, which reflects a property's worth in relation to other properties on an assessment roll and which; unless exempt; is used to compute a tax dollar obligation by multiplying it by a tax rate.",
+    "fieldName" : "assessment_total",
+    "position" : 100,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802378,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "1759500000",
+      "null" : "0",
+      "top" : [ {
+        "item" : "1000",
+        "count" : "86021"
+      }, {
+        "item" : "100",
+        "count" : "83524"
+      }, {
+        "item" : "2000",
+        "count" : "75919"
+      }, {
+        "item" : "500",
+        "count" : "71839"
+      }, {
+        "item" : "3000",
+        "count" : "65215"
+      }, {
+        "item" : "50000",
+        "count" : "64543"
+      }, {
+        "item" : "5000",
+        "count" : "61152"
+      }, {
+        "item" : "40000",
+        "count" : "59742"
+      }, {
+        "item" : "150000",
+        "count" : "59429"
+      }, {
+        "item" : "60000",
+        "count" : "59306"
+      }, {
+        "item" : "75000",
+        "count" : "58156"
+      }, {
+        "item" : "0",
+        "count" : "57643"
+      }, {
+        "item" : "125000",
+        "count" : "55762"
+      }, {
+        "item" : "45000",
+        "count" : "55304"
+      }, {
+        "item" : "120000",
+        "count" : "54523"
+      }, {
+        "item" : "80000",
+        "count" : "53975"
+      }, {
+        "item" : "100000",
+        "count" : "53177"
+      }, {
+        "item" : "65000",
+        "count" : "52875"
+      }, {
+        "item" : "90000",
+        "count" : "52872"
+      }, {
+        "item" : "10000",
+        "count" : "52773"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765535,
+    "name" : "County Taxable Value",
+    "dataTypeName" : "number",
+    "description" : "Total taxable assessment for county taxation purposes.",
+    "fieldName" : "county_taxable_value",
+    "position" : 101,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802442,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "812031772",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1121928"
+      }, {
+        "item" : "1000",
+        "count" : "72756"
+      }, {
+        "item" : "100",
+        "count" : "60398"
+      }, {
+        "item" : "2000",
+        "count" : "59990"
+      }, {
+        "item" : "500",
+        "count" : "59403"
+      }, {
+        "item" : "50000",
+        "count" : "57514"
+      }, {
+        "item" : "3000",
+        "count" : "55360"
+      }, {
+        "item" : "40000",
+        "count" : "53831"
+      }, {
+        "item" : "60000",
+        "count" : "53447"
+      }, {
+        "item" : "5000",
+        "count" : "52692"
+      }, {
+        "item" : "75000",
+        "count" : "52077"
+      }, {
+        "item" : "150000",
+        "count" : "51106"
+      }, {
+        "item" : "45000",
+        "count" : "50660"
+      }, {
+        "item" : "125000",
+        "count" : "48152"
+      }, {
+        "item" : "120000",
+        "count" : "47844"
+      }, {
+        "item" : "30000",
+        "count" : "47643"
+      }, {
+        "item" : "80000",
+        "count" : "47495"
+      }, {
+        "item" : "65000",
+        "count" : "47329"
+      }, {
+        "item" : "70000",
+        "count" : "46910"
+      }, {
+        "item" : "90000",
+        "count" : "46567"
+      } ],
+      "smallest" : "-100",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765536,
+    "name" : "Town Taxable Value",
+    "dataTypeName" : "number",
+    "description" : "Total taxable assessment for city/town taxation purposes.",
+    "fieldName" : "town_taxable_value",
+    "position" : 102,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802437,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "812031772",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1094485"
+      }, {
+        "item" : "1000",
+        "count" : "72737"
+      }, {
+        "item" : "100",
+        "count" : "60451"
+      }, {
+        "item" : "2000",
+        "count" : "59919"
+      }, {
+        "item" : "500",
+        "count" : "59412"
+      }, {
+        "item" : "50000",
+        "count" : "57811"
+      }, {
+        "item" : "3000",
+        "count" : "55586"
+      }, {
+        "item" : "40000",
+        "count" : "54123"
+      }, {
+        "item" : "60000",
+        "count" : "53653"
+      }, {
+        "item" : "5000",
+        "count" : "52763"
+      }, {
+        "item" : "75000",
+        "count" : "52193"
+      }, {
+        "item" : "150000",
+        "count" : "51319"
+      }, {
+        "item" : "45000",
+        "count" : "50717"
+      }, {
+        "item" : "125000",
+        "count" : "48551"
+      }, {
+        "item" : "120000",
+        "count" : "47814"
+      }, {
+        "item" : "65000",
+        "count" : "47704"
+      }, {
+        "item" : "80000",
+        "count" : "47689"
+      }, {
+        "item" : "70000",
+        "count" : "47183"
+      }, {
+        "item" : "30000",
+        "count" : "47150"
+      }, {
+        "item" : "90000",
+        "count" : "46773"
+      } ],
+      "smallest" : "-100",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 624765537,
+    "name" : "School Taxable",
+    "dataTypeName" : "number",
+    "description" : "Total taxable assessment for school taxation purposes.",
+    "fieldName" : "school_taxable",
+    "position" : 103,
+    "renderTypeName" : "number",
+    "tableColumnId" : 140802403,
+    "cachedContents" : {
+      "non_null" : "23608243",
+      "largest" : "812031772",
+      "null" : "0",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1046279"
+      }, {
+        "item" : "1000",
+        "count" : "72747"
+      }, {
+        "item" : "100",
+        "count" : "61509"
+      }, {
+        "item" : "2000",
+        "count" : "60113"
+      }, {
+        "item" : "50000",
+        "count" : "59724"
+      }, {
+        "item" : "500",
+        "count" : "58623"
+      }, {
+        "item" : "3000",
+        "count" : "56048"
+      }, {
+        "item" : "40000",
+        "count" : "55357"
+      }, {
+        "item" : "60000",
+        "count" : "55349"
+      }, {
+        "item" : "75000",
+        "count" : "54404"
+      }, {
+        "item" : "150000",
+        "count" : "53721"
+      }, {
+        "item" : "5000",
+        "count" : "53311"
+      }, {
+        "item" : "45000",
+        "count" : "52019"
+      }, {
+        "item" : "125000",
+        "count" : "51175"
+      }, {
+        "item" : "120000",
+        "count" : "50279"
+      }, {
+        "item" : "80000",
+        "count" : "50035"
+      }, {
+        "item" : "65000",
+        "count" : "49940"
+      }, {
+        "item" : "70000",
+        "count" : "49159"
+      }, {
+        "item" : "90000",
+        "count" : "48708"
+      }, {
+        "item" : "100000",
+        "count" : "48032"
+      } ],
+      "smallest" : "0",
+      "count" : "23608243",
+      "cardinality" : "23608243"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  } ],
+  "grants" : [ {
+    "inherited" : false,
+    "type" : "viewer",
+    "flags" : [ "public" ]
+  } ],
+  "metadata" : {
+    "rdfSubject" : "0",
+    "rdfClass" : "",
+    "jsonQuery" : {
+      "order" : [ {
+        "columnFieldName" : "roll_year",
+        "ascending" : false
+      }, {
+        "columnFieldName" : "municipality_code",
+        "ascending" : true
+      }, {
+        "columnFieldName" : "swis_code",
+        "ascending" : true
+      }, {
+        "columnFieldName" : "roll_section",
+        "ascending" : true
+      }, {
+        "columnFieldName" : "print_key_code",
+        "ascending" : true
+      } ]
+    },
+    "attachments" : [ {
+      "filename" : "NYSTF_PROPERTYASSESSMENTROLLS_Overview.pdf",
+      "assetId" : "4833b5c1-f1f8-4d5d-a7ee-3988f4658289",
+      "name" : "NYSTF_PROPERTYASSESSMENTROLLS_Overview.pdf"
+    }, {
+      "filename" : "NYSTF_PROPERTYASSESSMENTROLLS_DataDictionary.pdf",
+      "assetId" : "5b05a099-c9b2-463a-b9c2-06e65da22ec0",
+      "name" : "NYSTF_PROPERTYASSESSMENTROLLS_DataDictionary.pdf"
+    } ],
+    "custom_fields" : {
+      "Dataset Summary" : {
+        "Posting Frequency" : "Annually",
+        "Organization" : "Office of Real Property Tax and Services",
+        "Contact Information" : "Real.Property@tax.ny.gov",
+        "Time Period" : "Current",
+        "Coverage" : "Statewide",
+        "Granularity" : "Municipality",
+        "Dataset Owner" : "Department of Taxation and Finance"
+      },
+      "Local Data" : {
+        "County_Column" : "county_name",
+        "County Filter" : "Yes",
+        "Municipality_Column" : "municipality_name",
+        "Municipality Filter" : "Yes"
+      },
+      "Additional Resources" : {
+        "See Also " : "https://www.tax.ny.gov/pit/property/learn/index.htm",
+        "See Also" : "https://opendata.cityofnewyork.us/"
+      },
+      "Disclaimers" : {
+        "Limitations" : "Village and New York City Assessment Rolls are not included.  For More Information on New York City see the link under Additional Resources. "
+      },
+      "Dataset Information" : {
+        "Agency" : "Taxation and Finance, Department of"
+      }
+    },
+    "rowIdentifier" : 624765538,
+    "rowLabel" : "",
+    "availableDisplayTypes" : [ "table", "fatrow", "page" ]
+  },
+  "owner" : {
+    "id" : "xzik-pf59",
+    "displayName" : "NY Open Data",
+    "profileImageUrlLarge" : "/api/users/xzik-pf59/profile_images/LARGE",
+    "profileImageUrlMedium" : "/api/users/xzik-pf59/profile_images/THUMB",
+    "profileImageUrlSmall" : "/api/users/xzik-pf59/profile_images/TINY",
+    "screenName" : "NY Open Data",
+    "type" : "interactive",
+    "flags" : [ "acceptedEula", "mayBeStoriesCoOwner" ]
+  },
+  "query" : {
+    "orderBys" : [ {
+      "ascending" : false,
+      "expression" : {
+        "columnId" : 624765435,
+        "type" : "column"
+      }
+    }, {
+      "ascending" : true,
+      "expression" : {
+        "columnId" : 624765437,
+        "type" : "column"
+      }
+    }, {
+      "ascending" : true,
+      "expression" : {
+        "columnId" : 624765441,
+        "type" : "column"
+      }
+    }, {
+      "ascending" : true,
+      "expression" : {
+        "columnId" : 624765443,
+        "type" : "column"
+      }
+    }, {
+      "ascending" : true,
+      "expression" : {
+        "columnId" : 624765446,
+        "type" : "column"
+      }
+    } ]
+  },
+  "rights" : [ "read" ],
+  "tableAuthor" : {
+    "id" : "xzik-pf59",
+    "displayName" : "NY Open Data",
+    "profileImageUrlLarge" : "/api/users/xzik-pf59/profile_images/LARGE",
+    "profileImageUrlMedium" : "/api/users/xzik-pf59/profile_images/THUMB",
+    "profileImageUrlSmall" : "/api/users/xzik-pf59/profile_images/TINY",
+    "screenName" : "NY Open Data",
+    "type" : "interactive",
+    "flags" : [ "acceptedEula", "mayBeStoriesCoOwner" ]
+  },
+  "tags" : [ "roll data", "assessment roll", "municipal", "t&f property tax and school tax relief", "parcels", "real property" ],
+  "flags" : [ "default", "ownerMayBeContacted", "restorable", "restorePossibleForType" ]
+}

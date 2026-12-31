@@ -1,0 +1,2098 @@
+{
+  "id" : "myfc-nh6n",
+  "name" : "EBRP Tax Roll",
+  "assetType" : "dataset",
+  "attribution" : "East Baton Rouge Parish Assessor's Office",
+  "attributionLink" : "http://ebrpa.org/",
+  "averageRating" : 0,
+  "category" : "Housing and Development",
+  "createdAt" : 1450735060,
+  "description" : "This dataset is a full listing of tax parcels in East Baton Rouge Parish including the cities of Baton Rouge, Baker, Central and Zachary.  The records contained herein include information about taxpayers, homestead exemptions, adjudications, property details, and many other topics.  The Assessor's Office provides this information for public use in an effort to better serve the taxpayers and property owners of East Baton Rouge Parish, Louisiana.",
+  "diciBackend" : false,
+  "displayType" : "table",
+  "downloadCount" : 19448,
+  "hideFromCatalog" : false,
+  "hideFromDataJson" : false,
+  "licenseId" : "PUBLIC_DOMAIN",
+  "locked" : false,
+  "newBackend" : true,
+  "numberOfComments" : 0,
+  "oid" : 38408983,
+  "provenance" : "official",
+  "publicationAppendEnabled" : false,
+  "publicationDate" : 1650389430,
+  "publicationGroup" : 6262606,
+  "publicationStage" : "published",
+  "rowsUpdatedAt" : 1768925848,
+  "rowsUpdatedBy" : "pq4s-xsqh",
+  "tableId" : 18676058,
+  "totalTimesRated" : 0,
+  "viewCount" : 64213,
+  "viewLastModified" : 1768925533,
+  "viewType" : "tabular",
+  "approvals" : [ {
+    "reviewedAt" : 1521171522,
+    "reviewedAutomatically" : true,
+    "state" : "approved",
+    "submissionId" : 4632660,
+    "submissionObject" : "public_audience_request",
+    "submissionOutcome" : "change_audience",
+    "submittedAt" : 1521171522,
+    "targetAudience" : "public",
+    "workflowId" : 2038,
+    "submissionDetails" : {
+      "permissionType" : "READ"
+    },
+    "submissionOutcomeApplication" : {
+      "failureCount" : 0,
+      "status" : "success"
+    },
+    "submitter" : {
+      "id" : "mjn2-v86v",
+      "displayName" : "Open Data BR"
+    }
+  } ],
+  "clientContext" : {
+    "clientContextVariables" : [ ],
+    "inheritedVariables" : { }
+  },
+  "columns" : [ {
+    "id" : 559184868,
+    "name" : "TAX YEAR",
+    "dataTypeName" : "number",
+    "description" : "Indicates the year of the Tax Roll",
+    "fieldName" : "tax_year",
+    "position" : 1,
+    "renderTypeName" : "number",
+    "tableColumnId" : 33437313,
+    "width" : 64,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "2025",
+      "null" : "0",
+      "top" : [ {
+        "item" : "2025",
+        "count" : "375635"
+      }, {
+        "item" : "2024",
+        "count" : "373713"
+      }, {
+        "item" : "2022",
+        "count" : "372877"
+      }, {
+        "item" : "2023",
+        "count" : "370144"
+      }, {
+        "item" : "2021",
+        "count" : "369632"
+      }, {
+        "item" : "2020",
+        "count" : "367257"
+      }, {
+        "item" : "2019",
+        "count" : "364655"
+      }, {
+        "item" : "2018",
+        "count" : "361539"
+      }, {
+        "item" : "2017",
+        "count" : "357562"
+      }, {
+        "item" : "2016",
+        "count" : "354161"
+      }, {
+        "item" : "2015",
+        "count" : "352093"
+      } ],
+      "smallest" : "2015",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184869,
+    "name" : "PROPERTY NUMBER",
+    "dataTypeName" : "number",
+    "description" : "The unique property number assigned to each tax parcel. Also referred to as the Assessment Number.",
+    "fieldName" : "assessment_no_new",
+    "position" : 2,
+    "renderTypeName" : "number",
+    "tableColumnId" : 62204900,
+    "width" : 121,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "5286827340",
+      "null" : "0",
+      "top" : [ {
+        "item" : "2565374",
+        "count" : "64"
+      }, {
+        "item" : "30825764",
+        "count" : "56"
+      }, {
+        "item" : "1253042",
+        "count" : "53"
+      }, {
+        "item" : "30843956",
+        "count" : "47"
+      }, {
+        "item" : "1537547",
+        "count" : "46"
+      }, {
+        "item" : "2221780",
+        "count" : "46"
+      }, {
+        "item" : "1537520",
+        "count" : "46"
+      }, {
+        "item" : "1537539",
+        "count" : "46"
+      }, {
+        "item" : "497134",
+        "count" : "46"
+      }, {
+        "item" : "2565048",
+        "count" : "46"
+      }, {
+        "item" : "1537504",
+        "count" : "46"
+      }, {
+        "item" : "2092956",
+        "count" : "45"
+      }, {
+        "item" : "1574655",
+        "count" : "45"
+      }, {
+        "item" : "1872923",
+        "count" : "45"
+      }, {
+        "item" : "2454920",
+        "count" : "44"
+      }, {
+        "item" : "3159930",
+        "count" : "44"
+      }, {
+        "item" : "3068188",
+        "count" : "43"
+      }, {
+        "item" : "115630",
+        "count" : "42"
+      }, {
+        "item" : "2398389",
+        "count" : "42"
+      }, {
+        "item" : "30822665",
+        "count" : "42"
+      } ],
+      "smallest" : "19",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "right"
+    }
+  }, {
+    "id" : 559184870,
+    "name" : "LEGACY PROPERTY NUMBER",
+    "dataTypeName" : "text",
+    "description" : "The unique property number assigned to each tax parcel for the tax rolls prior to 2017.",
+    "fieldName" : "assessment_no",
+    "position" : 3,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437315,
+    "width" : 173,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "528-6827-3-4-0",
+      "null" : "0",
+      "top" : [ {
+        "item" : "025-6537-4",
+        "count" : "64"
+      }, {
+        "item" : "308-2576-4",
+        "count" : "56"
+      }, {
+        "item" : "012-5304-2",
+        "count" : "53"
+      }, {
+        "item" : "308-4395-6",
+        "count" : "47"
+      }, {
+        "item" : "025-6504-8",
+        "count" : "46"
+      }, {
+        "item" : "015-3750-4",
+        "count" : "46"
+      }, {
+        "item" : "015-3754-7",
+        "count" : "46"
+      }, {
+        "item" : "015-3752-0",
+        "count" : "46"
+      }, {
+        "item" : "015-3753-9",
+        "count" : "46"
+      }, {
+        "item" : "022-2178-0",
+        "count" : "46"
+      }, {
+        "item" : "004-9713-4",
+        "count" : "46"
+      }, {
+        "item" : "018-7292-3",
+        "count" : "45"
+      }, {
+        "item" : "020-9295-6",
+        "count" : "45"
+      }, {
+        "item" : "015-7465-5",
+        "count" : "45"
+      }, {
+        "item" : "024-5492-0",
+        "count" : "44"
+      }, {
+        "item" : "031-5993-0",
+        "count" : "44"
+      }, {
+        "item" : "030-6818-8",
+        "count" : "43"
+      }, {
+        "item" : "002-1151-6",
+        "count" : "42"
+      }, {
+        "item" : "009-9464-2",
+        "count" : "42"
+      }, {
+        "item" : "023-9838-9",
+        "count" : "42"
+      } ],
+      "smallest" : "000-0001-9",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "displayStyle" : "plain",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184871,
+    "name" : "ASSESSMENT TYPE",
+    "dataTypeName" : "text",
+    "description" : "The type of assessment used to determine taxes including personal property, real property, or public service.  Personal property includes machinery and equipment, fixtures, furniture, and other items that are movable in nature and utilized in a business.  Real property includes land and all buildings, structures, improvement to the land, and mobile homes.  Public service are government and other tax-exempted properties.",
+    "fieldName" : "assessment_type",
+    "position" : 4,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437317,
+    "width" : 118,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "REAL PROPERTY",
+      "null" : "0",
+      "top" : [ {
+        "item" : "REAL PROPERTY",
+        "count" : "4009927"
+      }, {
+        "item" : "PUBLIC SERVICE",
+        "count" : "9341"
+      } ],
+      "smallest" : "PUBLIC SERVICE",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184872,
+    "name" : "ASSESSMENT STATUS",
+    "dataTypeName" : "text",
+    "description" : "Taxing status of the parcel including actual, adjudicated, exempt or restoration abatement (RS).  Actual property is real estate that can be taxed and all tax payments are up to date.  Property with unpaid taxes is adjudicated to the Parish of East Baton Rouge in accordance with the laws of the State of Louisiana.  Public service type property is exempted from taxation. Restoration abatement property is exempt from any new building renovations, but taxes are still owed for the original value.",
+    "fieldName" : "assessment_status",
+    "position" : 5,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437318,
+    "width" : 130,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "RS",
+      "null" : "0",
+      "top" : [ {
+        "item" : "ACTUAL",
+        "count" : "3790499"
+      }, {
+        "item" : "EXEMPT",
+        "count" : "144876"
+      }, {
+        "item" : "ADJUDICATED",
+        "count" : "83082"
+      }, {
+        "item" : "RS",
+        "count" : "759"
+      }, {
+        "item" : "IE",
+        "count" : "52"
+      } ],
+      "smallest" : "ACTUAL",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184873,
+    "name" : "TAXPAYER NAME",
+    "dataTypeName" : "text",
+    "description" : "Name of the taxpayer",
+    "fieldName" : "taxpayer_name",
+    "position" : 6,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437325,
+    "width" : 256,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "ZZ PROPERTY MANAGEMENT, LLC",
+      "null" : "0",
+      "top" : [ {
+        "item" : "EXXON MOBIL CORPORATION",
+        "count" : "14468"
+      }, {
+        "item" : "CITY OF BATON ROUGE & PARISH OF EAST BATON ROUGE",
+        "count" : "10170"
+      }, {
+        "item" : "PARISH OF EAST BATON ROUGE",
+        "count" : "8891"
+      }, {
+        "item" : "DOTD & STATE OF LA",
+        "count" : "5190"
+      }, {
+        "item" : "RECREATION & PARK COMMISSION FOR EAST BATON ROUGE",
+        "count" : "4342"
+      }, {
+        "item" : "LEWIS, GARRY L",
+        "count" : "3942"
+      }, {
+        "item" : "EAST BATON ROUGE PARISH SCHOOL BOARD",
+        "count" : "3603"
+      }, {
+        "item" : "DSLD HOMES, LLC",
+        "count" : "3588"
+      }, {
+        "item" : "STATE OF LA & DEPT OF HWYS",
+        "count" : "2580"
+      }, {
+        "item" : "FORD, CAREY L",
+        "count" : "2362"
+      }, {
+        "item" : "STATE OF LA",
+        "count" : "2348"
+      }, {
+        "item" : "MELROSE EAST ONE, LLC",
+        "count" : "2304"
+      }, {
+        "item" : "CITY HOLDINGS, LLC",
+        "count" : "2183"
+      }, {
+        "item" : "HOUSING AUTHORITY OF THE PARISH OF EAST BATON ROUG",
+        "count" : "1923"
+      }, {
+        "item" : "2100 COLLEGE DRIVE PARTNERSHIP",
+        "count" : "1904"
+      }, {
+        "item" : "CITY-PARISH - CITY OF BATON ROUGE &",
+        "count" : "1899"
+      }, {
+        "item" : "SENIOR RESIDENCES AT CENTRAL, LP",
+        "count" : "1872"
+      }, {
+        "item" : "TOWNHOMES OF SHERWOOD FOREST, LP",
+        "count" : "1796"
+      }, {
+        "item" : "PRUDENT ACQUISITIONS, LLC",
+        "count" : "1740"
+      }, {
+        "item" : "BR1 HOLDINGS, LLC",
+        "count" : "1719"
+      } ],
+      "smallest" : "0104 PROPERTIES, LLC",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184874,
+    "name" : "TAXPAYER ADDRESS",
+    "dataTypeName" : "text",
+    "description" : "Mailing address of the taxpayer",
+    "fieldName" : "taxpayer_addr_1",
+    "position" : 7,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437327,
+    "width" : 280,
+    "cachedContents" : {
+      "non_null" : "3650757",
+      "largest" : "ZACHARY, LA, 70791",
+      "null" : "368511",
+      "top" : [ {
+        "item" : "NULL",
+        "count" : "358245"
+      }, {
+        "item" : "222 ST LOUIS ST",
+        "count" : "18828"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "15628"
+      }, {
+        "item" : "ATTN : PROPERTY TAX DIVISION",
+        "count" : "12576"
+      }, {
+        "item" : "222 ST. LOUIS ST.",
+        "count" : "4276"
+      }, {
+        "item" : "PO BOX 1342",
+        "count" : "3773"
+      }, {
+        "item" : "2332 EASTGATE DR # D",
+        "count" : "3707"
+      }, {
+        "item" : "1201 CAPITOL ACCESS RD",
+        "count" : "2993"
+      }, {
+        "item" : "1020 POMPEY DR",
+        "count" : "2984"
+      }, {
+        "item" : "1050 S FOSTER DR",
+        "count" : "2656"
+      }, {
+        "item" : "PO BOX 53",
+        "count" : "2410"
+      }, {
+        "item" : "1201 CAPITOL ACCESS DR",
+        "count" : "2368"
+      }, {
+        "item" : "C/O LEWIS COMPANIES",
+        "count" : "2267"
+      }, {
+        "item" : "ATTN: ADAM KURZ",
+        "count" : "2198"
+      }, {
+        "item" : "BMO 16 PO BOX 1414",
+        "count" : "2162"
+      }, {
+        "item" : "3880 FLORIDA BLVD",
+        "count" : "2006"
+      }, {
+        "item" : "C/O PATRICIAN MANAGEMENT",
+        "count" : "1922"
+      }, {
+        "item" : "4968 UNDERWOOD AVE",
+        "count" : "1919"
+      }, {
+        "item" : "8381 ATHENS AVE",
+        "count" : "1911"
+      }, {
+        "item" : "1110 N ARDENWOOD DR",
+        "count" : "1792"
+      } ],
+      "smallest" : ".",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184875,
+    "name" : "TAXPAYER SUBADDRESS",
+    "dataTypeName" : "text",
+    "description" : "Mailing subaddress of the taxpayer",
+    "fieldName" : "taxpayer_addr_2",
+    "position" : 8,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437328,
+    "width" : 190,
+    "cachedContents" : {
+      "non_null" : "1210230",
+      "largest" : "ZWOLLE, LA 71486",
+      "null" : "2809038",
+      "top" : [ {
+        "item" : "BATON ROUGE, LA 70810",
+        "count" : "36151"
+      }, {
+        "item" : "BATON ROUGE, LA 70817",
+        "count" : "29869"
+      }, {
+        "item" : "BATON ROUGE, LA 70816",
+        "count" : "25433"
+      }, {
+        "item" : "BATON ROUGE, LA 70808",
+        "count" : "25166"
+      }, {
+        "item" : "ZACHARY, LA 70791",
+        "count" : "25103"
+      }, {
+        "item" : "BATON ROUGE, LA 70809",
+        "count" : "20800"
+      }, {
+        "item" : "BATON ROUGE, LA 70806",
+        "count" : "20201"
+      }, {
+        "item" : "BATON ROUGE, LA 70815",
+        "count" : "19281"
+      }, {
+        "item" : "BATON ROUGE, LA 70802",
+        "count" : "15857"
+      }, {
+        "item" : "BAKER, LA 70714",
+        "count" : "13967"
+      }, {
+        "item" : "BATON ROUGE, LA 70805",
+        "count" : "13039"
+      }, {
+        "item" : "GREENWELL SPRINGS, LA 70739",
+        "count" : "11771"
+      }, {
+        "item" : "PO BOX 64106",
+        "count" : "11523"
+      }, {
+        "item" : "BATON ROUGE, LA 70814",
+        "count" : "9763"
+      }, {
+        "item" : "BATON ROUGE, LA 70807",
+        "count" : "9578"
+      }, {
+        "item" : "BATON ROUGE, LA 70811",
+        "count" : "9553"
+      }, {
+        "item" : "BATON ROUGE, LA 70818",
+        "count" : "8560"
+      }, {
+        "item" : "BATON ROUGE, LA 70820",
+        "count" : "7377"
+      }, {
+        "item" : "BATON ROUGE, LA 70812",
+        "count" : "6524"
+      }, {
+        "item" : "222 ST LOUIS ST",
+        "count" : "5554"
+      } ],
+      "smallest" : ".",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184876,
+    "name" : "TAXPAYER CITY STATE ZIP",
+    "dataTypeName" : "text",
+    "description" : "Mailing city, state and ZIP code of the taxpayer",
+    "fieldName" : "taxpayer_addr_3",
+    "position" : 9,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437329,
+    "width" : 186,
+    "cachedContents" : {
+      "non_null" : "3654426",
+      "largest" : "ZWOLLE LA 71486-3840",
+      "null" : "364842",
+      "top" : [ {
+        "item" : "BATON ROUGE LA 70810-0000",
+        "count" : "152173"
+      }, {
+        "item" : "BATON ROUGE LA 70817-0000",
+        "count" : "124830"
+      }, {
+        "item" : "BATON ROUGE LA 70816-0000",
+        "count" : "113751"
+      }, {
+        "item" : "BATON ROUGE LA 70808-0000",
+        "count" : "112576"
+      }, {
+        "item" : "ZACHARY LA 70791-0000",
+        "count" : "104093"
+      }, {
+        "item" : "BATON ROUGE LA 70809-0000",
+        "count" : "94378"
+      }, {
+        "item" : "BATON ROUGE LA 70806-0000",
+        "count" : "89193"
+      }, {
+        "item" : "BATON ROUGE LA 70815-0000",
+        "count" : "86938"
+      }, {
+        "item" : "BATON ROUGE LA 70802-0000",
+        "count" : "75790"
+      }, {
+        "item" : "BATON ROUGE, LA 70810",
+        "count" : "71425"
+      }, {
+        "item" : "BATON ROUGE LA 70805-0000",
+        "count" : "63012"
+      }, {
+        "item" : "BAKER LA 70714-0000",
+        "count" : "63000"
+      }, {
+        "item" : "BATON ROUGE LA  70810",
+        "count" : "62760"
+      }, {
+        "item" : "BATON ROUGE, LA 70817",
+        "count" : "59706"
+      }, {
+        "item" : "GREENWELL SPRINGS LA 70739-0000",
+        "count" : "53054"
+      }, {
+        "item" : "BATON ROUGE LA  70817",
+        "count" : "52197"
+      }, {
+        "item" : "BATON ROUGE LA 70810",
+        "count" : "51724"
+      }, {
+        "item" : "BATON ROUGE, LA 70816",
+        "count" : "51229"
+      }, {
+        "item" : "BATON ROUGE LA  70816",
+        "count" : "50003"
+      }, {
+        "item" : "BATON ROUGE LA  70808",
+        "count" : "49834"
+      } ],
+      "smallest" : "09803",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184877,
+    "name" : "WARD",
+    "dataTypeName" : "text",
+    "description" : "Ward number of the tax parcel",
+    "fieldName" : "ward_no",
+    "position" : 10,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437334,
+    "width" : 50,
+    "cachedContents" : {
+      "non_null" : "3269922",
+      "largest" : "4-0",
+      "null" : "749346",
+      "top" : [ {
+        "item" : "3-0",
+        "count" : "709385"
+      }, {
+        "item" : "1-3",
+        "count" : "493988"
+      }, {
+        "item" : "1",
+        "count" : "362561"
+      }, {
+        "item" : "1-4",
+        "count" : "297130"
+      }, {
+        "item" : "1-2",
+        "count" : "280857"
+      }, {
+        "item" : "3",
+        "count" : "237706"
+      }, {
+        "item" : "3-1",
+        "count" : "174462"
+      }, {
+        "item" : "2-1",
+        "count" : "164641"
+      }, {
+        "item" : "1-1",
+        "count" : "125957"
+      }, {
+        "item" : "2-3",
+        "count" : "111095"
+      }, {
+        "item" : "2",
+        "count" : "105179"
+      }, {
+        "item" : "1-5",
+        "count" : "79517"
+      }, {
+        "item" : "2-2",
+        "count" : "72041"
+      }, {
+        "item" : "2-5",
+        "count" : "40100"
+      }, {
+        "item" : "3-2",
+        "count" : "8721"
+      }, {
+        "item" : "4-0",
+        "count" : "2870"
+      }, {
+        "item" : "1-0",
+        "count" : "2270"
+      }, {
+        "item" : "4",
+        "count" : "808"
+      }, {
+        "item" : "2-0",
+        "count" : "437"
+      }, {
+        "item" : "2-4",
+        "count" : "195"
+      } ],
+      "smallest" : "1",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184878,
+    "name" : "SUBDIVISION NAME",
+    "dataTypeName" : "text",
+    "description" : "Name of the subdivision in which the tax parcel is located",
+    "fieldName" : "subdivision_name",
+    "position" : 11,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437335,
+    "width" : 292,
+    "cachedContents" : {
+      "non_null" : "2870376",
+      "largest" : "ZION CITY NORTH",
+      "null" : "1148892",
+      "top" : [ {
+        "item" : "SOUTH BATON ROUGE",
+        "count" : "34472"
+      }, {
+        "item" : "SHENANDOAH ESTATES",
+        "count" : "32444"
+      }, {
+        "item" : "SHERWOOD FOREST",
+        "count" : "27603"
+      }, {
+        "item" : "ISTROUMA",
+        "count" : "22209"
+      }, {
+        "item" : "PARK FOREST",
+        "count" : "21157"
+      }, {
+        "item" : "GREENVILLE EXTENSION",
+        "count" : "17753"
+      }, {
+        "item" : "FORTUNE",
+        "count" : "17251"
+      }, {
+        "item" : "CAPITAL HEIGHTS",
+        "count" : "15018"
+      }, {
+        "item" : "BANK",
+        "count" : "14674"
+      }, {
+        "item" : "NORTH BATON ROUGE",
+        "count" : "14520"
+      }, {
+        "item" : "UNIVERSITY PLACE",
+        "count" : "14278"
+      }, {
+        "item" : "MONTICELLO",
+        "count" : "14125"
+      }, {
+        "item" : "VILLA DEL REY",
+        "count" : "12904"
+      }, {
+        "item" : "SPRINGLAKE AT BLUEBONNET HIGHL",
+        "count" : "12424"
+      }, {
+        "item" : "EDEN PARK",
+        "count" : "12093"
+      }, {
+        "item" : "OLD JEFFERSON",
+        "count" : "11456"
+      }, {
+        "item" : "EAST FAIRFIELDS",
+        "count" : "10998"
+      }, {
+        "item" : "SOUTHDOWNS",
+        "count" : "10811"
+      }, {
+        "item" : "KENILWORTH",
+        "count" : "10710"
+      }, {
+        "item" : "TARA",
+        "count" : "10167"
+      } ],
+      "smallest" : "*.013 ACRES",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184879,
+    "name" : "BLOCK/SQUARE NO",
+    "dataTypeName" : "text",
+    "description" : "Block or square number in which the tax parcel is located",
+    "fieldName" : "block_no",
+    "position" : 12,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437336,
+    "width" : 90,
+    "cachedContents" : {
+      "non_null" : "602009",
+      "largest" : "Z",
+      "null" : "3417259",
+      "top" : [ {
+        "item" : "2",
+        "count" : "44211"
+      }, {
+        "item" : "1",
+        "count" : "39314"
+      }, {
+        "item" : "3",
+        "count" : "33623"
+      }, {
+        "item" : "4",
+        "count" : "25926"
+      }, {
+        "item" : "5",
+        "count" : "20537"
+      }, {
+        "item" : "WD 2",
+        "count" : "18386"
+      }, {
+        "item" : "7",
+        "count" : "18043"
+      }, {
+        "item" : "6",
+        "count" : "17944"
+      }, {
+        "item" : "8",
+        "count" : "16471"
+      }, {
+        "item" : "9",
+        "count" : "14955"
+      }, {
+        "item" : "10",
+        "count" : "14537"
+      }, {
+        "item" : "11",
+        "count" : "13927"
+      }, {
+        "item" : "12",
+        "count" : "13335"
+      }, {
+        "item" : "16",
+        "count" : "12994"
+      }, {
+        "item" : "15",
+        "count" : "12022"
+      }, {
+        "item" : "13",
+        "count" : "11690"
+      }, {
+        "item" : "WD 3",
+        "count" : "11497"
+      }, {
+        "item" : "14",
+        "count" : "11237"
+      }, {
+        "item" : "17",
+        "count" : "10247"
+      }, {
+        "item" : "18",
+        "count" : "9862"
+      } ],
+      "smallest" : "0",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184880,
+    "name" : "LOT NO",
+    "dataTypeName" : "text",
+    "description" : "Lot number of the tax parcel",
+    "fieldName" : "lot_no",
+    "position" : 13,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437337,
+    "width" : 116,
+    "cachedContents" : {
+      "non_null" : "2848740",
+      "largest" : "ZZZ",
+      "null" : "1170528",
+      "top" : [ {
+        "item" : "1",
+        "count" : "40223"
+      }, {
+        "item" : "3",
+        "count" : "39603"
+      }, {
+        "item" : "4",
+        "count" : "39247"
+      }, {
+        "item" : "2",
+        "count" : "38655"
+      }, {
+        "item" : "5",
+        "count" : "38123"
+      }, {
+        "item" : "6",
+        "count" : "37152"
+      }, {
+        "item" : "7",
+        "count" : "36022"
+      }, {
+        "item" : "8",
+        "count" : "35516"
+      }, {
+        "item" : "9",
+        "count" : "33740"
+      }, {
+        "item" : "10",
+        "count" : "33291"
+      }, {
+        "item" : "SEC",
+        "count" : "32931"
+      }, {
+        "item" : "11",
+        "count" : "32175"
+      }, {
+        "item" : "12",
+        "count" : "30302"
+      }, {
+        "item" : "13",
+        "count" : "28919"
+      }, {
+        "item" : "14",
+        "count" : "28655"
+      }, {
+        "item" : "15",
+        "count" : "26945"
+      }, {
+        "item" : "16",
+        "count" : "26513"
+      }, {
+        "item" : "17",
+        "count" : "24604"
+      }, {
+        "item" : "18",
+        "count" : "24328"
+      }, {
+        "item" : "19",
+        "count" : "23352"
+      } ],
+      "smallest" : "0",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184881,
+    "name" : "PHYSICAL ADDRESS",
+    "dataTypeName" : "text",
+    "description" : "The physical or situs address of the tax parcel",
+    "fieldName" : "parcel_address",
+    "position" : 14,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437339,
+    "width" : 268,
+    "cachedContents" : {
+      "non_null" : "2916738",
+      "largest" : "ZEB CHANEY RD",
+      "null" : "1102530",
+      "top" : [ {
+        "item" : "N/A",
+        "count" : "41729"
+      }, {
+        "item" : "3535 S SHERWOOD FOREST BLVD",
+        "count" : "760"
+      }, {
+        "item" : "3535 S. SHERWOOD FOREST BLVD.",
+        "count" : "564"
+      }, {
+        "item" : "8335 SUMMA AVE.",
+        "count" : "392"
+      }, {
+        "item" : "2834 S SHERWOOD FOREST BLVD",
+        "count" : "280"
+      }, {
+        "item" : "2834 S. SHERWOOD FOREST BLVD.",
+        "count" : "208"
+      }, {
+        "item" : "10988 N. HARRELL'S FERRY RD.",
+        "count" : "208"
+      }, {
+        "item" : "460 FLORIDA BLVD.",
+        "count" : "192"
+      }, {
+        "item" : "11021 PLANK RD.",
+        "count" : "162"
+      }, {
+        "item" : "14635 S HARRELLS FERRY RD",
+        "count" : "160"
+      }, {
+        "item" : "13541 TIGER BEND RD.",
+        "count" : "140"
+      }, {
+        "item" : "222 ST. LOUIS ST.",
+        "count" : "139"
+      }, {
+        "item" : "6746 GOYA AVE.",
+        "count" : "126"
+      }, {
+        "item" : "1726 ORETHA CASTLE HALEY",
+        "count" : "124"
+      }, {
+        "item" : "1120 SHERRON AVE.",
+        "count" : "122"
+      }, {
+        "item" : "14635 S. HARRELL'S FERRY RD.",
+        "count" : "120"
+      }, {
+        "item" : "12326 LAKE SHERWOOD AVE. SOUTH",
+        "count" : "120"
+      }, {
+        "item" : "17137 WAX ROAD",
+        "count" : "116"
+      }, {
+        "item" : "155 MARILYN DR.",
+        "count" : "114"
+      }, {
+        "item" : "5546 FORD ST.",
+        "count" : "112"
+      } ],
+      "smallest" : "\\",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184882,
+    "name" : "STRUCTURE USE",
+    "dataTypeName" : "text",
+    "description" : "Type of use of the structure including commercial, residential or not determined",
+    "fieldName" : "structure_use",
+    "position" : 15,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437340,
+    "width" : 112,
+    "cachedContents" : {
+      "non_null" : "3269695",
+      "largest" : "RESIDENTIAL",
+      "null" : "749573",
+      "top" : [ {
+        "item" : "RESIDENTIAL",
+        "count" : "2586881"
+      }, {
+        "item" : "NOT DETERMINED",
+        "count" : "429099"
+      }, {
+        "item" : "COMMERCIAL",
+        "count" : "184185"
+      }, {
+        "item" : "EXEMPT",
+        "count" : "63620"
+      }, {
+        "item" : "PUBLIC SERVICE",
+        "count" : "5853"
+      }, {
+        "item" : "PERSONAL PROPERTY",
+        "count" : "57"
+      } ],
+      "smallest" : "COMMERCIAL",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184883,
+    "name" : "UNIT TYPE",
+    "dataTypeName" : "text",
+    "description" : "The type of unit on the tax parcel which may include a structure, lot, or acreage",
+    "fieldName" : "unit_type",
+    "position" : 16,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437356,
+    "width" : 90,
+    "cachedContents" : {
+      "non_null" : "4017973",
+      "largest" : "LOT",
+      "null" : "1295",
+      "top" : [ {
+        "item" : "ACREAGE",
+        "count" : "1830828"
+      }, {
+        "item" : "IMPROVEMENT",
+        "count" : "1778568"
+      }, {
+        "item" : "LOT",
+        "count" : "408577"
+      } ],
+      "smallest" : "ACREAGE",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184884,
+    "name" : "NO UNITS",
+    "dataTypeName" : "number",
+    "description" : "Total number of structures attached to the tax parcel",
+    "fieldName" : "units",
+    "position" : 17,
+    "renderTypeName" : "number",
+    "tableColumnId" : 33437355,
+    "width" : 59,
+    "cachedContents" : {
+      "non_null" : "4017973",
+      "largest" : "37400",
+      "null" : "1295",
+      "top" : [ {
+        "item" : "1",
+        "count" : "3523406"
+      }, {
+        "item" : "2",
+        "count" : "357525"
+      }, {
+        "item" : "0",
+        "count" : "43041"
+      }, {
+        "item" : "3",
+        "count" : "27841"
+      }, {
+        "item" : "4",
+        "count" : "12500"
+      }, {
+        "item" : "5",
+        "count" : "9388"
+      }, {
+        "item" : "6",
+        "count" : "5397"
+      }, {
+        "item" : "7",
+        "count" : "3741"
+      }, {
+        "item" : "10",
+        "count" : "3214"
+      }, {
+        "item" : "8",
+        "count" : "2665"
+      }, {
+        "item" : "9",
+        "count" : "2256"
+      }, {
+        "item" : "11",
+        "count" : "1755"
+      }, {
+        "item" : "13",
+        "count" : "1377"
+      }, {
+        "item" : "15",
+        "count" : "1331"
+      }, {
+        "item" : "12",
+        "count" : "1267"
+      }, {
+        "item" : "14",
+        "count" : "1169"
+      }, {
+        "item" : "20",
+        "count" : "981"
+      }, {
+        "item" : "16",
+        "count" : "955"
+      }, {
+        "item" : "18",
+        "count" : "701"
+      }, {
+        "item" : "17",
+        "count" : "630"
+      } ],
+      "smallest" : "0",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184885,
+    "name" : "VACANT",
+    "dataTypeName" : "text",
+    "description" : "Tax parcel with no structure attached",
+    "fieldName" : "vacant_lot_yn",
+    "position" : 18,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437341,
+    "width" : 56,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "YES",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NO",
+        "count" : "3887363"
+      }, {
+        "item" : "YES",
+        "count" : "131905"
+      } ],
+      "smallest" : "NO",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184886,
+    "name" : "TRANSFER TYPE",
+    "dataTypeName" : "text",
+    "description" : "The transaction type of the last conveyance",
+    "fieldName" : "instrument_type",
+    "position" : 19,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437348,
+    "width" : 160,
+    "cachedContents" : {
+      "non_null" : "3066860",
+      "largest" : "X-T/S",
+      "null" : "952408",
+      "top" : [ {
+        "item" : "C/S",
+        "count" : "1225814"
+      }, {
+        "item" : "Cash Sale",
+        "count" : "465114"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "257911"
+      }, {
+        "item" : "T/R",
+        "count" : "154327"
+      }, {
+        "item" : "DONATION",
+        "count" : "117585"
+      }, {
+        "item" : "J/P",
+        "count" : "96919"
+      }, {
+        "item" : "TRANSFER",
+        "count" : "81020"
+      }, {
+        "item" : "..",
+        "count" : "78713"
+      }, {
+        "item" : "S/M",
+        "count" : "54633"
+      }, {
+        "item" : "ADJUDICATION",
+        "count" : "39621"
+      }, {
+        "item" : "Sale with Mortgage",
+        "count" : "36610"
+      }, {
+        "item" : "TAX REDEMPTION",
+        "count" : "31839"
+      }, {
+        "item" : "CORRECTION",
+        "count" : "30436"
+      }, {
+        "item" : "C/S OVC",
+        "count" : "27731"
+      }, {
+        "item" : "Judgement of Possession",
+        "count" : "27373"
+      }, {
+        "item" : "S/A",
+        "count" : "22768"
+      }, {
+        "item" : "COMMSETT",
+        "count" : "16404"
+      }, {
+        "item" : "Sale with Assumption",
+        "count" : "16098"
+      }, {
+        "item" : "TAX SALE",
+        "count" : "15333"
+      }, {
+        "item" : "EXCHANGE",
+        "count" : "15063"
+      } ],
+      "smallest" : ".",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184887,
+    "name" : "TRANSFER DATE",
+    "dataTypeName" : "calendar_date",
+    "description" : "Date of last conveyance",
+    "fieldName" : "transfer_date",
+    "position" : 20,
+    "renderTypeName" : "calendar_date",
+    "tableColumnId" : 33437342,
+    "width" : 117,
+    "cachedContents" : {
+      "non_null" : "3234273",
+      "largest" : "8201-01-21T00:00:00.000",
+      "null" : "784995",
+      "top" : [ {
+        "item" : "1999-05-05T00:00:00.000",
+        "count" : "258130"
+      }, {
+        "item" : "1900-01-01T00:00:00.000",
+        "count" : "22671"
+      }, {
+        "item" : "2017-10-25T00:00:00.000",
+        "count" : "9607"
+      }, {
+        "item" : "1977-01-01T00:00:00.000",
+        "count" : "8691"
+      }, {
+        "item" : "1976-01-01T00:00:00.000",
+        "count" : "6807"
+      }, {
+        "item" : "1975-01-01T00:00:00.000",
+        "count" : "5704"
+      }, {
+        "item" : "1973-01-01T00:00:00.000",
+        "count" : "4738"
+      }, {
+        "item" : "1971-01-01T00:00:00.000",
+        "count" : "4611"
+      }, {
+        "item" : "1972-01-01T00:00:00.000",
+        "count" : "4508"
+      }, {
+        "item" : "1974-01-01T00:00:00.000",
+        "count" : "4501"
+      }, {
+        "item" : "2018-10-16T00:00:00.000",
+        "count" : "4423"
+      }, {
+        "item" : "2019-10-09T00:00:00.000",
+        "count" : "3893"
+      }, {
+        "item" : "1969-01-01T00:00:00.000",
+        "count" : "3421"
+      }, {
+        "item" : "2016-11-16T00:00:00.000",
+        "count" : "3352"
+      }, {
+        "item" : "1970-01-01T00:00:00.000",
+        "count" : "3233"
+      }, {
+        "item" : "1968-01-01T00:00:00.000",
+        "count" : "3074"
+      }, {
+        "item" : "2012-10-03T00:00:00.000",
+        "count" : "2974"
+      }, {
+        "item" : "1967-01-01T00:00:00.000",
+        "count" : "2774"
+      }, {
+        "item" : "2017-03-20T00:00:00.000",
+        "count" : "2739"
+      }, {
+        "item" : "2006-11-02T00:00:00.000",
+        "count" : "2614"
+      } ],
+      "smallest" : "1800-01-01T00:00:00.000",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "view" : "date",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184890,
+    "name" : "DEED NO",
+    "dataTypeName" : "text",
+    "description" : "The conveyance instrument number or deed number associated with the last transaction of the parcel.",
+    "fieldName" : "conv_instrument_no",
+    "position" : 23,
+    "renderTypeName" : "text",
+    "tableColumnId" : 61789214,
+    "width" : 100,
+    "cachedContents" : {
+      "non_null" : "3186747",
+      "largest" : "YR OF 20",
+      "null" : "832521",
+      "top" : [ {
+        "item" : "0",
+        "count" : "300778"
+      }, {
+        "item" : "880-1284",
+        "count" : "9059"
+      }, {
+        "item" : "758-1291",
+        "count" : "4029"
+      }, {
+        "item" : "734-1298",
+        "count" : "3794"
+      }, {
+        "item" : "873-1277",
+        "count" : "2949"
+      }, {
+        "item" : "171-1305",
+        "count" : "1817"
+      }, {
+        "item" : "579-1280",
+        "count" : "1686"
+      }, {
+        "item" : "871-1244",
+        "count" : "1531"
+      }, {
+        "item" : "336-1023",
+        "count" : "1414"
+      }, {
+        "item" : "519-1189",
+        "count" : "1398"
+      }, {
+        "item" : "781-1284",
+        "count" : "1373"
+      }, {
+        "item" : "434-1237",
+        "count" : "1306"
+      }, {
+        "item" : "370-1300",
+        "count" : "1123"
+      }, {
+        "item" : "12440871",
+        "count" : "1034"
+      }, {
+        "item" : "310-1191",
+        "count" : "1022"
+      }, {
+        "item" : "354-1188",
+        "count" : "972"
+      }, {
+        "item" : "998-1156",
+        "count" : "860"
+      }, {
+        "item" : "627-1276",
+        "count" : "856"
+      }, {
+        "item" : "387-1289",
+        "count" : "832"
+      }, {
+        "item" : "1",
+        "count" : "795"
+      } ],
+      "smallest" : ".",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "displayStyle" : "plain",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184891,
+    "name" : "LEGAL DESCRIPTION",
+    "dataTypeName" : "text",
+    "description" : "Full description of the tax parcel which serves as the legal record",
+    "fieldName" : "legal_description",
+    "position" : 24,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437350,
+    "width" : 304,
+    "cachedContents" : {
+      "non_null" : "3943977",
+      "largest" : "ZOAR SUBSTATION SITE ADDITION. TRACT B-2 CONT. 4.19 ACRES RESUB. OF A 4.65 ACRE TRACT & TRACT B OF THE D.W. DEARING PROPERTY LOCATED IN SEC. 54, T5S, R2E. 1965-68. RESUB. 1983.",
+      "null" : "75291",
+      "top" : [ {
+        "item" : "1ST FILING.",
+        "count" : "10259"
+      }, {
+        "item" : "2ND FILING.",
+        "count" : "6587"
+      }, {
+        "item" : "3RD FILING.",
+        "count" : "3180"
+      }, {
+        "item" : "RESUB. 2008.",
+        "count" : "2459"
+      }, {
+        "item" : "4TH FILING.",
+        "count" : "1950"
+      }, {
+        "item" : "1ST FILING",
+        "count" : "1749"
+      }, {
+        "item" : "RESUB. 2005.",
+        "count" : "1554"
+      }, {
+        "item" : "2ND FILING",
+        "count" : "1551"
+      }, {
+        "item" : "5TH FILING.",
+        "count" : "1425"
+      }, {
+        "item" : "RESUB. 2007.",
+        "count" : "1377"
+      }, {
+        "item" : "RESUB. 2006.",
+        "count" : "1096"
+      }, {
+        "item" : "RESUB. 1979.",
+        "count" : "996"
+      }, {
+        "item" : "1ST FILING. RESUB. 1985.",
+        "count" : "976"
+      }, {
+        "item" : "6TH FILING.",
+        "count" : "926"
+      }, {
+        "item" : "RESUB. 1984.",
+        "count" : "901"
+      }, {
+        "item" : "2ND FILING. RESUB. 1984.",
+        "count" : "869"
+      }, {
+        "item" : "8TH FILING.",
+        "count" : "850"
+      }, {
+        "item" : "Ward 4-0",
+        "count" : "845"
+      }, {
+        "item" : "SEC. 2",
+        "count" : "840"
+      }, {
+        "item" : "RESUB. 2004.",
+        "count" : "832"
+      } ],
+      "smallest" : ".",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184892,
+    "name" : "RESTORATION TAX ABATEMENT",
+    "dataTypeName" : "text",
+    "description" : "Determination whether the tax parcel has a property tax reduction for the renovation of existing structures from a qualifying historic or economic development district",
+    "fieldName" : "restora_tax_abatements",
+    "position" : 25,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437321,
+    "width" : 193,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "YES",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NO",
+        "count" : "4018958"
+      }, {
+        "item" : "YES",
+        "count" : "310"
+      } ],
+      "smallest" : "NO",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184893,
+    "name" : "HOMESTEAD EXEMPTION",
+    "dataTypeName" : "text",
+    "description" : "Determination whether the tax parcel qualifies to receive a homestead exemption",
+    "fieldName" : "homestead_exempt_type",
+    "position" : 26,
+    "renderTypeName" : "text",
+    "tableColumnId" : 33437319,
+    "width" : 152,
+    "cachedContents" : {
+      "non_null" : "4019268",
+      "largest" : "YES",
+      "null" : "0",
+      "top" : [ {
+        "item" : "YES",
+        "count" : "2207390"
+      }, {
+        "item" : "NO",
+        "count" : "1811878"
+      } ],
+      "smallest" : "NO",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184894,
+    "name" : "FAIR MARKET VALUE",
+    "dataTypeName" : "number",
+    "description" : "The price at which the property would change hands between a willing buyer and a willing seller",
+    "fieldName" : "fair_market_val",
+    "position" : 27,
+    "renderTypeName" : "number",
+    "tableColumnId" : 33437351,
+    "width" : 121,
+    "cachedContents" : {
+      "non_null" : "4017973",
+      "largest" : "1077239500.00",
+      "null" : "1295",
+      "top" : [ {
+        "item" : "20000.00",
+        "count" : "176106"
+      }, {
+        "item" : "10000.00",
+        "count" : "140372"
+      }, {
+        "item" : "15000.00",
+        "count" : "116537"
+      }, {
+        "item" : "5000.00",
+        "count" : "77915"
+      }, {
+        "item" : "1000.00",
+        "count" : "72552"
+      }, {
+        "item" : "12000.00",
+        "count" : "68351"
+      }, {
+        "item" : "50000.00",
+        "count" : "67391"
+      }, {
+        "item" : "25000.00",
+        "count" : "65178"
+      }, {
+        "item" : "2000.00",
+        "count" : "64473"
+      }, {
+        "item" : "30000.00",
+        "count" : "60747"
+      }, {
+        "item" : "8000.00",
+        "count" : "45644"
+      }, {
+        "item" : "1100",
+        "count" : "42145"
+      }, {
+        "item" : "3000.00",
+        "count" : "38944"
+      }, {
+        "item" : "2200",
+        "count" : "38689"
+      }, {
+        "item" : "35000.00",
+        "count" : "37558"
+      }, {
+        "item" : "5500.00",
+        "count" : "36071"
+      }, {
+        "item" : "45000.00",
+        "count" : "35644"
+      }, {
+        "item" : "40000.00",
+        "count" : "34395"
+      }, {
+        "item" : "11000.00",
+        "count" : "34190"
+      }, {
+        "item" : "2500.00",
+        "count" : "33920"
+      } ],
+      "smallest" : "-6500",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "currency",
+      "humane" : "false",
+      "currencyStyle" : "USD",
+      "precision" : "0",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184895,
+    "name" : "TOTAL ASSESSED VALUE",
+    "dataTypeName" : "number",
+    "description" : "A percentage of the fair market value determined by the use of the property (commercial or residential)",
+    "fieldName" : "total_value",
+    "position" : 28,
+    "renderTypeName" : "number",
+    "tableColumnId" : 33437352,
+    "width" : 149,
+    "cachedContents" : {
+      "non_null" : "4017973",
+      "largest" : "107723950",
+      "null" : "1295",
+      "top" : [ {
+        "item" : "2000",
+        "count" : "176206"
+      }, {
+        "item" : "1000",
+        "count" : "140378"
+      }, {
+        "item" : "1500",
+        "count" : "116824"
+      }, {
+        "item" : "500",
+        "count" : "78232"
+      }, {
+        "item" : "100",
+        "count" : "72741"
+      }, {
+        "item" : "1200",
+        "count" : "68393"
+      }, {
+        "item" : "5000",
+        "count" : "67329"
+      }, {
+        "item" : "2500",
+        "count" : "65236"
+      }, {
+        "item" : "200",
+        "count" : "64537"
+      }, {
+        "item" : "3000",
+        "count" : "60405"
+      }, {
+        "item" : "800",
+        "count" : "45641"
+      }, {
+        "item" : "110",
+        "count" : "42172"
+      }, {
+        "item" : "300",
+        "count" : "39061"
+      }, {
+        "item" : "220",
+        "count" : "38685"
+      }, {
+        "item" : "3500",
+        "count" : "37656"
+      }, {
+        "item" : "550",
+        "count" : "36172"
+      }, {
+        "item" : "4500",
+        "count" : "36076"
+      }, {
+        "item" : "4000",
+        "count" : "34221"
+      }, {
+        "item" : "1100",
+        "count" : "34172"
+      }, {
+        "item" : "250",
+        "count" : "34006"
+      } ],
+      "smallest" : "-650",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "currency",
+      "humane" : "false",
+      "precision" : "0",
+      "currency" : "USD",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184896,
+    "name" : "HOMESTEAD EXEMPTION VALUE",
+    "dataTypeName" : "number",
+    "description" : "A homeowner is entitled to one homestead exemption which is a maximum of $7,500 of the assessed value",
+    "fieldName" : "homestead_exemption",
+    "position" : 29,
+    "renderTypeName" : "number",
+    "tableColumnId" : 33437353,
+    "width" : 189,
+    "cachedContents" : {
+      "non_null" : "4017973",
+      "largest" : "2306000",
+      "null" : "1295",
+      "top" : [ {
+        "item" : "0",
+        "count" : "2679523"
+      }, {
+        "item" : "7500",
+        "count" : "871355"
+      }, {
+        "item" : "200",
+        "count" : "18100"
+      }, {
+        "item" : "100",
+        "count" : "13876"
+      }, {
+        "item" : "300",
+        "count" : "12725"
+      }, {
+        "item" : "1000",
+        "count" : "12259"
+      }, {
+        "item" : "500",
+        "count" : "11239"
+      }, {
+        "item" : "800",
+        "count" : "10391"
+      }, {
+        "item" : "250",
+        "count" : "10015"
+      }, {
+        "item" : "400",
+        "count" : "8613"
+      }, {
+        "item" : "600",
+        "count" : "7855"
+      }, {
+        "item" : "1500",
+        "count" : "7294"
+      }, {
+        "item" : "220",
+        "count" : "7266"
+      }, {
+        "item" : "150",
+        "count" : "6798"
+      }, {
+        "item" : "1200",
+        "count" : "6720"
+      }, {
+        "item" : "2000",
+        "count" : "6424"
+      }, {
+        "item" : "550",
+        "count" : "6394"
+      }, {
+        "item" : "110",
+        "count" : "5614"
+      }, {
+        "item" : "350",
+        "count" : "4491"
+      }, {
+        "item" : "700",
+        "count" : "4051"
+      } ],
+      "smallest" : "-26000",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "currency",
+      "humane" : "false",
+      "precision" : "0",
+      "currency" : "USD",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184897,
+    "name" : "TAXABLE PARISH",
+    "dataTypeName" : "number",
+    "description" : "The taxable amount for determining Parish taxes derived from the sum of land/acreage value and any improvement value minus any applicable homestead exemption",
+    "fieldName" : "taxpayer_val",
+    "position" : 30,
+    "renderTypeName" : "number",
+    "tableColumnId" : 33437354,
+    "width" : 112,
+    "cachedContents" : {
+      "non_null" : "4017973",
+      "largest" : "107723950",
+      "null" : "1295",
+      "top" : [ {
+        "item" : "0",
+        "count" : "528914"
+      }, {
+        "item" : "2000",
+        "count" : "164205"
+      }, {
+        "item" : "1000",
+        "count" : "123232"
+      }, {
+        "item" : "1500",
+        "count" : "106479"
+      }, {
+        "item" : "500",
+        "count" : "67531"
+      }, {
+        "item" : "5000",
+        "count" : "65935"
+      }, {
+        "item" : "2500",
+        "count" : "62907"
+      }, {
+        "item" : "1200",
+        "count" : "59755"
+      }, {
+        "item" : "3000",
+        "count" : "57479"
+      }, {
+        "item" : "100",
+        "count" : "51821"
+      }, {
+        "item" : "200",
+        "count" : "46020"
+      }, {
+        "item" : "3500",
+        "count" : "38343"
+      }, {
+        "item" : "4500",
+        "count" : "37160"
+      }, {
+        "item" : "110",
+        "count" : "36518"
+      }, {
+        "item" : "800",
+        "count" : "35365"
+      }, {
+        "item" : "4000",
+        "count" : "33991"
+      }, {
+        "item" : "550",
+        "count" : "31673"
+      }, {
+        "item" : "1100",
+        "count" : "31665"
+      }, {
+        "item" : "220",
+        "count" : "31154"
+      }, {
+        "item" : "300",
+        "count" : "27288"
+      } ],
+      "smallest" : "0",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : {
+      "precisionStyle" : "currency",
+      "humane" : "false",
+      "precision" : "0",
+      "currency" : "USD",
+      "align" : "left"
+    }
+  }, {
+    "id" : 559184898,
+    "name" : "TAX FREEZE",
+    "dataTypeName" : "text",
+    "description" : "Indicates if a tax freeze is applied to this record",
+    "fieldName" : "tax_freeze",
+    "position" : 31,
+    "renderTypeName" : "text",
+    "tableColumnId" : 141862493,
+    "cachedContents" : {
+      "non_null" : "1862001",
+      "largest" : "OVER 65",
+      "null" : "2157267",
+      "top" : [ {
+        "item" : "NONE",
+        "count" : "1692328"
+      }, {
+        "item" : "OVER 65",
+        "count" : "162367"
+      }, {
+        "item" : "DISABLED VET",
+        "count" : "4635"
+      }, {
+        "item" : "DISABLED",
+        "count" : "2662"
+      }, {
+        "item" : "OTHER",
+        "count" : "9"
+      } ],
+      "smallest" : "DISABLED",
+      "count" : "4019268",
+      "cardinality" : "4019268"
+    },
+    "format" : { }
+  } ],
+  "grants" : [ {
+    "inherited" : false,
+    "type" : "viewer",
+    "flags" : [ "public" ]
+  } ],
+  "license" : {
+    "name" : "Public Domain"
+  },
+  "metadata" : {
+    "jsonQuery" : {
+      "order" : [ {
+        "columnFieldName" : "tax_year",
+        "ascending" : false
+      } ]
+    },
+    "custom_fields" : {
+      "Dataset Information" : {
+        "Source Department" : "EBR Assessor's Office",
+        "Update Frequency" : "Annually"
+      }
+    },
+    "rowLabel" : "Assessment Number",
+    "availableDisplayTypes" : [ "table", "fatrow", "page" ]
+  },
+  "owner" : {
+    "id" : "mjn2-v86v",
+    "displayName" : "Open Data BR",
+    "profileImageUrlLarge" : "/api/users/mjn2-v86v/profile_images/LARGE",
+    "profileImageUrlMedium" : "/api/users/mjn2-v86v/profile_images/THUMB",
+    "profileImageUrlSmall" : "/api/users/mjn2-v86v/profile_images/TINY",
+    "screenName" : "Open Data BR",
+    "type" : "interactive",
+    "flags" : [ "acceptedEula" ]
+  },
+  "query" : {
+    "orderBys" : [ {
+      "ascending" : false,
+      "expression" : {
+        "columnId" : 559184868,
+        "type" : "column"
+      }
+    } ]
+  },
+  "rights" : [ "read" ],
+  "tableAuthor" : {
+    "id" : "mjn2-v86v",
+    "displayName" : "Open Data BR",
+    "profileImageUrlLarge" : "/api/users/mjn2-v86v/profile_images/LARGE",
+    "profileImageUrlMedium" : "/api/users/mjn2-v86v/profile_images/THUMB",
+    "profileImageUrlSmall" : "/api/users/mjn2-v86v/profile_images/TINY",
+    "screenName" : "Open Data BR",
+    "type" : "interactive",
+    "flags" : [ "acceptedEula" ]
+  },
+  "tags" : [ "tax", "parcel", "tax roll", "assessment", "property", "ebrp" ],
+  "flags" : [ "default", "ownerMayBeContacted", "restorable", "restorePossibleForType" ]
+}
