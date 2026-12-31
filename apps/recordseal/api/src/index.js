@@ -27,6 +27,7 @@ import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
 import { handleCatalog } from "./routes/catalog.js";
 import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST, readBalance } from "./keys.js";
 import { checkLicences, createLicenceStore } from "./licence.js";
+import { checkTrialRateLimit, TrialRateLimiter } from "./rate-limit.js";
 import { JWKS_PATH, RECEIPT_KID_DEFAULT, publishedJwks, signingKeyFromEnv } from "./signing.js";
 import {
   createCheckoutSession,
@@ -159,7 +160,23 @@ async function handleTrialKey(request, env) {
   if (!env?.RECORDSEAL_KEYS) {
     return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
   }
-  const { key, record } = await mintTrialKey({ useCase: useCase ?? null });
+  const now = typeof env?.RECORDSEAL_TRIAL_NOW === "function" ? env.RECORDSEAL_TRIAL_NOW() : new Date();
+  const quota = await checkTrialRateLimit(request, env, { now });
+  if (!quota.ok) {
+    return error(
+      429,
+      "rate_limited",
+      quota.message,
+      {
+        scope: quota.scope,
+        limit: quota.limit,
+        retry_after_seconds: quota.retry_after_seconds,
+        retry_at: quota.retry_at,
+      },
+      { "retry-after": String(quota.retry_after_seconds) },
+    );
+  }
+  const { key, record } = await mintTrialKey({ useCase: useCase ?? null, now });
   await createKeyStore(env.RECORDSEAL_KEYS).put(record);
   return json(201, {
     api_key: key,
@@ -423,7 +440,7 @@ async function handleQueryEntity(request, env) {
   return json(200, response);
 }
 
-export { KeyStore };
+export { KeyStore, TrialRateLimiter };
 
 export async function handle(request, env) {
   const url = new URL(request.url);

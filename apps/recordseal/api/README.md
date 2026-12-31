@@ -56,7 +56,23 @@ curl -s http://127.0.0.1:8787/v1/keys/trial \
 "credits_granted": 50, "created_at": "…", "trial": true }`. The key is shown once;
 the store keeps only its SHA-256. `email` and `use_case` are optional (`email` is
 validated when present and is not stored). **No card and no Stripe configuration are
-needed for a trial key.** There is no rate limit or per-email limit in this build.
+needed for a trial key.**
+
+Trial-key creation is rate limited per client IP and per network per UTC day:
+3 keys per IP and 3 keys per network by default. A network is the IPv4 `/24` or the
+IPv6 `/64` containing the client address, taken from `CF-Connecting-IP` (or the first
+address in `X-Forwarded-For` for local development). Both limits are configurable
+through the Worker environment:
+
+- `RECORDSEAL_TRIAL_KEYS_PER_IP_PER_DAY` (default `3`)
+- `RECORDSEAL_TRIAL_KEYS_PER_NETWORK_PER_DAY` (default `3`)
+
+Once either limit is exceeded the endpoint returns `429` with `error.code =
+"rate_limited"`, `error.scope` (`ip` or `network`), `error.limit`,
+`error.retry_after_seconds`, `error.retry_at` (the next UTC midnight), and a
+`Retry-After` header in seconds. Counters live in the `RECORDSEAL_TRIAL_LIMITS`
+Durable Object binding so the check and increment are atomic; a refused request does
+not mint or store a key. There is still no per-email limit.
 
 ### `GET /v1/credits/balance`
 
@@ -158,7 +174,8 @@ validator in [src/schema.js](src/schema.js) — tests run every response through
 
 Errors are JSON `{ "error": { "code", "message" } }`: `400` bad request, `401` missing
 or invalid key (with `WWW-Authenticate: Bearer`), `402` `insufficient_credits`, `404`,
-`405`, `502` when Stripe refuses a checkout session, `503` when the receipt signing key,
+`405`, `429` `rate_limited` (trial issuance with `Retry-After` and `retry_after_seconds`),
+`502` when Stripe refuses a checkout session, `503` when the receipt signing key,
 key-store binding, Stripe key, webhook secret or licence binding is not configured, or
 `licence_check_failed` when a contributing source has no approved licence row (the error
 names the blockers and `review_reopened`). A failed request does not spend a credit. On
@@ -249,7 +266,7 @@ npm install
 printf 'RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8=%s\n' \
   "$(openssl genpkey -algorithm ED25519 -outform DER | base64 -w0)" > .dev.vars
 npx wrangler dev            # http://127.0.0.1:8787
-npm test                    # 40 tests, Node's test runner, no network
+npm test                    # 49 tests, Node's test runner, no network
 npm run smoke               # against a running dev server; verifies receipt against JWKS
 ```
 
