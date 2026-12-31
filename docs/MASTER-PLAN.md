@@ -6,9 +6,9 @@ pre-redeploy build; NVIDIA Inception push in progress.
 
 This document is the canonical plan for RecordSeal. It carries the five sections
 (a)-(e) requested by gb's 31 December 2026 brief, the confirmed decisions of the day,
-and the four blueprint corrections. When the RecordSeal_Master_Project_Blueprint_v2
-PDF arrives, its remaining sections will be folded in cleanly with those four
-corrections already applied.
+and the four blueprint corrections. The RecordSeal_Master_Project_Blueprint_v2 PDF
+was received on 31 December 2026; its remaining sections are folded in below with
+those four corrections applied.
 
 ---
 
@@ -283,10 +283,7 @@ and do not delay it.
    webhook are tested offline only. Enable after rate limiting and abuse controls.
 6. **MCP Registry listing.** `server.json` is prepared at 0.1.2 and held for review;
    npm publication is already live at 0.1.2.
-7. **Blueprint v2 PDF.** Received 31 December 2026 and folded in above (competitive
-   landscape, economics targets, NVIDIA targets, beachhead GTM, 30-day checklist) with
-   the four corrections applied.
-8. **Loop blockers behind the Inception path (not RecordSeal product):** #190 merge
+7. **Loop blockers behind the Inception path (not RecordSeal product):** #190 merge
    push refusal, #194 holiday cooldown re-arm, #189/#191 router wiring; account-2 and
    account-3 are 402 out of balance; the holiday route is the only lane route. These
    are queued behind the Inception path and do not delay it.
@@ -298,8 +295,6 @@ and do not delay it.
 - Run the Colab T4 cuDF benchmark and return the results archive.
 - Approve licence rows for the staged US sources (and any paid coverage purchase).
 - Confirm when to enable live Stripe billing and the MCP Registry listing.
-- Send the RecordSeal_Master_Project_Blueprint_v2 PDF if its remaining sections should
-  be folded in.
 
 ### Confirmed decisions (31 December 2026)
 
