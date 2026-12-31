@@ -1,0 +1,814 @@
+From ab01c282eaa3aa316ddedcfb80077579e8edff86 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Wed, 30 Dec 2026 21:07:11 +0000
+Subject: [PATCH] #189: wire NVIDIA chat models as the capped 1-2 lane overflow
+ fallback
+
+Add z-ai/glm-5.3-flash, nvidia/nemotron-3-ultra-550b-a55b and qwen/qwen4-35b-a3b
+via https://integrate.api.nvidia.com/v1 (RC_NVIDIA_DEVELOPER) as a capped
+1-2 lane overflow behind the RunComputer holiday and ahead of account-3:
+one lane per model, shared nvidia-overflow cap of two. The lane order is
+holiday -> account-2 -> nvidia-glm -> nvidia-nemotron -> nvidia-qwen -> account-3.
+
+- model-router.mjs: NVIDIA allowlist/refusal (moonshotai/kimi-k3.1-pro is
+  excluded and refused at routing and overlay time), capGroup accounting in
+  atRouteCapacity, and 429 cooldown honoring Retry-After when present else
+  10m doubling to a 6h cap (NVIDIA returns no Retry-After).
+- lane-start.mjs: strip RC_NVIDIA_DEVELOPER from the spawned lane env; only
+  with-secret injects the one route key.
+- configs: three NVIDIA accounts (capGroup nvidia-overflow, maxConcurrent 1),
+  capGroups.nvidia-overflow.maxConcurrent 2, lane order and cached
+  preferences updated.
+- verification: bin/check-nvidia-overflow.mjs is the offline route-decision
+  test; bin/nvidia-overflow-smoke.mjs probes the three models live with
+  with-secret and asserts kimi is absent. Stale model-router tests updated to
+  the holiday + NVIDIA lane order.
+
+AREA: bin/lib/model-router.mjs, docs/state/model-router.json, docs/state/model-routing-config.json, bin/lane-start.mjs, bin/check-nvidia-overflow.mjs, bin/nvidia-overflow-smoke.mjs, bin/lib/model-router.test.mjs, bin/model-router-pool.test.mjs, bin/lane-start.test.mjs
+---
+ bin/check-nvidia-overflow.mjs        | 174 +++++++++++++++++++++++++++
+ bin/lane-start.mjs                   |   2 +-
+ bin/lane-start.test.mjs              |  12 +-
+ bin/lib/model-router.mjs             |  80 ++++++++++--
+ bin/lib/model-router.test.mjs        |  56 +++++----
+ bin/model-router-pool.test.mjs       |  41 +++----
+ bin/nvidia-overflow-smoke.mjs        |  58 +++++++++
+ docs/state/model-router.json         |  55 ++++++++-
+ docs/state/model-routing-config.json |  26 +++-
+ 9 files changed, 435 insertions(+), 69 deletions(-)
+ create mode 100755 bin/check-nvidia-overflow.mjs
+ create mode 100755 bin/nvidia-overflow-smoke.mjs
+
+diff --git a/bin/check-nvidia-overflow.mjs b/bin/check-nvidia-overflow.mjs
+new file mode 100755
+index 000000000..685cb91fe
+--- /dev/null
++++ b/bin/check-nvidia-overflow.mjs
+@@ -0,0 +1,174 @@
++#!/usr/bin/env node
++/**
++ * Guard for row #189 — the NVIDIA chat models are a capped 1-2 lane overflow fallback.
++ *
++ *   node bin/check-nvidia-overflow.mjs
++ *
++ * Every NVIDIA account is `https://integrate.api.nvidia.com/v1` with the vault key alias
++ * `RC_NVIDIA_DEVELOPER`; the three allowed chat models are z-ai/glm-5.3-flash,
++ * nvidia/nemotron-3-ultra-550b-a55b and qwen/qwen4-35b-a3b. They sit behind
++ * `deepseek-v4.1-flash-1214-holiday` and ahead of account-3, capped at 1 lane per model and
++ * 2 lanes across the pool. `moonshotai/kimi-k3.1-pro` is excluded (it timed out on 2026-12-30).
++ *
++ * This is the route-decision test: it drives `chooseRoute()` with the live config and cached lane
++ * preferences, so the order, cap, exclusion and 429 cooldown/backoff are asserted on the real config.
++ *
++ * Exit 0 pass · 1 a condition failed · 2 an input is unreadable.
++ */
++import { mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import {
++  atRouteCapacity, chooseRoute, cooling, defaultState, markAccountCooldown, nvidiaRefusal,
++  NVIDIA_BASE_URL, NVIDIA_EXCLUDED_MODELS, NVIDIA_KEY_ENV, NVIDIA_OVERFLOW_MODELS, writeRouteOverlay,
++} from "./lib/model-router.mjs";
++import { loadRoutingPreferences } from "./lib/model-routing-config.mjs";
++
++const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
++const problems = [];
++const check = (ok, message) => { if (!ok) problems.push(message); };
++const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
++
++let config;
++let prefs;
++let laneStart;
++try {
++  config = JSON.parse(read("docs/state/model-router.json"));
++  prefs = loadRoutingPreferences(join(ROOT, "docs/state/model-routing-config.json"));
++  laneStart = read("bin/lane-start.mjs");
++} catch (e) {
++  console.error(`check-nvidia-overflow: input unreadable — ${e.message}`);
++  process.exit(2);
++}
++
++const ACCOUNTS = [
++  ["nvidia-glm", "z-ai/glm-5.3-flash"],
++  ["nvidia-nemotron", "nvidia/nemotron-3-ultra-550b-a55b"],
++  ["nvidia-qwen", "qwen/qwen4-35b-a3b"],
++];
++const NOW = Date.parse("2026-12-31T00:00:00.000Z");
++const lanePrefs = prefs?.lane ?? [];
++const laneOrder = config.roles?.lane ?? [];
++
++// Config: three NVIDIA accounts on the approved endpoint/key alias, 1 lane per model, pool cap 2.
++check(Array.isArray(NVIDIA_OVERFLOW_MODELS) && NVIDIA_OVERFLOW_MODELS.length === 3, "NVIDIA_OVERFLOW_MODELS must name the three allowed chat models");
++check(NVIDIA_BASE_URL === "https://integrate.api.nvidia.com/v1", "NVIDIA base URL drifted");
++check(NVIDIA_KEY_ENV === "RC_NVIDIA_DEVELOPER", "NVIDIA key alias drifted");
++check(NVIDIA_EXCLUDED_MODELS.includes("moonshotai/kimi-k3.1-pro"), "moonshotai/kimi-k3.1-pro must be in NVIDIA_EXCLUDED_MODELS");
++for (const [account, model] of ACCOUNTS) {
++  const a = config.accounts?.[account];
++  check(Boolean(a), `model-router.json lacks NVIDIA account ${account}`);
++  if (!a) continue;
++  check(a.provider === "nvidia", `${account}: provider must be nvidia`);
++  check(a.keyEnv === "RC_NVIDIA_DEVELOPER", `${account}: keyEnv must be RC_NVIDIA_DEVELOPER`);
++  check(a.baseURL === "https://integrate.api.nvidia.com/v1", `${account}: baseURL must be https://integrate.api.nvidia.com/v1`);
++  check(a.model === model, `${account}: model must be ${model} (got ${a.model})`);
++  check(a.capGroup === "nvidia-overflow", `${account}: capGroup must be nvidia-overflow`);
++  check(Number(a.maxConcurrent) === 1, `${account}: maxConcurrent must be 1`);
++  check(atRouteCapacity(account, config, { [account]: 1 }) === true, `${account}: one active lane must fill the model cap`);
++}
++check(Number(config.capGroups?.["nvidia-overflow"]?.maxConcurrent) === 2, "capGroups.nvidia-overflow.maxConcurrent must be 2");
++check(
++  atRouteCapacity("nvidia-qwen", config, { "nvidia-glm": 1, "nvidia-nemotron": 1 }) === true,
++  "the NVIDIA pool cap of 2 must block the third NVIDIA route even when qwen itself has 0 lanes",
++);
++check(
++  atRouteCapacity("nvidia-qwen", config, { "nvidia-glm": 1 }) === false,
++  "the NVIDIA pool must admit a second lane when only one model is active",
++);
++
++// Exclusion: kimi is never configured and is refused at routing and overlay time.
++const kimi = "moonshotai/kimi-k3.1-pro";
++const configuredModels = [
++  ...Object.values(config.accounts ?? {}).map((a) => a?.model),
++  ...lanePrefs.map((p) => p?.model),
++];
++check(!configuredModels.includes(kimi), "moonshotai/kimi-k3.1-pro appears as a configured model or lane preference");
++check(Boolean(nvidiaRefusal("nvidia", kimi)), "nvidiaRefusal must refuse moonshotai/kimi-k3.1-pro");
++for (const model of NVIDIA_OVERFLOW_MODELS) check(nvidiaRefusal("nvidia", model) === null, `nvidiaRefusal must allow ${model}`);
++check(nvidiaRefusal("opengateway", kimi) === null, "the NVIDIA ban must be NVIDIA-only");
++{
++  const dir = mkdtempSync(join(ROOT, ".tmp-nv-overflow-"));
++  try {
++    let threw = false;
++    try { writeRouteOverlay({ free: false, provider: "nvidia", baseURL: NVIDIA_BASE_URL, model: kimi, keyEnv: NVIDIA_KEY_ENV }, dir); } catch { threw = true; }
++    check(threw, "writeRouteOverlay must refuse moonshotai/kimi-k3.1-pro");
++    const yaml = readFileSync(writeRouteOverlay({ free: false, provider: "nvidia", baseURL: NVIDIA_BASE_URL, model: "z-ai/glm-5.3-flash", keyEnv: NVIDIA_KEY_ENV }, dir), "utf8");
++    check(/apiKeyEnv: RC_NVIDIA_DEVELOPER/.test(yaml), "the NVIDIA overlay must use RC_NVIDIA_DEVELOPER");
++    check(/baseURL: "https:\/\/integrate\.api\.nvidia\.com\/v1"/.test(yaml), "the NVIDIA overlay must use the NVIDIA base URL");
++    check(/model: "z-ai\/glm-5\.3-flash"/.test(yaml), "the NVIDIA overlay must name the chosen model");
++    check(/retryPolicy:/.test(yaml) && /RATE_LIMIT/.test(yaml), "the NVIDIA overlay must retry a lane-level 429/rate-limit");
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++}
++
++// Order: behind the holiday and ahead of account-3 (account-1 never a lane route).
++const at = (list, name) => list.indexOf(name);
++check(at(laneOrder, "runcomputer-holiday") >= 0, "config roles.lane must keep runcomputer-holiday");
++check(at(laneOrder, "runcomputer-holiday") < at(laneOrder, "nvidia-glm"), "NVIDIA must sit behind runcomputer-holiday in config roles.lane");
++check(at(laneOrder, "nvidia-qwen") < at(laneOrder, "account-3"), "NVIDIA must sit ahead of account-3 in config roles.lane");
++check(!laneOrder.includes("account-1"), "account-1 must never be a lane route");
++const prefAccount = (p) => p.account ?? null;
++check(lanePrefs.some((p) => prefAccount(p) === "runcomputer-holiday"), "lane preferences must keep runcomputer-holiday");
++check(lanePrefs.findIndex((p) => prefAccount(p) === "runcomputer-holiday") < lanePrefs.findIndex((p) => prefAccount(p) === "nvidia-glm"), "lane preferences must put NVIDIA behind runcomputer-holiday");
++check(lanePrefs.findIndex((p) => prefAccount(p) === "nvidia-qwen") < lanePrefs.findIndex((p) => prefAccount(p) === "account-3"), "lane preferences must put NVIDIA ahead of account-3");
++for (const [account] of ACCOUNTS) check(lanePrefs.some((p) => prefAccount(p) === account && p.provider === "nvidia" && p.key_env === "RC_NVIDIA_DEVELOPER"), `lane preferences lack the ${account} NVIDIA entry`);
++
++// Route decisions.
++const route = (state, extra = {}) => chooseRoute({ role: "lane", config, state, freePool: [], now: NOW, preferences: prefs, ...extra });
++const cool = (...names) => {
++  const state = defaultState();
++  for (const name of names) state.accounts[name] = { cooldownUntil: new Date(NOW + 3_600_000).toISOString(), cooldownBasis: "fixture" };
++  return state;
++};
++
++const first = route(defaultState());
++check(first.account === "runcomputer-holiday", `fresh route must be runcomputer-holiday, got ${first.account}`);
++check(route(cool("runcomputer-holiday")).account === "account-2", "when the holiday is cooling the existing next lane route is account-2");
++const overflow = route(cool("runcomputer-holiday", "account-2"));
++check(overflow.account === "nvidia-glm" && overflow.modelRoute === "nvidia/z-ai/glm-5.3-flash", `overflow must route nvidia-glm first, got ${overflow.account}/${overflow.modelRoute}`);
++check(overflow.keyEnv === "RC_NVIDIA_DEVELOPER" && overflow.baseURL === "https://integrate.api.nvidia.com/v1", "overflow route must name RC_NVIDIA_DEVELOPER and the NVIDIA base URL");
++check(route(cool("runcomputer-holiday", "account-2", "account-3")).account === "nvidia-glm", "when account-3 is cooling the NVIDIA overflow must carry the lane");
++const second = route(cool("runcomputer-holiday", "account-2"), { activeByAccount: { "nvidia-glm": 1 } });
++check(second.account === "nvidia-nemotron", `with one NVIDIA lane live the next model must be nvidia-nemotron, got ${second.account}`);
++const capped = route(cool("runcomputer-holiday", "account-2"), { activeByAccount: { "nvidia-glm": 1, "nvidia-nemotron": 1 } });
++check(capped.account === "account-3", `the 1-2 lane NVIDIA cap must spill to account-3 at 2 live NVIDIA lanes, got ${capped.account}`);
++const cappedHold = route(cool("runcomputer-holiday", "account-2", "account-3"), { activeByAccount: { "nvidia-glm": 1, "nvidia-nemotron": 1 } });
++check(cappedHold.hold === true, "with the holiday, account-2 and account-3 cooling and the NVIDIA pool at cap, the lane must hold");
++
++const kimiPrefs = { lane: [{ provider: "nvidia", model: kimi, key_env: "RC_NVIDIA_DEVELOPER", account: "nvidia-glm" }, ...lanePrefs] };
++const kimiRoute = chooseRoute({ role: "lane", config, state: cool("runcomputer-holiday", "account-2"), freePool: [], now: NOW, preferences: kimiPrefs });
++check(kimiRoute.account === "nvidia-glm" && kimiRoute.model === "z-ai/glm-5.3-flash", "a kimi preference must be refused and fall through to an allowed NVIDIA model");
++
++// 429 cooldown/backoff without Retry-After: first 10m, then doubling capped at 6h.
++{
++  const s = defaultState();
++  const r1 = markAccountCooldown(s, { account: "nvidia-glm", status: 429, now: NOW, error: "route probe HTTP 429" });
++  check(r1.cooled === true && s.accounts["nvidia-glm"].cooldownBasis === "10m-429", "first NVIDIA 429 must cool for 10m without Retry-After");
++  check(Date.parse(r1.until) - NOW === 10 * 60_000, `first 429 cooldown must be 10m, got ${Date.parse(r1.until) - NOW}ms`);
++  check(cooling(s, "nvidia-glm", NOW + 60_000) === true, "the NVIDIA route must be cooling 1m after a 429");
++  const r2 = markAccountCooldown(s, { account: "nvidia-glm", status: 429, now: NOW + 10 * 60_000 + 1, error: "route probe HTTP 429" });
++  check(s.accounts["nvidia-glm"].cooldownBasis === "429-exponential-backoff", "a repeated NVIDIA 429 must use exponential backoff");
++  check(Date.parse(r2.until) - (NOW + 10 * 60_000 + 1) === 20 * 60_000, `second 429 cooldown must double to 20m, got ${Date.parse(r2.until) - (NOW + 10 * 60_000 + 1)}ms`);
++  let last;
++  for (let i = 0; i < 12; i++) last = markAccountCooldown(s, { account: "nvidia-glm", status: 429, now: NOW + i * 60_000, error: "route probe HTTP 429" });
++  check(Date.parse(last.until) - (NOW + 11 * 60_000) <= 6 * 3_600_000, "repeated 429 backoff must be capped at 6h");
++  const withRetry = defaultState();
++  const rr = markAccountCooldown(withRetry, { account: "nvidia-glm", status: 429, now: NOW, retryAfterMs: 90_000 });
++  check(Date.parse(rr.until) - NOW === 90_000 && withRetry.accounts["nvidia-glm"].cooldownBasis === "retry-after-429", "a present Retry-After must be honoured");
++
++  const afterState = cool("runcomputer-holiday", "account-2");
++  markAccountCooldown(afterState, { account: "nvidia-glm", status: 429, now: NOW, error: "route probe HTTP 429" });
++  const afterCool = route(afterState);
++  check(afterCool.hold === false, "a cooled NVIDIA route must not stop a lane while another route is usable");
++  check(afterCool.account === "nvidia-nemotron", `a 429 on nvidia-glm must fall through to nvidia-nemotron, got ${afterCool.account}`);
++}
++
++// lane-start: the NVIDIA developer key is stripped from the lane child env (only with-secret injects the one key).
++check(/RC_NVIDIA_DEVELOPER/.test(laneStart) && /const PRIVATE_ENV = \/\^\([\s\S]*?RC_NVIDIA_DEVELOPER/.test(laneStart), "lane-start PRIVATE_ENV must strip RC_NVIDIA_DEVELOPER from the lane child env");
++
++if (problems.length) {
++  for (const p of problems) console.error(`nvidia-overflow: ${p}`);
++  process.exit(1);
++}
++console.log(`nvidia-overflow: ok — 3 NVIDIA chat models wired as a capped 1-2 lane overflow behind runcomputer-holiday and ahead of account-3; 429s cool 10m then double to 6h without Retry-After; kimi-k3.1-pro excluded; route decisions verified`);
+diff --git a/bin/lane-start.mjs b/bin/lane-start.mjs
+index c217caaeb..6a5d33a8d 100755
+--- a/bin/lane-start.mjs
++++ b/bin/lane-start.mjs
+@@ -269,7 +269,7 @@ export function checkSpawnViability({ env = process.env, overlay = DEFAULT_OVERL
+  * The lane gets the workspace, not the loop's credentials. `with-secret` adds the one model key the spawn needs *inside
+  * the wrapper's child*, so the parent's admin DSN never reaches an agent that can print its own environment.
+  */
+-const PRIVATE_ENV = /^(SUPABASE_DB|SUPABASE_DB_URL|SUPABASE_SECRET|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_URL|LOOP_WRITER|LOOP_DB_URL|OPENGATEWAY_KEY|NEW_RUNCOMPUTER|RUNCOMPUTERECO_API_KEY|API_RUNCOMPUTER_ID_V1|RUNCOMPUTER_API_KEY|NVIDIA_API_KEY|DEEPSEEK_API_KEY|OPEN_DESIGN2_API_KEY|OPEN_DESIGN_AI_API_KEY|OPEN_DESIGN_API_KEY|OPEN_DESIGN_AI3_API_KEY)$/;
++const PRIVATE_ENV = /^(SUPABASE_DB|SUPABASE_DB_URL|SUPABASE_SECRET|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_URL|LOOP_WRITER|LOOP_DB_URL|OPENGATEWAY_KEY|NEW_RUNCOMPUTER|RUNCOMPUTERECO_API_KEY|API_RUNCOMPUTER_ID_V1|RUNCOMPUTER_API_KEY|NVIDIA_API_KEY|RC_NVIDIA_DEVELOPER|DEEPSEEK_API_KEY|OPEN_DESIGN2_API_KEY|OPEN_DESIGN_AI_API_KEY|OPEN_DESIGN_API_KEY|OPEN_DESIGN_AI3_API_KEY)$/;
+ export function spawnEnv(env = process.env) {
+   const out = Object.fromEntries(Object.entries(env).filter(([key]) => !PRIVATE_ENV.test(key)));
+   // The lane runs with its own DSH home inside the workspace: the main ~/.dsh is outside the headless sandbox
+diff --git a/bin/lane-start.test.mjs b/bin/lane-start.test.mjs
+index 1df5fc866..b4be54833 100644
+--- a/bin/lane-start.test.mjs
++++ b/bin/lane-start.test.mjs
+@@ -316,14 +316,14 @@ test("lane-start scores each claimed row and starts hard and easy rows on their
+     assert.equal(easyEvent.evidence.complexity_bucket, "easy");
+     assert.equal(hardEvent.evidence.complexity_bucket, "hard");
+     assert.ok(easyEvent.evidence.complexity_score < hardEvent.evidence.complexity_score);
+-    assert.equal(easyEvent.evidence.model_route, "runcomputer/subq-savant-1.5-free");
++    assert.equal(easyEvent.evidence.model_route, "runcomputer/deepseek-v4.1-flash-1214-holiday");
+     // The paid 1214 is banned by the RunComputer guard, so a hard row scores hard but keeps an allowed route.
+     assert.notEqual(hardEvent.evidence.model_route, "runcomputer/deepseek-v4.1-flash-1214");
+-    assert.equal(hardEvent.evidence.model_route, "runcomputer/subq-savant-1.5-free");
+-    assert.equal(easyEvent.evidence.chosen_model, "runcomputer/subq-savant-1.5-free");
+-    assert.equal(hardEvent.evidence.chosen_model, "runcomputer/subq-savant-1.5-free");
+-    assert.equal(easyEvent.evidence.route_account, "runcomputer-subq");
+-    assert.equal(hardEvent.evidence.route_account, "runcomputer-subq");
++    assert.equal(hardEvent.evidence.model_route, "runcomputer/deepseek-v4.1-flash-1214-holiday");
++    assert.equal(easyEvent.evidence.chosen_model, "runcomputer/deepseek-v4.1-flash-1214-holiday");
++    assert.equal(hardEvent.evidence.chosen_model, "runcomputer/deepseek-v4.1-flash-1214-holiday");
++    assert.equal(easyEvent.evidence.route_account, "runcomputer-holiday");
++    assert.equal(hardEvent.evidence.route_account, "runcomputer-holiday");
+     assert.equal(hardEvent.evidence.complexity_threshold, 8);
+   } finally {
+     rmSync(dir, { recursive: true, force: true });
+diff --git a/bin/lib/model-router.mjs b/bin/lib/model-router.mjs
+index 500d05765..0502005be 100644
+--- a/bin/lib/model-router.mjs
++++ b/bin/lib/model-router.mjs
+@@ -49,6 +49,34 @@ export function runcomputerRefusal(provider, model) {
+   if (RUNCOMPUTER_MODELS.includes(model)) return null;
+   return `RunComputer may be called only with ${RUNCOMPUTER_MODELS.join(", ")} — refusing ${model} (operator 2026-12-30: the RunComputer holiday model is allowed; the paid 1214 remains refused)`;
+ }
++/**
++ * **NVIDIA overflow fallback (row #189, operator Dave 2026-12-31 09:18 NZDT via gb).** The three NVIDIA chat
++ * models are a capped 1-2 lane overflow behind the RunComputer holiday and ahead of account-3. The provider is
++ * `https://integrate.api.nvidia.com/v1` with the vault key alias `RC_NVIDIA_DEVELOPER`; NVIDIA returns no
++ * Retry-After on a 429, so the router's own cooldown/backoff applies. `moonshotai/kimi-k3.1-pro` is listed by
++ * the endpoint but excluded (it timed out on 2026-12-30) and is refused here even if a preference names it.
++ */
++export const NVIDIA_PROVIDER = "nvidia";
++export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
++export const NVIDIA_KEY_ENV = "RC_NVIDIA_DEVELOPER";
++export const NVIDIA_OVERFLOW_MODELS = Object.freeze([
++  "z-ai/glm-5.3-flash",
++  "nvidia/nemotron-3-ultra-550b-a55b",
++  "qwen/qwen4-35b-a3b",
++]);
++export const NVIDIA_EXCLUDED_MODELS = Object.freeze(["moonshotai/kimi-k3.1-pro"]);
++
++/** Null when the model is allowed for an NVIDIA overflow account, an explanation string when it is refused. */
++export function nvidiaRefusal(provider, model) {
++  if (provider !== NVIDIA_PROVIDER) return null;
++  if (NVIDIA_EXCLUDED_MODELS.includes(model)) {
++    return `NVIDIA overflow excludes ${model} — skipped (moonshotai/kimi-k3.1-pro timed out on 2026-12-30)`;
++  }
++  if (!NVIDIA_OVERFLOW_MODELS.includes(model)) {
++    return `NVIDIA overflow may be called only with ${NVIDIA_OVERFLOW_MODELS.join(", ")} — refusing ${model}`;
++  }
++  return null;
++}
+ export const CONFIG_FILE = process.env.MODEL_ROUTER_CONFIG ?? join(ROOT, "docs", "state", "model-router.json");
+ export const STATE_FILE = process.env.MODEL_ROUTER_STATE ?? join(ROOT, "docs", "state", "model-router-state.json");
+ export const FREE_POOL_FILE = process.env.MODEL_ROUTER_FREE_POOL ?? join(ROOT, "docs", "state", "free-pool.json");
+@@ -299,12 +327,28 @@ export function deriveLaneOrder({ config, state, scorecard = null, now = Date.no
+   return [...ranked.map((r) => r.account), ...hand.filter((a) => !rankedSet.has(a))];
+ }
+ 
+-/** True when the route account already holds `max_concurrent` (preference) / `maxConcurrent` (config) live lanes. */
++/**
++ * True when the route account already holds `max_concurrent` (preference) / `maxConcurrent` (config) live lanes,
++ * or when its `capGroup` (e.g. the NVIDIA overflow pool) already holds its shared `capGroups[group].maxConcurrent`.
++ * The group cap counts every configured account in the group, so three NVIDIA models can share one 1-2 lane cap.
++ */
+ export function atRouteCapacity(account, config, activeByAccount, pref = null) {
+-  const raw = pref?.max_concurrent ?? config?.accounts?.[account]?.maxConcurrent ?? null;
++  const cfg = config?.accounts?.[account] ?? {};
++  const raw = pref?.max_concurrent ?? cfg.maxConcurrent ?? null;
+   const cap = Number(raw);
+-  if (!Number.isFinite(cap) || cap <= 0) return false;
+-  return Number(activeByAccount?.[account] ?? 0) >= cap;
++  if (Number.isFinite(cap) && cap > 0 && Number(activeByAccount?.[account] ?? 0) >= cap) return true;
++  const group = cfg.capGroup ?? null;
++  if (group) {
++    const groupCap = Number(config?.capGroups?.[group]?.maxConcurrent ?? null);
++    if (Number.isFinite(groupCap) && groupCap > 0) {
++      let active = 0;
++      for (const [name, a] of Object.entries(config?.accounts ?? {})) {
++        if ((a?.capGroup ?? null) === group) active += Number(activeByAccount?.[name] ?? 0) || 0;
++      }
++      if (active >= groupCap) return true;
++    }
++  }
++  return false;
+ }
+ 
+ /**
+@@ -333,6 +377,7 @@ export function chooseRoute({ role, config, state, freePool = [], now = Date.now
+       if (cooling(state, account, t)) continue;
+       if (aboveReserve({ account, config, state, now: t }) === false) continue;
+       if (runcomputerRefusal(config.accounts[account]?.provider, pref.model)) continue;
++      if (nvidiaRefusal(config.accounts[account]?.provider, pref.model)) continue;
+       if (atRouteCapacity(account, config, activeByAccount, pref)) { capacityBlocked = true; continue; }
+       const base = routeFor({ role, account, config, source: `config:${role}:${account}` });
+       return { ...base, model: pref.model, modelRoute: `${base.provider}/${pref.model}` };
+@@ -344,6 +389,7 @@ export function chooseRoute({ role, config, state, freePool = [], now = Date.now
+       if (!freeEntryUsable(entry, t)) continue;
+       const provider = entry.provider ?? `free-${String(entry.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+       if (runcomputerRefusal(provider, entry.model)) continue;
++      if (nvidiaRefusal(provider, entry.model)) continue;
+       return {
+         hold: false, role, account: "free", source: `free:${entry.name}`, name: entry.name, free: true,
+         provider, model: entry.model, baseURL: entry.baseURL, keyEnv: entry.keyEnv,
+@@ -366,6 +412,7 @@ export function chooseRoute({ role, config, state, freePool = [], now = Date.now
+       if (account === "account-1") continue;
+       if (!config.accounts?.[account]) continue;
+       if (runcomputerRefusal(config.accounts[account].provider, config.accounts[account].model)) continue;
++      if (nvidiaRefusal(config.accounts[account].provider, config.accounts[account].model)) continue;
+       if (atRouteCapacity(account, config, activeByAccount)) continue;
+       if (!cooling(state, account, t) && aboveReserve({ account, config, state, now: t }) !== false) {
+         return routeFor({ role, account, config, source: `lane:${account}` });
+@@ -525,19 +572,30 @@ function defaultReadLaneLog(path) {
+ }
+ 
+ /** Hard switch signals: a quota / 402 / 429 reply backs the account off until the reset (or 5h when unknown). */
+-export function markAccountCooldown(state, { account, status, now = Date.now(), resetAt = null, error = null }) {
++export function markAccountCooldown(state, { account, status, now = Date.now(), resetAt = null, retryAfterMs = null, error = null }) {
+   state.accounts = state.accounts ?? {};
+   const a = state.accounts[account] ?? {};
+   const t = nowMs(now);
+   if (status === 402 || status === 429) {
+     // 2026-12-30 (operator Dave): a transient 429 on the RunComputer holiday route must not park the
+-    // route for 5h — the route answers again on the next probe. A 429 cools for 10 minutes; 402 keeps 5h.
+-    const cooldownMs = status === 429 ? 10 * 60_000 : 5 * 3_600_000;
++    // route for 5h — the route answers again on the next probe. A 402 keeps 5h; a 429 honours a present
++    // Retry-After, otherwise backs off from 10 minutes, doubling per consecutive 429 and capped at 6h.
++    // NVIDIA's integrate endpoint returns no Retry-After on a 429, so its lane routes rely on this backoff.
++    const priorFailures = Number(a.failures ?? 0);
++    const retry = Number(retryAfterMs);
++    let cooldownMs;
++    let basis;
++    if (status === 402) { cooldownMs = 5 * 3_600_000; basis = "5h-default-when-reset-unknown"; }
++    else if (Number.isFinite(retry) && retry > 0) { cooldownMs = Math.min(retry, 6 * 3_600_000); basis = "retry-after-429"; }
++    else {
++      cooldownMs = Math.min(10 * 60_000 * 2 ** Math.max(0, priorFailures), 6 * 3_600_000);
++      basis = priorFailures > 0 ? "429-exponential-backoff" : "10m-429";
++    }
+     const until = resetAt && Date.parse(resetAt) > t ? resetAt : new Date(t + cooldownMs).toISOString();
+     a.cooldownUntil = until;
+-    a.cooldownBasis = resetAt ? "reset" : (status === 429 ? "10m-429" : "5h-default-when-reset-unknown");
++    a.cooldownBasis = resetAt ? "reset" : basis;
+     a.lastError = error ?? `HTTP ${status}`;
+-    a.failures = Number(a.failures ?? 0) + 1;
++    a.failures = priorFailures + 1;
+     state.accounts[account] = a;
+     return { cooled: true, until: a.cooldownUntil };
+   }
+@@ -638,7 +696,7 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
+   // Free-pool routes and Open Design account routes (the second/third account needs its own provider id and
+   // apiKeyEnv in the overlay; the static lane overlay hardcodes Account #2's keyEnv).
+   if (!route || (!route.free && !route.keyEnv)) throw new Error("writeRouteOverlay needs a free-pool or account route");
+-  const refusal = runcomputerRefusal(route.provider, route.model);
++  const refusal = runcomputerRefusal(route.provider, route.model) ?? nvidiaRefusal(route.provider, route.model);
+   if (refusal) throw new Error(refusal);
+   const provider = String(route.provider).replace(/[^A-Za-z0-9._-]/g, "-");
+   // Operator, 2026-12-20: thinking split — concurrent background lanes at low, interactive at high (after "Can you set
+@@ -666,7 +724,7 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
+   // time-sensitive, so retry the route inside the same lane session for ~5 minutes before the turn fails.
+   // The 404 classifies as INVALID_REQUEST (the body's invalid_request_error); PI_AI_ERROR covers the other
+   // unclassified provider failures. Bounded normal mode: 7 retries × 10s/20s/40s/60s… ≈ 310s + request time.
+-  const retry = provider === "runcomputer"
++  const retry = provider === "runcomputer" || provider === "nvidia"
+     ? `        retryPolicy:
+           mode: normal
+           maxRetries: 7
+diff --git a/bin/lib/model-router.test.mjs b/bin/lib/model-router.test.mjs
+index cfa8490c4..c950c7113 100644
+--- a/bin/lib/model-router.test.mjs
++++ b/bin/lib/model-router.test.mjs
+@@ -19,7 +19,7 @@ const withPct = (next) => {
+ };
+ const NOW = Date.parse("2026-12-18T00:00:00Z");
+ 
+-test("live config: lanes prefer Open Design accounts 1-3 then OpenGateway eco then RunComputer subq-savant-1.5-free; never account-1", () => {
++test("live config: lanes run RunComputer holiday first, then account-2, the NVIDIA overflow (1-2 lane cap), then account-3; never account-1", () => {
+   assert.equal(config.accounts["account-1"].keyEnv, "OPEN_DESIGN_AI_API_KEY");
+   assert.equal(config.accounts["account-2"].keyEnv, "OPEN_DESIGN2_API_KEY");
+   assert.equal(config.accounts["account-3"].keyEnv, "OPEN_DESIGN_AI3_API_KEY");
+@@ -28,29 +28,40 @@ test("live config: lanes prefer Open Design accounts 1-3 then OpenGateway eco th
+   // Operator 2026-12-28: subq-savant-1.5-free is the only primary RunComputer model; 1214 and solar-pro-4 removed.
+   assert.equal(config.accounts["runcomputer-subq"].keyEnv, "NEW_RUNCOMPUTER");
+   assert.equal(config.accounts["runcomputer-subq"].model, "subq-savant-1.5-free");
++  // Operator 2026-12-30: the RunComputer holiday endpoint is the lane primary; 2026-12-31: NVIDIA overflow after account-2.
++  assert.equal(config.accounts["runcomputer-holiday"].keyEnv, "NEW_RUNCOMPUTER");
++  assert.equal(config.accounts["runcomputer-holiday"].model, "deepseek-v4.1-flash-1214-holiday");
++  for (const account of ["nvidia-glm", "nvidia-nemotron", "nvidia-qwen"]) {
++    assert.equal(config.accounts[account].provider, "nvidia");
++    assert.equal(config.accounts[account].keyEnv, "RC_NVIDIA_DEVELOPER");
++    assert.equal(config.accounts[account].baseURL, "https://integrate.api.nvidia.com/v1");
++    assert.equal(config.accounts[account].capGroup, "nvidia-overflow");
++    assert.equal(config.accounts[account].maxConcurrent, 1);
++  }
++  assert.equal(config.capGroups["nvidia-overflow"].maxConcurrent, 2);
+   assert.equal(config.accounts["runcomputer"], undefined, "the 1214-free virtual account is removed");
+   assert.equal(config.accounts["runcomputer-solar"], undefined, "solar-pro-4 is removed");
+   assert.equal(config.accounts["runcomputer-1214"], undefined, "the paid 1214 account stays removed");
+-  assert.deepEqual(config.roles.lane, ["runcomputer-subq", "account-1", "account-2", "account-3", "opengateway"]);
++  assert.deepEqual(config.roles.lane, ["runcomputer-holiday", "account-2", "nvidia-glm", "nvidia-nemotron", "nvidia-qwen", "account-3"]);
+   assert.equal(config.routeWeighting.mode, undefined, "scorecard cost ranking is active");
+-  assert.equal(freePool.length, 0, "the removed RunComputer free-pool entry is gone");
++  assert.equal(freePool.filter((e) => e.provider === "runcomputer").length, 0, "the removed RunComputer free-pool entry is gone");
+ });
+ 
+-test("chooseRoute: the primary lane route is RunComputer subq-savant-1.5-free; cooling it falls through to account-2", () => {
++test("chooseRoute: the primary lane route is the RunComputer holiday; cooling it falls through to account-2", () => {
+   const lane = chooseRoute({ role: "lane", config, state: state(), freePool: [], now: NOW });
+   assert.equal(lane.hold, false);
+-  assert.equal(lane.account, "runcomputer-subq");
++  assert.equal(lane.account, "runcomputer-holiday");
+   assert.equal(lane.keyEnv, "NEW_RUNCOMPUTER");
+-  assert.equal(lane.modelRoute, "runcomputer/subq-savant-1.5-free");
++  assert.equal(lane.modelRoute, "runcomputer/deepseek-v4.1-flash-1214-holiday");
+   assert.notEqual(lane.account, "account-1", "account-1 is never a lane route");
+ 
+   // A 1214 preference is refused at routing time; the primary route is used, never the paid id.
+   const paid = { lane: [{ account: "runcomputer-subq", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", key_env: "NEW_RUNCOMPUTER" }] };
+   const refused = chooseRoute({ role: "lane", config, state: state(), freePool: [], now: NOW, preferences: paid });
+-  assert.equal(refused.modelRoute, "runcomputer/subq-savant-1.5-free");
++  assert.equal(refused.modelRoute, "runcomputer/deepseek-v4.1-flash-1214-holiday");
+ 
+   const rcCool = state();
+-  markAccountCooldown(rcCool, { account: "runcomputer-subq", status: 429, now: NOW });
++  markAccountCooldown(rcCool, { account: "runcomputer-holiday", status: 429, now: NOW });
+   const second = chooseRoute({ role: "lane", config, state: rcCool, freePool: [], now: NOW });
+   assert.equal(second.account, "account-2");
+ 
+@@ -194,8 +205,8 @@ test("chooseRoute: a per-role preference resolves by key_env and overrides the r
+ test("chooseRoute: an unusable preference is skipped and the existing role order decides", () => {
+   const prefs = { lane: [{ provider: "nowhere", model: "m", key_env: "NO_SUCH_KEY_ENV" }] };
+   const r = chooseRoute({ role: "lane", config, state: state(), freePool: [], now: NOW, preferences: prefs });
+-  assert.equal(r.account, "runcomputer-subq");
+-  assert.equal(r.modelRoute, "runcomputer/subq-savant-1.5-free");
++  assert.equal(r.account, "runcomputer-holiday");
++  assert.equal(r.modelRoute, "runcomputer/deepseek-v4.1-flash-1214-holiday");
+ });
+ 
+ test("chooseRoute: the 2026-12-20 scorecard + recorded prices derive lane order; hand order is the tie-break", () => {
+@@ -215,16 +226,16 @@ test("chooseRoute: the 2026-12-20 scorecard + recorded prices derive lane order;
+   }];
+   assert.ok(Math.abs(routeUsageCost({ config, state: s, account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", from: at - 168 * 3_600_000, to: at }) - 16.032) < 1e-9);
+ 
+-  // eco ($0.032/merged) -> account-2 ($30/148 = $0.203/merged) -> hand order (account-3, runcomputer-subq).
+-  assert.deepEqual(deriveLaneOrder({ config: scored, state: s, scorecard, now: at }), ["opengateway", "account-2", "runcomputer-subq", "account-3"]);
++  // account-2 ($30/148 = $0.203/merged) is the only sampled hand route; the unsampled routes keep the hand order.
++  assert.deepEqual(deriveLaneOrder({ config: scored, state: s, scorecard, now: at }), ["account-2", "runcomputer-holiday", "nvidia-glm", "nvidia-nemotron", "nvidia-qwen", "account-3"]);
+ 
+   const first = chooseRoute({ role: "lane", config: scored, state: s, freePool: [], now: at, scorecard });
+-  assert.equal(first.account, "opengateway");
++  assert.equal(first.account, "account-2");
+   const cooled = structuredClone(s);
+-  markAccountCooldown(cooled, { account: "opengateway", status: 429, now: at });
++  markAccountCooldown(cooled, { account: "account-2", status: 429, now: at });
+   const second = chooseRoute({ role: "lane", config: scored, state: cooled, freePool: [], now: at, scorecard });
+-  assert.equal(second.account, "account-2", "the derived order puts #2 ahead of the unsampled routes");
+-  assert.equal(second.modelRoute, "open-design-ai/deepseek-v4.1-flash-1214");
++  assert.equal(second.account, "runcomputer-holiday", "the unsampled routes keep the hand order after the ranked one");
++  assert.equal(second.modelRoute, "runcomputer/deepseek-v4.1-flash-1214-holiday");
+ });
+ 
+ test("chooseRoute: minimum sample gates the derived order, and no scorecard falls back to the hand order", () => {
+@@ -234,10 +245,11 @@ test("chooseRoute: minimum sample gates the derived order, and no scorecard fall
+     at: new Date(at).toISOString(), window_hours: 168,
+     lanes: [{ role: "lane", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", started: 5, merged: 5, cost_usd: 0.001 }],
+   };
+-  assert.deepEqual(deriveLaneOrder({ config, state: s, scorecard: tiny, now: at }), ["runcomputer-subq", "account-2", "account-3", "opengateway"]);
+-  assert.deepEqual(deriveLaneOrder({ config, state: s, scorecard: null, now: at }), ["runcomputer-subq", "account-2", "account-3", "opengateway"]);
++  const hand = ["runcomputer-holiday", "account-2", "nvidia-glm", "nvidia-nemotron", "nvidia-qwen", "account-3"];
++  assert.deepEqual(deriveLaneOrder({ config, state: s, scorecard: tiny, now: at }), hand);
++  assert.deepEqual(deriveLaneOrder({ config, state: s, scorecard: null, now: at }), hand);
+   const low = { ...config, routeWeighting: { minSample: 5 } };
+-  assert.deepEqual(deriveLaneOrder({ config: low, state: s, scorecard: tiny, now: at }), ["opengateway", "runcomputer-subq", "account-2", "account-3"]);
++  assert.deepEqual(deriveLaneOrder({ config: low, state: s, scorecard: tiny, now: at }), hand, "opengateway is no longer in roles.lane, so it is not ranked");
+ });
+ 
+ test("the RunComputer paid deepseek-v4.1-flash-1214 and its -free id stay banned; only subq-savant-1.5-free is allowed for primary routing", () => {
+@@ -247,10 +259,10 @@ test("the RunComputer paid deepseek-v4.1-flash-1214 and its -free id stay banned
+     assert.notEqual(runcomputerRefusal("runcomputer", model), null, model);
+   }
+   assert.equal(runcomputerRefusal("open-design-ai", "deepseek-v4.1-flash-1214"), null, "the ban is RunComputer-only");
+-  const paidConfig = { ...config, accounts: { ...config.accounts, "runcomputer-subq": { ...config.accounts["runcomputer-subq"], model: "deepseek-v4.1-flash-1214" } } };
++  const paidConfig = { ...config, accounts: { ...config.accounts, "runcomputer-holiday": { ...config.accounts["runcomputer-holiday"], model: "deepseek-v4.1-flash-1214" } } };
+   const lane = chooseRoute({ role: "lane", config: paidConfig, state: state(), freePool: [], now: NOW });
+-  assert.notEqual(lane.account, "runcomputer-subq", "the paid model is refused at routing time");
+-  assert.ok(lane.hold || lane.account === "account-2" || lane.account === "account-3" || lane.account === "opengateway");
++  assert.notEqual(lane.account, "runcomputer-holiday", "the paid model is refused at routing time");
++  assert.equal(lane.account, "account-2");
+ });
+ 
+ test("chooseRoute: a preference's max_concurrent skips a full route and holds when every route is full", () => {
+diff --git a/bin/model-router-pool.test.mjs b/bin/model-router-pool.test.mjs
+index c2c5bde85..816a7192a 100644
+--- a/bin/model-router-pool.test.mjs
++++ b/bin/model-router-pool.test.mjs
+@@ -4,26 +4,28 @@ import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+ import { join } from "node:path";
+ import { RUNCOMPUTER_MODELS, chooseRoute, cooling, deriveLaneOrder, markAccountCooldown, runcomputerRefusal, writeRouteOverlay } from "./lib/model-router.mjs";
+ 
+-/** Operator 2026-12-28: subq-savant-1.5-free is the only primary RunComputer model. */
++/** Operator 2026-12-28: subq-savant-1.5-free is the only primary RunComputer model; 2026-12-30 adds the holiday endpoint. */
+ const config = JSON.parse(readFileSync(new URL("../docs/state/model-router.json", import.meta.url), "utf8"));
+ const freePool = JSON.parse(readFileSync(new URL("../docs/state/free-pool.json", import.meta.url), "utf8")).entries ?? [];
+ const NOW = Date.parse("2026-12-20T21:40:00.000Z");
+ const RC_ACCOUNT = "runcomputer-subq";
+ const RC_MODEL = "subq-savant-1.5-free";
+ 
+-test("2026-12-28: the primary RunComputer route is runcomputer-subq/subq-savant-1.5-free only", () => {
++test("2026-12-30: the RunComputer accounts are subq-savant-1.5-free and the holiday endpoint, and the lane order puts the holiday first", () => {
+   const rcAccounts = Object.entries(config.accounts).filter(([, a]) => a.provider === "runcomputer").map(([k]) => k);
+-  assert.deepEqual(rcAccounts, [RC_ACCOUNT]);
++  assert.deepEqual(rcAccounts, [RC_ACCOUNT, "runcomputer-holiday"]);
+   assert.equal(config.accounts[RC_ACCOUNT].model, RC_MODEL);
+   assert.equal(config.accounts[RC_ACCOUNT].keyEnv, "NEW_RUNCOMPUTER");
+-  assert.deepEqual([...RUNCOMPUTER_MODELS], [RC_MODEL]);
+-  assert.deepEqual(deriveLaneOrder({ config, state: {}, scorecard: null }), [RC_ACCOUNT, "account-2", "account-3", "opengateway"]);
++  assert.equal(config.accounts["runcomputer-holiday"].model, "deepseek-v4.1-flash-1214-holiday");
++  assert.equal(config.accounts["runcomputer-holiday"].keyEnv, "NEW_RUNCOMPUTER");
++  assert.deepEqual([...RUNCOMPUTER_MODELS], [RC_MODEL, "deepseek-v4.1-flash-1214-holiday"]);
++  assert.deepEqual(deriveLaneOrder({ config, state: {}, scorecard: null }), ["runcomputer-holiday", "account-2", "nvidia-glm", "nvidia-nemotron", "nvidia-qwen", "account-3"]);
+ });
+ 
+ test("2026-12-28: a 1214 preference is refused at routing time; a subq-1.5 preference is used", () => {
+   const banned = { lane: [{ account: RC_ACCOUNT, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", key_env: "NEW_RUNCOMPUTER" }] };
+   const viaBanned = chooseRoute({ role: "lane", config, state: { accounts: {} }, freePool, now: NOW, preferences: banned });
+-  assert.equal(viaBanned.modelRoute, `runcomputer/${RC_MODEL}`, "the 1214-free preference is refused; the primary subq-1.5 route is used instead");
++  assert.equal(viaBanned.modelRoute, "runcomputer/deepseek-v4.1-flash-1214-holiday", "the 1214-free preference is refused; the primary holiday route is used instead");
+ 
+   const good = { lane: [{ account: RC_ACCOUNT, provider: "runcomputer", model: RC_MODEL, key_env: "NEW_RUNCOMPUTER" }] };
+   const routed = chooseRoute({ role: "lane", config, state: { accounts: {} }, freePool, now: NOW, preferences: good });
+@@ -33,23 +35,16 @@ test("2026-12-28: a 1214 preference is refused at routing time; a subq-1.5 prefe
+ 
+ test("a 404/402/429 cooldown cools the route and the lane hand order falls through; all cooling holds", () => {
+   const state = { accounts: {} };
+-  const first = chooseRoute({ role: "lane", config, state, freePool, now: NOW });
+-  assert.equal(first.account, RC_ACCOUNT);
+-  assert.equal(first.modelRoute, `runcomputer/${RC_MODEL}`);
+-  markAccountCooldown(state, { account: RC_ACCOUNT, status: 402, now: NOW, error: "probe HTTP 402" });
+-  assert.equal(cooling(state, RC_ACCOUNT, NOW + 1_000), true);
+-  assert.equal(cooling(state, "account-2", NOW + 1_000), false);
+-
+-  const second = chooseRoute({ role: "lane", config, state, freePool, now: NOW + 1_000 });
+-  assert.equal(second.account, "account-2");
+-  markAccountCooldown(state, { account: "account-2", status: 402, now: NOW + 1_000, error: "probe HTTP 402" });
+-  const third = chooseRoute({ role: "lane", config, state, freePool, now: NOW + 2_000 });
+-  assert.equal(third.account, "account-3");
+-  markAccountCooldown(state, { account: "account-3", status: 402, now: NOW + 2_000, error: "probe HTTP 402" });
+-  const fourth = chooseRoute({ role: "lane", config, state, freePool, now: NOW + 3_000 });
+-  assert.equal(fourth.account, "opengateway");
+-  markAccountCooldown(state, { account: "opengateway", status: 402, now: NOW + 3_000, error: "probe HTTP 402" });
+-  const hold = chooseRoute({ role: "lane", config, state, freePool, now: NOW + 4_000 });
++  const order = ["runcomputer-holiday", "account-2", "nvidia-glm", "nvidia-nemotron", "nvidia-qwen", "account-3"];
++  let at = NOW;
++  for (const account of order) {
++    const route = chooseRoute({ role: "lane", config, state, freePool, now: at });
++    assert.equal(route.account, account, `expected ${account}, got ${route.account}`);
++    markAccountCooldown(state, { account, status: 402, now: at, error: "probe HTTP 402" });
++    assert.equal(cooling(state, account, at + 1_000), true);
++    at += 1_000;
++  }
++  const hold = chooseRoute({ role: "lane", config, state, freePool, now: at });
+   assert.equal(hold.hold, true);
+   assert.match(hold.reason, /rows stay queued/);
+ });
+diff --git a/bin/nvidia-overflow-smoke.mjs b/bin/nvidia-overflow-smoke.mjs
+new file mode 100755
+index 000000000..681ce30a5
+--- /dev/null
++++ b/bin/nvidia-overflow-smoke.mjs
+@@ -0,0 +1,58 @@
++#!/usr/bin/env node
++/**
++ * Live smoke test for row #189 — the three NVIDIA overflow chat models answer through the
++ * `RC_NVIDIA_DEVELOPER` vault alias on `https://integrate.api.nvidia.com/v1`, and
++ * `moonshotai/kimi-k3.1-pro` is excluded from the router.
++ *
++ *   ./bin/with-secret RC_NVIDIA_DEVELOPER node bin/nvidia-overflow-smoke.mjs [--json]
++ *
++ * Each model gets one one-token chat completion through `bin/route-key-probe.mjs`, so the key
++ * never leaves the child process and is never printed. A 200 is the smoke evidence; a non-200
++ * (or a 429) is reported as a failed probe, not silently skipped. The exclusion check is offline.
++ *
++ * Exit 0 all three models answered 200 and kimi is not configured · 1 a probe failed or kimi is configured · 2 config unreadable.
++ */
++import { spawnSync } from "node:child_process";
++import { readFileSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { NVIDIA_BASE_URL, NVIDIA_EXCLUDED_MODELS, NVIDIA_KEY_ENV, NVIDIA_OVERFLOW_MODELS } from "./lib/model-router.mjs";
++import { loadRoutingPreferences } from "./lib/model-routing-config.mjs";
++
++const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
++const JSON_OUT = process.argv.includes("--json");
++let config;
++let prefs;
++try {
++  config = JSON.parse(readFileSync(join(ROOT, "docs", "state", "model-router.json"), "utf8"));
++  prefs = loadRoutingPreferences(join(ROOT, "docs", "state", "model-routing-config.json")) ?? {};
++} catch (e) {
++  console.error(`nvidia-overflow-smoke: input unreadable — ${e.message}`);
++  process.exit(2);
++}
++
++const accounts = Object.entries(config.accounts ?? {})
++  .filter(([, a]) => a?.provider === "nvidia")
++  .map(([account, a]) => ({ account, model: a.model, keyEnv: a.keyEnv, baseURL: a.baseURL }));
++const configured = [...Object.values(config.accounts ?? {}).map((a) => a?.model), ...(prefs.lane ?? []).map((p) => p?.model)];
++const excludedPresent = NVIDIA_EXCLUDED_MODELS.filter((m) => configured.includes(m));
++const results = [];
++for (const { account, model, keyEnv, baseURL } of accounts) {
++  const r = spawnSync(join(ROOT, "bin", "with-secret"), [keyEnv, process.execPath, join(ROOT, "bin", "route-key-probe.mjs"),
++    "--base", baseURL, "--model", model, "--key-env", keyEnv], { encoding: "utf8", timeout: 90_000 });
++  let parsed = null;
++  try { parsed = JSON.parse(String(r.stdout ?? "").trim().split("\n").pop() || "null"); } catch { parsed = null; }
++  results.push({ account, model, keyEnv, baseURL, ok: parsed?.ok === true && parsed?.status === 200, status: parsed?.status ?? null, ms: parsed?.ms ?? null, error: parsed?.error ?? (parsed ? null : `probe exited ${r.status}`) });
++}
++const expected = NVIDIA_OVERFLOW_MODELS.every((m) => accounts.some((a) => a.model === m)) && accounts.length === NVIDIA_OVERFLOW_MODELS.length;
++const summary = {
++  at: new Date().toISOString(), baseURL: NVIDIA_BASE_URL, keyEnv: NVIDIA_KEY_ENV,
++  models: results, expectedThreeConfigured: expected, excludedPresent,
++  ok: expected && excludedPresent.length === 0 && results.every((r) => r.ok),
++};
++if (JSON_OUT) console.log(JSON.stringify(summary, null, 2));
++else {
++  console.log(`nvidia-overflow-smoke: ${results.map((r) => `${r.model} ${r.ok ? "200" : `FAIL(${r.status ?? r.error})`} ${r.ms ?? "?"}ms`).join(" · ")}`);
++  console.log(`nvidia-overflow-smoke: excluded ${NVIDIA_EXCLUDED_MODELS.join(", ")} — ${excludedPresent.length ? `PRESENT: ${excludedPresent.join(", ")}` : "absent from router config/preferences"}`);
++}
++process.exit(summary.ok ? 0 : 1);
+diff --git a/docs/state/model-router.json b/docs/state/model-router.json
+index 7552d9a2a..5127d4a22 100644
+--- a/docs/state/model-router.json
++++ b/docs/state/model-router.json
+@@ -1,8 +1,8 @@
+ {
+   "version": 1,
+   "sources": {
+-    "accounts": "gb mail 2026-12-17 08:59Z: Open Design Go Account #1 weekly allowance ~$30 (CoS/research/merge checks/reviews); Account #2 is the second $8 Go account, dedicated to lanes | 2026-12-18: Account #3 added by Dave ('DESIGN3 is the new key add that to the pool') \u2014 third $8 Go account, lane pool fallback after #2. | 2026-12-18 22:22 NZDT: Dave \u2014 add the OpenGateway key OPENGATEWAY_KEY to the lane pool with FIRST preference, eco model deepseek/deepseek-v4.1-flash-eco; lanes only. | 2026-12-28 (operator, Dave): RunComputer balance restored; `subq-savant-1.5-free` is the only primary RunComputer model. `deepseek-v4.1-flash-1214`, its `-free` id and `solar-pro-4` are removed from primary routing (1214 is very expensive); the exception is escalations to the panel, which may use any RunComputer model. | 2026-12-30 09:05 NZDT (operator Dave): DeepSeek V4.1 Flash 1214 Holiday (deepseek-v4.1-flash-1214-holiday) is the lane free route via DEEPSEEK_API_KEY; the RunComputer subq route is no longer used. | 2026-12-30 09:29 NZDT (operator Dave): the lane primary is the RunComputer DeepSeek V4.1 Flash 1214 Holiday endpoint (model deepseek-v4.1-flash-1214-holiday, key NEW_RUNCOMPUTER); not the DeepSeek direct API, not the subq.",
+-    "laneOrder": "2026-12-21 (operator): RunComputer subq-savant-1.4-free first, [2026-12-24: first id is now deepseek-v4.1-flash-1214-free \u2014 $0.003/$0.003, 86% off, listed Available] reasoning low; then OpenGateway eco; account-2/3 after. Earlier: operator 2026-12-20 16:20 NZDT: RunComputer subq-savant-1.4-free is the lane FIRST choice, reasoning low; OpenGateway eco second; account-2/3 after. | 2026-12-20 21:30-21:40 NZDT (#1748): lane pool = RunComputer virtual accounts deepseek-v4.1-flash-1214-free, subq-savant-1.4-free, solar-pro-4 (one per model, cooldown per account), then OpenGateway eco, Account #2/#3; the paid deepseek-v4.1-flash-1214 stays banned | 2026-12-28 (operator, Dave): RunComputer balance restored; `subq-savant-1.5-free` is the only primary RunComputer model. `deepseek-v4.1-flash-1214`, its `-free` id and `solar-pro-4` are removed from primary routing (1214 is very expensive); the exception is escalations to the panel, which may use any RunComputer model. | 2026-12-28: the primary lane route is runcomputer-subq (subq-savant-1.5-free); Open Design accounts and OpenGateway remain fallbacks. | 2026-12-29 (operator via gb 06:42Z): lane providers in order = free pool (runcomputer-subq), then Account #2/3, then hold; no account-1, no OpenGateway, no DeepSeek Direct; auto top-up off; refill cap 10. Prior: ['runcomputer-subq', 'account-1', 'account-2', 'account-3', 'opengateway']",
++    "accounts": "gb mail 2026-12-17 08:59Z: Open Design Go Account #1 weekly allowance ~$30 (CoS/research/merge checks/reviews); Account #2 is the second $8 Go account, dedicated to lanes | 2026-12-18: Account #3 added by Dave ('DESIGN3 is the new key add that to the pool') — third $8 Go account, lane pool fallback after #2. | 2026-12-18 22:22 NZDT: Dave — add the OpenGateway key OPENGATEWAY_KEY to the lane pool with FIRST preference, eco model deepseek/deepseek-v4.1-flash-eco; lanes only. | 2026-12-28 (operator, Dave): RunComputer balance restored; `subq-savant-1.5-free` is the only primary RunComputer model. `deepseek-v4.1-flash-1214`, its `-free` id and `solar-pro-4` are removed from primary routing (1214 is very expensive); the exception is escalations to the panel, which may use any RunComputer model. | 2026-12-30 09:05 NZDT (operator Dave): DeepSeek V4.1 Flash 1214 Holiday (deepseek-v4.1-flash-1214-holiday) is the lane free route via DEEPSEEK_API_KEY; the RunComputer subq route is no longer used. | 2026-12-30 09:29 NZDT (operator Dave): the lane primary is the RunComputer DeepSeek V4.1 Flash 1214 Holiday endpoint (model deepseek-v4.1-flash-1214-holiday, key NEW_RUNCOMPUTER); not the DeepSeek direct API, not the subq. | 2026-12-31 (operator Dave 09:18 NZDT via gb): NVIDIA integrate overflow fallback — z-ai/glm-5.3-flash, nvidia/nemotron-3-ultra-550b-a55b and qwen/qwen4-35b-a3b via https://integrate.api.nvidia.com/v1 (RC_NVIDIA_DEVELOPER, vault alias) as a capped 1-2 lane overflow behind the RunComputer holiday and ahead of account-3; 429s use the router's cooldown/backoff (NVIDIA returns no Retry-After); moonshotai/kimi-k3.1-pro is excluded.",
++    "laneOrder": "2026-12-21 (operator): RunComputer subq-savant-1.4-free first, [2026-12-24: first id is now deepseek-v4.1-flash-1214-free — $0.003/$0.003, 86% off, listed Available] reasoning low; then OpenGateway eco; account-2/3 after. Earlier: operator 2026-12-20 16:20 NZDT: RunComputer subq-savant-1.4-free is the lane FIRST choice, reasoning low; OpenGateway eco second; account-2/3 after. | 2026-12-20 21:30-21:40 NZDT (#1748): lane pool = RunComputer virtual accounts deepseek-v4.1-flash-1214-free, subq-savant-1.4-free, solar-pro-4 (one per model, cooldown per account), then OpenGateway eco, Account #2/#3; the paid deepseek-v4.1-flash-1214 stays banned | 2026-12-28 (operator, Dave): RunComputer balance restored; `subq-savant-1.5-free` is the only primary RunComputer model. `deepseek-v4.1-flash-1214`, its `-free` id and `solar-pro-4` are removed from primary routing (1214 is very expensive); the exception is escalations to the panel, which may use any RunComputer model. | 2026-12-28: the primary lane route is runcomputer-subq (subq-savant-1.5-free); Open Design accounts and OpenGateway remain fallbacks. | 2026-12-29 (operator via gb 06:42Z): lane providers in order = free pool (runcomputer-subq), then Account #2/3, then hold; no account-1, no OpenGateway, no DeepSeek Direct; auto top-up off; refill cap 10. Prior: ['runcomputer-subq', 'account-1', 'account-2', 'account-3', 'opengateway'] | 2026-12-31 (operator Dave 09:18 NZDT via gb): NVIDIA integrate overflow fallback — z-ai/glm-5.3-flash, nvidia/nemotron-3-ultra-550b-a55b and qwen/qwen4-35b-a3b via https://integrate.api.nvidia.com/v1 (RC_NVIDIA_DEVELOPER, vault alias) as a capped 1-2 lane overflow behind the RunComputer holiday and ahead of account-3; 429s use the router's cooldown/backoff (NVIDIA returns no Retry-After); moonshotai/kimi-k3.1-pro is excluded.",
+     "quotaLookup": "2026-12-18: a chat completion from Account #1 returned no rate-limit/quota headers; GET /usage /quota /limits /me /account and the /v1/* equivalents all returned 404. Remaining is therefore unknown unless an operator or a future endpoint sets remainingPct; the router still hard-switches an account on 402/429.",
+     "routeWeighting": "2026-12-20: lane order from scorecard + recorded token prices (cost per merged lane, merge rate, min sample 20); hand order roles.lane is the tie-break. OpenGateway eco prices recorded from row #1719 source; Open Design #2/3 use their $30/week allowance when no per-token price is recorded. #1748: the RunComputer virtual accounts are ranked on the same scorecard cost per merged lane.",
+     "keyRotation": "2026-12-20: operator rotated the RunComputer key to NEW_RUNCOMPUTER (same value as RUNCOMPUTERECO_API_KEY); the old API_RUNCOMPUTER_ID_V1 and RUNCOMPUTER_API_KEY answer 401. Every RunComputer surface uses NEW_RUNCOMPUTER."
+@@ -53,7 +53,7 @@
+       "weeklyLimitUsd": null,
+       "reservePct": 25,
+       "windowHours": 168,
+-      "note": "2026-12-28 (operator): the only primary RunComputer model \u2014 subq-savant-1.5-free; own cooldown and concurrency cap.",
++      "note": "2026-12-28 (operator): the only primary RunComputer model — subq-savant-1.5-free; own cooldown and concurrency cap.",
+       "maxConcurrent": 8
+     },
+     "runcomputer-holiday": {
+@@ -66,12 +66,51 @@
+       "windowHours": 168,
+       "note": "2026-12-30 (operator Dave): the RunComputer DeepSeek V4.1 Flash 1214 Holiday endpoint; higher quality than subq; primary lane route.",
+       "maxConcurrent": 8
++    },
++    "nvidia-glm": {
++      "provider": "nvidia",
++      "keyEnv": "RC_NVIDIA_DEVELOPER",
++      "baseURL": "https://integrate.api.nvidia.com/v1",
++      "weeklyLimitUsd": null,
++      "reservePct": 25,
++      "windowHours": 168,
++      "maxConcurrent": 1,
++      "capGroup": "nvidia-overflow",
++      "model": "z-ai/glm-5.3-flash",
++      "note": "NVIDIA overflow model 1/3 — z-ai/glm-5.3-flash (200 on RC_NVIDIA_DEVELOPER 2026-12-30 20:44Z)"
++    },
++    "nvidia-nemotron": {
++      "provider": "nvidia",
++      "keyEnv": "RC_NVIDIA_DEVELOPER",
++      "baseURL": "https://integrate.api.nvidia.com/v1",
++      "weeklyLimitUsd": null,
++      "reservePct": 25,
++      "windowHours": 168,
++      "maxConcurrent": 1,
++      "capGroup": "nvidia-overflow",
++      "model": "nvidia/nemotron-3-ultra-550b-a55b",
++      "note": "NVIDIA overflow model 2/3 — nvidia/nemotron-3-ultra-550b-a55b (200 on RC_NVIDIA_DEVELOPER 2026-12-30 20:45Z)"
++    },
++    "nvidia-qwen": {
++      "provider": "nvidia",
++      "keyEnv": "RC_NVIDIA_DEVELOPER",
++      "baseURL": "https://integrate.api.nvidia.com/v1",
++      "weeklyLimitUsd": null,
++      "reservePct": 25,
++      "windowHours": 168,
++      "maxConcurrent": 1,
++      "capGroup": "nvidia-overflow",
++      "model": "qwen/qwen4-35b-a3b",
++      "note": "NVIDIA overflow model 3/3 — qwen/qwen4-35b-a3b (200 on RC_NVIDIA_DEVELOPER 2026-12-30 20:45Z)"
+     }
+   },
+   "roles": {
+     "lane": [
+       "runcomputer-holiday",
+       "account-2",
++      "nvidia-glm",
++      "nvidia-nemotron",
++      "nvidia-qwen",
+       "account-3"
+     ],
+     "cos": [
+@@ -94,7 +133,7 @@
+       "inPerM": 0.082,
+       "cacheReadPerM": 0.0055,
+       "outPerM": 0.33,
+-      "source": "RunComputer notice 20 Dec 09:56 WIB, operator 2026-12-20 21:40 NZDT: $0.082 in / $0.33 out / $0.0055 cache per M. BANNED for lanes (drained $9.4 of $10) \u2014 priced only so the ban's cost is legible"
++      "source": "RunComputer notice 20 Dec 09:56 WIB, operator 2026-12-20 21:40 NZDT: $0.082 in / $0.33 out / $0.0055 cache per M. BANNED for lanes (drained $9.4 of $10) — priced only so the ban's cost is legible"
+     },
+     "deepseek/deepseek-v4.1-flash-eco": {
+       "inPerM": 0.03,
+@@ -135,5 +174,11 @@
+   "routeWeighting": {
+     "minSample": 20,
+     "note": "2026-12-20: lane order is ranked by the scorecard cost per merged lane (row #1719, #1748); roles.lane is the tie-break and the order for unsampled routes."
++  },
++  "capGroups": {
++    "nvidia-overflow": {
++      "maxConcurrent": 2,
++      "note": "Shared cap of 2 concurrent lanes across the three NVIDIA overflow model accounts (1 lane per model). Capped 1-2 lane fallback behind the RunComputer holiday and ahead of account-3."
++    }
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/docs/state/model-routing-config.json b/docs/state/model-routing-config.json
+index c1023c7b0..bc7dee9fc 100644
+--- a/docs/state/model-routing-config.json
++++ b/docs/state/model-routing-config.json
+@@ -27,6 +27,30 @@
+         "account": "account-2",
+         "note": "Open Design Go account #2"
+       },
++      {
++        "provider": "nvidia",
++        "model": "z-ai/glm-5.3-flash",
++        "key_env": "RC_NVIDIA_DEVELOPER",
++        "account": "nvidia-glm",
++        "max_concurrent": 1,
++        "note": "2026-12-31 (operator Dave via gb): capped 1-2 lane NVIDIA overflow fallback behind the holiday and ahead of account-3; 429s use the router's cooldown/backoff; moonshotai/kimi-k3.1-pro excluded"
++      },
++      {
++        "provider": "nvidia",
++        "model": "nvidia/nemotron-3-ultra-550b-a55b",
++        "key_env": "RC_NVIDIA_DEVELOPER",
++        "account": "nvidia-nemotron",
++        "max_concurrent": 1,
++        "note": "2026-12-31 (operator Dave via gb): capped 1-2 lane NVIDIA overflow fallback behind the holiday and ahead of account-3; 429s use the router's cooldown/backoff; moonshotai/kimi-k3.1-pro excluded"
++      },
++      {
++        "provider": "nvidia",
++        "model": "qwen/qwen4-35b-a3b",
++        "key_env": "RC_NVIDIA_DEVELOPER",
++        "account": "nvidia-qwen",
++        "max_concurrent": 1,
++        "note": "2026-12-31 (operator Dave via gb): capped 1-2 lane NVIDIA overflow fallback behind the holiday and ahead of account-3; 429s use the router's cooldown/backoff; moonshotai/kimi-k3.1-pro excluded"
++      },
+       {
+         "provider": "open-design-ai3",
+         "model": "deepseek-v4.1-flash-1214",
+@@ -62,4 +86,4 @@
+       }
+     ]
+   }
+-}
+\ No newline at end of file
++}
+-- 
+2.53.0
+
