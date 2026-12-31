@@ -1,0 +1,486 @@
+From 113accd9286ce60dd3ca28ba5e273f25f827942a Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Thu, 31 Dec 2026 23:15:04 +0000
+Subject: [PATCH] #194: never re-arm the holiday cooldown from an old lane 429;
+ single-writer router state
+
+The holiday 10m cooldown was re-armed on every dispatch from one old lane
+#2207 429 (lastQuotaEventId stayed 36413), so the pool could not refill past
+a few lanes even while the holiday had capacity.
+
+- bin/lib/model-router.mjs: the processed-event marker lives on the account and
+  in a top-level quotaEvents map keyed by the (key_env, baseURL) pair, so
+  clearing or expiring an account cooldown cannot make an old lane event cool
+  again; an event older than the last cooldown end is ignored when markers were
+  cleared. saveState is now a locked read-merge-write: a stale copy cannot move
+  lastQuotaEventId or the pair marker backwards, cannot replace a newer cooldown
+  with an older/no-marker cooldown, and cannot delete an account that appeared
+  while it was loaded. Hot-path tests cover expiry, clearing, a stale copy, and
+  parallel writers.
+- bin/lane-start.mjs: reloads the shared state before cooling and before
+  chooseRoute, and keeps the merged state returned by saveState, so parallel
+  lane-start runs route from the newest marker and pool capacity fills to the
+  holiday cap.
+- bin/lib/lane-quota-cooling.test.mjs: 5 new #194 tests, including two
+  consecutive dispatches after the cooldown expires with no new 429.
+
+AREA: bin/lib/model-router.mjs, bin/lane-start.mjs (ops patch)
+Checks: node --test bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.test.mjs (32 pass, 0 fail); node --test bin/lane-start.test.mjs (26 pass, 0 fail); node bin/check-lane-quota-cooling.mjs; node bin/check-lane-pool.mjs; node bin/check-row-complexity-routing.mjs
+---
+ bin/lane-start.mjs                  |  20 +++-
+ bin/lib/lane-quota-cooling.test.mjs | 173 +++++++++++++++++++++++++++-
+ bin/lib/model-router.mjs            | 147 +++++++++++++++++++++--
+ 3 files changed, 323 insertions(+), 17 deletions(-)
+
+diff --git a/bin/lane-start.mjs b/bin/lane-start.mjs
+index 745e4b548..fe3cc9e68 100755
+--- a/bin/lane-start.mjs
++++ b/bin/lane-start.mjs
+@@ -50,7 +50,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
+ import { homedir } from "node:os";
+ import { join } from "node:path";
+ import { pathToFileURL } from "node:url";
+-import { loadRouter, loadScorecard, chooseRoute, writeRouteOverlay, markAccountCooldown, saveState, coolQuotaLaneRuns, endpointIdentity } from "./lib/model-router.mjs";
++import { loadRouter, loadState, loadScorecard, chooseRoute, writeRouteOverlay, markAccountCooldown, saveState, coolQuotaLaneRuns, endpointIdentity } from "./lib/model-router.mjs";
+ import { checkRateLimit, record429, recordSuccess, staggerDelays, getAllLimits, recordQuotaCooldown, coolingEndpointKeys } from "./lib/lane-rate-limiter.mjs";
+ import { pauseAction, pauseLine, placePause, readPause } from "./lib/loop-pause.mjs";
+ import { loadRoutingPreferences } from "./lib/model-routing-config.mjs";
+@@ -768,12 +768,17 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+         log(`lane-start: rate limits not readable (${String(e?.message ?? e).slice(0, 140)}) — a QUOTA cools the resolved endpoint without the table's last_event_id`);
+       }
+       endpointCold = coolingEndpointKeys(limitRows, Date.now());
++      const stateSavePath = r.paths?.statePath ?? undefined;
++      // Read the shared state fresh before deciding on a cooldown: a parallel dispatch may have advanced the quota
++      // marker since loadRouter() ran.
++      if (!args.dryRun && stateSavePath) {
++        try { routerState = loadState(stateSavePath); } catch { /* keep the in-memory state */ }
++      }
+       if (recentRuns.length) {
+         const cooled = quotaCooler({ laneRuns: recentRuns, config: routerConfig, freePool: routerFreePool, state: routerState, limits: limitRows, now: Date.now(), error });
+-        const stateSavePath = r.paths?.statePath ?? undefined;
+         if (cooled.cooled.length) {
+           // A dry run may report the route it would use, but must not persist a cooldown into the shared state file.
+-          if (!args.dryRun) saveState(routerState, stateSavePath);
++          if (!args.dryRun) routerState = saveState(routerState, stateSavePath);
+           for (const res of cooled.results) {
+             if (res.cooled && res.account) log(`lane-start: ${args.dryRun ? "would cool" : "cooled"} ${res.account} until ${res.until} — lane #${res.row_id} ended on QUOTA/402 (${res.quota.code})`);
+           }
+@@ -797,11 +802,16 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+           }
+         }
+       }
++      // A parallel dispatch may have written a cooldown or quota marker since this process loaded the file;
++      // read the merged state once before choosing, so this run never routes from a stale copy.
++      if (!args.dryRun && stateSavePath) {
++        try { routerState = loadState(stateSavePath); } catch { /* keep the in-memory state */ }
++      }
+       // The Supabase routing table is cached in this file so a database blip never stalls a lane; absent cache = old order.
+       routingPreferences = loadRoutingPreferences(join(ROOT, "docs", "state", "model-routing-config.json"));
+       scorecard = loadScorecard();
+       const activeByAccount = await activeRouteAccounts({ env, error, log });
+-      routerRoute = chooseRoute({ role: "lane", config: r.config, state: r.state, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, coolingEndpoints: endpointCold });
++      routerRoute = chooseRoute({ role: "lane", config: r.config, state: routerState ?? r.state, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, coolingEndpoints: endpointCold });
+       /**
+        * **The shared provider+key rate limiter is checked before a probe spends a request on a cooling key.** Its
+        * state is in Postgres (`loop.lane_rate_limits`) so it survives a safe-reset and is shared by every lane. An
+@@ -853,7 +863,7 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+           // just failed (the router state row above only covers the account, and a sibling account may share the pair).
+           const failedPair = endpointIdentity({ keyEnv: routerRoute.keyEnv, baseURL: routerRoute.baseURL });
+           if (failedPair) endpointCold.add(failedPair.key);
+-          if (!args.dryRun) saveState(routerState, r.paths?.statePath ?? undefined);
++          if (!args.dryRun) routerState = saveState(routerState, r.paths?.statePath ?? undefined);
+           log(`lane-start: ${routerRoute.account} route probe answered ${out.status} for ${failedModel}${retryAfterSec ? ` (retry-after ${retryAfterSec}s)` : ""} — cooled this route and failing over`);
+           routerRoute = chooseRoute({ role: "lane", config: r.config, state: routerState, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, failedModel, coolingEndpoints: endpointCold });
+           continue;
+diff --git a/bin/lib/lane-quota-cooling.test.mjs b/bin/lib/lane-quota-cooling.test.mjs
+index b28c8dba8..f900c4a6f 100644
+--- a/bin/lib/lane-quota-cooling.test.mjs
++++ b/bin/lib/lane-quota-cooling.test.mjs
+@@ -12,11 +12,13 @@
+  */
+ import test from "node:test";
+ import assert from "node:assert/strict";
++import { spawn } from "node:child_process";
+ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import {
+-  chooseRoute, coolQuotaLaneRuns, cooling, defaultState, quotaFailureFromLog,
++  chooseRoute, coolQuotaLaneRuns, cooling, defaultState, loadState, mergeRouterStates,
++  quotaFailureFromLog, saveState,
+ } from "./model-router.mjs";
+ import { run } from "../lane-start.mjs";
+ 
+@@ -195,3 +197,172 @@ test("lane-start cools the QUOTA lane's account from the recent lane-run before
+     rmSync(dir, { recursive: true, force: true });
+   }
+ });
++
++
++/* ── #194: one old 429 must not re-arm the holiday cooldown after it expires or is cleared ─────────────────── */
++
++const RATE_LIMIT_LOG = [
++  JSON.stringify({ type: "status", phase: "turn_end", turn: 1, reason: { kind: "error", error: { code: "RATE_LIMIT", message: '429: {"message":"Holiday DeepSeek request-per-minute limit reached. Wait a moment and try again.","type":"rate_limit_error"}' } } }),
++  JSON.stringify({ type: "final", reason: { kind: "error", error: { code: "RATE_LIMIT", message: '429: {"message":"Holiday DeepSeek request-per-minute limit reached. Wait a moment and try again.","type":"rate_limit_error"}' } }, text: "" }),
++].join("\n") + "\n";
++const HOLIDAY_KEY = "NEW_RUNCOMPUTER@https://api.runcomputer.id/v1";
++const HOLIDAY_CAP = PREFERENCES.lane[0].max_concurrent ?? CONFIG.accounts["runcomputer-holiday"].maxConcurrent;
++const oldHolidayRun = (logPath) => ({
++  row_id: 2207, event_id: 36413, at: new Date(NOW - 600_000).toISOString(),
++  route_account: "runcomputer-holiday", model_route: "runcomputer/deepseek-v4.1-flash-1214-holiday",
++  chosen_model: "runcomputer/deepseek-v4.1-flash-1214-holiday", output_log: logPath,
++});
++
++test("#194: an expired holiday 429 cooldown is not re-armed by the same old lane event, and the route refills to its cap", () => {
++  const dir = laneDir(RATE_LIMIT_LOG);
++  try {
++    const laneRun = oldHolidayRun(join(dir, "artefacts", "lane-run.jsonl"));
++    const state = defaultState();
++    const first = coolQuotaLaneRuns({ laneRuns: [laneRun], config: CONFIG, state, now: NOW, readLog: () => RATE_LIMIT_LOG });
++    assert.deepEqual(first.cooled, ["runcomputer-holiday"]);
++    assert.equal(first.endpoints[0].status, 429);
++    const until = state.accounts["runcomputer-holiday"].cooldownUntil;
++    const afterExpiry = Date.parse(until) + 1;
++
++    const second = coolQuotaLaneRuns({ laneRuns: [laneRun], config: CONFIG, state, limits: [], now: afterExpiry, readLog: () => RATE_LIMIT_LOG });
++    assert.deepEqual(second.cooled, [], "the old event must not cool again after the 10m window ends");
++    assert.equal(state.accounts["runcomputer-holiday"].cooldownUntil, until, "the expired cooldown is not re-armed");
++
++    // Pool refills to the cap: below the cap the holiday route is chosen, at the cap it is skipped.
++    for (let active = 0; active < HOLIDAY_CAP; active++) {
++      const route = chooseRoute({ role: "lane", config: CONFIG, state, freePool: [], preferences: PREFERENCES, now: afterExpiry, activeByAccount: { "runcomputer-holiday": active } });
++      assert.equal(route.account, "runcomputer-holiday", `active ${active} < cap ${HOLIDAY_CAP} must still route to the holiday`);
++    }
++    const full = chooseRoute({ role: "lane", config: CONFIG, state, freePool: [], preferences: PREFERENCES, now: afterExpiry, activeByAccount: { "runcomputer-holiday": HOLIDAY_CAP } });
++    assert.notEqual(full.account, "runcomputer-holiday", "at the cap the holiday route is full");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("#194: clearing the holiday account cooldown does not let the old lane event re-arm it", () => {
++  const dir = laneDir(RATE_LIMIT_LOG);
++  try {
++    const laneRun = oldHolidayRun(join(dir, "artefacts", "lane-run.jsonl"));
++    const state = defaultState();
++    coolQuotaLaneRuns({ laneRuns: [laneRun], config: CONFIG, state, now: NOW, readLog: () => RATE_LIMIT_LOG });
++    delete state.accounts["runcomputer-holiday"]; // operator clears the cooldown
++    const again = coolQuotaLaneRuns({ laneRuns: [laneRun], config: CONFIG, state, now: NOW + 600_000, readLog: () => RATE_LIMIT_LOG });
++    assert.deepEqual(again.cooled, [], "the processed event marker survives clearing the account cooldown");
++    assert.equal(state.accounts["runcomputer-holiday"], undefined, "clearing is not undone");
++    const route = chooseRoute({ role: "lane", config: CONFIG, state, freePool: [], preferences: PREFERENCES, now: NOW + 600_000 });
++    assert.equal(route.account, "runcomputer-holiday");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("#194: saveState is single-writer — a stale copy cannot move the quota marker or cooldown backwards", () => {
++  const dir = laneDir(null);
++  const statePath = join(dir, "state.json");
++  try {
++    const until = new Date(NOW + 600_000).toISOString();
++    const fresh = defaultState();
++    fresh.accounts["runcomputer-holiday"] = { cooldownUntil: until, cooldownBasis: "10m-429", lastQuotaEventId: 39193, lastError: "lane #2223" };
++    fresh.quotaEvents[HOLIDAY_KEY] = { lastEventId: 39193, cooldownUntil: until };
++    saveState(fresh, statePath, { now: NOW });
++    const stale = defaultState();
++    // The stale copy was loaded before event 39193; its cooldown is even later, but it must not re-arm anything.
++    stale.accounts["runcomputer-holiday"] = { cooldownUntil: new Date(NOW + 700_000).toISOString(), cooldownBasis: "10m-429", lastQuotaEventId: 36413, lastError: "lane #2207" };
++    stale.quotaEvents[HOLIDAY_KEY] = { lastEventId: 36413, cooldownUntil: new Date(NOW - 600_000).toISOString() };
++    saveState(stale, statePath, { now: NOW + 1000 });
++    const saved = loadState(statePath);
++    assert.equal(saved.accounts["runcomputer-holiday"].lastQuotaEventId, 39193, "marker did not regress");
++    assert.equal(saved.accounts["runcomputer-holiday"].cooldownUntil, until, "active cooldown was not replaced by the stale expired one");
++    assert.equal(saved.quotaEvents[HOLIDAY_KEY].lastEventId, 39193);
++    // A stale state that never saw the account must not delete it.
++    const before = defaultState();
++    saveState(before, statePath, { now: NOW + 2000 });
++    assert.equal(loadState(statePath).accounts["runcomputer-holiday"].lastQuotaEventId, 39193);
++    assert.deepEqual(mergeRouterStates(fresh, stale).accounts["runcomputer-holiday"].lastQuotaEventId, 39193);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("#194: parallel saveState writers serialize and keep the newest marker", async () => {
++  const dir = laneDir(null);
++  const statePath = join(dir, "state.json");
++  try {
++    const seed = defaultState();
++    seed.accounts["runcomputer-holiday"] = { lastQuotaEventId: 100, cooldownUntil: new Date(NOW + 100_000).toISOString() };
++    saveState(seed, statePath, { now: NOW });
++    const moduleUrl = new URL("./model-router.mjs", import.meta.url).href;
++    const script = `
++      import { loadState, saveState } from ${JSON.stringify(moduleUrl)};
++      const s = loadState(process.env.STATE_PATH);
++      s.accounts["runcomputer-holiday"] = { ...(s.accounts["runcomputer-holiday"] ?? {}), lastQuotaEventId: Number(process.env.MARKER), cooldownUntil: new Date(${NOW} + Number(process.env.MARKER) * 1000).toISOString() };
++      await new Promise((r) => setTimeout(r, Number(process.env.DELAY)));
++      saveState(s, process.env.STATE_PATH);
++    `;
++    const runChild = (marker, delay) => new Promise((resolve, reject) => {
++      const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
++        env: { ...process.env, STATE_PATH: statePath, MARKER: String(marker), DELAY: String(delay) },
++      });
++      let err = "";
++      child.stderr.on("data", (d) => { err += d; });
++      child.on("error", reject);
++      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`child exit ${code}: ${err}`))));
++    });
++    await Promise.all([runChild(500, 10), runChild(400, 150), runChild(300, 50)]);
++    const saved = loadState(statePath);
++    assert.equal(saved.accounts["runcomputer-holiday"].lastQuotaEventId, 500, "the newest marker wins even when an older writer finishes last");
++    assert.equal(saved.accounts["runcomputer-holiday"].cooldownUntil, new Date(NOW + 500_000).toISOString());
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("#194: two lane-start dispatches after the 429 cooldown expires both route to the holiday with no new 429", async () => {
++  const dir = laneDir(RATE_LIMIT_LOG);
++  const statePath = join(dir, "state.json");
++  const expired = new Date(NOW - 1000).toISOString();
++  const seed = defaultState();
++  seed.accounts["runcomputer-holiday"] = { cooldownUntil: expired, cooldownBasis: "10m-429", lastQuotaEventId: 36413, lastError: "lane #2207 real turn failed: 429 concurrent request limit reached" };
++  seed.quotaEvents[HOLIDAY_KEY] = { lastEventId: 36413, cooldownUntil: expired };
++  writeFileSync(statePath, JSON.stringify(seed));
++  const laneRun = oldHolidayRun(join(dir, "artefacts", "lane-run.jsonl"));
++  const deps = () => ({
++    skipRouteProbe: true,
++    ensureLaneHome: () => {},
++    pauseReader: async () => ({ paused: false, hold: null, unreadable: null }),
++    viability: () => ({ ok: true, reasons: [] }),
++    reclaim: () => ({ ok: true, released: 0, parked: 0, dead: 0 }),
++    dispatch: () => ({ status: 0, spawned: [], failed: 0, skipped: 0, plan: 0, stdout: "", stderr: "" }),
++    loadRouter: () => ({
++      config: CONFIG, freePool: [],
++      paths: { configPath: join(ROOT, "docs", "state", "model-router.json"), statePath, freePoolPath: join(ROOT, "docs", "state", "free-pool.json") },
++      state: JSON.parse(readFileSync(statePath, "utf8")),
++    }),
++    recentLaneRuns: async () => [laneRun],
++  });
++  try {
++    for (let i = 0; i < 2; i++) {
++      const logs = [];
++      const errors = [];
++      const code = await run({ argv: ["--count", "1"], env: { DSH_SESSION_ID: "session-test" }, log: (l) => logs.push(l), error: (e) => errors.push(e), deps: deps() });
++      assert.equal(code, 0, errors.join("; "));
++      assert.ok(logs.some((l) => /lane-start: route runcomputer\/deepseek-v4\.1-flash-1214-holiday/.test(l)), logs.join("\n"));
++      assert.ok(!logs.some((l) => /cooled runcomputer-holiday/.test(l)), "the old event must not cool the holiday again");
++      assert.ok(!logs.some((l) => /lane-start: hold/.test(l)), logs.join("\n"));
++    }
++    const saved = JSON.parse(readFileSync(statePath, "utf8"));
++    assert.equal(saved.accounts["runcomputer-holiday"].cooldownUntil, expired, "the state marker was not overwritten by the old event");
++    // Even after the operator clears the account cooldown, the same old event stays processed.
++    saved.accounts = {};
++    writeFileSync(statePath, JSON.stringify(saved));
++    const logs = [];
++    const errors = [];
++    const code = await run({ argv: ["--count", "1"], env: { DSH_SESSION_ID: "session-test" }, log: (l) => logs.push(l), error: (e) => errors.push(e), deps: deps() });
++    assert.equal(code, 0, errors.join("; "));
++    assert.ok(logs.some((l) => /lane-start: route runcomputer\/deepseek-v4\.1-flash-1214-holiday/.test(l)), logs.join("\n"));
++    assert.equal(JSON.parse(readFileSync(statePath, "utf8")).accounts["runcomputer-holiday"], undefined);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
+diff --git a/bin/lib/model-router.mjs b/bin/lib/model-router.mjs
+index 7022cb468..5bf2ed81e 100644
+--- a/bin/lib/model-router.mjs
++++ b/bin/lib/model-router.mjs
+@@ -19,7 +19,7 @@
+  * usage) and `docs/state/model-pool.json` (dated /v1/models new/retired diffs + pre-admission probe evidence, #1965).
+  * No Supabase REST, no DDL.
+  */
+-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
++import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ 
+ const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
+@@ -55,7 +55,12 @@ export const FREE_POOL_FILE = process.env.MODEL_ROUTER_FREE_POOL ?? join(ROOT, "
+ export const SCORECARD_FILE = process.env.MODEL_SCORECARD ?? join(ROOT, "docs", "state", "telemetry", "model-scorecard.json");
+ 
+ export function defaultState() {
+-  return { updatedAt: null, accounts: {}, free: {}, usage: [] };
++  return { updatedAt: null, accounts: {}, free: {}, usage: [], quotaEvents: {} };
++}
++
++/** Read the router state file (the one writer is `saveState`). */
++export function loadState(path = STATE_FILE) {
++  return loadJsonFile(path, defaultState());
+ }
+ 
+ export function loadJsonFile(path, fallback = null) {
+@@ -91,12 +96,111 @@ export function loadRouter({ configPath = CONFIG_FILE, statePath = STATE_FILE, f
+   return { config, state, freePool: entries, paths: { configPath, statePath, freePoolPath: fpPath } };
+ }
+ 
+-export function saveState(state, path = STATE_FILE) {
+-  state.updatedAt = new Date().toISOString();
++/**
++ * **One writer for the router state (#194).** `lane-start` runs in parallel (the refill timer and manual dispatches),
++ * and a plain read-modify-write let a process that had loaded the file earlier save its stale copy over a newer
++ * `lastQuotaEventId` — so an already-processed 429 re-armed the holiday cooldown after it expired. Every save now
++ * takes a short lock, re-reads the file, merges the monotonic quota markers (and a later cooldown) from the copy on
++ * disk, and writes atomically. A stale caller can therefore add a cooldown but never move a marker backwards.
++ */
++export const STATE_LOCK_STALE_MS = 30_000;
++export const STATE_LOCK_TIMEOUT_MS = 5_000;
++
++function sleepSync(ms) {
++  try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { /* best effort */ }
++}
++
++function acquireStateLock(lockPath, { timeoutMs = STATE_LOCK_TIMEOUT_MS, staleMs = STATE_LOCK_STALE_MS } = {}) {
++  const started = Date.now();
++  for (;;) {
++    try {
++      const fd = openSync(lockPath, "wx");
++      try { writeFileSync(fd, `${process.pid}\n`); } catch { /* best effort */ }
++      return fd;
++    } catch (e) {
++      if (e?.code !== "EEXIST") throw e;
++      try {
++        const st = statSync(lockPath);
++        if (Date.now() - st.mtimeMs > staleMs) { try { unlinkSync(lockPath); } catch { /* raced */ } continue; }
++      } catch { /* lock vanished — retry */ }
++      if (Date.now() - started > timeoutMs) throw new Error(`model-router: state lock ${lockPath} is busy`);
++      sleepSync(10);
++    }
++  }
++}
++
++function laterIso(a, b) {
++  const ta = a ? Date.parse(a) : Number.NaN;
++  const tb = b ? Date.parse(b) : Number.NaN;
++  if (!Number.isFinite(ta)) return Number.isFinite(tb) ? b : (a ?? b ?? null);
++  if (!Number.isFinite(tb)) return a;
++  return tb > ta ? b : a;
++}
++
++/** Merge an incoming state with the copy on disk without ever moving a quota marker or cooldown backwards. */
++export function mergeRouterStates(current, incoming) {
++  const cur = current && typeof current === "object" ? current : defaultState();
++  const inc = incoming && typeof incoming === "object" ? incoming : defaultState();
++  const merged = { ...cur, ...inc };
++  const curAt = cur.updatedAt ? Date.parse(cur.updatedAt) : Number.NaN;
++  const incAt = inc.updatedAt ? Date.parse(inc.updatedAt) : Number.NaN;
++  // A state loaded before a newer save has an older updatedAt: it must not delete an account that appeared since.
++  const incomingFresh = !Number.isFinite(curAt) || (Number.isFinite(incAt) && incAt >= curAt);
++  merged.accounts = incomingFresh ? { ...(inc.accounts ?? {}) } : { ...(cur.accounts ?? {}) };
++  for (const [name, incAcc] of Object.entries(inc.accounts ?? {})) {
++    const curAcc = cur.accounts?.[name] ?? {};
++    const curId = Number(curAcc.lastQuotaEventId);
++    const incId = Number(incAcc?.lastQuotaEventId);
++    // A copy carrying an older quota event id is stale: its cooldown/lastError come from a failure the disk
++    // already processed, so it must not re-arm or extend the newer cooldown.
++    const staleMarker = Number.isFinite(curId) && (!Number.isFinite(incId) || incId < curId);
++    const next = staleMarker ? { ...curAcc } : { ...curAcc, ...(incAcc ?? {}) };
++    if (Number.isFinite(curId) && (!Number.isFinite(incId) || curId > incId)) next.lastQuotaEventId = curId;
++    if (!staleMarker) {
++      if (incAcc?.cooldownUntil === undefined && curAcc.cooldownUntil !== undefined) {
++        next.cooldownUntil = curAcc.cooldownUntil;
++      } else if (curAcc.cooldownUntil && incAcc?.cooldownUntil) {
++        next.cooldownUntil = laterIso(curAcc.cooldownUntil, incAcc.cooldownUntil);
++      }
++      if (next.cooldownUntil === curAcc.cooldownUntil && curAcc.lastError !== undefined && curAcc.lastError !== incAcc?.lastError) {
++        next.lastError = curAcc.lastError;
++      }
++      if (!incAcc?.lastQuotaMarker && curAcc.lastQuotaMarker) next.lastQuotaMarker = curAcc.lastQuotaMarker;
++    }
++    merged.accounts[name] = next;
++  }
++  merged.quotaEvents = { ...(cur.quotaEvents ?? {}) };
++  for (const [key, incEv] of Object.entries(inc.quotaEvents ?? {})) {
++    const curEv = merged.quotaEvents[key] ?? {};
++    const curId = Number(curEv.lastEventId);
++    const incId = Number(incEv?.lastEventId);
++    const staleMarker = Number.isFinite(curId) && (!Number.isFinite(incId) || incId < curId);
++    if (staleMarker) { merged.quotaEvents[key] = { ...curEv }; continue; }
++    const next = { ...curEv, ...(incEv ?? {}) };
++    if (Number.isFinite(curId) && (!Number.isFinite(incId) || curId > incId)) next.lastEventId = curId;
++    if (curEv.cooldownUntil) next.cooldownUntil = laterIso(curEv.cooldownUntil, incEv?.cooldownUntil);
++    if (!incEv?.lastMarker && curEv.lastMarker) next.lastMarker = curEv.lastMarker;
++    merged.quotaEvents[key] = next;
++  }
++  return merged;
++}
++
++export function saveState(state, path = STATE_FILE, { now = Date.now() } = {}) {
+   mkdirSync(join(path, ".."), { recursive: true });
+-  const tmp = `${path}.${process.pid}.tmp`;
+-  writeFileSync(tmp, JSON.stringify(state, null, 1) + "\n");
+-  renameSync(tmp, path);
++  const lockPath = `${path}.lock`;
++  const fd = acquireStateLock(lockPath);
++  try {
++    const current = loadJsonFile(path, defaultState());
++    const merged = mergeRouterStates(current, state);
++    merged.updatedAt = new Date(now).toISOString();
++    const tmp = `${path}.${process.pid}.tmp`;
++    writeFileSync(tmp, JSON.stringify(merged, null, 1) + "\n");
++    renameSync(tmp, path);
++    return merged;
++  } finally {
++    try { closeSync(fd); } catch { /* already closed */ }
++    try { unlinkSync(lockPath); } catch { /* already released */ }
++  }
+ }
+ 
+ function nowMs(now) { return typeof now === "number" ? now : Date.parse(now); }
+@@ -748,20 +852,35 @@ export function coolQuotaLaneRuns({
+     results.push({ row_id: run.row_id ?? null, account: null, endpoint: null, cooled: false, until: null, quota, unresolved: name, note: line });
+     if (error) error(line);
+   }
++  state.quotaEvents = state.quotaEvents && typeof state.quotaEvents === "object" ? state.quotaEvents : {};
+   for (const [key, finding] of findings) {
+     const { endpoint } = finding;
+     const account = endpoint.account ?? null;
+     const a = account ? (state.accounts?.[account] ?? {}) : {};
+-    const stateLast = Number(a.lastQuotaEventId);
+-    const lastApplied = Math.max(appliedEventIds.get(key) ?? -1, Number.isFinite(stateLast) ? stateLast : -1);
++    const eventRec = state.quotaEvents[key] ?? {};
++    const stateLast = Math.max(
++      Number.isFinite(Number(a.lastQuotaEventId)) ? Number(a.lastQuotaEventId) : -1,
++      Number.isFinite(Number(eventRec.lastEventId)) ? Number(eventRec.lastEventId) : -1,
++    );
++    const lastApplied = Math.max(appliedEventIds.get(key) ?? -1, stateLast);
++    const lastCooldownEnd = eventRec.cooldownUntil ?? a.cooldownUntil ?? null;
++    const runAt = finding.run?.at ? Date.parse(finding.run.at) : Number.NaN;
++    const lastEndMs = lastCooldownEnd ? Date.parse(lastCooldownEnd) : Number.NaN;
+     // Idempotent per lane event: a refill every ten minutes must not keep extending the same endpoint's cooldown
+-    // from one old QUOTA log. Event ids are monotonic, so anything not newer than the last processed one is skipped.
++    // from one old QUOTA log. Event ids are monotonic, so anything not newer than the last processed one is skipped
++    // — even after the cooldown expired or the account's cooldown was cleared, because the marker lives in the
++    // top-level `quotaEvents` map as well as on the account. An event whose run predates the last cooldown end is
++    // also already-processed when the markers were cleared.
+     if (finding.eventId !== null) {
+       if (finding.eventId <= lastApplied) {
+         results.push({ row_id: finding.run.row_id ?? null, account, endpoint: keyPair(endpoint), cooled: false, until: a.cooldownUntil ?? null, quota: finding.quota, note: `already cooled for ${finding.marker}` });
+         continue;
+       }
+-    } else if (account && a.lastQuotaMarker === finding.marker) {
++      if (lastApplied < 0 && Number.isFinite(runAt) && Number.isFinite(lastEndMs) && runAt <= lastEndMs) {
++        results.push({ row_id: finding.run.row_id ?? null, account, endpoint: keyPair(endpoint), cooled: false, until: a.cooldownUntil ?? null, quota: finding.quota, note: `already processed before ${lastCooldownEnd}` });
++        continue;
++      }
++    } else if ((eventRec.lastMarker ?? a.lastQuotaMarker) === finding.marker) {
+       results.push({ row_id: finding.run.row_id ?? null, account, endpoint: keyPair(endpoint), cooled: false, until: a.cooldownUntil ?? null, quota: finding.quota, note: `already cooled for ${finding.marker}` });
+       continue;
+     }
+@@ -778,6 +897,12 @@ export function coolQuotaLaneRuns({
+         cooledAccounts.add(account);
+       }
+     }
++    state.quotaEvents[key] = {
++      ...eventRec,
++      ...(finding.eventId !== null ? { lastEventId: Math.max(Number.isFinite(Number(eventRec.lastEventId)) ? Number(eventRec.lastEventId) : -1, finding.eventId) } : { lastMarker: finding.marker }),
++      cooldownUntil: until,
++      updatedAt: new Date(nowMs(now)).toISOString(),
++    };
+     const pair = keyPair(endpoint);
+     endpoints.push({
+       ...pair, account, eventId: finding.eventId, marker: finding.marker,
+-- 
+2.53.0
+
