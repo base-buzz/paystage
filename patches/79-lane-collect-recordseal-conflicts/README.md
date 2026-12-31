@@ -76,14 +76,19 @@ Run in a fresh clone of ops `origin/main` `7fa016846` with the patch applied by 
   exact regenerated patch: all three files together 36 pass, 0 fail);
 - `node --check bin/lib/lane-rebase.mjs bin/lane-collect.mjs` — clean;
 - real-branch replay against `origin/main` `b18f48f05` using the patched `rebaseOntoMain`
-  (re-run 2026-12-31 on the current remote tips):
-  - `origin/lane/2173-…` (behind 26) → `rebased`, resolved `apps/recordseal/landing/llms.txt`;
-  - `origin/lane/2191-…` (behind 47) → `rebased`, resolved `apps/recordseal/README.md`;
-  - `origin/lane/2172-…` (behind 26) → still a real code conflict on
+  (re-run 2026-12-31 06:05Z on a checked-out clone of every RecordSeal branch that had a
+  `needs_rebase` event in the store):
+  - `lane/2173-…` (behind 26) → `rebased`, resolved `apps/recordseal/landing/llms.txt`;
+  - `lane/2191-…` (behind 47) → `rebased`, resolved `apps/recordseal/README.md`;
+  - `lane/2165-…` (behind 36), `lane/2180-…` (behind 42), `lane/2189-…` (behind 30),
+    `lane/2208-…` (behind 30), `lane/2197-…` (behind 16) → `rebased` cleanly (no conflicts);
+  - `lane/2172-…` (behind 26) → still a real code conflict on
     `apps/recordseal/api/schema/answer.v1.schema.json` and `apps/recordseal/api/src/index.js`
     (plain and `--rebase-merges`), aborted and left for its queued retry lane;
   - earlier local worktrees `paystage-2173` and `paystage-2191` (with `D RESULT.txt`) both
     `rebased` cleanly.
+- `git am` of the patch on a fresh clone of ops `origin/main` `7fa016846` still applies cleanly
+  (re-run 2026-12-31 06:00Z), and the three test files are **36 pass, 0 fail**.
 
 ## Row-state note
 
@@ -91,3 +96,9 @@ The row is held by the dispatcher session `session-c9aec041-ea20-46e8-b46e-49b95
 session is not registered in `loop.sessions`, so `loop-state tick`/`release` refuse LO001. The row
 therefore stays `taken`; the store label needs `repo = ops` and the row a release/propose by the
 holder/reconciler.
+
+State at 2026-12-31 06:06Z: the patch is still not applied to `base-buzz/paystage-79`'s ops tree
+(`/work/.wt/ops-run` is on `7fa016846`), this branch `lane/79-lane-collect-resolve-the-recurring-recordsea`
+is not on origin, and the store still records 6 RecordSeal `needs_rebase` events in the last 24h
+(latest 2026-12-30 18:00Z, row #2191 on `apps/recordseal/README.md`). The done-when cannot reach 0
+until this patch is applied to ops main; the lane cannot push or write ops from here (rule 14).
