@@ -1,0 +1,57 @@
+{
+  "schema": "recordseal.source-fixture.v1",
+  "source_id": "nyc-acris-kings",
+  "jurisdiction": "US-NY-Kings",
+  "county_fips": "36047",
+  "retrieved_at": "2026-12-30T04:55:17Z",
+  "note": "Small real rows fetched from the NYC Open Data Socrata resource API for the four ACRIS/PLUTO datasets; fixture files are pretty-printed JSON, parser raw_sha256 is computed over canonical JSON of each parsed row or row bundle.",
+  "datasets": [
+    {
+      "key": "master",
+      "dataset_id": "bnx9-e6tj",
+      "name": "ACRIS - Real Property Master",
+      "url": "https://data.cityofnewyork.us/resource/bnx9-e6tj.json",
+      "query": "document_id in ('2026110200200001','2026111900834001','2026092901143001','2023010500011001')",
+      "rows": 4,
+      "file": "acris-master.json",
+      "sha256": "580cb4ecff6a945ac04a75300eaa1d1ba6c40f5ff4418a00a5ab47bc6dab4471"
+    },
+    {
+      "key": "legals",
+      "dataset_id": "8h5j-fqxa",
+      "name": "ACRIS - Real Property Legals",
+      "url": "https://data.cityofnewyork.us/resource/8h5j-fqxa.json",
+      "query": "document_id in same four documents",
+      "rows": 5,
+      "file": "acris-legals.json",
+      "sha256": "f0e85d05ad833fb791ba6460d3da11a3f8b1f56e1bdd32d9e3c1940c1c32c96c"
+    },
+    {
+      "key": "parties",
+      "dataset_id": "636b-3b5g",
+      "name": "ACRIS - Real Property Parties",
+      "url": "https://data.cityofnewyork.us/resource/636b-3b5g.json",
+      "query": "document_id in same four documents",
+      "rows": 14,
+      "file": "acris-parties.json",
+      "sha256": "78609180671192263000783a862c2f738ecda3cb1376b354a3ce406e35be9a68"
+    },
+    {
+      "key": "pluto",
+      "dataset_id": "64uk-42ks",
+      "name": "Primary Land Use Tax Lot Output (PLUTO)",
+      "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+      "query": "borough='BK' AND (block,lot) in (5672,56),(5660,59),(1369,3)",
+      "rows": 3,
+      "file": "pluto-parcels.json",
+      "sha256": "aa90cb17c4bf4a5f5ee970a37aa4b184b34708d711d53947bbe5f97925d62c6a"
+    }
+  ],
+  "counts": {
+    "counts_on_2026_12_30": {
+      "acris_master_recorded_borough_3": 4338229,
+      "acris_legals_borough_3": 7508323,
+      "pluto_borough_BK": 276050
+    }
+  }
+}
