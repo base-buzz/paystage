@@ -1,5 +1,6 @@
 import worker from "../../src/index.js";
 import { KeyStore } from "../../src/keys.js";
+import { TrialRateLimiter } from "../../src/rate-limit.js";
 
 /** Generated per test run; no private key material is committed to the tree. */
 const TEST_KEY_PAIR = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
@@ -63,6 +64,23 @@ export class MemoryKeyNamespace {
   }
 }
 
+/** Stand-in for the RECORDSEAL_TRIAL_LIMITS Durable Object namespace (one per network). */
+export class MemoryTrialLimitsNamespace {
+  constructor() {
+    this.objects = new Map();
+  }
+  idFromName(name) {
+    return name;
+  }
+  get(id) {
+    if (!this.objects.has(id)) {
+      const storage = new MemoryDurableObjectStorage(new Map());
+      this.objects.set(id, new TrialRateLimiter({ storage }, {}));
+    }
+    return this.objects.get(id);
+  }
+}
+
 /** Simple in-memory Workers KV stand-in for the optional licence-row binding. */
 export class MemoryKV {
   constructor() {
@@ -79,6 +97,7 @@ export class MemoryKV {
 export function makeEnv(overrides = {}) {
   return {
     RECORDSEAL_KEYS: new MemoryKeyNamespace(),
+    RECORDSEAL_TRIAL_LIMITS: new MemoryTrialLimitsNamespace(),
     RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8: TEST_SIGNING_KEY_B64,
     RECORDSEAL_RECEIPT_KID: TEST_KID,
     ...overrides,

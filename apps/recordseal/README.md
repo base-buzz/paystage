@@ -6,16 +6,21 @@
 - `@recordseal/mcp-server` is **not published** to npm.
 - **No data is ingested.** Every query returns `answer.status: "incomplete-coverage"`,
   zero facts and the full unchecked-source list. There is no demo or sample record.
-- The pre-launch landing ([landing/index.html](landing/index.html)) and its
-  [llms.txt](landing/llms.txt) are unchanged and still say the API is in preparation.
+- The landing ([landing/index.html](landing/index.html)) and its
+  [llms.txt](landing/llms.txt) describe the live v1.4 API; the legal pages
+  ([terms](landing/terms/index.html), [privacy](landing/privacy/index.html),
+  [compliance](landing/compliance/index.html)) carry the FCRA/DPPA pack and the
+  not-advice / not-a-warranty stance.
 
 ## What is here
 
 | Path | What |
 |---|---|
-| [api/](api/) | Cloudflare Worker: `GET /health`, `GET /.well-known/recordseal-receipt-key.json`, `POST /v1/keys/trial`, `GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook`, `POST /v1/query/entity` |
+| [api/](api/) | Cloudflare Worker: `GET /health`, `GET /.well-known/recordseal-receipt-key.json`, `GET /v1/catalog`, `POST /v1/keys/trial`, `GET /v1/credits/balance`, `POST /v1/credits/checkout`, `POST /v1/credits/webhook`, `POST /v1/query/entity` |
 | [api/schema/answer.v1.schema.json](api/schema/answer.v1.schema.json) | The locked v1 answer/receipt contract |
 | [mcp/](mcp/) | `@recordseal/mcp-server` — stdio MCP server with two tools calling the API |
+| [landing/](landing/) | landing, `llms.txt`, and the `/terms`, `/privacy`, `/compliance` pages |
+| [scripts/check-recordseal-compliance.mjs](../../scripts/check-recordseal-compliance.mjs) | copy guard: FCRA/DPPA named, not-advice / not-a-warranty stance, no record called safe, clear or clean |
 
 ## What works today, locally
 
@@ -126,13 +131,14 @@ deployed yet) and `RECORDSEAL_API_KEY` (optional; a tool call can pass `api_key`
 
 ## Tests run (2026-12-30)
 
-- `cd apps/recordseal/api && npm test` — 40 tests: health (EdDSA + Stripe booleans),
+- `cd apps/recordseal/api && npm test` — 44 tests: health (EdDSA + Stripe booleans),
   trial issuance and validation, auth (missing/unknown/malformed/revoked), request
   validation, query shape against the committed JSON Schema, credit spend, 50-credit
   exhaustion, concurrent no-over-spend and 402, per-key ledger and balance, test-mode
   Stripe checkout and signed webhook fulfillment/idempotency, Ed25519 JWS receipt
   sign/verify, JWKS publication, tamper/expiry/digest/alg/kid checks, licence gate
-  (missing/unclear/expired/unapproved/terms-hash-changed), canonical JSON.
+  (missing/unclear/expired/unapproved/terms-hash-changed), canonical JSON, and
+  `GET /v1/catalog` pagination/fields parity with `catalog/manifest.jsonl`.
 - `cd apps/recordseal/mcp && npm test` — 12 tests: client request shape, bearer header,
   missing key, API errors, network errors, MCP `tools/list`, both tools through the SDK,
   missing-key and 402 tool errors.

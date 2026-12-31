@@ -39,3 +39,5 @@ supabase/migrations/
 
 # #2109: the pre-push gate's external-service monitoring ledger (local evidence, not shared state).
 docs/state/pre-push-external.jsonl
+# 2026-12-31: per-step wall/CPU timings of the rich pre-push hook (local evidence, never shipped state).
+docs/state/pre-push-timings.jsonl

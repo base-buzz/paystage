@@ -1,0 +1,654 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+
+  
+  <meta name="description" content="Free legal bulk data for federal and state case law, dockets, oral arguments, and judges from Free Law Project, a 501(c)(3) nonprofit. A complete Supreme Court corpus and the most complete and comprehensive database of American judges."/>
+  
+  
+
+
+  
+<link rel="canonical" href="https://wiki.free.law/c/courtlistener/help/api/bulk-data/bulk-legal-data"/>
+
+
+  <title>Bulk Legal Data - FLP Wiki</title>
+
+  
+<meta property="og:title" content="Bulk Legal Data"/>
+<meta property="og:description" content="Free legal bulk data for federal and state case law, dockets, oral arguments, and judges from Free Law Project, a 501(c)(3) nonprofit. A complete Supreme Court corpus and the most complete and comprehensive database of American judges."/>
+<meta property="og:url" content="https://wiki.free.law/c/courtlistener/help/api/bulk-data/bulk-legal-data"/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="FLP Wiki"/>
+<meta name="twitter:card" content="summary"/>
+
+  
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://wiki.free.law/"}, {"@type": "ListItem", "position": 2, "name": "Courtlistener", "item": "https://wiki.free.law/c/courtlistener"}, {"@type": "ListItem", "position": 3, "name": "Help", "item": "https://wiki.free.law/c/courtlistener/help"}, {"@type": "ListItem", "position": 4, "name": "Legal APIs and Data", "item": "https://wiki.free.law/c/courtlistener/help/api"}, {"@type": "ListItem", "position": 5, "name": "Bulk Data", "item": "https://wiki.free.law/c/courtlistener/help/api/bulk-data"}]}</script>
+
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Bulk Legal Data", "description": "Free legal bulk data for federal and state case law, dockets, oral arguments, and judges from Free Law Project, a 501(c)(3) nonprofit. A complete Supreme Court corpus and the most complete and comprehensive database of American judges.", "url": "https://wiki.free.law/c/courtlistener/help/api/bulk-data/bulk-legal-data", "datePublished": "2026-04-29T22:57:44.605361+00:00", "dateModified": "2026-12-01T01:27:00.757060+00:00", "publisher": {"@type": "Organization", "name": "Free Law Project", "url": "https://free.law"}}</script>
+
+
+
+  <link rel="icon" href="https://storage.wiki.free.law/static/ico/favicon.977dcecedf15.ico" sizes="32x32">
+  <link rel="icon" href="https://storage.wiki.free.law/static/svg/favicon.61454ec28084.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="https://storage.wiki.free.law/static/png/apple-touch-icon.72ac9918504a.png">
+
+  <link rel="stylesheet" href="https://storage.wiki.free.law/static/css/tailwind_styles.38ebcdbac794.css" type="text/css">
+  
+<link rel="stylesheet" href="https://storage.wiki.free.law/static/css/highlight.7dcd6b2207ec.css">
+
+<link rel="alternate" type="application/atom+xml" title="Bulk Legal Data — revision history" href="/c/courtlistener/help/api/bulk-data/bulk-legal-data.rss">
+
+
+</head>
+
+<body class="min-h-screen flex flex-col">
+  
+
+
+<header class="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-soft">
+  <div class="max-w-content mx-auto px-4 flex items-center justify-between gap-4 h-14">
+    <a href="/" class="flex items-center gap-2.5 no-underline hover:no-underline group shrink-0">
+      <span class="text-lg font-serif font-bold text-gray-900 dark:text-white tracking-tight group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors">
+        FLP Wiki
+      </span>
+    </a>
+
+    
+    
+    <div class="hidden sm:flex flex-1 justify-end min-w-0">
+      <form x-data="searchChips"
+            data-dir-path="courtlistener/help/api/bulk-data" data-dir-title="Bulk Data"
+            @submit="onSubmit" action="/search/" method="get"
+            class="w-full max-w-[12rem] lg:max-w-[14rem] transition-all duration-200 ease-out"
+            :class="wrapperMaxWidth">
+        <div class="relative">
+          <div class="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 shadow-button focus-within:ring-2 focus-within:ring-primary-300 dark:focus-within:ring-primary-600 focus-within:border-primary-400 dark:focus-within:border-primary-500 px-2.5 py-1.5 gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 dark:text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span x-ref="chipArea" class="contents"></span>
+            <input
+              x-ref="input"
+              type="search"
+              name="q"
+              placeholder="Search..."
+              class="flex-1 bg-transparent border-0 outline-none text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 min-w-0 p-0"
+              autocomplete="off"
+              @focus="onFocus"
+              @blur="onBlur"
+              @input="onInput"
+              @keydown="onKeydown"
+            >
+          </div>
+          <div x-show="showDirDropdown" x-cloak
+               class="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-50 overflow-hidden">
+            <button type="button" @mousedown.prevent="applyDirChip"
+                    class="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-left">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 dark:text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+              </svg>
+              <span>Search in <strong x-text="dirTitle"></strong></span>
+              <kbd class="ml-auto text-xs text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 rounded px-1.5 py-0.5">Enter</kbd>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+    
+
+    <nav class="flex items-center gap-1 sm:gap-2 shrink-0">
+      
+      
+      <a href="/search/?q=in:courtlistener/help/api/bulk-data+" rel="nofollow" class="btn-ghost text-sm sm:hidden p-2" aria-label="Search">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </a>
+      
+
+      
+        <a href="/u/login/?next=/c/courtlistener/help/api/bulk-data/bulk-legal-data" rel="nofollow" class="btn-outline text-sm py-1.5">Sign in</a>
+      
+    </nav>
+  </div>
+
+  
+  
+</header>
+
+
+
+
+  
+  
+  
+
+  <main class="flex-1 max-w-content mx-auto w-full px-4 py-6">
+    
+
+
+
+
+<nav class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+  
+    
+      <a href="/" class="hover:underline">Home</a>
+      <span class="mx-1">/</span>
+    
+  
+    
+      <a href="/c/courtlistener" class="hover:underline">Courtlistener</a>
+      <span class="mx-1">/</span>
+    
+  
+    
+      <a href="/c/courtlistener/help" class="hover:underline">Help</a>
+      <span class="mx-1">/</span>
+    
+  
+    
+      <a href="/c/courtlistener/help/api" class="hover:underline">Legal APIs and Data</a>
+      <span class="mx-1">/</span>
+    
+  
+    
+      <a href="/c/courtlistener/help/api/bulk-data" class="text-gray-900 dark:text-gray-100 font-medium hover:underline">Bulk Data</a>
+    
+  
+</nav>
+
+
+
+<div class="flex gap-8">
+  
+  <article class="flex-1 min-w-0">
+    <div class="flex flex-col justify-between gap-3 mb-6" x-data="tocToggle">
+      <h1>Bulk Legal Data 
+
+
+
+</h1>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        
+          <a href="/c/courtlistener/help/api/bulk-data/bulk-legal-data/feedback/" rel="nofollow" class="btn-outline text-sm">Feedback</a>
+        
+        <div class="relative" x-data="dropdown">
+          
+          <button @click="toggle" @click.outside="close" class="btn-outline text-sm" type="button">
+            Actions
+            <svg class="w-4 h-4 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div x-show="open" x-cloak @click="close" class="dropdown-menu">
+            
+            
+            
+            
+            
+            <a href="/c/courtlistener/help/api/bulk-data/bulk-legal-data/history/" rel="nofollow" class="dropdown-item">History</a>
+            
+            
+              
+              <a href="/c/courtlistener/help/api/bulk-data/bulk-legal-data/subscribe/email/" rel="nofollow" class="dropdown-item">Subscribe by Email</a>
+              
+              <a href="/c/courtlistener/help/api/bulk-data/bulk-legal-data.rss" rel="nofollow" class="dropdown-item">RSS Feed</a>
+            
+            <a href="/c/courtlistener/help/api/bulk-data/bulk-legal-data/backlinks/" rel="nofollow" class="dropdown-item">What links here</a>
+            <button x-data="copyMarkdown" @click="copy" class="dropdown-item" x-text="label"></button>
+            
+          </div>
+        </div>
+        
+        
+        <button @click="toggle" :aria-expanded="open" :aria-label="buttonLabel" type="button"
+                title="On this page" class="btn-outline p-2 lg:hidden">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12M8.25 17.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+          </svg>
+        </button>
+        
+      </div>
+      
+      <nav x-show="open" x-cloak class="toc-nav lg:hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3 text-sm max-h-64 overflow-y-auto">
+        <div class="space-y-1 text-gray-600 dark:text-gray-400">
+          <ul>
+  <li><a href="#overview" rel="noopener noreferrer">Overview</a></li>
+  <li><a href="#browse-the-data-files" rel="noopener noreferrer">Browse the Data Files</a></li>
+  <li><a href="#data-format-and-field-definitions" rel="noopener noreferrer">Data Format and Field Definitions</a></li>
+  <li><a href="#schema-diagrams" rel="noopener noreferrer">Schema Diagrams</a></li>
+  <li><a href="#data-types" rel="noopener noreferrer">Data Types</a>
+  <ul>
+    <li><a href="#case-law" rel="noopener noreferrer">Case Law</a></li>
+    <li><a href="#financial-disclosures" rel="noopener noreferrer">Financial Disclosures</a></li>
+    <li><a href="#judges" rel="noopener noreferrer">Judges</a></li>
+    <li><a href="#oral-arguments" rel="noopener noreferrer">Oral Arguments</a></li>
+  </ul></li>
+  <li><a href="#case-law-embeddings" rel="noopener noreferrer">Case Law Embeddings</a></li>
+  <li><a href="#odds-and-ends" rel="noopener noreferrer">Odds and Ends</a>
+  <ul>
+    <li><a href="#generation-schedule" rel="noopener noreferrer">Generation Schedule</a></li>
+    <li><a href="#adding-features-and-fixing-bugs" rel="noopener noreferrer">Adding Features and Fixing Bugs</a></li>
+    <li><a href="#release-notes" rel="noopener noreferrer">Release Notes</a></li>
+    <li><a href="#copyright" rel="noopener noreferrer">Copyright</a></li>
+  </ul></li>
+</ul>
+
+        </div>
+      </nav>
+      
+    </div>
+
+    <textarea id="page-markdown-source" class="hidden" aria-hidden="true">## Overview
+
+For developers, legal researchers, journalists, and the public, we provide bulk files containing many types of data. In general, the files that are available correspond to the major types of data we have in our database, such as case law, case law embeddings, oral arguments, dockets, and judges.
+
+[Get in touch][contact] if you&#x27;re interested in types of data not provided here.
+
+If you have questions about the data, [please use our forum][forum] and we&#x27;ll get back to you as soon as possible.
+
+[contact]: https://free.law/contact/?issue_type=partnerships
+[forum]: https://github.com/freelawproject/courtlistener/discussions
+
+
+## Browse the Data Files
+
+As they are generated, bulk data files are streamed to an AWS S3 bucket. Files are named with their generation time (UTC) and object type.
+
+&gt; [!Important]
+&gt; Files are snapshots, not deltas, meaning each file contains everything in our database at the time of generation.
+
+[Browse Bulk Data](https://com-courtlistener-storage.s3-us-west-2.amazonaws.com/list.html?prefix=bulk-data/){button}
+
+
+## Data Format and Field Definitions
+
+Files are generated using the [PostgreSQL `COPY TO` command][copy-to]. This generates CSV files that correspond with the tables in our database. Files are provided using the CSV output format, in the UTF-8 encoding, with a header row on the top. 
+
+If you are using PostgreSQL, the easiest way to import these files is to use the `COPY FROM` command. Details about the CSVs we generate can be found in [the code we use to generate these files][bulk-script].
+
+You can import the data using `COPY FROM` by executing a sql statement like this:
+
+```
+COPY public.search_opinionscited (id, depth, cited_opinion_id, citing_opinion_id) FROM &#x27;path_to_csv_file.csv&#x27; WITH (FORMAT csv, ENCODING utf8, ESCAPE &#x27;\&#x27;, HEADER);
+```
+
+The SQL commands to generate our database schema (including tables, columns, indexes, and constraints) are dumped whenever we generate the bulk data files. You can import the schema file into your own database with something like:
+
+```
+psql [various connection parameters] &lt; schema.sql
+```
+
+&gt; [!Important]
+&gt; Each table is exported separately while our database is live, so the files are not a perfectly consistent snapshot. A small number of rows may reference rows that are missing from another file, which causes foreign key errors when importing with the schema&#x27;s constraints in place. See some users workarounds in [GitHub  issue #5511][gh-5511]. 
+
+[gh-5511]: https://github.com/freelawproject/courtlistener/issues/5511
+
+Field definitions can be found in one of two ways. First, you can [browse the CourtListener code base][gh-cl], where all the fields and tables are defined in `models.py` files. Second, if you send an HTTP `OPTIONS` request to our [REST API][rest-api], it will give you field definitions (though the API does not always correspond to the CSV files on a 1-to-1 basis).
+
+[copy-to]: https://www.postgresql.org/docs/current/sql-copy.html
+[bulk-script]: https://github.com/freelawproject/courtlistener/blob/main/scripts/make_bulk_data.sh
+[gh-cl]: https://github.com/freelawproject/courtlistener
+[rest-api]: #courtlistener/help/api/rest/v4/overview
+
+
+## Schema Diagrams
+
+We export schema diagrams from our database on an as-needed basis.
+
+[View the Schema][sc]{button}
+
+[sc]: #courtlistener/help/api/rest/v4/courtlistener-data-models-and-schemas
+
+## Data Types
+
+### Case Law
+
+The following bulk data files are available for our Case Law database. Use [the browsable interface][s3-browse] to get their most recent links:
+
+- **Courts** — This is a dump of court table and contains metadata about the courts we have in our system. Because nearly every data type *happens* in a court, you&#x27;ll probably need this table to import any other data type below. We suggest importing it first.
+- **Dockets** — Dockets contain high-level case information like the docket number, case name, etc. This table contains many millions of rows and should be imported before the opinions data below. A docket can have multiple opinion clusters within it, just like a real life case can have multiple opinions and orders.
+- **Opinion Clusters and Opinions** — Clusters serve the purpose of grouping dissenting and concurring opinions together. Each cluster tends to have a lot of metadata about the opinion(s) that it groups together. Opinions hold the text of the opinion as well as a few other bits of metadata. Because of the text, the opinions bulk data file is our largest.
+- **Citations Map** — This is a narrow table that indicates which opinion cited which and how deeply.
+- **Parentheticals** — Parentheticals are short summaries of opinions written by the Court. [Learn more about them from our blog][parentheticals-blog].
+- **Integrated DB** — We import the [FJC Integrated Database][fjc-idb] into our database when requested, and merge it with the data we have.
+- **Opinion Contents** — This is a newer table that holds the text of opinions as one row per source, such as a scraper or our scanning project. Import it after the opinions data. This file is not available yet; it will first be generated on 2026-12-31.
+
+We have also partnered with the Library Innovation Lab at Harvard Law Library to create [a dataset on Hugging Face][huggingface-cold] with similar data.
+
+[s3-browse]: https://com-courtlistener-storage.s3-us-west-2.amazonaws.com/list.html?prefix=bulk-data/
+[parentheticals-blog]: https://free.law/2022/03/17/summarizing-important-cases
+[fjc-idb]: https://www.fjc.gov/research/idb
+[huggingface-cold]: https://huggingface.co/datasets/harvard-lil/cold-cases
+
+
+### Financial Disclosures
+
+We have built a database of [[ financial_disclosures.disclosures ]] financial disclosure documents containing [[ financial_disclosures.investments ]] investments. To learn more about this data, please read the [REST API documentation][fd-api] or the [disclosures coverage page][coverage-fds].
+
+[fd-api]: #courtlistener/help/api/rest/v4/financial-disclosures
+[coverage-fds]: https://www.courtlistener.com/help/coverage/financial-disclosures/
+
+
+### Judges
+
+Our judge database is described in detail in our [REST API documentation][rest-api]. To learn more about that data, we suggest you read that documentation. Before you can import this data, you will need to import the court data.
+
+
+### Oral Arguments
+
+Our database of oral arguments is the largest in the world, but has a very simple structure consisting of only a single table that we export. That said, it relies on our court, judge, and docket data, so before you can import the oral argument data, you will likely want to import those other sources.
+
+
+## Case Law Embeddings
+
+To encourage innovation, the case law embeddings for [our semantic search engine][citegeist] are available for download.
+
+These embeddings are about 2TB in size and can be downloaded from our AWS S3 bucket with a command like:
+
+```
+aws s3 sync s3://com-courtlistener-storage/embeddings/opinions/ . \
+  --no-sign-request
+```
+
+[S3 Inventory files][s3-inventory] are also available in the bucket:
+
+```
+aws s3 sync s3://com-courtlistener-storage/embeddings/inventories/ . \
+  --no-sign-request
+```
+
+These are generated nightly and can be used to identify new embeddings.
+
+Embeddings are organized into directories named after the model used to generate them:
+
+- `modernbert-embed-base_finetune_512` — This uses [our fine-tuned ModernBERT model][modernbert-blog].
+
+Please note that downloading these embeddings incurs about $200 in AWS fees upon Free Law Project. Donations [are highly encouraged][donate] to offset such costs.
+
+[citegeist]: https://www.courtlistener.com/help/citegeist/
+[s3-inventory]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-inventory.html
+[modernbert-blog]: https://free.law/2025/03/11/semantic-search
+[donate]: https://free.law/donate
+
+
+## Odds and Ends
+
+
+### Generation Schedule
+
+As can be seen on the public [CourtListener maintenance calendar][calendar], bulk data files are regenerated quarterly on the last day of March, June, September, and December beginning at 3AM PST. Generation can take many hours, but in general is expected to conclude before the next day. Check the date in the filename to be sure you have the most recent data.
+
+[calendar]: https://www.google.com/calendar/embed?src=michaeljaylissner.com_fvcq09gchprghkghqa69be5hl0@group.calendar.google.com&amp;ctz=America/Los_Angeles
+
+
+### Adding Features and Fixing Bugs
+
+Like all Free Law Project initiatives, CourtListener is an open source project. If you are a developer and you notice bugs or missing features, we enthusiastically welcome your contributions [on GitHub][gh-cl].
+
+
+### Release Notes
+
+**2026-10-16**: Added the `filepath_xml_scan` field to the OpinionCluster bulk data. It contains the path to the XML of decisions from [our scanning project][scanned-case-law]. Also added a new Opinion Contents file, which stores the text of each opinion as one row per source. Both changes will first appear in the files generated on 2026-12-31. Note that the `xml_scan` field in the Opinions file can include images embedded as base64 data.
+
+**2025-01-24**: Improved PostgreSQL bulk data export by defaulting to double quotes for quoting instead of backticks, resolving parsing errors. Added the `ESCAPE` option to handle embedded double quotes, ensuring reliable exports and data integrity. Updated the generated import shell script to include this option.
+
+**2024-08-07**: Added `filepath_pdf_harvard` field to OpinionCluster data in bulk exports. This field contains the path to the PDF file from the Harvard Caselaw Access Project for the given case.
+
+**2024-08-02**: Add new fields to the bulk data files for the `Docket` object: `federal_dn_case_type`, `federal_dn_office_code`, `federal_dn_judge_initials_assigned`, `federal_dn_judge_initials_referred`, `federal_defendant_number`, `parent_docket_id`.
+
+**2023-09-26**: Bulk script refactored to make it easier to maintain. Courthouse table added to bulk script. Court appeals_to through table added to bulk script. Bulk script now automatically generates a shell script to load bulk data and stream the script to S3.
+
+**2023-07-07**: We added the `FORCE_QUOTE *` option to our export script so that null can be distinguished from blank values. In the past, both appeared in the CSVs as commas with nothing between them (`,,`). With this change, blanks will use quotes: (`,&quot;&quot;,`), while nulls will remain as before. This should make the `COPY TO` commands work better. In addition, several missing columns are added to the bulk data to align our exports more closely with our database.
+
+This is the third version of our bulk data system. Previous versions were available by jurisdiction, by day, month, or year, and in JSON format corresponding to our REST API. We also previously provided our CiteGeist data file. Each of these features has been removed in an effort to simply the feature. For more information, please refer to [GitHub issue #285 (removing day/month/year files)][gh-285] and [GitHub issue #1983 (removing JSON format and switching to PostgreSQL dumps)][gh-1983].
+
+[gh-285]: https://github.com/freelawproject/courtlistener/issues/285
+[gh-1983]: https://github.com/freelawproject/courtlistener/issues/1983
+[scanned-case-law]: #courtlistener/help/case-law/scanned-case-law
+
+
+### Copyright
+
+Our bulk data files are free of known copyright restrictions.
+
+[![Public Domain Mark][cc-pd]][cc-pd-link]
+
+[cc-pd]: /files/427/cc-pd.png
+[cc-pd-link]: https://creativecommons.org/publicdomain/mark/1.0/</textarea>
+    <div class="wiki-content">
+      <h2 id="overview">Overview</h2>
+
+<p>For developers, legal researchers, journalists, and the public, we provide bulk files containing many types of data. In general, the files that are available correspond to the major types of data we have in our database, such as case law, case law embeddings, oral arguments, dockets, and judges.</p>
+
+<p><a href="https://free.law/contact/?issue_type=partnerships" rel="noopener noreferrer">Get in touch</a> if you're interested in types of data not provided here.</p>
+
+<p>If you have questions about the data, <a href="https://github.com/freelawproject/courtlistener/discussions" rel="noopener noreferrer">please use our forum</a> and we'll get back to you as soon as possible.</p>
+
+<h2 id="browse-the-data-files">Browse the Data Files</h2>
+
+<p>As they are generated, bulk data files are streamed to an AWS S3 bucket. Files are named with their generation time (UTC) and object type.</p>
+
+<div class="markdown-alert markdown-alert-important"><p class="markdown-alert-title">Important</p>
+<p>Files are snapshots, not deltas, meaning each file contains everything in our database at the time of generation.</p>
+</div>
+
+<p><a href="https://com-courtlistener-storage.s3-us-west-2.amazonaws.com/list.html?prefix=bulk-data/" rel="noopener noreferrer" class="btn btn-primary">Browse Bulk Data</a></p>
+
+<h2 id="data-format-and-field-definitions">Data Format and Field Definitions</h2>
+
+<p>Files are generated using the <a href="https://www.postgresql.org/docs/current/sql-copy.html" rel="noopener noreferrer">PostgreSQL <code>COPY TO</code> command</a>. This generates CSV files that correspond with the tables in our database. Files are provided using the CSV output format, in the UTF-8 encoding, with a header row on the top. </p>
+
+<p>If you are using PostgreSQL, the easiest way to import these files is to use the <code>COPY FROM</code> command. Details about the CSVs we generate can be found in <a href="https://github.com/freelawproject/courtlistener/blob/main/scripts/make_bulk_data.sh" rel="noopener noreferrer">the code we use to generate these files</a>.</p>
+
+<p>You can import the data using <code>COPY FROM</code> by executing a sql statement like this:</p>
+
+<pre><code>COPY public.search_opinionscited (id, depth, cited_opinion_id, citing_opinion_id) FROM 'path_to_csv_file.csv' WITH (FORMAT csv, ENCODING utf8, ESCAPE '\', HEADER);
+</code></pre>
+
+<p>The SQL commands to generate our database schema (including tables, columns, indexes, and constraints) are dumped whenever we generate the bulk data files. You can import the schema file into your own database with something like:</p>
+
+<pre><code>psql [various connection parameters] &lt; schema.sql
+</code></pre>
+
+<div class="markdown-alert markdown-alert-important"><p class="markdown-alert-title">Important</p>
+<p>Each table is exported separately while our database is live, so the files are not a perfectly consistent snapshot. A small number of rows may reference rows that are missing from another file, which causes foreign key errors when importing with the schema's constraints in place. See some users workarounds in <a href="https://github.com/freelawproject/courtlistener/issues/5511" rel="noopener noreferrer">GitHub  issue <span class="text-red-500 dark:text-red-400" title="Page not found">#5511</span></a>. </p>
+</div>
+
+<p>Field definitions can be found in one of two ways. First, you can <a href="https://github.com/freelawproject/courtlistener" rel="noopener noreferrer">browse the CourtListener code base</a>, where all the fields and tables are defined in <code>models.py</code> files. Second, if you send an HTTP <code>OPTIONS</code> request to our <a href="/c/courtlistener/help/api/rest/v4/rest-api-v47" rel="noopener noreferrer">REST API</a>, it will give you field definitions (though the API does not always correspond to the CSV files on a 1-to-1 basis).</p>
+
+<h2 id="schema-diagrams">Schema Diagrams</h2>
+
+<p>We export schema diagrams from our database on an as-needed basis.</p>
+
+<p><a href="/c/courtlistener/help/api/rest/v4/courtlistener-data-models-and-schemas" rel="noopener noreferrer" class="btn btn-primary">View the Schema</a></p>
+
+<h2 id="data-types">Data Types</h2>
+
+<h3 id="case-law">Case Law</h3>
+
+<p>The following bulk data files are available for our Case Law database. Use <a href="https://com-courtlistener-storage.s3-us-west-2.amazonaws.com/list.html?prefix=bulk-data/" rel="noopener noreferrer">the browsable interface</a> to get their most recent links:</p>
+
+<ul>
+<li><strong>Courts</strong> — This is a dump of court table and contains metadata about the courts we have in our system. Because nearly every data type <em>happens</em> in a court, you'll probably need this table to import any other data type below. We suggest importing it first.</li>
+<li><strong>Dockets</strong> — Dockets contain high-level case information like the docket number, case name, etc. This table contains many millions of rows and should be imported before the opinions data below. A docket can have multiple opinion clusters within it, just like a real life case can have multiple opinions and orders.</li>
+<li><strong>Opinion Clusters and Opinions</strong> — Clusters serve the purpose of grouping dissenting and concurring opinions together. Each cluster tends to have a lot of metadata about the opinion(s) that it groups together. Opinions hold the text of the opinion as well as a few other bits of metadata. Because of the text, the opinions bulk data file is our largest.</li>
+<li><strong>Citations Map</strong> — This is a narrow table that indicates which opinion cited which and how deeply.</li>
+<li><strong>Parentheticals</strong> — Parentheticals are short summaries of opinions written by the Court. <a href="https://free.law/2022/03/17/summarizing-important-cases" rel="noopener noreferrer">Learn more about them from our blog</a>.</li>
+<li><strong>Integrated DB</strong> — We import the <a href="https://www.fjc.gov/research/idb" rel="noopener noreferrer">FJC Integrated Database</a> into our database when requested, and merge it with the data we have.</li>
+<li><strong>Opinion Contents</strong> — This is a newer table that holds the text of opinions as one row per source, such as a scraper or our scanning project. Import it after the opinions data. This file is not available yet; it will first be generated on 2026-12-31.</li>
+</ul>
+
+<p>We have also partnered with the Library Innovation Lab at Harvard Law Library to create <a href="https://huggingface.co/datasets/harvard-lil/cold-cases" rel="noopener noreferrer">a dataset on Hugging Face</a> with similar data.</p>
+
+<h3 id="financial-disclosures">Financial Disclosures</h3>
+
+<p>We have built a database of 33,559 financial disclosure documents containing 1,899,444 investments. To learn more about this data, please read the <a href="/c/courtlistener/help/api/rest/v4/financial-disclosures" rel="noopener noreferrer">REST API documentation</a> or the <a href="https://www.courtlistener.com/help/coverage/financial-disclosures/" rel="noopener noreferrer">disclosures coverage page</a>.</p>
+
+<h3 id="judges">Judges</h3>
+
+<p>Our judge database is described in detail in our <a href="/c/courtlistener/help/api/rest/v4/rest-api-v47" rel="noopener noreferrer">REST API documentation</a>. To learn more about that data, we suggest you read that documentation. Before you can import this data, you will need to import the court data.</p>
+
+<h3 id="oral-arguments">Oral Arguments</h3>
+
+<p>Our database of oral arguments is the largest in the world, but has a very simple structure consisting of only a single table that we export. That said, it relies on our court, judge, and docket data, so before you can import the oral argument data, you will likely want to import those other sources.</p>
+
+<h2 id="case-law-embeddings">Case Law Embeddings</h2>
+
+<p>To encourage innovation, the case law embeddings for <a href="https://www.courtlistener.com/help/citegeist/" rel="noopener noreferrer">our semantic search engine</a> are available for download.</p>
+
+<p>These embeddings are about 2TB in size and can be downloaded from our AWS S3 bucket with a command like:</p>
+
+<pre><code>aws s3 sync s3://com-courtlistener-storage/embeddings/opinions/ . \
+  --no-sign-request
+</code></pre>
+
+<p><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-inventory.html" rel="noopener noreferrer">S3 Inventory files</a> are also available in the bucket:</p>
+
+<pre><code>aws s3 sync s3://com-courtlistener-storage/embeddings/inventories/ . \
+  --no-sign-request
+</code></pre>
+
+<p>These are generated nightly and can be used to identify new embeddings.</p>
+
+<p>Embeddings are organized into directories named after the model used to generate them:</p>
+
+<ul>
+<li><code>modernbert-embed-base_finetune_512</code> — This uses <a href="https://free.law/2025/03/11/semantic-search" rel="noopener noreferrer">our fine-tuned ModernBERT model</a>.</li>
+</ul>
+
+<p>Please note that downloading these embeddings incurs about $200 in AWS fees upon Free Law Project. Donations <a href="https://free.law/donate" rel="noopener noreferrer">are highly encouraged</a> to offset such costs.</p>
+
+<h2 id="odds-and-ends">Odds and Ends</h2>
+
+<h3 id="generation-schedule">Generation Schedule</h3>
+
+<p>As can be seen on the public <a href="https://www.google.com/calendar/embed?src=michaeljaylissner.com_fvcq09gchprghkghqa69be5hl0@group.calendar.google.com&amp;ctz=America/Los_Angeles" rel="noopener noreferrer">CourtListener maintenance calendar</a>, bulk data files are regenerated quarterly on the last day of March, June, September, and December beginning at 3AM PST. Generation can take many hours, but in general is expected to conclude before the next day. Check the date in the filename to be sure you have the most recent data.</p>
+
+<h3 id="adding-features-and-fixing-bugs">Adding Features and Fixing Bugs</h3>
+
+<p>Like all Free Law Project initiatives, CourtListener is an open source project. If you are a developer and you notice bugs or missing features, we enthusiastically welcome your contributions <a href="https://github.com/freelawproject/courtlistener" rel="noopener noreferrer">on GitHub</a>.</p>
+
+<h3 id="release-notes">Release Notes</h3>
+
+<p><strong>2026-10-16</strong>: Added the <code>filepath_xml_scan</code> field to the OpinionCluster bulk data. It contains the path to the XML of decisions from <a href="/c/courtlistener/help/case-law/scanned-case-law" rel="noopener noreferrer">our scanning project</a>. Also added a new Opinion Contents file, which stores the text of each opinion as one row per source. Both changes will first appear in the files generated on 2026-12-31. Note that the <code>xml_scan</code> field in the Opinions file can include images embedded as base64 data.</p>
+
+<p><strong>2025-01-24</strong>: Improved PostgreSQL bulk data export by defaulting to double quotes for quoting instead of backticks, resolving parsing errors. Added the <code>ESCAPE</code> option to handle embedded double quotes, ensuring reliable exports and data integrity. Updated the generated import shell script to include this option.</p>
+
+<p><strong>2024-08-07</strong>: Added <code>filepath_pdf_harvard</code> field to OpinionCluster data in bulk exports. This field contains the path to the PDF file from the Harvard Caselaw Access Project for the given case.</p>
+
+<p><strong>2024-08-02</strong>: Add new fields to the bulk data files for the <code>Docket</code> object: <code>federal_dn_case_type</code>, <code>federal_dn_office_code</code>, <code>federal_dn_judge_initials_assigned</code>, <code>federal_dn_judge_initials_referred</code>, <code>federal_defendant_number</code>, <code>parent_docket_id</code>.</p>
+
+<p><strong>2023-09-26</strong>: Bulk script refactored to make it easier to maintain. Courthouse table added to bulk script. Court appeals_to through table added to bulk script. Bulk script now automatically generates a shell script to load bulk data and stream the script to S3.</p>
+
+<p><strong>2023-07-07</strong>: We added the <code>FORCE_QUOTE *</code> option to our export script so that null can be distinguished from blank values. In the past, both appeared in the CSVs as commas with nothing between them (<code>,,</code>). With this change, blanks will use quotes: (<code>,"",</code>), while nulls will remain as before. This should make the <code>COPY TO</code> commands work better. In addition, several missing columns are added to the bulk data to align our exports more closely with our database.</p>
+
+<p>This is the third version of our bulk data system. Previous versions were available by jurisdiction, by day, month, or year, and in JSON format corresponding to our REST API. We also previously provided our CiteGeist data file. Each of these features has been removed in an effort to simply the feature. For more information, please refer to <a href="https://github.com/freelawproject/courtlistener/issues/285" rel="noopener noreferrer">GitHub issue <span class="text-red-500 dark:text-red-400" title="Page not found">#285</span> (removing day/month/year files)</a> and <a href="https://github.com/freelawproject/courtlistener/issues/1983" rel="noopener noreferrer">GitHub issue <span class="text-red-500 dark:text-red-400" title="Page not found">#1983</span> (removing JSON format and switching to PostgreSQL dumps)</a>.</p>
+
+<h3 id="copyright">Copyright</h3>
+
+<p>Our bulk data files are free of known copyright restrictions.</p>
+
+<p><a href="https://creativecommons.org/publicdomain/mark/1.0/" rel="noopener noreferrer"><img src="/files/427/cc-pd.png" alt="Public Domain Mark"></a></p>
+
+    </div>
+    <script src="https://storage.wiki.free.law/static/js/heading-anchors.2d2b4b0597a2.js"></script>
+
+    <div class="page-meta">
+      <div class="flex items-center justify-between">
+        <span id="page-view-count">17,207 views</span>
+        
+        <a href="/c/courtlistener/help/api/bulk-data/bulk-legal-data/history/" rel="nofollow" class="hover:underline">Last updated 3 weeks, 6 days ago</a>
+        
+      </div>
+      
+      <div class="mt-3 flex items-center gap-1.5 flex-wrap">
+        
+        <span class="mr-0.5 text-gray-400 dark:text-gray-500">Creator:</span>
+        <a href="/activity/mike/" rel="nofollow" class="badge-green hover:opacity-80">
+          
+          <img src="https://www.gravatar.com/avatar/be40966d27373ce956d486bb93df6b27?d=mp&amp;s=80" alt="" class="w-4 h-4 rounded-full">
+          
+          mike
+        </a>
+        
+        
+        
+      </div>
+      
+      
+    </div>
+  </article>
+
+  
+  <aside class="hidden lg:block w-64 flex-shrink-0">
+    
+    <nav id="toc-nav" class="toc-nav sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto text-sm">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
+        On this page
+      </h3>
+      <div class="space-y-1 text-gray-600 dark:text-gray-400">
+        <ul>
+  <li><a href="#overview" rel="noopener noreferrer">Overview</a></li>
+  <li><a href="#browse-the-data-files" rel="noopener noreferrer">Browse the Data Files</a></li>
+  <li><a href="#data-format-and-field-definitions" rel="noopener noreferrer">Data Format and Field Definitions</a></li>
+  <li><a href="#schema-diagrams" rel="noopener noreferrer">Schema Diagrams</a></li>
+  <li><a href="#data-types" rel="noopener noreferrer">Data Types</a>
+  <ul>
+    <li><a href="#case-law" rel="noopener noreferrer">Case Law</a></li>
+    <li><a href="#financial-disclosures" rel="noopener noreferrer">Financial Disclosures</a></li>
+    <li><a href="#judges" rel="noopener noreferrer">Judges</a></li>
+    <li><a href="#oral-arguments" rel="noopener noreferrer">Oral Arguments</a></li>
+  </ul></li>
+  <li><a href="#case-law-embeddings" rel="noopener noreferrer">Case Law Embeddings</a></li>
+  <li><a href="#odds-and-ends" rel="noopener noreferrer">Odds and Ends</a>
+  <ul>
+    <li><a href="#generation-schedule" rel="noopener noreferrer">Generation Schedule</a></li>
+    <li><a href="#adding-features-and-fixing-bugs" rel="noopener noreferrer">Adding Features and Fixing Bugs</a></li>
+    <li><a href="#release-notes" rel="noopener noreferrer">Release Notes</a></li>
+    <li><a href="#copyright" rel="noopener noreferrer">Copyright</a></li>
+  </ul></li>
+</ul>
+
+      </div>
+    </nav>
+    <link rel="stylesheet" href="https://storage.wiki.free.law/static/css/toc.08b9cb2057c4.css">
+    <script src="https://storage.wiki.free.law/static/js/toc-highlight.0b92de7bf536.js" defer></script>
+    
+  </aside>
+</div>
+
+  </main>
+
+  <footer class="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 mt-auto">
+  <div class="max-w-content mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-400 dark:text-gray-500">
+    <p>
+      A project of
+      <a href="https://free.law" class="text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 no-underline hover:underline py-2 -my-2">Free Law Project</a>
+    </p>
+    <a href="/c/help" class="text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 no-underline hover:underline py-2 px-3 -my-2">Help</a>
+  </div>
+</footer>
+
+
+  <script src="https://storage.wiki.free.law/static/js/alpine-components.9720f2b1adcf.js" defer></script>
+  <script src="https://storage.wiki.free.law/static/js/alpine.min.45a8bc7361a2.js" defer></script>
+  <script src="https://storage.wiki.free.law/static/js/htmx.min.19a573773be4.js"></script>
+  <script defer data-domain="wiki.free.law" src="https://plausible.io/js/plausible.js"></script>
+  
+<script src="https://storage.wiki.free.law/static/js/highlight.min.e43d5372b616.js"></script>
+<script src="https://storage.wiki.free.law/static/js/code-blocks.816e4be17d9d.js"></script>
+<script type="application/json" id="view-tally-config">
+{
+  "pageId": 178,
+  "url": "/api/page-view/"
+}
+</script>
+<script src="https://storage.wiki.free.law/static/js/view-tally.9bcb3f749916.js" defer></script>
+
+</body>
+</html>

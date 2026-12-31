@@ -24,7 +24,9 @@
           "check-social-claims",
           "check-seller-index-no-probe",
           "check-seller-index.test",
-          "check-facilitator-settler-map"
+          "check-facilitator-settler-map",
+          "check-recordseal-compliance",
+          "check-recordseal-compliance.test"
         ],
         "ci-build": [
           "root-build"
@@ -53,6 +55,7 @@
           "check-closure-pir.test",
           "close-shipped.test",
           "pre-push-git-env.test",
+          "pre-push-fast.test",
           "check-profile-probes.test",
           "check-market-count-units",
           "check-market-count-units.test",
@@ -194,7 +197,9 @@
           "fr-ofac-notice.test",
           "mcp-registry-playback-offline",
           "starter-check-offline",
-          "recordseal-test"
+          "recordseal-test",
+          "check-recordseal-compliance",
+          "check-recordseal-compliance.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -471,6 +476,11 @@
     {
       "id": "pre-push-git-env.test",
       "run": "node --test scripts/pre-push-git-env.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "pre-push-fast.test",
+      "run": "node --test scripts/pre-push-fast.test.mjs",
       "cwd": "."
     },
     {
@@ -1256,6 +1266,16 @@
     {
       "id": "recordseal-test",
       "run": "node --test apps/recordseal/api/tests/*.test.mjs apps/recordseal/mcp/tests/*.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-recordseal-compliance",
+      "run": "node scripts/check-recordseal-compliance.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-recordseal-compliance.test",
+      "run": "node --test scripts/check-recordseal-compliance.test.mjs",
       "cwd": "."
     },
     {

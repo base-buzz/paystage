@@ -1,0 +1,3040 @@
+{
+  "id" : "85ca-t3if",
+  "name" : "Traffic Crashes - Crashes",
+  "assetType" : "dataset",
+  "attribution" : "City of Chicago",
+  "attributionLink" : "http://www.chicago.gov",
+  "averageRating" : 0,
+  "category" : "Transportation",
+  "createdAt" : 1508450576,
+  "description" : "<b> Note: As of 5/20/2026 we have added IDOT_CONTROL_NO to the dataset.</b> -- Crash data shows information about each traffic crash on city streets within the City of Chicago limits and under the jurisdiction of Chicago Police Department (CPD). Data are shown as is from the electronic crash reporting system (E-Crash) at CPD, excluding any personally identifiable information. Records are added to the data portal when a crash report is finalized or when amendments are made to an existing report in E-Crash. Data from E-Crash are available for some police districts in 2015, but citywide data are not available until September 2017. About half of all crash reports, mostly minor crashes, are self-reported at the police district by the driver(s) involved and the other half are recorded at the scene by the police officer responding to the crash. Many of the crash parameters, including street condition data, weather condition, and posted speed limits, are recorded by the reporting officer based on best available information at the time, but many of these may disagree with posted information or other assessments on road conditions. If any new or updated information on a crash is received, the reporting officer may amend the crash report at a later time. A traffic crash within the city limits for which CPD is not the responding police agency, typically crashes on interstate highways, freeway ramps, and on local roads along the City boundary, are excluded from this dataset.\n\nAll crashes are recorded as per the format specified in the Traffic Crash Report, SR1050, of the Illinois Department of Transportation. The crash data published on the Chicago data portal mostly follows the data elements in SR1050 form. The current version of the SR1050 instructions manual with detailed information on each data elements is available <a href=\"https://idot.illinois.gov/content/dam/soi/en/web/idot/documents/transportation-system/manuals-guides-and-handbooks/safety/illinois-traffic-crash-report-sr-1050-instruction-manual-2019.pdf\" target=\"_blank\">here</a>.\n\nAs per Illinois statute, only crashes with a property damage value of $1,500 or more or involving bodily injury to any person(s) and that happen on a public roadway and that involve at least one moving vehicle, except bike dooring, are considered reportable crashes. However, CPD records every reported traffic crash event, regardless of the statute of limitations, and hence any formal Chicago crash dataset released by Illinois Department of Transportation may not include all the crashes listed here.\n\nChange 11/21/2023: We have removed the RD_NO (Chicago Police Department report number) for privacy reasons.",
+  "diciBackend" : false,
+  "displayType" : "table",
+  "downloadCount" : 93242,
+  "hideFromCatalog" : false,
+  "hideFromDataJson" : false,
+  "licenseId" : "SEE_TERMS_OF_USE",
+  "locale" : "en_US",
+  "locked" : false,
+  "newBackend" : true,
+  "numberOfComments" : 0,
+  "oid" : 42153815,
+  "provenance" : "official",
+  "publicationAppendEnabled" : false,
+  "publicationDate" : 1779309086,
+  "publicationGroup" : 14546854,
+  "publicationStage" : "published",
+  "rowIdentifierColumnId" : 633377847,
+  "rowsUpdatedAt" : 1798563239,
+  "rowsUpdatedBy" : "n9j5-zhen",
+  "tableId" : 20388027,
+  "totalTimesRated" : 0,
+  "viewCount" : 1586886,
+  "viewLastModified" : 1779317693,
+  "viewType" : "tabular",
+  "approvals" : [ {
+    "reviewedAt" : 1772566211,
+    "reviewedAutomatically" : false,
+    "state" : "approved",
+    "submissionId" : 7484932,
+    "submissionObject" : "public_audience_request",
+    "submissionOutcome" : "change_audience",
+    "submittedAt" : 1772566199,
+    "targetAudience" : "public",
+    "workflowId" : 2226,
+    "reviewer" : {
+      "id" : "vs4g-kpg5",
+      "displayName" : "Lauren Tietje"
+    },
+    "submissionDetails" : {
+      "permissionType" : "read"
+    },
+    "submissionOutcomeApplication" : {
+      "endedAt" : 1772566211,
+      "failureCount" : 0,
+      "startedAt" : 1772566211,
+      "status" : "success"
+    },
+    "submitter" : {
+      "id" : "vs4g-kpg5",
+      "displayName" : "Lauren Tietje"
+    }
+  } ],
+  "clientContext" : {
+    "clientContextVariables" : [ ],
+    "inheritedVariables" : { }
+  },
+  "columns" : [ {
+    "id" : 633377847,
+    "name" : "CRASH_RECORD_ID",
+    "dataTypeName" : "text",
+    "description" : "This number can be used to link to the same crash in the Vehicles and People datasets. This number also serves as a unique ID in this dataset.",
+    "fieldName" : "crash_record_id",
+    "position" : 1,
+    "renderTypeName" : "text",
+    "tableColumnId" : 94538188,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "ffffe577251dc1cc67f2f823b595e5028427a210e2a40e7a1240f09533d35f33353f94dab96310e9fd80ed126c2190487b78c7709cb39550201e63df40532e54",
+      "null" : "0",
+      "top" : [ {
+        "item" : "00002c0771fb6f2c70ba775b7f6b501608cadea85c1dd1343228a53acd61a83b0e2b003ace79defc01b0f829fc47b9462027509b5e0ec1eaf3a5f2248121f379",
+        "count" : "1"
+      }, {
+        "item" : "000043c6564ec4d54bc4efd957d97ca97f38a965dd64b46b4ea46338c63fa875f71181d3e7056d22be66221a51ec6eca0b050ed5be812e331733616faae49fea",
+        "count" : "1"
+      }, {
+        "item" : "00005696946846c8b8a1d378dba4e2a5ed84a9b2876fe00a2d4ebe3f917e0e8420cdd1c957d5ccc803ccc88fcb29b6bcbe2525686220818d6fe7f79e7b2b378e",
+        "count" : "1"
+      }, {
+        "item" : "000070ed7a6357c3298f5edc6fb7d5ce925a10f46660f37f6c9b02e2a430d38ec739d2a5f45432979a01920c84f4700f6d4d63103a7878169bc1946367e8ee0a",
+        "count" : "1"
+      }, {
+        "item" : "00007d9c4ff8c756eedfd371c6aae35ede63de4400660f8426c4b447f0833a9c566f61d03ca1920c0809cae5da1ab825320268c4d35e171d0a8f8aa68b0080e8",
+        "count" : "1"
+      }, {
+        "item" : "0000b70a00c8809f76b5234f81753264d9160c314cc5e676cb229c2c15fa21188b243a53321fc6629b78da7bac5c20816c16fa0675a7284c0eed1d8751e1a371",
+        "count" : "1"
+      }, {
+        "item" : "0000b8e88de2441e6d530c9ee6a75c216a64ad07caa9051625935930f1e3fef45d0afb17d15a17e899bc70923dccef3d4fc0c045ed93ee6f0e209704be8bf54e",
+        "count" : "1"
+      }, {
+        "item" : "0000c280b9c15e9ec96aa2eed34bf0f3ef1d604c6ea4609ee73f9186b12c3f219fad4863a1ee4a81145460bf72d3c4d3480f22bb6b795f86a5d00fe03b86f4f3",
+        "count" : "1"
+      }, {
+        "item" : "0000f068043805e104071e24086b0871390fd09737affb2679317402441d67a364eaf0a3f69552c485b2e1242b9aea2b8a101f32e13ba20f4fce0c13e04b0d5c",
+        "count" : "1"
+      }, {
+        "item" : "000114309f7c89bf0eb6976c67fb13c0d6f9912117fa40f0686510f4ecc0593618446bf1abd2f3ddc88ab221aa962b8e9704d3049d3c988899abd35cc4f44d5e",
+        "count" : "1"
+      }, {
+        "item" : "00011726c1086305fb18fed9fd00703c02fd89917e47a186ae450ef0005c3e2071ef480086d61fd2b79d7af029f299b61e64153cbb35a27e1599b24af37e9a70",
+        "count" : "1"
+      }, {
+        "item" : "0001301de281cb6fc82102d9f9decef9c0a40f5481c903336a6d3a07e2ee7c0d38c20a1f602c57d4b33cb03585fc2c0646125694567529c18d97cdf1e28b5488",
+        "count" : "1"
+      }, {
+        "item" : "000147996f20cbda9acdf79117aeb7652b0c1024ce069916025b09633e46ef73d64bf989658a4aef676a6dbf8b71ada534e0128ccba4279380279d2101dc004f",
+        "count" : "1"
+      }, {
+        "item" : "000179b336bde73b863dc447f21d58ff88216fc4835c97e889241113f3cf229906b06594e180f3c688474663c316043ef67004599532411bdc6acab62f9f187d",
+        "count" : "1"
+      }, {
+        "item" : "00019665871af0cae1dfd7f00cb06d69acab5809420319b9d2a4293f0efc6c83485b0ce5dba356d33b5493dfebca29e37317e9772e5a74e499d420ce742e4ce6",
+        "count" : "1"
+      }, {
+        "item" : "0001a4f0626bbb479c55a442135cbd60e12944cf0ff37770d76f84ba773372b329614a8d58532774ba3be8707b09979e64b386d2b901afb0436dda9cc403591a",
+        "count" : "1"
+      }, {
+        "item" : "0001b05ccb33d32606a14aec4bdf5ceb132376d5f541662267245f2a5231362c1499ff37d3601ee79dced8189e4fa98d7566e88dee484714ba78d53fb6a30830",
+        "count" : "1"
+      }, {
+        "item" : "0001b4e7d7c1a68e6b1b66ca8bb967b27907d3cbc4a4cfbc49f3d595590b27d8c63fce7989a797c146518d6dfad5d0d2cafd7bcf261fa889ff2dc978b975c7d0",
+        "count" : "1"
+      }, {
+        "item" : "0001b63b9409d8ea92e55f3fcdf3db8df5a63608fa4a943169b777566839ff056b2a714f0db4d99d69f4af4fff5f1657f2d1b3400a58810856e75648a6122e0d",
+        "count" : "1"
+      }, {
+        "item" : "000013b0123279411e0ec856dae95ab9f0851764350b7feaeb982c7707c6722066910e9391e60f45cec4b7a7a6643eeedb5de39e7245b03447a44c793680dc4b",
+        "count" : "1"
+      } ],
+      "smallest" : "000013b0123279411e0ec856dae95ab9f0851764350b7feaeb982c7707c6722066910e9391e60f45cec4b7a7a6643eeedb5de39e7245b03447a44c793680dc4b",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : { }
+  }, {
+    "id" : 633377849,
+    "name" : "CRASH_DATE_EST_I",
+    "dataTypeName" : "text",
+    "description" : "Crash date estimated by desk officer or reporting party (only used in cases where crash is reported at police station days after the crash)",
+    "fieldName" : "crash_date_est_i",
+    "position" : 3,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097524,
+    "width" : 200,
+    "cachedContents" : {
+      "non_null" : "81177",
+      "largest" : "Y",
+      "null" : "1044973",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "70964"
+      }, {
+        "item" : "N",
+        "count" : "10213"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377850,
+    "name" : "CRASH_DATE",
+    "dataTypeName" : "calendar_date",
+    "description" : "Date and time of crash as entered by the reporting officer",
+    "fieldName" : "crash_date",
+    "position" : 4,
+    "renderTypeName" : "calendar_date",
+    "tableColumnId" : 55097525,
+    "width" : 174,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "2026-12-28T06:30:00.000",
+      "null" : "0",
+      "top" : [ {
+        "item" : "2025-02-06T08:00:00.000",
+        "count" : "37"
+      }, {
+        "item" : "2026-01-14T08:30:00.000",
+        "count" : "32"
+      }, {
+        "item" : "2026-01-14T08:00:00.000",
+        "count" : "31"
+      }, {
+        "item" : "2026-01-14T09:00:00.000",
+        "count" : "30"
+      }, {
+        "item" : "2020-12-29T17:00:00.000",
+        "count" : "30"
+      }, {
+        "item" : "2017-11-10T10:30:00.000",
+        "count" : "27"
+      }, {
+        "item" : "2025-02-06T08:30:00.000",
+        "count" : "25"
+      }, {
+        "item" : "2025-02-06T07:00:00.000",
+        "count" : "24"
+      }, {
+        "item" : "2022-02-17T15:30:00.000",
+        "count" : "21"
+      }, {
+        "item" : "2024-11-21T10:30:00.000",
+        "count" : "20"
+      }, {
+        "item" : "2024-11-21T10:00:00.000",
+        "count" : "20"
+      }, {
+        "item" : "2026-01-14T07:50:00.000",
+        "count" : "20"
+      }, {
+        "item" : "2019-01-12T14:30:00.000",
+        "count" : "20"
+      }, {
+        "item" : "2017-11-10T10:00:00.000",
+        "count" : "20"
+      }, {
+        "item" : "2026-01-14T08:15:00.000",
+        "count" : "20"
+      }, {
+        "item" : "2024-11-21T11:30:00.000",
+        "count" : "19"
+      }, {
+        "item" : "2026-01-14T15:00:00.000",
+        "count" : "19"
+      }, {
+        "item" : "2021-02-04T14:00:00.000",
+        "count" : "18"
+      }, {
+        "item" : "2021-12-10T16:00:00.000",
+        "count" : "18"
+      }, {
+        "item" : "2021-02-04T13:30:00.000",
+        "count" : "18"
+      } ],
+      "smallest" : "2013-03-03T16:48:00.000",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "view" : "date_time",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377851,
+    "name" : "POSTED_SPEED_LIMIT",
+    "dataTypeName" : "number",
+    "description" : "Posted speed limit, as determined by reporting officer",
+    "fieldName" : "posted_speed_limit",
+    "position" : 5,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097526,
+    "width" : 209,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "99",
+      "null" : "0",
+      "top" : [ {
+        "item" : "30",
+        "count" : "832102"
+      }, {
+        "item" : "25",
+        "count" : "74774"
+      }, {
+        "item" : "35",
+        "count" : "69964"
+      }, {
+        "item" : "20",
+        "count" : "47819"
+      }, {
+        "item" : "15",
+        "count" : "39962"
+      }, {
+        "item" : "10",
+        "count" : "27345"
+      }, {
+        "item" : "40",
+        "count" : "10888"
+      }, {
+        "item" : "0",
+        "count" : "7965"
+      }, {
+        "item" : "45",
+        "count" : "7231"
+      }, {
+        "item" : "5",
+        "count" : "5701"
+      }, {
+        "item" : "55",
+        "count" : "1107"
+      }, {
+        "item" : "50",
+        "count" : "357"
+      }, {
+        "item" : "3",
+        "count" : "261"
+      }, {
+        "item" : "39",
+        "count" : "112"
+      }, {
+        "item" : "9",
+        "count" : "97"
+      }, {
+        "item" : "60",
+        "count" : "67"
+      }, {
+        "item" : "99",
+        "count" : "66"
+      }, {
+        "item" : "1",
+        "count" : "45"
+      }, {
+        "item" : "24",
+        "count" : "41"
+      }, {
+        "item" : "2",
+        "count" : "36"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377852,
+    "name" : "TRAFFIC_CONTROL_DEVICE",
+    "dataTypeName" : "text",
+    "description" : "Traffic control device present at crash location, as determined by reporting officer",
+    "fieldName" : "traffic_control_device",
+    "position" : 6,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097528,
+    "width" : 292,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "YIELD",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NO CONTROLS",
+        "count" : "630866"
+      }, {
+        "item" : "TRAFFIC SIGNAL",
+        "count" : "311551"
+      }, {
+        "item" : "STOP SIGN/FLASHER",
+        "count" : "111869"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "54901"
+      }, {
+        "item" : "OTHER",
+        "count" : "7790"
+      }, {
+        "item" : "YIELD",
+        "count" : "1762"
+      }, {
+        "item" : "OTHER REG. SIGN",
+        "count" : "1283"
+      }, {
+        "item" : "LANE USE MARKING",
+        "count" : "1226"
+      }, {
+        "item" : "PEDESTRIAN CROSSING SIGN",
+        "count" : "980"
+      }, {
+        "item" : "OTHER WARNING SIGN",
+        "count" : "848"
+      }, {
+        "item" : "RAILROAD CROSSING GATE",
+        "count" : "708"
+      }, {
+        "item" : "FLASHING CONTROL SIGNAL",
+        "count" : "538"
+      }, {
+        "item" : "SCHOOL ZONE",
+        "count" : "474"
+      }, {
+        "item" : "POLICE/FLAGMAN",
+        "count" : "376"
+      }, {
+        "item" : "DELINEATORS",
+        "count" : "375"
+      }, {
+        "item" : "RR CROSSING SIGN",
+        "count" : "254"
+      }, {
+        "item" : "OTHER RAILROAD CROSSING",
+        "count" : "226"
+      }, {
+        "item" : "NO PASSING",
+        "count" : "78"
+      }, {
+        "item" : "BICYCLE CROSSING SIGN",
+        "count" : "45"
+      } ],
+      "smallest" : "BICYCLE CROSSING SIGN",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377853,
+    "name" : "DEVICE_CONDITION",
+    "dataTypeName" : "text",
+    "description" : "Condition of traffic control device, as determined by reporting officer",
+    "fieldName" : "device_condition",
+    "position" : 7,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097530,
+    "width" : 364,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "WORN REFLECTIVE MATERIAL",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NO CONTROLS",
+        "count" : "639577"
+      }, {
+        "item" : "FUNCTIONING PROPERLY",
+        "count" : "382092"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "87822"
+      }, {
+        "item" : "OTHER",
+        "count" : "8366"
+      }, {
+        "item" : "FUNCTIONING IMPROPERLY",
+        "count" : "4838"
+      }, {
+        "item" : "NOT FUNCTIONING",
+        "count" : "3014"
+      }, {
+        "item" : "WORN REFLECTIVE MATERIAL",
+        "count" : "328"
+      }, {
+        "item" : "MISSING",
+        "count" : "113"
+      } ],
+      "smallest" : "FUNCTIONING IMPROPERLY",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377854,
+    "name" : "WEATHER_CONDITION",
+    "dataTypeName" : "text",
+    "description" : "Weather condition at time of crash, as determined by reporting officer",
+    "fieldName" : "weather_condition",
+    "position" : 8,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097532,
+    "width" : 230,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "UNKNOWN",
+      "null" : "0",
+      "top" : [ {
+        "item" : "CLEAR",
+        "count" : "883673"
+      }, {
+        "item" : "RAIN",
+        "count" : "93251"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "70835"
+      }, {
+        "item" : "SNOW",
+        "count" : "35488"
+      }, {
+        "item" : "CLOUDY/OVERCAST",
+        "count" : "32965"
+      }, {
+        "item" : "OTHER",
+        "count" : "3601"
+      }, {
+        "item" : "FREEZING RAIN/DRIZZLE",
+        "count" : "2619"
+      }, {
+        "item" : "FOG/SMOKE/HAZE",
+        "count" : "1630"
+      }, {
+        "item" : "SLEET/HAIL",
+        "count" : "1237"
+      }, {
+        "item" : "BLOWING SNOW",
+        "count" : "640"
+      }, {
+        "item" : "SEVERE CROSS WIND GATE",
+        "count" : "188"
+      }, {
+        "item" : "BLOWING SAND, SOIL, DIRT",
+        "count" : "23"
+      } ],
+      "smallest" : "BLOWING SAND, SOIL, DIRT",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377855,
+    "name" : "LIGHTING_CONDITION",
+    "dataTypeName" : "text",
+    "description" : "Light condition at time of crash, as determined by reporting officer",
+    "fieldName" : "lighting_condition",
+    "position" : 9,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097534,
+    "width" : 246,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "UNKNOWN",
+      "null" : "0",
+      "top" : [ {
+        "item" : "DAYLIGHT",
+        "count" : "720934"
+      }, {
+        "item" : "DARKNESS, LIGHTED ROAD",
+        "count" : "245213"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "57612"
+      }, {
+        "item" : "DARKNESS",
+        "count" : "52116"
+      }, {
+        "item" : "DUSK",
+        "count" : "31589"
+      }, {
+        "item" : "DAWN",
+        "count" : "18686"
+      } ],
+      "smallest" : "DARKNESS",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377856,
+    "name" : "FIRST_CRASH_TYPE",
+    "dataTypeName" : "text",
+    "description" : "Type of first collision in crash",
+    "fieldName" : "first_crash_type",
+    "position" : 10,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097536,
+    "width" : 211,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "TURNING",
+      "null" : "0",
+      "top" : [ {
+        "item" : "PARKED MOTOR VEHICLE",
+        "count" : "259015"
+      }, {
+        "item" : "REAR END",
+        "count" : "243352"
+      }, {
+        "item" : "SIDESWIPE SAME DIRECTION",
+        "count" : "176789"
+      }, {
+        "item" : "TURNING",
+        "count" : "163186"
+      }, {
+        "item" : "ANGLE",
+        "count" : "121557"
+      }, {
+        "item" : "FIXED OBJECT",
+        "count" : "51039"
+      }, {
+        "item" : "PEDESTRIAN",
+        "count" : "27392"
+      }, {
+        "item" : "PEDALCYCLIST",
+        "count" : "19654"
+      }, {
+        "item" : "SIDESWIPE OPPOSITE DIRECTION",
+        "count" : "15442"
+      }, {
+        "item" : "REAR TO FRONT",
+        "count" : "12940"
+      }, {
+        "item" : "OTHER OBJECT",
+        "count" : "11442"
+      }, {
+        "item" : "HEAD ON",
+        "count" : "9349"
+      }, {
+        "item" : "REAR TO SIDE",
+        "count" : "7582"
+      }, {
+        "item" : "OTHER NONCOLLISION",
+        "count" : "3226"
+      }, {
+        "item" : "REAR TO REAR",
+        "count" : "2614"
+      }, {
+        "item" : "ANIMAL",
+        "count" : "842"
+      }, {
+        "item" : "OVERTURNED",
+        "count" : "670"
+      }, {
+        "item" : "TRAIN",
+        "count" : "59"
+      } ],
+      "smallest" : "ANGLE",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377857,
+    "name" : "TRAFFICWAY_TYPE",
+    "dataTypeName" : "text",
+    "description" : "Trafficway type, as determined by reporting officer",
+    "fieldName" : "trafficway_type",
+    "position" : 11,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097538,
+    "width" : 270,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "Y-INTERSECTION",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NOT DIVIDED",
+        "count" : "478649"
+      }, {
+        "item" : "DIVIDED - W/MEDIAN (NOT RAISED)",
+        "count" : "173691"
+      }, {
+        "item" : "ONE-WAY",
+        "count" : "139959"
+      }, {
+        "item" : "FOUR WAY",
+        "count" : "90037"
+      }, {
+        "item" : "PARKING LOT",
+        "count" : "75774"
+      }, {
+        "item" : "DIVIDED - W/MEDIAN BARRIER",
+        "count" : "62085"
+      }, {
+        "item" : "OTHER",
+        "count" : "30150"
+      }, {
+        "item" : "ALLEY",
+        "count" : "18458"
+      }, {
+        "item" : "T-INTERSECTION",
+        "count" : "17860"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "13716"
+      }, {
+        "item" : "CENTER TURN LANE",
+        "count" : "7529"
+      }, {
+        "item" : "UNKNOWN INTERSECTION TYPE",
+        "count" : "3580"
+      }, {
+        "item" : "RAMP",
+        "count" : "3517"
+      }, {
+        "item" : "DRIVEWAY",
+        "count" : "3516"
+      }, {
+        "item" : "FIVE POINT, OR MORE",
+        "count" : "2038"
+      }, {
+        "item" : "TRAFFIC ROUTE",
+        "count" : "1991"
+      }, {
+        "item" : "Y-INTERSECTION",
+        "count" : "1900"
+      }, {
+        "item" : "NOT REPORTED",
+        "count" : "1006"
+      }, {
+        "item" : "ROUNDABOUT",
+        "count" : "436"
+      }, {
+        "item" : "L-INTERSECTION",
+        "count" : "258"
+      } ],
+      "smallest" : "ALLEY",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377858,
+    "name" : "LANE_CNT",
+    "dataTypeName" : "number",
+    "description" : "Total number of through lanes in either direction, excluding turn lanes, as determined by reporting officer (0 = intersection)",
+    "fieldName" : "lane_cnt",
+    "position" : 12,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097539,
+    "width" : 149,
+    "cachedContents" : {
+      "non_null" : "199052",
+      "largest" : "1191625",
+      "null" : "927098",
+      "top" : [ {
+        "item" : "2",
+        "count" : "91180"
+      }, {
+        "item" : "4",
+        "count" : "49594"
+      }, {
+        "item" : "1",
+        "count" : "32555"
+      }, {
+        "item" : "3",
+        "count" : "8679"
+      }, {
+        "item" : "0",
+        "count" : "8032"
+      }, {
+        "item" : "6",
+        "count" : "4503"
+      }, {
+        "item" : "5",
+        "count" : "1940"
+      }, {
+        "item" : "8",
+        "count" : "1908"
+      }, {
+        "item" : "7",
+        "count" : "184"
+      }, {
+        "item" : "10",
+        "count" : "162"
+      }, {
+        "item" : "99",
+        "count" : "108"
+      }, {
+        "item" : "9",
+        "count" : "66"
+      }, {
+        "item" : "11",
+        "count" : "30"
+      }, {
+        "item" : "12",
+        "count" : "29"
+      }, {
+        "item" : "20",
+        "count" : "15"
+      }, {
+        "item" : "22",
+        "count" : "13"
+      }, {
+        "item" : "16",
+        "count" : "7"
+      }, {
+        "item" : "15",
+        "count" : "7"
+      }, {
+        "item" : "14",
+        "count" : "5"
+      }, {
+        "item" : "30",
+        "count" : "5"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377859,
+    "name" : "ALIGNMENT",
+    "dataTypeName" : "text",
+    "description" : "Street alignment at crash location, as determined by reporting officer",
+    "fieldName" : "alignment",
+    "position" : 13,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097541,
+    "width" : 230,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "STRAIGHT ON HILLCREST",
+      "null" : "0",
+      "top" : [ {
+        "item" : "STRAIGHT AND LEVEL",
+        "count" : "1100973"
+      }, {
+        "item" : "STRAIGHT ON GRADE",
+        "count" : "13052"
+      }, {
+        "item" : "CURVE, LEVEL",
+        "count" : "7534"
+      }, {
+        "item" : "STRAIGHT ON HILLCREST",
+        "count" : "2558"
+      }, {
+        "item" : "CURVE ON GRADE",
+        "count" : "1573"
+      }, {
+        "item" : "CURVE ON HILLCREST",
+        "count" : "460"
+      } ],
+      "smallest" : "CURVE, LEVEL",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377860,
+    "name" : "ROADWAY_SURFACE_COND",
+    "dataTypeName" : "text",
+    "description" : "Road surface condition, as determined by reporting officer",
+    "fieldName" : "roadway_surface_cond",
+    "position" : 14,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097543,
+    "width" : 248,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "WET",
+      "null" : "0",
+      "top" : [ {
+        "item" : "DRY",
+        "count" : "826381"
+      }, {
+        "item" : "WET",
+        "count" : "141142"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "112738"
+      }, {
+        "item" : "SNOW OR SLUSH",
+        "count" : "34855"
+      }, {
+        "item" : "ICE",
+        "count" : "7692"
+      }, {
+        "item" : "OTHER",
+        "count" : "2960"
+      }, {
+        "item" : "SAND, MUD, DIRT",
+        "count" : "382"
+      } ],
+      "smallest" : "DRY",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377861,
+    "name" : "ROAD_DEFECT",
+    "dataTypeName" : "text",
+    "description" : "Road defects, as determined by reporting officer",
+    "fieldName" : "road_defect",
+    "position" : 15,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097545,
+    "width" : 180,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "WORN SURFACE",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NO DEFECTS",
+        "count" : "872943"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "232973"
+      }, {
+        "item" : "RUT, HOLES",
+        "count" : "6970"
+      }, {
+        "item" : "OTHER",
+        "count" : "5865"
+      }, {
+        "item" : "WORN SURFACE",
+        "count" : "4800"
+      }, {
+        "item" : "SHOULDER DEFECT",
+        "count" : "1771"
+      }, {
+        "item" : "DEBRIS ON ROADWAY",
+        "count" : "828"
+      } ],
+      "smallest" : "DEBRIS ON ROADWAY",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377862,
+    "name" : "REPORT_TYPE",
+    "dataTypeName" : "text",
+    "description" : "Administrative report type (at scene, at desk, amended)",
+    "fieldName" : "report_type",
+    "position" : 16,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097547,
+    "width" : 304,
+    "cachedContents" : {
+      "non_null" : "1087167",
+      "largest" : "ON SCENE",
+      "null" : "38983",
+      "top" : [ {
+        "item" : "NOT ON SCENE (DESK REPORT)",
+        "count" : "605511"
+      }, {
+        "item" : "ON SCENE",
+        "count" : "481416"
+      }, {
+        "item" : "AMENDED",
+        "count" : "240"
+      } ],
+      "smallest" : "AMENDED",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377863,
+    "name" : "CRASH_TYPE",
+    "dataTypeName" : "text",
+    "description" : "A general severity classification for the crash. Can be either Injury and/or Tow Due to Crash or No Injury / Drive Away ",
+    "fieldName" : "crash_type",
+    "position" : 17,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097549,
+    "width" : 292,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "NO INJURY / DRIVE AWAY",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NO INJURY / DRIVE AWAY",
+        "count" : "819498"
+      }, {
+        "item" : "INJURY AND / OR TOW DUE TO CRASH",
+        "count" : "306652"
+      } ],
+      "smallest" : "INJURY AND / OR TOW DUE TO CRASH",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377864,
+    "name" : "INTERSECTION_RELATED_I",
+    "dataTypeName" : "text",
+    "description" : "A field observation by the police officer whether an intersection played a role in the crash. Does not represent whether or not the crash occurred within the intersection.",
+    "fieldName" : "intersection_related_i",
+    "position" : 18,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097550,
+    "width" : 242,
+    "cachedContents" : {
+      "non_null" : "258166",
+      "largest" : "Y",
+      "null" : "867984",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "245778"
+      }, {
+        "item" : "N",
+        "count" : "12388"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 633377865,
+    "name" : "NOT_RIGHT_OF_WAY_I",
+    "dataTypeName" : "text",
+    "description" : "Whether the crash begun or first contact was made outside of the public right-of-way.",
+    "fieldName" : "private_property_i",
+    "position" : 19,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097551,
+    "width" : 219,
+    "cachedContents" : {
+      "non_null" : "49942",
+      "largest" : "Y",
+      "null" : "1076208",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "45319"
+      }, {
+        "item" : "N",
+        "count" : "4623"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 633377866,
+    "name" : "HIT_AND_RUN_I",
+    "dataTypeName" : "text",
+    "description" : "Crash did/did not involve a driver who caused the crash and fled the scene without exchanging information and/or rendering aid",
+    "fieldName" : "hit_and_run_i",
+    "position" : 20,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097552,
+    "width" : 192,
+    "cachedContents" : {
+      "non_null" : "353934",
+      "largest" : "Y",
+      "null" : "772216",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "338672"
+      }, {
+        "item" : "N",
+        "count" : "15262"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377867,
+    "name" : "DAMAGE",
+    "dataTypeName" : "text",
+    "description" : "A field observation of estimated damage.",
+    "fieldName" : "damage",
+    "position" : 21,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097554,
+    "width" : 145,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "OVER $1,500",
+      "null" : "0",
+      "top" : [ {
+        "item" : "OVER $1,500",
+        "count" : "731971"
+      }, {
+        "item" : "$501 - $1,500",
+        "count" : "272503"
+      }, {
+        "item" : "$500 OR LESS",
+        "count" : "121676"
+      } ],
+      "smallest" : "$500 OR LESS",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 633377868,
+    "name" : "DATE_POLICE_NOTIFIED",
+    "dataTypeName" : "calendar_date",
+    "description" : "Calendar date on which police were notified of the crash",
+    "fieldName" : "date_police_notified",
+    "position" : 22,
+    "renderTypeName" : "calendar_date",
+    "tableColumnId" : 55097555,
+    "width" : 169,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "2026-12-28T06:48:00.000",
+      "null" : "0",
+      "top" : [ {
+        "item" : "2026-01-14T09:00:00.000",
+        "count" : "19"
+      }, {
+        "item" : "2026-01-14T10:00:00.000",
+        "count" : "19"
+      }, {
+        "item" : "2026-01-14T19:00:00.000",
+        "count" : "17"
+      }, {
+        "item" : "2026-01-14T12:00:00.000",
+        "count" : "16"
+      }, {
+        "item" : "2026-01-14T09:30:00.000",
+        "count" : "16"
+      }, {
+        "item" : "2026-01-14T11:00:00.000",
+        "count" : "14"
+      }, {
+        "item" : "2026-01-14T16:00:00.000",
+        "count" : "13"
+      }, {
+        "item" : "2023-12-01T17:30:00.000",
+        "count" : "12"
+      }, {
+        "item" : "2020-10-12T16:00:00.000",
+        "count" : "12"
+      }, {
+        "item" : "2026-06-08T18:00:00.000",
+        "count" : "12"
+      }, {
+        "item" : "2020-02-26T08:30:00.000",
+        "count" : "12"
+      }, {
+        "item" : "2021-07-01T19:00:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2024-11-05T15:00:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2021-02-19T16:00:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2021-10-25T09:00:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2026-01-14T08:40:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2020-02-14T17:00:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2019-01-12T16:30:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2019-09-13T17:00:00.000",
+        "count" : "11"
+      }, {
+        "item" : "2023-10-04T15:00:00.000",
+        "count" : "11"
+      } ],
+      "smallest" : "2013-06-01T20:31:00.000",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "view" : "date_time",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377869,
+    "name" : "PRIM_CONTRIBUTORY_CAUSE",
+    "dataTypeName" : "text",
+    "description" : "The factor which was most significant in causing the crash, as determined by officer judgment",
+    "fieldName" : "prim_contributory_cause",
+    "position" : 23,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097557,
+    "width" : 372,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "WEATHER",
+      "null" : "0",
+      "top" : [ {
+        "item" : "UNABLE TO DETERMINE",
+        "count" : "445715"
+      }, {
+        "item" : "FAILING TO YIELD RIGHT-OF-WAY",
+        "count" : "126104"
+      }, {
+        "item" : "FOLLOWING TOO CLOSELY",
+        "count" : "106676"
+      }, {
+        "item" : "NOT APPLICABLE",
+        "count" : "58065"
+      }, {
+        "item" : "IMPROPER OVERTAKING/PASSING",
+        "count" : "57379"
+      }, {
+        "item" : "FAILING TO REDUCE SPEED TO AVOID CRASH",
+        "count" : "47122"
+      }, {
+        "item" : "IMPROPER BACKING",
+        "count" : "41645"
+      }, {
+        "item" : "DRIVING SKILLS/KNOWLEDGE/EXPERIENCE",
+        "count" : "39906"
+      }, {
+        "item" : "IMPROPER LANE USAGE",
+        "count" : "39543"
+      }, {
+        "item" : "IMPROPER TURNING/NO SIGNAL",
+        "count" : "37890"
+      }, {
+        "item" : "DISREGARDING TRAFFIC SIGNALS",
+        "count" : "21732"
+      }, {
+        "item" : "WEATHER",
+        "count" : "16265"
+      }, {
+        "item" : "OPERATING VEHICLE IN ERRATIC, RECKLESS, CARELESS, NEGLIGENT OR AGGRESSIVE MANNER",
+        "count" : "13461"
+      }, {
+        "item" : "DISREGARDING STOP SIGN",
+        "count" : "11492"
+      }, {
+        "item" : "DISTRACTION - FROM INSIDE VEHICLE",
+        "count" : "7462"
+      }, {
+        "item" : "EQUIPMENT - VEHICLE CONDITION",
+        "count" : "6799"
+      }, {
+        "item" : "PHYSICAL CONDITION OF DRIVER",
+        "count" : "6490"
+      }, {
+        "item" : "VISION OBSCURED (SIGNS, TREE LIMBS, BUILDINGS, ETC.)",
+        "count" : "6262"
+      }, {
+        "item" : "DRIVING ON WRONG SIDE/WRONG WAY",
+        "count" : "6246"
+      }, {
+        "item" : "UNDER THE INFLUENCE OF ALCOHOL/DRUGS (USE WHEN ARREST IS EFFECTED)",
+        "count" : "5226"
+      } ],
+      "smallest" : "ANIMAL",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377870,
+    "name" : "SEC_CONTRIBUTORY_CAUSE",
+    "dataTypeName" : "text",
+    "description" : "The factor which was second most significant in causing the crash, as determined by officer judgment",
+    "fieldName" : "sec_contributory_cause",
+    "position" : 24,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097559,
+    "width" : 436,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "WEATHER",
+      "null" : "0",
+      "top" : [ {
+        "item" : "NOT APPLICABLE",
+        "count" : "468889"
+      }, {
+        "item" : "UNABLE TO DETERMINE",
+        "count" : "402305"
+      }, {
+        "item" : "FAILING TO REDUCE SPEED TO AVOID CRASH",
+        "count" : "40204"
+      }, {
+        "item" : "FAILING TO YIELD RIGHT-OF-WAY",
+        "count" : "37721"
+      }, {
+        "item" : "DRIVING SKILLS/KNOWLEDGE/EXPERIENCE",
+        "count" : "35519"
+      }, {
+        "item" : "FOLLOWING TOO CLOSELY",
+        "count" : "29629"
+      }, {
+        "item" : "IMPROPER OVERTAKING/PASSING",
+        "count" : "17891"
+      }, {
+        "item" : "IMPROPER LANE USAGE",
+        "count" : "15941"
+      }, {
+        "item" : "IMPROPER TURNING/NO SIGNAL",
+        "count" : "12044"
+      }, {
+        "item" : "WEATHER",
+        "count" : "11994"
+      }, {
+        "item" : "IMPROPER BACKING",
+        "count" : "8776"
+      }, {
+        "item" : "OPERATING VEHICLE IN ERRATIC, RECKLESS, CARELESS, NEGLIGENT OR AGGRESSIVE MANNER",
+        "count" : "6494"
+      }, {
+        "item" : "DISREGARDING TRAFFIC SIGNALS",
+        "count" : "4648"
+      }, {
+        "item" : "VISION OBSCURED (SIGNS, TREE LIMBS, BUILDINGS, ETC.)",
+        "count" : "3433"
+      }, {
+        "item" : "PHYSICAL CONDITION OF DRIVER",
+        "count" : "3301"
+      }, {
+        "item" : "DISTRACTION - FROM INSIDE VEHICLE",
+        "count" : "3252"
+      }, {
+        "item" : "DISREGARDING STOP SIGN",
+        "count" : "3164"
+      }, {
+        "item" : "DRIVING ON WRONG SIDE/WRONG WAY",
+        "count" : "2455"
+      }, {
+        "item" : "EQUIPMENT - VEHICLE CONDITION",
+        "count" : "2280"
+      }, {
+        "item" : "UNDER THE INFLUENCE OF ALCOHOL/DRUGS (USE WHEN ARREST IS EFFECTED)",
+        "count" : "1864"
+      } ],
+      "smallest" : "ANIMAL",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377871,
+    "name" : "STREET_NO",
+    "dataTypeName" : "number",
+    "description" : "Street address number of crash location, as determined by reporting officer",
+    "fieldName" : "street_no",
+    "position" : 25,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097561,
+    "width" : 159,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "451100",
+      "null" : "0",
+      "top" : [ {
+        "item" : "1600",
+        "count" : "6919"
+      }, {
+        "item" : "800",
+        "count" : "6270"
+      }, {
+        "item" : "100",
+        "count" : "6196"
+      }, {
+        "item" : "200",
+        "count" : "5915"
+      }, {
+        "item" : "4700",
+        "count" : "5325"
+      }, {
+        "item" : "2400",
+        "count" : "5298"
+      }, {
+        "item" : "300",
+        "count" : "5207"
+      }, {
+        "item" : "1200",
+        "count" : "5157"
+      }, {
+        "item" : "7900",
+        "count" : "5064"
+      }, {
+        "item" : "500",
+        "count" : "5050"
+      }, {
+        "item" : "600",
+        "count" : "4936"
+      }, {
+        "item" : "6300",
+        "count" : "4899"
+      }, {
+        "item" : "400",
+        "count" : "4835"
+      }, {
+        "item" : "5500",
+        "count" : "4734"
+      }, {
+        "item" : "1",
+        "count" : "4728"
+      }, {
+        "item" : "1000",
+        "count" : "4579"
+      }, {
+        "item" : "3200",
+        "count" : "4374"
+      }, {
+        "item" : "7100",
+        "count" : "4134"
+      }, {
+        "item" : "4000",
+        "count" : "4012"
+      }, {
+        "item" : "2000",
+        "count" : "3799"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377872,
+    "name" : "STREET_DIRECTION",
+    "dataTypeName" : "text",
+    "description" : "Street address direction (N,E,S,W) of crash location, as determined by reporting officer",
+    "fieldName" : "street_direction",
+    "position" : 26,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097562,
+    "width" : 203,
+    "cachedContents" : {
+      "non_null" : "1126146",
+      "largest" : "W",
+      "null" : "4",
+      "top" : [ {
+        "item" : "W",
+        "count" : "405236"
+      }, {
+        "item" : "S",
+        "count" : "373476"
+      }, {
+        "item" : "N",
+        "count" : "271886"
+      }, {
+        "item" : "E",
+        "count" : "75548"
+      } ],
+      "smallest" : "E",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377873,
+    "name" : "STREET_NAME",
+    "dataTypeName" : "text",
+    "description" : "Street address name of crash location, as determined by reporting officer",
+    "fieldName" : "street_name",
+    "position" : 27,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097563,
+    "width" : 232,
+    "cachedContents" : {
+      "non_null" : "1126149",
+      "largest" : "ZEMKE RD",
+      "null" : "1",
+      "top" : [ {
+        "item" : "WESTERN AVE",
+        "count" : "30830"
+      }, {
+        "item" : "PULASKI RD",
+        "count" : "26911"
+      }, {
+        "item" : "CICERO AVE",
+        "count" : "25365"
+      }, {
+        "item" : "ASHLAND AVE",
+        "count" : "24399"
+      }, {
+        "item" : "HALSTED ST",
+        "count" : "21400"
+      }, {
+        "item" : "KEDZIE AVE",
+        "count" : "19873"
+      }, {
+        "item" : "MICHIGAN AVE",
+        "count" : "14457"
+      }, {
+        "item" : "NORTH AVE",
+        "count" : "13065"
+      }, {
+        "item" : "STATE ST",
+        "count" : "12469"
+      }, {
+        "item" : "CLARK ST",
+        "count" : "12098"
+      }, {
+        "item" : "GRAND AVE",
+        "count" : "11554"
+      }, {
+        "item" : "IRVING PARK RD",
+        "count" : "11479"
+      }, {
+        "item" : "CALIFORNIA AVE",
+        "count" : "11353"
+      }, {
+        "item" : "DAMEN AVE",
+        "count" : "11218"
+      }, {
+        "item" : "ARCHER AVE",
+        "count" : "11201"
+      }, {
+        "item" : "STONY ISLAND AVE",
+        "count" : "11095"
+      }, {
+        "item" : "CENTRAL AVE",
+        "count" : "11084"
+      }, {
+        "item" : "FULLERTON AVE",
+        "count" : "10612"
+      }, {
+        "item" : "BELMONT AVE",
+        "count" : "10603"
+      }, {
+        "item" : "63RD ST",
+        "count" : "10308"
+      } ],
+      "smallest" : "100TH DR",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377874,
+    "name" : "BEAT_OF_OCCURRENCE",
+    "dataTypeName" : "number",
+    "description" : "Chicago Police Department Beat ID. Boundaries available at https://data.cityofchicago.org/d/aerh-rz74",
+    "fieldName" : "beat_of_occurrence",
+    "position" : 28,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097569,
+    "width" : 240,
+    "cachedContents" : {
+      "non_null" : "1126145",
+      "largest" : "6100",
+      "null" : "5",
+      "top" : [ {
+        "item" : "1834",
+        "count" : "13656"
+      }, {
+        "item" : "114",
+        "count" : "11590"
+      }, {
+        "item" : "813",
+        "count" : "11382"
+      }, {
+        "item" : "815",
+        "count" : "10585"
+      }, {
+        "item" : "1831",
+        "count" : "10311"
+      }, {
+        "item" : "122",
+        "count" : "9448"
+      }, {
+        "item" : "833",
+        "count" : "8940"
+      }, {
+        "item" : "2413",
+        "count" : "8495"
+      }, {
+        "item" : "834",
+        "count" : "8470"
+      }, {
+        "item" : "2512",
+        "count" : "8331"
+      }, {
+        "item" : "2533",
+        "count" : "8021"
+      }, {
+        "item" : "1232",
+        "count" : "7776"
+      }, {
+        "item" : "1623",
+        "count" : "7612"
+      }, {
+        "item" : "1622",
+        "count" : "7497"
+      }, {
+        "item" : "331",
+        "count" : "7470"
+      }, {
+        "item" : "822",
+        "count" : "7421"
+      }, {
+        "item" : "1833",
+        "count" : "7175"
+      }, {
+        "item" : "821",
+        "count" : "7169"
+      }, {
+        "item" : "132",
+        "count" : "7142"
+      }, {
+        "item" : "1231",
+        "count" : "7109"
+      } ],
+      "smallest" : "31",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377875,
+    "name" : "PHOTOS_TAKEN_I",
+    "dataTypeName" : "text",
+    "description" : "Whether the Chicago Police Department took photos at the location of the crash",
+    "fieldName" : "photos_taken_i",
+    "position" : 29,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097570,
+    "width" : 207,
+    "cachedContents" : {
+      "non_null" : "16549",
+      "largest" : "Y",
+      "null" : "1109601",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "12487"
+      }, {
+        "item" : "N",
+        "count" : "4062"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377876,
+    "name" : "STATEMENTS_TAKEN_I",
+    "dataTypeName" : "text",
+    "description" : "Whether statements were taken from unit(s) involved in crash",
+    "fieldName" : "statements_taken_i",
+    "position" : 30,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097571,
+    "width" : 226,
+    "cachedContents" : {
+      "non_null" : "27610",
+      "largest" : "Y",
+      "null" : "1098540",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "22814"
+      }, {
+        "item" : "N",
+        "count" : "4796"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377877,
+    "name" : "DOORING_I",
+    "dataTypeName" : "text",
+    "description" : "Whether crash involved a motor vehicle occupant opening a door into the travel path of a bicyclist, causing a crash",
+    "fieldName" : "dooring_i",
+    "position" : 31,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097574,
+    "width" : 163,
+    "cachedContents" : {
+      "non_null" : "3619",
+      "largest" : "Y",
+      "null" : "1122531",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "2451"
+      }, {
+        "item" : "N",
+        "count" : "1168"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377878,
+    "name" : "WORK_ZONE_I",
+    "dataTypeName" : "text",
+    "description" : "Whether the crash occurred in an active work zone",
+    "fieldName" : "work_zone_i",
+    "position" : 32,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097575,
+    "width" : 189,
+    "cachedContents" : {
+      "non_null" : "5964",
+      "largest" : "Y",
+      "null" : "1120186",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "4506"
+      }, {
+        "item" : "N",
+        "count" : "1458"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377879,
+    "name" : "WORK_ZONE_TYPE",
+    "dataTypeName" : "text",
+    "description" : "The type of work zone, if any",
+    "fieldName" : "work_zone_type",
+    "position" : 33,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097577,
+    "width" : 208,
+    "cachedContents" : {
+      "non_null" : "4506",
+      "largest" : "UTILITY",
+      "null" : "1121644",
+      "top" : [ {
+        "item" : "CONSTRUCTION",
+        "count" : "3123"
+      }, {
+        "item" : "UNKNOWN",
+        "count" : "637"
+      }, {
+        "item" : "MAINTENANCE",
+        "count" : "471"
+      }, {
+        "item" : "UTILITY",
+        "count" : "275"
+      } ],
+      "smallest" : "CONSTRUCTION",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377880,
+    "name" : "WORKERS_PRESENT_I",
+    "dataTypeName" : "text",
+    "description" : "Whether construction workers were present in an active work zone at crash location",
+    "fieldName" : "workers_present_i",
+    "position" : 34,
+    "renderTypeName" : "text",
+    "tableColumnId" : 55097578,
+    "width" : 215,
+    "cachedContents" : {
+      "non_null" : "1538",
+      "largest" : "Y",
+      "null" : "1124612",
+      "top" : [ {
+        "item" : "Y",
+        "count" : "1361"
+      }, {
+        "item" : "N",
+        "count" : "177"
+      } ],
+      "smallest" : "N",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377881,
+    "name" : "NUM_UNITS",
+    "dataTypeName" : "number",
+    "description" : "Number of units involved in the crash. A unit can be a motor vehicle, a pedestrian, a bicyclist, or another non-passenger roadway user. Each unit represents a mode of traffic with an independent trajectory. ",
+    "fieldName" : "num_units",
+    "position" : 35,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097585,
+    "width" : 169,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "18",
+      "null" : "0",
+      "top" : [ {
+        "item" : "2",
+        "count" : "988373"
+      }, {
+        "item" : "3",
+        "count" : "61414"
+      }, {
+        "item" : "1",
+        "count" : "60392"
+      }, {
+        "item" : "4",
+        "count" : "11779"
+      }, {
+        "item" : "5.0",
+        "count" : "2888"
+      }, {
+        "item" : "6.0",
+        "count" : "808"
+      }, {
+        "item" : "7.0",
+        "count" : "277"
+      }, {
+        "item" : "8",
+        "count" : "116"
+      }, {
+        "item" : "9",
+        "count" : "52"
+      }, {
+        "item" : "10",
+        "count" : "24"
+      }, {
+        "item" : "11",
+        "count" : "10"
+      }, {
+        "item" : "18",
+        "count" : "5"
+      }, {
+        "item" : "12",
+        "count" : "5"
+      }, {
+        "item" : "14",
+        "count" : "3"
+      }, {
+        "item" : "16",
+        "count" : "2"
+      }, {
+        "item" : "15",
+        "count" : "1"
+      }, {
+        "item" : "13",
+        "count" : "1"
+      } ],
+      "smallest" : "1",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377892,
+    "name" : "CRASH_MONTH",
+    "dataTypeName" : "number",
+    "description" : "The month component of CRASH_DATE.",
+    "fieldName" : "crash_month",
+    "position" : 36,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60392523,
+    "width" : 169,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "12",
+      "null" : "0",
+      "top" : [ {
+        "item" : "10",
+        "count" : "105650"
+      }, {
+        "item" : "9",
+        "count" : "100941"
+      }, {
+        "item" : "8",
+        "count" : "100578"
+      }, {
+        "item" : "7",
+        "count" : "98243"
+      }, {
+        "item" : "6",
+        "count" : "97629"
+      }, {
+        "item" : "5",
+        "count" : "97381"
+      }, {
+        "item" : "12",
+        "count" : "95964"
+      }, {
+        "item" : "11",
+        "count" : "95576"
+      }, {
+        "item" : "3",
+        "count" : "85238"
+      }, {
+        "item" : "4",
+        "count" : "84314"
+      }, {
+        "item" : "1",
+        "count" : "83761"
+      }, {
+        "item" : "2",
+        "count" : "80875"
+      } ],
+      "smallest" : "1",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377882,
+    "name" : "MOST_SEVERE_INJURY",
+    "dataTypeName" : "text",
+    "description" : "Most severe injury sustained by any person involved in the crash",
+    "fieldName" : "most_severe_injury",
+    "position" : 37,
+    "renderTypeName" : "text",
+    "tableColumnId" : 60350033,
+    "width" : 237,
+    "cachedContents" : {
+      "non_null" : "1123725",
+      "largest" : "REPORTED, NOT EVIDENT",
+      "null" : "2425",
+      "top" : [ {
+        "item" : "NO INDICATION OF INJURY",
+        "count" : "959429"
+      }, {
+        "item" : "NONINCAPACITATING INJURY",
+        "count" : "91057"
+      }, {
+        "item" : "REPORTED, NOT EVIDENT",
+        "count" : "53955"
+      }, {
+        "item" : "INCAPACITATING INJURY",
+        "count" : "18117"
+      }, {
+        "item" : "FATAL",
+        "count" : "1167"
+      } ],
+      "smallest" : "FATAL",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "left"
+    }
+  }, {
+    "id" : 633377883,
+    "name" : "INJURIES_TOTAL",
+    "dataTypeName" : "number",
+    "description" : "Total persons sustaining fatal, incapacitating, non-incapacitating, and possible injuries as determined by the reporting officer",
+    "fieldName" : "injuries_total",
+    "position" : 38,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350045,
+    "width" : 177,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "21",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "0.0",
+        "count" : "959445"
+      }, {
+        "item" : "1",
+        "count" : "123204"
+      }, {
+        "item" : "2",
+        "count" : "27785"
+      }, {
+        "item" : "3",
+        "count" : "8425"
+      }, {
+        "item" : "4",
+        "count" : "3026"
+      }, {
+        "item" : "5.0",
+        "count" : "1089"
+      }, {
+        "item" : "6.0",
+        "count" : "428"
+      }, {
+        "item" : "7",
+        "count" : "176"
+      }, {
+        "item" : "8",
+        "count" : "70"
+      }, {
+        "item" : "9",
+        "count" : "37"
+      }, {
+        "item" : "10",
+        "count" : "16"
+      }, {
+        "item" : "11",
+        "count" : "10"
+      }, {
+        "item" : "15",
+        "count" : "8"
+      }, {
+        "item" : "12",
+        "count" : "7"
+      }, {
+        "item" : "21",
+        "count" : "4"
+      }, {
+        "item" : "13",
+        "count" : "3"
+      }, {
+        "item" : "14",
+        "count" : "2"
+      }, {
+        "item" : "16",
+        "count" : "2"
+      }, {
+        "item" : "19",
+        "count" : "2"
+      }, {
+        "item" : "17",
+        "count" : "1"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377884,
+    "name" : "INJURIES_FATAL",
+    "dataTypeName" : "number",
+    "description" : "Total persons sustaining fatal injuries in the crash",
+    "fieldName" : "injuries_fatal",
+    "position" : 39,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350052,
+    "width" : 173,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "4",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1122574"
+      }, {
+        "item" : "1",
+        "count" : "1081"
+      }, {
+        "item" : "2",
+        "count" : "75"
+      }, {
+        "item" : "3",
+        "count" : "8"
+      }, {
+        "item" : "4",
+        "count" : "3"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377885,
+    "name" : "INJURIES_INCAPACITATING",
+    "dataTypeName" : "number",
+    "description" : "Total persons sustaining incapacitating/serious injuries in the crash as determined by the reporting officer. Any injury other than fatal injury, which prevents the injured person from walking, driving, or normally continuing the activities they were capable of performing before the injury occurred. Includes severe lacerations, broken limbs, skull or chest injuries, and abdominal injuries.",
+    "fieldName" : "injuries_incapacitating",
+    "position" : 40,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350059,
+    "width" : 239,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "10",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1105448"
+      }, {
+        "item" : "1",
+        "count" : "16114"
+      }, {
+        "item" : "2",
+        "count" : "1640"
+      }, {
+        "item" : "3",
+        "count" : "366"
+      }, {
+        "item" : "4",
+        "count" : "128"
+      }, {
+        "item" : "5",
+        "count" : "33"
+      }, {
+        "item" : "6",
+        "count" : "7"
+      }, {
+        "item" : "7",
+        "count" : "3"
+      }, {
+        "item" : "8",
+        "count" : "1"
+      }, {
+        "item" : "10",
+        "count" : "1"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377886,
+    "name" : "INJURIES_NON_INCAPACITATING",
+    "dataTypeName" : "number",
+    "description" : "Total persons sustaining non-incapacitating injuries in the crash as determined by the reporting officer. Any injury, other than fatal or incapacitating injury, which is evident to observers at the scene of the crash. Includes lump on head, abrasions, bruises, and minor lacerations.",
+    "fieldName" : "injuries_non_incapacitating",
+    "position" : 41,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350066,
+    "width" : 272,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "21",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1029360"
+      }, {
+        "item" : "1",
+        "count" : "74035"
+      }, {
+        "item" : "2",
+        "count" : "14022"
+      }, {
+        "item" : "3",
+        "count" : "4078"
+      }, {
+        "item" : "4",
+        "count" : "1405"
+      }, {
+        "item" : "5",
+        "count" : "500"
+      }, {
+        "item" : "6",
+        "count" : "202"
+      }, {
+        "item" : "7",
+        "count" : "70"
+      }, {
+        "item" : "8",
+        "count" : "29"
+      }, {
+        "item" : "9",
+        "count" : "11"
+      }, {
+        "item" : "10",
+        "count" : "9"
+      }, {
+        "item" : "11",
+        "count" : "6"
+      }, {
+        "item" : "12",
+        "count" : "4"
+      }, {
+        "item" : "14",
+        "count" : "3"
+      }, {
+        "item" : "21",
+        "count" : "2"
+      }, {
+        "item" : "15",
+        "count" : "1"
+      }, {
+        "item" : "16",
+        "count" : "1"
+      }, {
+        "item" : "18",
+        "count" : "1"
+      }, {
+        "item" : "19",
+        "count" : "1"
+      }, {
+        "item" : "13",
+        "count" : "1"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377887,
+    "name" : "INJURIES_REPORTED_NOT_EVIDENT",
+    "dataTypeName" : "number",
+    "description" : "Total persons sustaining possible injuries in the crash as determined by the reporting officer. Includes momentary unconsciousness, claims of injuries not evident, limping, complaint of pain, nausea, and hysteria.",
+    "fieldName" : "injuries_reported_not_evident",
+    "position" : 42,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350103,
+    "width" : 300,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "19",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1063510"
+      }, {
+        "item" : "1",
+        "count" : "46683"
+      }, {
+        "item" : "2",
+        "count" : "9748"
+      }, {
+        "item" : "3",
+        "count" : "2529"
+      }, {
+        "item" : "4",
+        "count" : "813"
+      }, {
+        "item" : "5",
+        "count" : "287"
+      }, {
+        "item" : "6",
+        "count" : "86"
+      }, {
+        "item" : "7",
+        "count" : "41"
+      }, {
+        "item" : "8",
+        "count" : "19"
+      }, {
+        "item" : "9",
+        "count" : "12"
+      }, {
+        "item" : "10",
+        "count" : "6"
+      }, {
+        "item" : "11",
+        "count" : "4"
+      }, {
+        "item" : "15",
+        "count" : "2"
+      }, {
+        "item" : "19",
+        "count" : "1"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377888,
+    "name" : "INJURIES_NO_INDICATION",
+    "dataTypeName" : "number",
+    "description" : "Total persons sustaining no injuries in the crash as determined by the reporting officer",
+    "fieldName" : "injuries_no_indication",
+    "position" : 43,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350104,
+    "width" : 230,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "61",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "2",
+        "count" : "524142"
+      }, {
+        "item" : "1",
+        "count" : "345000"
+      }, {
+        "item" : "3",
+        "count" : "140474"
+      }, {
+        "item" : "4",
+        "count" : "51801"
+      }, {
+        "item" : "0",
+        "count" : "25234"
+      }, {
+        "item" : "5",
+        "count" : "21603"
+      }, {
+        "item" : "6",
+        "count" : "9001"
+      }, {
+        "item" : "7",
+        "count" : "3432"
+      }, {
+        "item" : "8",
+        "count" : "1526"
+      }, {
+        "item" : "9",
+        "count" : "639"
+      }, {
+        "item" : "10",
+        "count" : "320"
+      }, {
+        "item" : "11",
+        "count" : "142"
+      }, {
+        "item" : "12",
+        "count" : "92"
+      }, {
+        "item" : "13",
+        "count" : "62"
+      }, {
+        "item" : "14",
+        "count" : "48"
+      }, {
+        "item" : "16",
+        "count" : "32"
+      }, {
+        "item" : "15",
+        "count" : "29"
+      }, {
+        "item" : "17",
+        "count" : "27"
+      }, {
+        "item" : "20",
+        "count" : "13"
+      }, {
+        "item" : "19",
+        "count" : "10"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377889,
+    "name" : "INJURIES_UNKNOWN",
+    "dataTypeName" : "number",
+    "description" : "Total persons for whom injuries sustained, if any, are unknown",
+    "fieldName" : "injuries_unknown",
+    "position" : 44,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60350107,
+    "width" : 203,
+    "cachedContents" : {
+      "non_null" : "1123741",
+      "largest" : "0",
+      "null" : "2409",
+      "top" : [ {
+        "item" : "0",
+        "count" : "1123741"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377890,
+    "name" : "CRASH_HOUR",
+    "dataTypeName" : "number",
+    "description" : "The hour of the day component of CRASH_DATE.",
+    "fieldName" : "crash_hour",
+    "position" : 45,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60392456,
+    "width" : 158,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "23",
+      "null" : "0",
+      "top" : [ {
+        "item" : "15",
+        "count" : "87683"
+      }, {
+        "item" : "16",
+        "count" : "86307"
+      }, {
+        "item" : "17",
+        "count" : "83648"
+      }, {
+        "item" : "14",
+        "count" : "75086"
+      }, {
+        "item" : "18",
+        "count" : "68692"
+      }, {
+        "item" : "13",
+        "count" : "67692"
+      }, {
+        "item" : "12",
+        "count" : "65425"
+      }, {
+        "item" : "8",
+        "count" : "60546"
+      }, {
+        "item" : "11",
+        "count" : "56933"
+      }, {
+        "item" : "9",
+        "count" : "51453"
+      }, {
+        "item" : "10",
+        "count" : "51073"
+      }, {
+        "item" : "19",
+        "count" : "50795"
+      }, {
+        "item" : "7",
+        "count" : "48272"
+      }, {
+        "item" : "20",
+        "count" : "41150"
+      }, {
+        "item" : "21",
+        "count" : "36737"
+      }, {
+        "item" : "22",
+        "count" : "33894"
+      }, {
+        "item" : "23",
+        "count" : "29474"
+      }, {
+        "item" : "0",
+        "count" : "24538"
+      }, {
+        "item" : "6",
+        "count" : "24223"
+      }, {
+        "item" : "1",
+        "count" : "20943"
+      } ],
+      "smallest" : "0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "precision" : "0",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377891,
+    "name" : "CRASH_DAY_OF_WEEK",
+    "dataTypeName" : "number",
+    "description" : "The day of the week component of CRASH_DATE. Sunday=1\n\n",
+    "fieldName" : "crash_day_of_week",
+    "position" : 46,
+    "renderTypeName" : "number",
+    "tableColumnId" : 60392490,
+    "width" : 221,
+    "cachedContents" : {
+      "non_null" : "1126150",
+      "largest" : "7",
+      "null" : "0",
+      "top" : [ {
+        "item" : "6",
+        "count" : "181648"
+      }, {
+        "item" : "7",
+        "count" : "165529"
+      }, {
+        "item" : "5",
+        "count" : "162948"
+      }, {
+        "item" : "4",
+        "count" : "160847"
+      }, {
+        "item" : "3",
+        "count" : "160104"
+      }, {
+        "item" : "2",
+        "count" : "153982"
+      }, {
+        "item" : "1",
+        "count" : "141092"
+      } ],
+      "smallest" : "1",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "noCommas" : "true",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377910,
+    "name" : "IDOT_CONTROL_NO",
+    "dataTypeName" : "text",
+    "description" : "A unique 10-digit number for each crash report, assigned by the Illinois Department of Transportation. Amended reports and additional pages for the same crash report will have the same IDOT Control Number.",
+    "fieldName" : "idot_control_no",
+    "position" : 47,
+    "renderTypeName" : "text",
+    "tableColumnId" : 167901765,
+    "width" : 185,
+    "cachedContents" : {
+      "non_null" : "1123338",
+      "largest" : "X004501041",
+      "null" : "2812",
+      "top" : [ {
+        "item" : "X001839454",
+        "count" : "2"
+      }, {
+        "item" : "X001900497",
+        "count" : "2"
+      }, {
+        "item" : "X001704630",
+        "count" : "2"
+      }, {
+        "item" : "X001833172",
+        "count" : "2"
+      }, {
+        "item" : "X001862737",
+        "count" : "2"
+      }, {
+        "item" : "X001887802",
+        "count" : "2"
+      }, {
+        "item" : "X001570970",
+        "count" : "2"
+      }, {
+        "item" : "X001704078",
+        "count" : "2"
+      }, {
+        "item" : "X001807118",
+        "count" : "2"
+      }, {
+        "item" : "X001808590",
+        "count" : "2"
+      }, {
+        "item" : "X001843742",
+        "count" : "2"
+      }, {
+        "item" : "X001860151",
+        "count" : "2"
+      }, {
+        "item" : "X001862810",
+        "count" : "2"
+      }, {
+        "item" : "X001876764",
+        "count" : "2"
+      }, {
+        "item" : "X000610378",
+        "count" : "2"
+      }, {
+        "item" : "X001562902",
+        "count" : "2"
+      }, {
+        "item" : "X001582564",
+        "count" : "2"
+      }, {
+        "item" : "X001615514",
+        "count" : "2"
+      }, {
+        "item" : "X001731802",
+        "count" : "2"
+      }, {
+        "item" : "X001911103",
+        "count" : "2"
+      } ],
+      "smallest" : "X000288231",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : { }
+  }, {
+    "id" : 633377893,
+    "name" : "LATITUDE",
+    "dataTypeName" : "number",
+    "description" : "The latitude of the crash location, as determined by reporting officer, as derived from the reported address of crash",
+    "fieldName" : "latitude",
+    "position" : 48,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097586,
+    "width" : 142,
+    "cachedContents" : {
+      "non_null" : "1117267",
+      "largest" : "42.0227798611",
+      "null" : "8883",
+      "top" : [ {
+        "item" : "41.976201139",
+        "count" : "1916"
+      }, {
+        "item" : "41.9009589191",
+        "count" : "986"
+      }, {
+        "item" : "41.7514606032",
+        "count" : "755"
+      }, {
+        "item" : "41.7914202821",
+        "count" : "755"
+      }, {
+        "item" : "41.722257273",
+        "count" : "594"
+      }, {
+        "item" : "41.7546601244",
+        "count" : "474"
+      }, {
+        "item" : "41.8808560477",
+        "count" : "447"
+      }, {
+        "item" : "41.8968049724",
+        "count" : "434"
+      }, {
+        "item" : "41.7893293233",
+        "count" : "424"
+      }, {
+        "item" : "41.900752974",
+        "count" : "396"
+      }, {
+        "item" : "41.7141188681",
+        "count" : "389"
+      }, {
+        "item" : "41.7362094694",
+        "count" : "389"
+      }, {
+        "item" : "41.9261607198",
+        "count" : "375"
+      }, {
+        "item" : "41.8783101346",
+        "count" : "360"
+      }, {
+        "item" : "41.7361651101",
+        "count" : "346"
+      }, {
+        "item" : "41.7368226302",
+        "count" : "325"
+      }, {
+        "item" : "41.8920941369",
+        "count" : "314"
+      }, {
+        "item" : "41.7783353905",
+        "count" : "307"
+      }, {
+        "item" : "41.7363800456",
+        "count" : "306"
+      }, {
+        "item" : "41.7213650608",
+        "count" : "304"
+      } ],
+      "smallest" : "0.0",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "decimalSeparator" : ".",
+      "groupSeparator" : ",",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377894,
+    "name" : "LONGITUDE",
+    "dataTypeName" : "number",
+    "description" : "The longitude of the crash location, as determined by reporting officer, as derived from the reported address of crash",
+    "fieldName" : "longitude",
+    "position" : 49,
+    "renderTypeName" : "number",
+    "tableColumnId" : 55097587,
+    "width" : 153,
+    "cachedContents" : {
+      "non_null" : "1117267",
+      "largest" : "0.0",
+      "null" : "8883",
+      "top" : [ {
+        "item" : "-87.9053091251",
+        "count" : "1916"
+      }, {
+        "item" : "-87.6199281737",
+        "count" : "986"
+      }, {
+        "item" : "-87.585971993",
+        "count" : "755"
+      }, {
+        "item" : "-87.5801477687",
+        "count" : "755"
+      }, {
+        "item" : "-87.5852755651",
+        "count" : "594"
+      }, {
+        "item" : "-87.7413847586",
+        "count" : "474"
+      }, {
+        "item" : "-87.6176358918",
+        "count" : "447"
+      }, {
+        "item" : "-87.6170274232",
+        "count" : "434"
+      }, {
+        "item" : "-87.7416456442",
+        "count" : "424"
+      }, {
+        "item" : "-87.6242349998",
+        "count" : "396"
+      }, {
+        "item" : "-87.6431454082",
+        "count" : "389"
+      }, {
+        "item" : "-87.6243055191",
+        "count" : "389"
+      }, {
+        "item" : "-87.6315146648",
+        "count" : "375"
+      }, {
+        "item" : "-87.6175759034",
+        "count" : "360"
+      }, {
+        "item" : "-87.625587569",
+        "count" : "346"
+      }, {
+        "item" : "-87.5857834203",
+        "count" : "325"
+      }, {
+        "item" : "-87.6115698839",
+        "count" : "314"
+      }, {
+        "item" : "-87.7424364942",
+        "count" : "307"
+      }, {
+        "item" : "-87.627509219",
+        "count" : "306"
+      }, {
+        "item" : "-87.6433580423",
+        "count" : "304"
+      } ],
+      "smallest" : "-87.9396778197",
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "precisionStyle" : "standard",
+      "decimalSeparator" : ".",
+      "groupSeparator" : ",",
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377895,
+    "name" : "LOCATION",
+    "dataTypeName" : "point",
+    "description" : "The crash location, as determined by reporting officer, as derived from the reported address of crash, in a column type that allows for mapping and other geographic analysis in the data portal software",
+    "fieldName" : "location",
+    "position" : 50,
+    "renderTypeName" : "point",
+    "tableColumnId" : 55138492,
+    "width" : 100,
+    "cachedContents" : {
+      "non_null" : "1117267",
+      "null" : "8883",
+      "top" : [ {
+        "item" : {
+          "coordinates" : [ -87.905309125103, 41.976201139024 ],
+          "type" : "Point"
+        },
+        "count" : "1916"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.619928173678, 41.900958919109 ],
+          "type" : "Point"
+        },
+        "count" : "986"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.580147768689, 41.791420282098 ],
+          "type" : "Point"
+        },
+        "count" : "755"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.585971992965, 41.751460603167 ],
+          "type" : "Point"
+        },
+        "count" : "755"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.585275565077, 41.722257273006 ],
+          "type" : "Point"
+        },
+        "count" : "594"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.741384758605, 41.754660124394 ],
+          "type" : "Point"
+        },
+        "count" : "474"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.617635891755, 41.880856047671 ],
+          "type" : "Point"
+        },
+        "count" : "447"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.617027423234, 41.896804972416 ],
+          "type" : "Point"
+        },
+        "count" : "434"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.741645644196, 41.789329323265 ],
+          "type" : "Point"
+        },
+        "count" : "424"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.62423499978, 41.900752974042 ],
+          "type" : "Point"
+        },
+        "count" : "396"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.643145408182, 41.71411886809 ],
+          "type" : "Point"
+        },
+        "count" : "389"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.624305519124, 41.736209469449 ],
+          "type" : "Point"
+        },
+        "count" : "389"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.631514664826, 41.926160719812 ],
+          "type" : "Point"
+        },
+        "count" : "375"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.617575903416, 41.878310134581 ],
+          "type" : "Point"
+        },
+        "count" : "360"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.625587568999, 41.736165110086 ],
+          "type" : "Point"
+        },
+        "count" : "346"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.585783420329, 41.736822630157 ],
+          "type" : "Point"
+        },
+        "count" : "325"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.611569883947, 41.892094136862 ],
+          "type" : "Point"
+        },
+        "count" : "314"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.74243649416, 41.778335390453 ],
+          "type" : "Point"
+        },
+        "count" : "307"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.627509219026, 41.736380045588 ],
+          "type" : "Point"
+        },
+        "count" : "306"
+      }, {
+        "item" : {
+          "coordinates" : [ -87.643358042341, 41.721365060783 ],
+          "type" : "Point"
+        },
+        "count" : "304"
+      } ],
+      "count" : "1126150",
+      "cardinality" : "1126150"
+    },
+    "format" : {
+      "align" : "right"
+    }
+  }, {
+    "id" : 633377908,
+    "name" : "Boundaries - ZIP Codes",
+    "dataTypeName" : "number",
+    "description" : "This column was automatically created in order to record in what polygon from the dataset 'Boundaries - ZIP Codes' (rpca-8um6) the point in column 'location' is located.  This enables the creation of region maps (choropleths) in the visualization canvas and data lens.",
+    "fieldName" : ":@computed_region_rpca_8um6",
+    "position" : 62,
+    "renderTypeName" : "number",
+    "tableColumnId" : 147624674,
+    "computationStrategy" : {
+      "source_columns" : [ "location" ],
+      "type" : "georegion_match_on_point",
+      "parameters" : {
+        "region" : "_rpca-8um6",
+        "primary_key" : "_feature_id"
+      }
+    },
+    "format" : { }
+  } ],
+  "grants" : [ {
+    "inherited" : false,
+    "type" : "viewer",
+    "flags" : [ "public" ]
+  } ],
+  "license" : {
+    "name" : "See Terms of Use"
+  },
+  "metadata" : {
+    "rdfSubject" : "0",
+    "sidebar" : {
+      "width" : 361
+    },
+    "custom_fields" : {
+      "Metadata" : {
+        "Time Period" : "2015 to present (All police districts September 2017 - present)",
+        "Changes and Other Historical Information Useful to Understanding This Dataset" : "https://www.google.com/search?q=site:data.cityofchicago.org/stories+\"Related+dataset+ID+s\"+\"85ca-t3if\"",
+        "Frequency" : "Daily",
+        "Data Owner" : "Chicago Police Department"
+      }
+    },
+    "filterCondition" : {
+      "metadata" : {
+        "advanced" : true,
+        "unifiedVersion" : 2
+      },
+      "children" : [ {
+        "metadata" : {
+          "tableColumnId" : {
+            "14546854" : 55097525
+          },
+          "operator" : "BETWEEN"
+        },
+        "type" : "operator",
+        "value" : "OR"
+      }, {
+        "metadata" : {
+          "tableColumnId" : {
+            "14546854" : 55097523
+          },
+          "operator" : "EQUALS"
+        },
+        "type" : "operator",
+        "value" : "OR"
+      } ],
+      "type" : "operator",
+      "value" : "AND"
+    },
+    "rowIdentifier" : 633377847,
+    "rowLabel" : "Traffic Crash",
+    "availableDisplayTypes" : [ "table", "fatrow", "page" ],
+    "renderTypeConfig" : {
+      "visible" : {
+        "table" : true
+      }
+    }
+  },
+  "owner" : {
+    "id" : "vewm-vupz",
+    "displayName" : "Jonathan Levy",
+    "screenName" : "Jonathan Levy",
+    "type" : "interactive",
+    "flags" : [ "acceptedEula", "mayBeStoriesCoOwner" ]
+  },
+  "query" : { },
+  "rights" : [ "read" ],
+  "tableAuthor" : {
+    "id" : "vewm-vupz",
+    "displayName" : "Jonathan Levy",
+    "screenName" : "Jonathan Levy",
+    "type" : "interactive",
+    "flags" : [ "acceptedEula", "mayBeStoriesCoOwner" ]
+  },
+  "tags" : [ "transportation", "public safety", "vision zero", "traffic crashes" ],
+  "flags" : [ "default", "ownerMayBeContacted", "restorable", "restorePossibleForType" ]
+}

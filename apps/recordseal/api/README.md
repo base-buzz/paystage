@@ -10,6 +10,7 @@ the deploy steps and what is not done.
 |---|---|---|---|---|
 | `GET` | `/health` | none | — | live in the Worker |
 | `GET` | `/.well-known/recordseal-receipt-key.json` | none | — | public Ed25519 JWKS for receipt verification |
+| `GET` | `/v1/catalog` | none | — | public catalogue manifest rows, paginated (`limit`, `offset`) |
 | `POST` | `/v1/keys/trial` | none | — | issues a trial key (50 credits, no card) |
 | `GET` | `/v1/credits/balance` | `Authorization: Bearer rsk_…` | — | reads this key's balance and ledger |
 | `POST` | `/v1/credits/checkout` | `Authorization: Bearer rsk_…` | — | creates a Stripe prepaid USD checkout session |
@@ -18,6 +19,30 @@ the deploy steps and what is not done.
 
 Not implemented: `/v1/synthesize`, `/v1/bounty`, `/v1/watchdogs`. `/health` names them
 in `not_implemented` rather than pretending the surface is complete.
+
+### `GET /v1/catalog`
+
+Read-only and unauthenticated. Returns the current catalogue rows from
+[../catalog/manifest.jsonl](../catalog/manifest.jsonl) — the same rows and the same
+fields — paginated with `limit` (1–100, default 50) and `offset` (default 0):
+
+```sh
+curl -s 'http://127.0.0.1:8787/v1/catalog?limit=10&offset=0'
+```
+
+```json
+{
+  "schema": "recordseal.catalog.v1",
+  "rows": [{ "source_id": "oh-parcels", "jurisdiction": "Ohio", "…": "…" }],
+  "pagination": { "limit": 10, "offset": 0, "total": 28, "returned": 10, "next_offset": 10, "has_more": true }
+}
+```
+
+The Worker has no filesystem, so it serves a generated copy
+`src/routes/catalog.manifest.json`; regenerate it with
+`node apps/recordseal/catalog/emit-api-catalog.mjs` after editing the manifest.
+`tests/catalog.test.mjs` asserts the endpoint's rows and fields agree with the manifest.
+An invalid `limit`/`offset` returns `400 invalid_request`; non-GET returns `405`.
 
 ### `POST /v1/keys/trial`
 
@@ -31,7 +56,23 @@ curl -s http://127.0.0.1:8787/v1/keys/trial \
 "credits_granted": 50, "created_at": "…", "trial": true }`. The key is shown once;
 the store keeps only its SHA-256. `email` and `use_case` are optional (`email` is
 validated when present and is not stored). **No card and no Stripe configuration are
-needed for a trial key.** There is no rate limit or per-email limit in this build.
+needed for a trial key.**
+
+Trial-key creation is rate limited per client IP and per network per UTC day:
+3 keys per IP and 3 keys per network by default. A network is the IPv4 `/24` or the
+IPv6 `/64` containing the client address, taken from `CF-Connecting-IP` (or the first
+address in `X-Forwarded-For` for local development). Both limits are configurable
+through the Worker environment:
+
+- `RECORDSEAL_TRIAL_KEYS_PER_IP_PER_DAY` (default `3`)
+- `RECORDSEAL_TRIAL_KEYS_PER_NETWORK_PER_DAY` (default `3`)
+
+Once either limit is exceeded the endpoint returns `429` with `error.code =
+"rate_limited"`, `error.scope` (`ip` or `network`), `error.limit`,
+`error.retry_after_seconds`, `error.retry_at` (the next UTC midnight), and a
+`Retry-After` header in seconds. Counters live in the `RECORDSEAL_TRIAL_LIMITS`
+Durable Object binding so the check and increment are atomic; a refused request does
+not mint or store a key. There is still no per-email limit.
 
 ### `GET /v1/credits/balance`
 
@@ -133,7 +174,8 @@ validator in [src/schema.js](src/schema.js) — tests run every response through
 
 Errors are JSON `{ "error": { "code", "message" } }`: `400` bad request, `401` missing
 or invalid key (with `WWW-Authenticate: Bearer`), `402` `insufficient_credits`, `404`,
-`405`, `502` when Stripe refuses a checkout session, `503` when the receipt signing key,
+`405`, `429` `rate_limited` (trial issuance with `Retry-After` and `retry_after_seconds`),
+`502` when Stripe refuses a checkout session, `503` when the receipt signing key,
 key-store binding, Stripe key, webhook secret or licence binding is not configured, or
 `licence_check_failed` when a contributing source has no approved licence row (the error
 names the blockers and `review_reopened`). A failed request does not spend a credit. On
@@ -236,7 +278,7 @@ npm install
 printf 'RECORDSEAL_RECEIPT_SIGNING_KEY_PKCS8=%s\n' \
   "$(openssl genpkey -algorithm ED25519 -outform DER | base64 -w0)" > .dev.vars
 npx wrangler dev            # http://127.0.0.1:8787
-npm test                    # 40 tests, Node's test runner, no network
+npm test                    # 49 tests, Node's test runner, no network
 npm run smoke               # against a running dev server; verifies receipt against JWKS
 ```
 
