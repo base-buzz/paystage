@@ -23,6 +23,12 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
 
+# The browser trial-key page at recordseal.app/get-key.html calls POST /v1/keys/trial
+# cross-origin, so the API must allow the landing origins (otherwise the browser blocks
+# the response and no key can be shown on the page).
+[vars]
+RECORDSEAL_ALLOWED_ORIGINS = "https://recordseal.app,https://www.recordseal.app"
+
 # To test locally: `npx wrangler dev` (Miniflare simulates the Durable Object locally).
 # The public surface is api.recordseal.app only; there is no workers.dev route.
 [[durable_objects.bindings]]
