@@ -55,6 +55,7 @@
           "check-closure-pir.test",
           "close-shipped.test",
           "pre-push-git-env.test",
+          "pre-push-fast.test",
           "check-profile-probes.test",
           "check-market-count-units",
           "check-market-count-units.test",
@@ -475,6 +476,11 @@
     {
       "id": "pre-push-git-env.test",
       "run": "node --test scripts/pre-push-git-env.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "pre-push-fast.test",
+      "run": "node --test scripts/pre-push-fast.test.mjs",
       "cwd": "."
     },
     {

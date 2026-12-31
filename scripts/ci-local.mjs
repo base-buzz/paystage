@@ -19,7 +19,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { accessSync, constants, mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpus, tmpdir } from "node:os";
 import { join, dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -29,7 +29,8 @@ import {
   runExternalCheck,
   summarizeExternalOutcomes,
 } from "./lib/pre-push-gate.mjs";
-import { commandSignature, readManifest, selectChecksForPaths, spawnCheck } from "./lib/ci-checks.mjs";
+import { commandSignature, readManifest, selectChecksForPaths, spawnCheck, spawnCheckAsync, withVitestWorkers } from "./lib/ci-checks.mjs";
+import { cpuDeltaMs, newRunId, procCpuSnapshot, recordStepTiming } from "./lib/pre-push-timings.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -91,6 +92,9 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
   let ran = 0;
   let skipped = 0;
   console.log(`ci-local: shared check list — ${selection.reason}`);
+  // Plan first: every signature is recorded before anything is dispatched, so a concurrent pool cannot
+  // double-run an expensive command the legacy steps already covered.
+  const planned = [];
   for (const check of selection.checks) {
     const sig = commandSignature(check.cwd, check.run);
     if (dedupedSignatures.has(sig)) {
@@ -99,23 +103,77 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
     }
     dedupedSignatures.add(sig);
     const { external } = partitionChecks([check.run], { root: baseRoot });
-    if (external.length > 0) {
-      await runExternal(`[shared] ${check.id}`, "sh", ["-c", check.run], resolve(baseRoot, check.cwd), externalOutcomes);
-      ran += 1;
-      continue;
-    }
-    const started = Date.now();
-    const result = spawnCheck(baseRoot, check);
-    const allowed = result.status === 0 || check.allowFailure || (check.allowExit2 && result.status === 2);
+    planned.push({ check, external: external.length > 0 });
+  }
+  // Live-only probes keep their bounded retries and stay sequential: they wait on someone else's server.
+  for (const { check } of planned.filter((entry) => entry.external)) {
+    await runExternal(`[shared] ${check.id}`, "sh", ["-c", check.run], resolve(baseRoot, check.cwd), externalOutcomes);
+    ran += 1;
+  }
+
+  const local = planned.filter((entry) => !entry.external).map((entry) => entry.check);
+
+  /**
+   * The `console-opennext` and sourcemap-budget steps read `apps/console/.next`/`.open-next`, so they must
+   * start only after `console-build` has finished. Everything else in the list is independent: the top costs
+   * measured on 2026-12-31 were opennext 187 s, console-build 154 s, root-test 76 s and console-typecheck 72 s,
+   * and only the first two of those have an order between them.
+   */
+  const CONSOLE_BUILD_ID = "console-build";
+  const CONSOLE_BUILD_DEPENDENTS = new Set(["console-opennext", "check-console-sourcemap-budget"]);
+  const parallel = !TIMING_CTX.sequential && TIMING_CTX.concurrency > 1;
+  const dependents = parallel ? local.filter((check) => CONSOLE_BUILD_DEPENDENTS.has(check.id)) : [];
+  const independent = parallel ? local.filter((check) => !CONSOLE_BUILD_DEPENDENTS.has(check.id)) : local;
+  const hasConsoleBuild = independent.some((check) => check.id === CONSOLE_BUILD_ID);
+
+  const report = (check, result, allowed) => {
     if (allowed) {
       const note = result.status === 0 ? "" : ` — exit ${result.status} allowed`;
-      console.log(`  ok    [shared] ${check.id} (${((Date.now() - started) / 1000).toFixed(0)}s)${note}`);
+      console.log(`  ok    [shared] ${check.id} (${(result.ms / 1000).toFixed(0)}s)${note}`);
     } else {
       console.error(`  FAIL  [shared] ${check.id} (${check.run})`);
       for (const line of String(result.output ?? "").split("\n").slice(-12)) console.error(`        ${line}`);
       onFail(check, result);
     }
-    ran += 1;
+  };
+  const allowedFor = (check, result) => result.status === 0 || check.allowFailure || (check.allowExit2 && result.status === 2);
+
+  if (!parallel) {
+    for (const check of local) {
+      const started = Date.now();
+      const cpuBefore = procCpuSnapshot();
+      const result = spawnCheck(baseRoot, { ...check, run: withVitestWorkers(check.run, check.cwd, TIMING_CTX.vitestWorkers) });
+      recordTiming(`[shared] ${check.id}`, Date.now() - started, cpuDeltaMs(cpuBefore, procCpuSnapshot()), allowedFor(check, result), false);
+      report(check, { ...result, ms: Date.now() - started }, allowedFor(check, result));
+      ran += 1;
+    }
+    console.log(`ci-local: shared check list — ${ran} ran, ${skipped} already covered by local build/test steps`);
+    return;
+  }
+
+  /** A bounded pool; each check is the same shell command `spawnCheck` would have run, only awaited together. */
+  async function pool(checks) {
+    if (checks.length === 0) return;
+    let index = 0;
+    const workers = Array.from({ length: Math.min(TIMING_CTX.concurrency, checks.length) }, async () => {
+      while (index < checks.length) {
+        const check = checks[index++];
+        const result = await spawnCheckAsync(baseRoot, { ...check, run: withVitestWorkers(check.run, check.cwd, TIMING_CTX.vitestWorkers) });
+        recordTiming(`[shared] ${check.id}`, result.ms, null, allowedFor(check, result), true);
+        report(check, result, allowedFor(check, result));
+        ran += 1;
+      }
+    });
+    await Promise.all(workers);
+  }
+
+  // One batch: console-build runs beside root-test, root-typecheck, console-typecheck, hosted-* and the cheap
+  // guards. The dependents then run once it has settled (even when it failed — the sequential run did the same,
+  // and hiding its failure behind the build's would be worse).
+  await pool(independent);
+  if (dependents.length > 0) await pool(dependents);
+  if (dependents.length > 0 && !hasConsoleBuild) {
+    console.log("ci-local: console build output checks ran without a console-build step in this selection — they read what was on disk");
   }
   console.log(`ci-local: shared check list — ${ran} ran, ${skipped} already covered by local build/test steps`);
 }
@@ -170,6 +228,58 @@ function headSha(cwd = ROOT) {
   } catch {
     return "unknown";
   }
+}
+
+/* --------------------------------------------------------------------------------------------------------
+ * Per-step timings and the concurrency the hook asks for (2026-12-31).
+ *
+ * The hook runs this file with PAYSTAGE_PREPUSH_* set; run by hand (`node scripts/ci-local.mjs`), every value
+ * falls back to something sensible and nothing changes about which checks run. Timings are written to the
+ * owning checkout's `docs/state/pre-push-timings.jsonl`, never into the throwaway worktree.
+ * ------------------------------------------------------------------------------------------------------ */
+
+function intFromEnv(name, fallback) {
+  const raw = Number(process.env[name]);
+  if (Number.isFinite(raw) && raw >= 1) return Math.min(32, Math.floor(raw));
+  return fallback;
+}
+
+const PREPUSH_PARALLEL_CEILING = Math.max(1, cpus().length || 8);
+
+const TIMING_CTX = {
+  sha: process.env.PAYSTAGE_PREPUSH_SHA ?? null,
+  treeSha: process.env.PAYSTAGE_PREPUSH_TREE ?? null,
+  runId: process.env.PAYSTAGE_PREPUSH_RUN_ID ?? newRunId(),
+  root: LEDGER_OWNER,
+  sequential: process.env.PAYSTAGE_PREPUSH_SEQUENTIAL === "1",
+  concurrency: intFromEnv("PAYSTAGE_PREPUSH_CONCURRENCY", Math.max(1, Math.min(8, Math.floor(PREPUSH_PARALLEL_CEILING / 2)))),
+  vitestWorkers: intFromEnv("PAYSTAGE_PREPUSH_VITEST_WORKERS", Math.max(1, Math.min(8, Math.floor(PREPUSH_PARALLEL_CEILING / 2)))),
+};
+
+function recordTiming(step, ms, cpuMs, ok, parallel = false) {
+  recordStepTiming({
+    root: TIMING_CTX.root,
+    sha: TIMING_CTX.sha,
+    treeSha: TIMING_CTX.treeSha,
+    step,
+    ms,
+    cpuMs,
+    ok,
+    parallel,
+    mode: TIMING_CTX.sequential ? "sequential" : "pool",
+    runId: TIMING_CTX.runId,
+    source: "ci-local",
+    log: (line) => console.log(line),
+  });
+}
+
+/** `npx vitest run` with the worker count the box can afford, so the suite is not a memory surprise. */
+function vitestArgs(args) {
+  const base = [...args];
+  if (TIMING_CTX.vitestWorkers >= 1 && !base.includes("--maxWorkers") && !base.some((arg) => arg.startsWith("--maxWorkers="))) {
+    base.push(`--maxWorkers=${TIMING_CTX.vitestWorkers}`);
+  }
+  return base;
 }
 
 /** Run one external-service check with bounded retries, printing every outcome and recording it. */
@@ -233,12 +343,17 @@ let built = false;
 
 const runFast = (label, command, commandArgs, cwd) => {
     const started = Date.now();
+    const cpuBefore = procCpuSnapshot();
     recordDedupSignature(command, commandArgs, cwd, ROOT);
     try {
       execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
-      console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+      const ms = Date.now() - started;
+      recordTiming(label, ms, cpuDeltaMs(cpuBefore, procCpuSnapshot()), true, false);
+      console.log(`  ok    ${label} (${(ms / 1000).toFixed(0)}s)`);
     } catch (error) {
       failedFast = true;
+      const ms = Date.now() - started;
+      recordTiming(label, ms, cpuDeltaMs(cpuBefore, procCpuSnapshot()), false, false);
       console.error(`  FAIL  ${label}`);
       for (const line of `${error.stdout ?? ""}${error.stderr ?? ""}`.split("\n").slice(-10)) console.error(`        ${line}`);
     }
@@ -975,10 +1090,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
   /* #1101: a reused label with a different tuple, a figure with no id and an id with no entry each
      exit 10, and the committed register re-derives from the data files. Offline. */
-  runFast("test apps/console figure-register", "npx", ["vitest", "run", "tests/figure-register.test.ts"], join(ROOT, "apps", "console"));
+  runFast("test apps/console figure-register", "npx", vitestArgs(["vitest", "run", "tests/figure-register.test.ts"]), join(ROOT, "apps", "console"));
   /* #1103: the mixed-unit fixtures — usd+usdc in one column exits 10, a declared incomparable column with
      per-row units exits 0, an unrendered incomparable row exits 10, and an unknown unit stays published. */
-  runFast("test apps/console figure-units", "npx", ["vitest", "run", "tests/figure-units.test.ts"], join(ROOT, "apps", "console"));
+  runFast("test apps/console figure-units", "npx", vitestArgs(["vitest", "run", "tests/figure-units.test.ts"]), join(ROOT, "apps", "console"));
   /* #1118: the window-field guard's contract is its exit code — 0 clean, 1 a bare count key, 2 an
      unparseable artefact — proven on temporary fixtures, plus a clean run over the committed tree. */
   runFast("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], ROOT);
@@ -1052,12 +1167,12 @@ const runFast = (label, command, commandArgs, cwd) => {
     if (!existsSync(join(appDir, "node_modules"))) {
       runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir);
     }
-    runFast(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
+    runFast(`test apps/${app}`, "npx", vitestArgs(["vitest", "run"]), appDir);
   }
   /* #964: the fetch half of the provenance guard — calls each route handler, parses the payload, recomputes
      the artefact's sha256 and fails on a missing, partial or mismatched block. The console suite above runs it
      too; this line names the gate so it cannot be lost in a narrowed run. */
-  runFast("test apps/console derived-endpoint-provenance", "npx", ["vitest", "run", "tests/derived-endpoint-provenance.test.ts"], join(ROOT, "apps", "console"));
+  runFast("test apps/console derived-endpoint-provenance", "npx", vitestArgs(["vitest", "run", "tests/derived-endpoint-provenance.test.ts"]), join(ROOT, "apps", "console"));
   /**
    * **`apps/vouchguard` has its own package and its own test runner** (`node --test`), so the vitest loop above never touched it — its three test files ran in its
    * own workflow and nowhere else. A lane found this on 2026-12-01 while adding auth tests it believed ci-local would run. Either `ci-local` is the gate or it
@@ -1111,12 +1226,17 @@ let killed = false;
 
 function run(label, command, commandArgs, cwd) {
   const started = Date.now();
+  const cpuBefore = procCpuSnapshot();
   recordDedupSignature(command, commandArgs, cwd, worktree);
   try {
     execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
-    console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+    const ms = Date.now() - started;
+    recordTiming(label, ms, cpuDeltaMs(cpuBefore, procCpuSnapshot()), true, false);
+    console.log(`  ok    ${label} (${(ms / 1000).toFixed(0)}s)`);
   } catch (error) {
     failed = true;
+    const ms = Date.now() - started;
+    recordTiming(label, ms, cpuDeltaMs(cpuBefore, procCpuSnapshot()), false, false);
     const output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
     /**
      * A killed process is not a failed check, and saying "install failed" about an OOM sends the reader to the wrong file.
@@ -1197,11 +1317,11 @@ try {
     if (existsSync(join(appDir, "package-lock.json"))) {
       run(`install apps/${app}`, "npm", ["ci", "--ignore-scripts", "--silent"], appDir);
     }
-    run(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
+    run(`test apps/${app}`, "npx", vitestArgs(["vitest", "run"]), appDir);
   }
   // #964: the fetch half of the provenance guard, in the clean checkout too — each route handler is called and
   // its block is checked against a hash recomputed from the committed artefact.
-  run("test apps/console derived-endpoint-provenance", "npx", ["vitest", "run", "tests/derived-endpoint-provenance.test.ts"], join(worktree, "apps", "console"));
+  run("test apps/console derived-endpoint-provenance", "npx", vitestArgs(["vitest", "run", "tests/derived-endpoint-provenance.test.ts"]), join(worktree, "apps", "console"));
 
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
