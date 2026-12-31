@@ -165,3 +165,23 @@ identity.
   ci-failed on `check-claims.mjs`), #79 and #80 `taken` by the same session, #190 `taken`.
   The live done-when (one real auto-merge merge+push of #77 or #78) still needs the patch
   applied to the ops tree by the push identity and a fresh proposed paystage row.
+
+## Update 2026-12-31 02:30Z — resumed lane re-verification (attempt 1)
+
+- Lane branch `lane/190-recordseal-ops-auto-merge-pushes-to-paystage` is still **not on origin**
+  (`git ls-remote origin 'refs/heads/lane/190-recordseal*'` returns nothing), so `lane-propose`
+  exits 4 (`no-sha-on-origin`); the row stays `taken`. `/work/tmp/push-lanes-sweep.log` shows the
+  last sweep exited 124 (timeout) while gating worktrees, so the push identity's sweep has not
+  reached this branch yet.
+- Ops `origin/main` is still `7fa016846`; `/work/.wt/ops-run/bin/lib/auto-merge.mjs` line 228
+  still returns `landedSha: sha` and the patch is still not applied there (the tree remains
+  unwritable from this lane: `touch` → Permission denied).
+- Patch re-applied cleanly to a fresh clone of ops `origin/main` `7fa016846` (`6d9717fe3`) and
+  re-verified: `auto-merge.test.mjs` 45/45 pass, `option1-gate-fix.test.mjs` 11 pass / 5 skipped,
+  `push-main.test.mjs` 9 pass / 1 skipped, `check-option1-gate-fix` PASS. Paystage `npm run
+  typecheck` exit 0; `npm test` exit 0 (1038 pass, 0 fail) with `TMPDIR` inside the lane artefacts
+  because the sandbox denies writes to the default `/work/tmp`.
+- Store state at 02:30Z: #78 closed (merged `b18f48f05`), #77 and #2164 `failed` (attempt 2,
+  ci-failed on `check-claims.mjs`), #79 and #80 `taken`, #190 `taken`.
+- The live done-when (one real auto-merge merge+push of #77 or #78) still needs the patch applied
+  to the ops tree by the push identity and a fresh proposed paystage row.
