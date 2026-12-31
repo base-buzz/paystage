@@ -1,4 +1,4 @@
-From ca33c52bf59f24e9e3dad61d30f810709c990c14 Mon Sep 17 00:00:00 2001
+From 134a20b9de00c4fc2b4a19f7a5006a3e506c73cd Mon Sep 17 00:00:00 2001
 From: lane <lane@example.invalid>
 Date: Thu, 31 Dec 2026 02:12:11 +0000
 Subject: [PATCH] lane-collect: resolve RecordSeal prose conflicts mechanically
@@ -16,19 +16,22 @@ unreadable'.
   are never auto-resolved and still abort the lane.
 - lane-rebase: restore known runtime/report drift (RESULT.txt,
   artefacts/RESULT.txt, PROVENANCE.md, docs/state/pre-push-ci-local.jsonl)
-  before rebasing; any other uncommitted path returns status 'dirty' with
-  the blocking paths named instead of 'unmerged paths unreadable'.
+  before rebasing, including on a branch already current with origin/main so
+  a deleted root RESULT.txt no longer blocks lane-propose; any other
+  uncommitted path returns status 'dirty' with the blocking paths named
+  instead of 'unmerged paths unreadable'.
 - lane-collect: record dirty worktrees with their own reason/kind and log
   the mechanically resolved paths.
-- tests: 6 new lane-rebase fixtures (RecordSeal prose, code, mixed, dirty
-  runtime, dirty code, classification); 14 pass.
+- tests: 7 new lane-rebase fixtures (RecordSeal prose, code, mixed, dirty
+  runtime, dirty code, current-branch runtime drift, classification); 15
+  lane-rebase, 17 lane-collect and 4 lane-collect-final tests pass (36 total).
 
 AREA: bin/lib/lane-rebase.mjs, bin/lane-collect.mjs, bin/lane-rebase.test.mjs
 ---
  bin/lane-collect.mjs     |  16 ++--
- bin/lane-rebase.test.mjs | 161 ++++++++++++++++++++++++++++++++++++++-
- bin/lib/lane-rebase.mjs  | 111 +++++++++++++++++++++++----
- 3 files changed, 268 insertions(+), 20 deletions(-)
+ bin/lane-rebase.test.mjs | 173 ++++++++++++++++++++++++++++++++++++++-
+ bin/lib/lane-rebase.mjs  | 113 ++++++++++++++++++++++---
+ 3 files changed, 282 insertions(+), 20 deletions(-)
 
 diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
 index 7f9b12546..64b2a1309 100644
@@ -72,7 +75,7 @@ index 7f9b12546..64b2a1309 100644
        }
      } catch (e) {
 diff --git a/bin/lane-rebase.test.mjs b/bin/lane-rebase.test.mjs
-index 28d04048d..b06d6c830 100755
+index 28d04048d..93618d175 100755
 --- a/bin/lane-rebase.test.mjs
 +++ b/bin/lane-rebase.test.mjs
 @@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
@@ -84,7 +87,7 @@ index 28d04048d..b06d6c830 100755
  
  const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
  
-@@ -205,3 +205,162 @@ test("unmerged paths parse one per line, and the reason never comes back empty",
+@@ -205,3 +205,174 @@ test("unmerged paths parse one per line, and the reason never comes back empty",
    assert.deepEqual(parseUnmergedPaths("a.css\nb.ts\n\n"), ["a.css", "b.ts"]);
    assert.match(needsRebaseReason({ branch: "lane/x", files: [] }), /unmerged paths unreadable/);
  });
@@ -228,6 +231,18 @@ index 28d04048d..b06d6c830 100755
 +  assert.doesNotThrow(() => git(work, ["merge-base", "--is-ancestor", "origin/main", "HEAD"]));
 +});
 +
++test("a current branch with a deleted root RESULT.txt is restored before propose (#79)", (t) => {
++  const { root, work } = fixture();
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  rmSync(join(work, "RESULT.txt"));
++
++  const r = rebaseOntoMain({ git: (args) => git(work, args), fetch: false });
++  assert.equal(r.status, "current");
++  assert.equal(r.behind, 0);
++  assert.match(readFileSync(join(work, "RESULT.txt"), "utf8"), /base report/);
++  assert.equal(git(work, ["status", "--porcelain"]), "");
++});
++
 +test("uncommitted non-runtime changes are reported as dirty, not as unreadable unmerged paths (#79)", (t) => {
 +  const { root, work } = fixture();
 +  t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -248,7 +263,7 @@ index 28d04048d..b06d6c830 100755
 +  assert.match(needsRebaseReason({ branch: "lane/x", files: r.files, kind: "dirty" }), /uncommitted changes.*board-site\.css/);
 +});
 diff --git a/bin/lib/lane-rebase.mjs b/bin/lib/lane-rebase.mjs
-index 8680d2385..6360e8378 100755
+index 8680d2385..3b1856c12 100755
 --- a/bin/lib/lane-rebase.mjs
 +++ b/bin/lib/lane-rebase.mjs
 @@ -10,10 +10,13 @@
@@ -342,15 +357,16 @@ index 8680d2385..6360e8378 100755
  /**
   * Run the rebase. Every side effect is injectable so the fixture test needs no repo:
   * `git(args)` returns stdout (and throws on a non-zero exit), `log(msg)` narrates.
-@@ -44,6 +103,28 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
+@@ -43,7 +102,31 @@ function unmerged(git) {
+ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetch = true }) {
    if (fetch) git(["fetch", "-q", "origin", "main"]);
    const behind = Number(git(["rev-list", "--count", `HEAD..${main}`]));
-   if (behind === 0) return { status: "current", behind: 0, sha: git(["rev-parse", "HEAD"]) };
 +
 +  /**
 +   * A dirty worktree makes `git rebase` refuse before it writes any unmerged path, which used to be recorded as
-+   * "unmerged paths unreadable". Restore only known runtime/report drift; any other dirty path is reported as `dirty`
-+   * and the lane is left untouched.
++   * "unmerged paths unreadable" — and it also blocks `lane-propose` on a branch that is already current. Restore only
++   * known runtime/report drift; any other dirty path is reported as `dirty` and the lane is left untouched. This runs
++   * before the `behind === 0` return so a current branch with a deleted root `RESULT.txt` is cleaned too.
 +   */
 +  const dirty = dirtyTrackedPaths(git);
 +  if (dirty.length > 0) {
@@ -368,10 +384,12 @@ index 8680d2385..6360e8378 100755
 +    }
 +  }
 +
+   if (behind === 0) return { status: "current", behind: 0, sha: git(["rev-parse", "HEAD"]) };
++
    let hasMerges = false;
    try { hasMerges = Boolean(git(["rev-list", "--merges", `${main}..HEAD`]).trim()); } catch { /* unknown — no fallback */ }
  
-@@ -59,19 +140,22 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
+@@ -59,19 +142,22 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
        let files = unmerged(git);
        const resolved = [];
        /**
@@ -403,7 +421,7 @@ index 8680d2385..6360e8378 100755
            return { ok: true, status: "rebased", behind, sha, resolved };
          } catch (contErr) {
            files = unmerged(git);
-@@ -102,7 +186,8 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
+@@ -102,7 +188,8 @@ export function rebaseOntoMain({ git, log = () => {}, main = "origin/main", fetc
   * The one-line reason written to the row. It names the files, so the next reader does not have to re-run the rebase to
   * learn what disagreed.
   */

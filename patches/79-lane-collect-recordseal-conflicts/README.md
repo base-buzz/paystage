@@ -15,7 +15,7 @@ the patch is the durable delivery (same convention as `patches/78-lane-propose-r
 | Target repo | `base-buzz/paystage-ops` |
 | Patch base | ops `origin/main` `7fa0168462ed789d9a3326ddb4bfb1b9919a45a5` (2026-12-30) |
 | Patch | `patches/79-lane-collect-recordseal-conflicts/lane-collect-recordseal-conflicts.patch` (`git format-patch` mbox, one commit) |
-| Built in | a scratch clone under the lane's ignored `.tmp/ops-79` |
+| Built in | a scratch clone under the lane's ignored `.tmp/ops-79-verify` |
 | Lane worktree | `/work/.wt/paystage-79`, branch `lane/79-lane-collect-resolve-the-recurring-recordsea` (paystage) |
 | Row state | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; this lane is an unregistered session, so it can deliver but not tick/release/relabel the row |
 
@@ -53,9 +53,11 @@ The recurring RecordSeal `needs-rebase` events on 2026-12-30 had two causes:
    the old code recorded `origin/main conflict … at unmerged paths unreadable` (7 of the 11
    RecordSeal `needs_rebase` events: rows 2189, 2180, 2191, 2173, 2208, 2165). `lane-rebase` now
    restores only known runtime/report drift (`RESULT.txt`, `artefacts/RESULT.txt`, `PROVENANCE.md`,
-   `docs/state/pre-push-ci-local.jsonl`) to HEAD before rebasing; any other uncommitted path
-   returns `status: "dirty"` with the blocking paths named, and `lane-collect` records that as its
-   own reason/event kind instead of a false origin/main conflict.
+   `docs/state/pre-push-ci-local.jsonl`) to HEAD before rebasing — including on a branch that is
+   already current with `origin/main`, so a deleted root `RESULT.txt` cannot block `lane-propose`
+   either; any other uncommitted path returns `status: "dirty"` with the blocking paths named, and
+   `lane-collect` records that as its own reason/event kind instead of a false origin/main
+   conflict.
 
 ## Verification
 
@@ -64,13 +66,14 @@ Run in a fresh clone of ops `origin/main` `7fa016846` with the patch applied by 
 
 - `git am patches/79-lane-collect-recordseal-conflicts/lane-collect-recordseal-conflicts.patch` —
   clean, commit created;
-- `TMPDIR=/tmp node --test bin/lane-rebase.test.mjs` — **14 pass, 0 fail** (the 8 existing tests
-  plus 6 new #79 tests: classification, RecordSeal README/llms prose resolves to main while lane
+- `TMPDIR=/tmp node --test bin/lane-rebase.test.mjs` — **15 pass, 0 fail** (the 8 existing tests
+  plus 7 new #79 tests: classification, RecordSeal README/llms prose resolves to main while lane
   code lands, RecordSeal code conflict still aborts, mixed prose+code is not partially resolved,
-  deleted root RESULT.txt restored, non-runtime dirt reported as `dirty`);
+  deleted root RESULT.txt restored, current branch with deleted root RESULT.txt restored before
+  propose, non-runtime dirt reported as `dirty`);
 - `TMPDIR=/tmp node --test bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs` — **21 pass,
-  0 fail** (re-verified 2026-12-31 in a fresh clone of ops `7fa016846` with `git am` of this exact
-  patch: all three files together 35 pass, 0 fail);
+  0 fail** (17 + 4; re-verified 2026-12-31 in a fresh clone of ops `7fa016846` with `git am` of this
+  exact regenerated patch: all three files together 36 pass, 0 fail);
 - `node --check bin/lib/lane-rebase.mjs bin/lane-collect.mjs` — clean;
 - real-branch replay in a scratch paystage clone against `origin/main` `b18f48f05` using the
   patched `rebaseOntoMain`:
