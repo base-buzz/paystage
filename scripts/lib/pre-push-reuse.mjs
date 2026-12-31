@@ -91,6 +91,31 @@ export function hookShaOfFile(hookFile) {
   return createHash("sha256").update(readFileSync(hookFile)).digest("hex");
 }
 
+/**
+ * The *scope* a pass was recorded under: the pushed commit's changed paths against its base.
+ *
+ * Tree equality alone is not the whole story, and this is the honest edge of tree-keyed reuse: the scoped
+ * steps (the suite's shared check list, `npm run typecheck`, the wrangler dry run) are chosen from
+ * `git diff --name-only <merge-base> <sha>`. Two commits can carry the same tree and still differ there,
+ * because their merge-base with a moved `origin/main` differs. Hashing the changed-path set costs one git
+ * call, and a record is reused only when the paths still match — otherwise the hook runs the full suite.
+ */
+export function scopeFingerprint({ repoRoot, sha, base = null }) {
+  try {
+    const mergeBase = base || execFileSync("git", ["-C", repoRoot, "merge-base", sha || "HEAD", "origin/main"], { encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"] }).trim();
+    const files = execFileSync("git", ["-C", repoRoot, "diff", "--name-only", mergeBase, sha || "HEAD"], { encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "pipe"] })
+      .split("\n").map((line) => line.trim()).filter(Boolean).sort();
+    return { known: true, files, fp: createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 16) };
+  } catch (error) {
+    return { known: false, files: [], fp: null, why: String(error?.message ?? error).split("\n")[0].slice(0, 120) };
+  }
+}
+
+/** The scope tag a recorded pass carries in its `reason`; the only machine-readable part of that field. */
+export function scopeTag(fp) {
+  return fp ? `[scope-${fp}]` : null;
+}
+
 /** Read every ledger line; malformed lines are kept as `{ malformed: true }` so they cannot count as passes. */
 export function readLedger(path) {
   if (!existsSync(path)) return { rows: [], missing: true };
@@ -118,7 +143,7 @@ const GATE_VERDICTS_THAT_SETTLE_A_TREE = ["pass", "fail", "quarantine", "main-fi
  * same tree is not a pass. This is the same rule `recordedGateStatus` applies within one sha, applied across a
  * tree, which is why a malformed or inconclusive record can never be read as success.
  */
-export function findTreePass({ repoRoot, sha, treeSha, hookFile, env = process.env, ledgerOverride = null }) {
+export function findTreePass({ repoRoot, sha, treeSha, hookFile, base = null, scopeFp = null, env = process.env, ledgerOverride = null }) {
   if (!/^[0-9a-f]{40}$/i.test(String(treeSha ?? ""))) return { reuse: false, why: "no tree hash for the pushed commit" };
   const checkSet = checkSetFingerprintAt({ repoRoot, sha });
   if (checkSet === null) return { reuse: false, why: `cannot read scripts/ci-local.mjs at ${String(sha).slice(0, 8)} — no check set to compare` };
@@ -141,6 +166,11 @@ export function findTreePass({ repoRoot, sha, treeSha, hookFile, env = process.e
   const { rows, missing, unreadable } = readLedger(path);
   if (missing) return { reuse: false, why: `no gate ledger at ${path}`, checkSet };
   if (unreadable) return { reuse: false, why: `gate ledger unreadable (${unreadable.slice(0, 120)}) — refusing to reuse`, checkSet };
+  // A record covers the scope it ran under. Without a matching tag the lookup cannot prove the same scoped
+  // checks apply, so it refuses — a pass for a different changed-path set is not a pass for this one.
+  const scope = scopeFp ?? scopeFingerprint({ repoRoot, sha, base }).fp;
+  if (!scope) return { reuse: false, why: "cannot read the pushed commit's changed paths — no scope to compare", checkSet };
+  const tag = scopeTag(scope);
   const target = String(treeSha).toLowerCase();
   let last = null;
   for (const row of rows) {
@@ -149,6 +179,7 @@ export function findTreePass({ repoRoot, sha, treeSha, hookFile, env = process.e
     if (row.checkSet !== checkSet) continue;
     if (row.repo && row.repo !== "paystage") continue;
     if (!GATE_VERDICTS_THAT_SETTLE_A_TREE.includes(row.gate)) continue;
+    if (row.gate === "pass" && !String(row.reason ?? "").includes(tag)) continue;
     last = row;
   }
   if (!last) {
@@ -181,13 +212,16 @@ export function opsGateModule(env = process.env) {
  * green push red.
  */
 export async function recordTreePass({
-  repoRoot, sha, treeSha, branch = null, reason = "rich pre-push hook: full ci-local suite passed", checkSet = null,
-  at = new Date().toISOString(), env = process.env, log = () => {},
+  repoRoot, sha, treeSha, branch = null, reason = "rich pre-push hook: full local gate passed", checkSet = null,
+  base = null, scopeFp = null, at = new Date().toISOString(), env = process.env, log = () => {},
 }) {
   if (!sha || !treeSha) return { written: false, why: "a pass record needs the commit and its tree" };
   if (!/^[0-9a-f]{40}$/i.test(String(treeSha))) return { written: false, why: "treeSha must be a 40-hex git tree id" };
   const fingerprint = checkSet ?? checkSetFingerprintAt({ repoRoot, sha });
   if (!fingerprint) return { written: false, why: "cannot compute the check-set fingerprint" };
+  const scope = scopeFp ?? scopeFingerprint({ repoRoot, sha, base }).fp;
+  if (!scope) return { written: false, why: "cannot read the pushed commit's changed paths — no scope to record" };
+  const scopeReason = `${reason} ${scopeTag(scope)}`;
   const module = opsGateModule(env);
   if (module) {
     try {
@@ -195,7 +229,7 @@ export async function recordTreePass({
       if (typeof ops.recordGateVerdict === "function") {
         const writtenTo = ops.recordGateVerdict({
           gate: "pass",
-          reason,
+          reason: scopeReason,
           source: REUSE_SOURCE,
           root: repoRoot,
           sha,
@@ -222,7 +256,7 @@ export async function recordTreePass({
     repo: "paystage",
     pusher: env.DSH_SESSION_ID ?? null,
     gate: "pass",
-    reason: String(reason ?? ""),
+    reason: String(scopeReason ?? ""),
     source: REUSE_SOURCE,
     checks: [],
     fault: null,
@@ -261,7 +295,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.error("pre-push-reuse: --check needs --sha and --tree — refusing (no reuse)");
       process.exit(1);
     }
-    const verdict = findTreePass({ repoRoot, sha, treeSha, hookFile });
+    const verdict = findTreePass({ repoRoot, sha, treeSha, hookFile, base: argValue(argv, "--base") });
     if (verdict.reuse) {
       console.log(`tree-keyed reuse: ${verdict.why}`);
       console.log("tree-keyed reuse: nothing to run — this exact tree already passed the full local suite");

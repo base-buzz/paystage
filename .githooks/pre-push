@@ -136,12 +136,14 @@ done
 # Which commit is this push about? A single ref is the normal case; a multi-ref push has more than one tree,
 # so reuse is not applied and the suite runs once (the old behaviour).
 target_sha=""
+target_ref=""
 ref_count=0
 for entry in "${refs[@]}"; do
   IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$entry"
   case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
   ref_count=$((ref_count + 1))
   [ -z "$target_sha" ] && target_sha="$local_sha"
+  [ -z "$target_ref" ] && target_ref="$local_sha"
 done
 if [ -z "$target_sha" ]; then
   target_sha=$(git rev-parse HEAD 2>/dev/null || echo "")
@@ -151,6 +153,10 @@ if [ -n "$target_sha" ]; then
   tree=$(git rev-parse --verify "${target_sha}^{tree}" 2>/dev/null || echo "")
 fi
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+
+# The base the change is judged against: `origin/main`. Computed once, before the reuse lookup, because a
+# recorded pass is only reusable under the same changed-path scope (the scoped steps are chosen from this diff).
+base=$(git merge-base "${target_ref:-HEAD}" origin/main 2>/dev/null || echo "")
 
 if [ "${PAYSTAGE_PREPUSH_SEQUENTIAL:-}" = "1" ]; then
   note "sequential rollback (PAYSTAGE_PREPUSH_SEQUENTIAL=1): tree-keyed reuse and the dependency preflight are off, no pool, no changed-file scoping — every check runs one at a time, exactly as before 2026-12-31"
@@ -164,7 +170,7 @@ else
   elif ! command -v node >/dev/null 2>&1; then
     note "tree-keyed reuse not applied (node not found) — running the full suite"
   else
-    reuse_line=$(node scripts/lib/pre-push-reuse.mjs --check --repo-root "$root" --hook-file "$hook_dir/pre-push" --sha "$target_sha" --tree "$tree" 2>&1)
+    reuse_line=$(node scripts/lib/pre-push-reuse.mjs --check --repo-root "$root" --hook-file "$hook_dir/pre-push" --sha "$target_sha" --tree "$tree" --base "$base" 2>&1)
     reuse_status=$?
     printf '%s\n' "$reuse_line" | sed 's/^/pre-push: /'
     if [ "$reuse_status" -eq 0 ]; then
@@ -201,10 +207,6 @@ if [ -n "${PUSH_BYPASS_REASON:-}" ]; then
 fi
 
 # The checks themselves — every one the hook ran before 2026-12-31, in `scripts/pre-push-suite.mjs`.
-base=""
-if [ "${PAYSTAGE_PREPUSH_SEQUENTIAL:-}" != "1" ]; then
-  base=$(git merge-base HEAD origin/main 2>/dev/null || echo "")
-fi
 if [ -n "$base" ]; then
   node scripts/pre-push-suite.mjs --sha "${target_sha:-}" --tree "${tree:-}" --base "$base" --branch "$branch"
 else
