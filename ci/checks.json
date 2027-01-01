@@ -26,7 +26,8 @@
           "check-seller-index.test",
           "check-facilitator-settler-map",
           "check-recordseal-compliance",
-          "check-recordseal-compliance.test"
+          "check-recordseal-compliance.test",
+          "check-fixture-dates"
         ],
         "ci-build": [
           "root-build"
@@ -58,6 +59,8 @@
           "pre-push-git-env.test",
           "pre-push-fast.test",
           "pre-push-merge-window.test",
+          "ci-local.test",
+          "ci-local-selection.test",
           "check-profile-probes.test",
           "check-market-count-units",
           "check-market-count-units.test",
@@ -201,7 +204,9 @@
           "starter-check-offline",
           "recordseal-test",
           "check-recordseal-compliance",
-          "check-recordseal-compliance.test"
+          "check-recordseal-compliance.test",
+          "check-fixture-dates",
+          "check-fixture-dates.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -493,6 +498,16 @@
     {
       "id": "pre-push-merge-window.test",
       "run": "node --test scripts/pre-push-merge-window.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "ci-local.test",
+      "run": "node --test scripts/ci-local.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "ci-local-selection.test",
+      "run": "node --test scripts/ci-local-selection.test.mjs",
       "cwd": "."
     },
     {
@@ -1233,7 +1248,10 @@
     {
       "id": "console-test",
       "run": "npm test",
-      "cwd": "apps/console"
+      "cwd": "apps/console",
+      "needs": [
+        "root-build"
+      ]
     },
     {
       "id": "check-numeric-decode",
@@ -1253,7 +1271,11 @@
     {
       "id": "check-console-surfaces",
       "run": "node scripts/check-console-surfaces.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "needs": [
+        "console-build"
+      ],
+      "allowExit2": true
     },
     {
       "id": "console-opennext",
@@ -1263,7 +1285,11 @@
     {
       "id": "check-console-sourcemap-budget",
       "run": "node scripts/check-console-sourcemap-budget.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "needs": [
+        "console-opennext"
+      ],
+      "allowExit2": true
     },
     {
       "id": "fr-ofac-notice.test",
@@ -1303,6 +1329,16 @@
     {
       "id": "starter-check-offline",
       "run": "node --test starter/check.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-fixture-dates",
+      "run": "node scripts/check-fixture-dates.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-fixture-dates.test",
+      "run": "node --test scripts/check-fixture-dates.test.mjs",
       "cwd": "."
     }
   ]

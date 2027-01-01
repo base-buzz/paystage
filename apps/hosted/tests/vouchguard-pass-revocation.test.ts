@@ -75,7 +75,13 @@ describe("#1079 — a revoked VouchGuard pass refuses the next payment", () => {
     const revokedAt = "2026-12-13T10:00:00.000Z";
     const app = createApp(baseEnv, {
       protect: false,
-      vouchguardPassSource: source({ id: PASS_ID, revokedAt, expiresAt: "2027-01-12T23:59:59.999Z" }),
+      // A live expiry computed from the run, not a calendar date: the evaluator compares it to the real clock
+      // (`evaluate.ts`), so a hardcoded near-future value is a fuse even while revocation is checked first.
+      vouchguardPassSource: source({
+        id: PASS_ID,
+        revokedAt,
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      }),
     });
 
     const res = await app.request("/v1/evaluate_mcp_payment", body());
