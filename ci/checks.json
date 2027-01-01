@@ -26,7 +26,8 @@
           "check-seller-index.test",
           "check-facilitator-settler-map",
           "check-recordseal-compliance",
-          "check-recordseal-compliance.test"
+          "check-recordseal-compliance.test",
+          "check-fixture-dates"
         ],
         "ci-build": [
           "root-build"
@@ -201,7 +202,9 @@
           "starter-check-offline",
           "recordseal-test",
           "check-recordseal-compliance",
-          "check-recordseal-compliance.test"
+          "check-recordseal-compliance.test",
+          "check-fixture-dates",
+          "check-fixture-dates.test"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1303,6 +1306,16 @@
     {
       "id": "starter-check-offline",
       "run": "node --test starter/check.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-fixture-dates",
+      "run": "node scripts/check-fixture-dates.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-fixture-dates.test",
+      "run": "node --test scripts/check-fixture-dates.test.mjs",
       "cwd": "."
     }
   ]

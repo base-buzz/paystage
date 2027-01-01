@@ -39,6 +39,17 @@ const SCOPE: MandateScope = {
   allowed_payees: ["0x1111111111111111111111111111111111111111"],
 };
 
+/**
+ * The adapter fixtures' expiry, computed forward from the run rather than a calendar date.
+ *
+ * These rows are projections: the adapter copies `expires_at` and never compares it to a clock. The old literal
+ * (`2027-01-31T23:59:59Z`) therefore did not change a verdict, but it was the same fuse the hosted suite was bitten
+ * by on 2027-01-01 — a hardcoded near-future date in a fixture, waiting to be copied into a check that does compare
+ * clocks. `apps/hosted/tests/**` now fails a check if one reappears; this file keeps its fixtures relative so it is
+ * not the exception.
+ */
+const LIVE_EXPIRY = new Date(Date.now() + 30 * 86_400_000).toISOString();
+
 interface KeyPair {
   privateKey: CryptoKey;
   jwk: Record<string, unknown>;
@@ -78,7 +89,7 @@ describe("the Supabase adapter strips the public path", () => {
       serial: "vch_0123456789abcdefghij_KL",
       state: "active",
       scope: SCOPE,
-      expires_at: "2027-01-31T23:59:59Z",
+      expires_at: LIVE_EXPIRY,
       principal: "Northwind Ltd",
       // Deliberately present in the row and selected by nothing: a leak here would be the adapter's.
       agent: "0xagentagentagentagentagentagentagentagent",
@@ -100,7 +111,7 @@ describe("the Supabase adapter strips the public path", () => {
       per_payment: "2.00",
       window_amount: "20.00",
       window_seconds: 86_400,
-      expires_at: "2027-01-31T23:59:59Z",
+      expires_at: LIVE_EXPIRY,
       principal: { display: "Northwind Ltd", assertion: "self" },
     });
     expect(record).not.toHaveProperty("agent");
@@ -122,7 +133,7 @@ describe("the Supabase adapter strips the public path", () => {
       serial: "vch_0123456789abcdefghij_KL",
       state: "active",
       scope: { ...SCOPE, allowed_networks: ["eip155:8453", "solana:*"] },
-      expires_at: "2027-01-31T23:59:59Z",
+      expires_at: LIVE_EXPIRY,
       principal: "Northwind Ltd",
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([row]), { status: 200 })));
