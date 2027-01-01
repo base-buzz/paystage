@@ -59,6 +59,7 @@
           "pre-push-git-env.test",
           "pre-push-fast.test",
           "pre-push-merge-window.test",
+          "ci-local.test",
           "check-profile-probes.test",
           "check-market-count-units",
           "check-market-count-units.test",
@@ -496,6 +497,11 @@
     {
       "id": "pre-push-merge-window.test",
       "run": "node --test scripts/pre-push-merge-window.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "ci-local.test",
+      "run": "node --test scripts/ci-local.test.mjs",
       "cwd": "."
     },
     {

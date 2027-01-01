@@ -30,6 +30,7 @@ import {
   summarizeExternalOutcomes,
 } from "./lib/pre-push-gate.mjs";
 import { commandSignature, readManifest, selectChecksForPaths, spawnCheck, spawnCheckAsync, withVitestWorkers } from "./lib/ci-checks.mjs";
+import { CONSOLE_BUILD_ID, runCheckWithConsoleBuildRetry } from "./lib/ci-local-retry.mjs";
 import { cpuDeltaMs, newRunId, procCpuSnapshot, recordStepTiming } from "./lib/pre-push-timings.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -114,13 +115,12 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
   const local = planned.filter((entry) => !entry.external).map((entry) => entry.check);
 
   /**
-   * The `console-opennext` and sourcemap-budget steps read `apps/console/.next`/`.open-next`, so they must
-   * start only after `console-build` has finished. Everything else in the list is independent: the top costs
-   * measured on 2026-12-31 were opennext 187 s, console-build 154 s, root-test 76 s and console-typecheck 72 s,
-   * and only the first two of those have an order between them.
+   * The `console-opennext`, `check-console-surfaces` and sourcemap-budget steps read
+   * `apps/console/.next`/`.open-next`, so they must start only after `console-build` has finished
+   * (including its one retry). Everything else in the list is independent: the top costs measured on
+   * 2026-12-31 were opennext 187 s, console-build 154 s, root-test 76 s and console-typecheck 72 s.
    */
-  const CONSOLE_BUILD_ID = "console-build";
-  const CONSOLE_BUILD_DEPENDENTS = new Set(["console-opennext", "check-console-sourcemap-budget"]);
+  const CONSOLE_BUILD_DEPENDENTS = new Set(["console-opennext", "check-console-surfaces", "check-console-sourcemap-budget"]);
   const parallel = !TIMING_CTX.sequential && TIMING_CTX.concurrency > 1;
   const dependents = parallel ? local.filter((check) => CONSOLE_BUILD_DEPENDENTS.has(check.id)) : [];
   const independent = parallel ? local.filter((check) => !CONSOLE_BUILD_DEPENDENTS.has(check.id)) : local;
@@ -140,11 +140,19 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
 
   if (!parallel) {
     for (const check of local) {
-      const started = Date.now();
-      const cpuBefore = procCpuSnapshot();
-      const result = spawnCheck(baseRoot, { ...check, run: withVitestWorkers(check.run, check.cwd, TIMING_CTX.vitestWorkers) });
-      recordTiming(`[shared] ${check.id}`, Date.now() - started, cpuDeltaMs(cpuBefore, procCpuSnapshot()), allowedFor(check, result), false);
-      report(check, { ...result, ms: Date.now() - started }, allowedFor(check, result));
+      let attempt = 0;
+      const runOnce = (current) => {
+        const started = Date.now();
+        const cpuBefore = procCpuSnapshot();
+        const result = spawnCheck(baseRoot, { ...current, run: withVitestWorkers(current.run, current.cwd, TIMING_CTX.vitestWorkers) });
+        const ms = Date.now() - started;
+        const label = attempt === 0 ? `[shared] ${current.id}` : `[shared] ${current.id} (retry)`;
+        attempt += 1;
+        recordTiming(label, ms, cpuDeltaMs(cpuBefore, procCpuSnapshot()), allowedFor(current, result), false);
+        return { ...result, ms };
+      };
+      const { result } = await runCheckWithConsoleBuildRetry(check, runOnce, { allowed: allowedFor });
+      report(check, result, allowedFor(check, result));
       ran += 1;
     }
     console.log(`ci-local: shared check list — ${ran} ran, ${skipped} already covered by local build/test steps`);
@@ -158,8 +166,15 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
     const workers = Array.from({ length: Math.min(TIMING_CTX.concurrency, checks.length) }, async () => {
       while (index < checks.length) {
         const check = checks[index++];
-        const result = await spawnCheckAsync(baseRoot, { ...check, run: withVitestWorkers(check.run, check.cwd, TIMING_CTX.vitestWorkers) });
-        recordTiming(`[shared] ${check.id}`, result.ms, null, allowedFor(check, result), true);
+        let attempt = 0;
+        const runOnce = async (current) => {
+          const result = await spawnCheckAsync(baseRoot, { ...current, run: withVitestWorkers(current.run, current.cwd, TIMING_CTX.vitestWorkers) });
+          const label = attempt === 0 ? `[shared] ${current.id}` : `[shared] ${current.id} (retry)`;
+          attempt += 1;
+          recordTiming(label, result.ms, null, allowedFor(current, result), true);
+          return result;
+        };
+        const { result } = await runCheckWithConsoleBuildRetry(check, runOnce, { allowed: allowedFor });
         report(check, result, allowedFor(check, result));
         ran += 1;
       }
