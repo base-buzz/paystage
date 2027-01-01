@@ -4,7 +4,7 @@ One line, because this is the number that decides whether per-call pricing is vi
 
 > **A call sells for $0.002000 and costs about $0.000650 to settle on Base — 32% of revenue, before any facilitator fee.**
 > Measured 2027-01-01: gas price **0.006 gwei**, ETH **$1,611.93**, **65,000** gas for an EIP-3009 transfer
-> (`$0.000599` = 65,000 × 0.006 gwei × $1,536.95).
+> (`$0.000629` = 65,000 × 0.006 gwei × $1,611.93).
 
 ## The gas price is a distribution, and a calm sample is not a bound
 
