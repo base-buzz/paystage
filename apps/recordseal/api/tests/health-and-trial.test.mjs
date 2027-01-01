@@ -221,3 +221,30 @@ test("POST /v1/keys/trial refuses a failed or unavailable Turnstile check", asyn
     assert.equal(env.RECORDSEAL_KEYS.map.size, 0, label);
   }
 });
+
+test("POST /v1/keys/trial never logs the issued key", async () => {
+  const env = makeEnv({
+    RECORDSEAL_TURNSTILE_SECRET: "turnstile-secret-fixture",
+    RECORDSEAL_TURNSTILE_FETCH: async () => new Response(JSON.stringify({ success: true }), { status: 200 }),
+  });
+  const logged = [];
+  const original = {};
+  for (const method of ["log", "info", "debug", "warn", "error"]) {
+    original[method] = console[method];
+    console[method] = (...args) => { logged.push(args.map(String).join(" ")); };
+  }
+  try {
+    const response = await call(env, "/v1/keys/trial", {
+      method: "POST",
+      body: { email: "agent@example.com", turnstile_token: "token-fixture" },
+    });
+    assert.equal(response.status, 201);
+    const body = await json(response);
+    assert.match(body.api_key, /^rsk_[0-9a-f]{48}$/);
+    assert.ok(!logged.some((line) => line.includes(body.api_key)), "the issued key must never be logged");
+    // The stored record carries only the hash, never the plaintext key.
+    assert.ok(![...env.RECORDSEAL_KEYS.map.values()].some((value) => value.includes(body.api_key)));
+  } finally {
+    for (const method of Object.keys(original)) console[method] = original[method];
+  }
+});
