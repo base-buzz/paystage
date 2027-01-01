@@ -2,9 +2,13 @@
 
 One line, because this is the number that decides whether per-call pricing is viable at all:
 
-> **A call sells for $0.002000 and costs about $0.000650 to settle on Base — 32% of revenue, before any facilitator fee.**
-> Measured 2027-01-01: gas price **0.006 gwei**, ETH **$1,611.93**, **65,000** gas for an EIP-3009 transfer
-> (`$0.000629` = 65,000 × 0.006 gwei × $1,611.93).
+> **A call sells for $0.002000 and costs about $0.000650 to settle on Base — 32% of revenue at the dated snapshot below, before any facilitator fee.**
+> Dated historical snapshot (2026-12-24, no longer refreshed): gas price **0.006 gwei**, ETH **$1,536.95**, **65,000** gas for an EIP-3009 transfer
+> (`$0.000599` = 65,000 × 0.006 gwei × $1,536.95).
+>
+> The gas price and ETH/USD inputs below are marked as a retired, dated historical snapshot in the measurement
+> registry: this page records the 2026-12-24 reading and no longer asserts a current gas or ETH price. The values
+> are the original reading, not a fresh fetch.
 
 ## The gas price is a distribution, and a calm sample is not a bound
 
@@ -31,7 +35,7 @@ direction to be wrong in. When a busy period appears in a sample, this table is 
 ## Why it is written down
 
 Because a price that is 32% gas has an expiry date that nobody wrote on it: at **0.0092 gwei** — one and a half times
-today's price, which Base reaches on an ordinary busy afternoon — gas passes **50% of revenue**. Below that line,
+the 2026-12-24 snapshot price, which Base reaches on an ordinary busy afternoon — gas passes **50% of revenue**. Below that line,
 per-call selling works; above it, every call is a donation with extra steps. The number moves with ETH, not with us.
 
 `scripts/check-unit-economics.mjs` recomputes it from the constants in this table and fails the build when gas exceeds
@@ -44,8 +48,8 @@ the sentence and the arithmetic cannot drift apart.
 |---|---|---|
 | `PRICE_ATOMIC` | `2000` (USDC, 6 decimals → $0.002) | the `accepts[]` entry our route returns |
 | `GAS_UNITS` | `65,000` | one EIP-3009 `transferWithAuthorization` on Base |
-| `GAS_PRICE_GWEI` | `0.006` | `eth_gasPrice` on Base, 2026-12-24 |
-| `ETH_USD` | `1611.93` | spot at the same moment |
+| `GAS_PRICE_GWEI` | `0.006` | `eth_gasPrice` on Base, dated historical snapshot 2026-12-24 |
+| `ETH_USD` | `1536.95` | spot at the same moment, dated historical snapshot 2026-12-24 |
 
 ## What is *not* in it
 
