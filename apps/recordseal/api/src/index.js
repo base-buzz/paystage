@@ -55,6 +55,41 @@ const NOT_IMPLEMENTED = [
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_WEBHOOK_BYTES = 64 * 1024;
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+/**
+ * Verify a Cloudflare Turnstile token when RECORDSEAL_TURNSTILE_SECRET is configured.
+ * Without the secret the endpoint keeps its existing programmatic/MCP behaviour; with
+ * the secret set, POST /v1/keys/trial refuses to mint a key until siteverify says yes.
+ */
+async function verifyTurnstile(request, env, token) {
+  const secret = String(env?.RECORDSEAL_TURNSTILE_SECRET ?? "").trim();
+  if (!secret) return { ok: true, configured: false };
+  if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
+    return { ok: false, code: "turnstile_required", message: "Complete the Cloudflare Turnstile verification first." };
+  }
+  const form = new URLSearchParams({ secret, response: token });
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip) form.set("remoteip", ip);
+  const fetchImpl = env?.RECORDSEAL_TURNSTILE_FETCH ?? fetch;
+  try {
+    const response = await fetchImpl(TURNSTILE_VERIFY_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    if (!response.ok) {
+      return { ok: false, code: "turnstile_unavailable", message: "Human verification could not be checked right now. Try again." };
+    }
+    const result = await response.json();
+    if (!result || result.success !== true) {
+      return { ok: false, code: "turnstile_failed", message: "Human verification failed. Complete the Cloudflare Turnstile check and try again." };
+    }
+    return { ok: true, configured: true };
+  } catch {
+    return { ok: false, code: "turnstile_unavailable", message: "Human verification could not be checked right now. Try again." };
+  }
+}
 
 function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -151,7 +186,7 @@ async function handleJwks(env) {
 async function handleTrialKey(request, env) {
   const body = await readJson(request);
   if (!body.ok) return error(body.status, body.code, body.message);
-  const { email, use_case: useCase } = body.value;
+  const { email, use_case: useCase, turnstile_token: turnstileToken } = body.value;
   if (email !== undefined && (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email))) {
     return error(400, "invalid_request", "email must be a valid address when provided.");
   }
@@ -160,6 +195,10 @@ async function handleTrialKey(request, env) {
   }
   if (!env?.RECORDSEAL_KEYS) {
     return error(503, "storage_unavailable", "Key storage is not configured on this deployment.");
+  }
+  const turnstile = await verifyTurnstile(request, env, turnstileToken);
+  if (!turnstile.ok) {
+    return error(403, turnstile.code, turnstile.message);
   }
   const now = typeof env?.RECORDSEAL_TRIAL_NOW === "function" ? env.RECORDSEAL_TRIAL_NOW() : new Date();
   const quota = await checkTrialRateLimit(request, env, { now });
