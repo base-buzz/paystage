@@ -79,13 +79,13 @@ In the scratch clone of ops `origin/main` `b8ca9a3c8` with the patch committed (
   three guards and the 58 tests.
 - `git -C /work/.wt/ops-run apply --check <patch>` — clean.
 
-Re-verified on 2027-01-01 against ops `origin/main` `f61fc6397` (target files unchanged since
+Re-verified on 2027-01-01 against ops `origin/main` `c5f56a1a3` (target files unchanged since
 `b8ca9a3c8`): `node patches/194-lane-router-quota-marker/verify.mjs` clones current ops main,
 applies the patch cleanly, passes the three guards and the 58 tests (58 pass, 0 fail).
 
 ## Merge-risk note
 
 `bin/lib/model-router.mjs` and `bin/lane-start.mjs` are the hot ops dispatcher/router files;
-the patch is based on ops `origin/main` `b8ca9a3c8` (re-verified on `f61fc6397`). It does not touch the live
+the patch is based on ops `origin/main` `b8ca9a3c8` (re-verified on `c5f56a1a3`). It does not touch the live
 `docs/state/model-router*.json` files or the separate `runcomputer-holiday` maxConcurrent
 lowering note.
