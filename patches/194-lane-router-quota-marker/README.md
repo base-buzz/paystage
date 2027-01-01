@@ -13,8 +13,8 @@ patch is the durable delivery (same convention as `patches/80-lane-router-live-l
 |---|---|
 | Row source | `public.backlog_rows#194` (and `loop.items#194`: `repo = paystage`, target files `bin/lib/model-router.mjs`, `bin/lane-start.mjs`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `67c1442a7` (2026-12-31) |
-| Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `113accd92`) |
+| Patch base | ops `origin/main` `b8ca9a3c8` (2026-12-31) |
+| Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `d2efb4049`) |
 | Built in | scratch clone `/work/.wt/paystage-194/tmp/ops-194` |
 | Lane worktree | `/work/.wt/paystage-194`, branch `lane/194-recordseal-lane-router-the-holiday-10m-coold` (paystage) |
 
@@ -68,7 +68,7 @@ marker.
 
 ## Verification
 
-In the scratch clone of ops `origin/main` `67c1442a7` with the patch committed (`tmp/ops-194`):
+In the scratch clone of ops `origin/main` `b8ca9a3c8` with the patch committed (`tmp/ops-194`):
 
 - `node --test bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.test.mjs bin/lane-start.test.mjs`
   — 58 tests, 58 pass, 0 fail (12 quota-cooling, 20 model-router, 26 lane-start).
@@ -82,6 +82,6 @@ In the scratch clone of ops `origin/main` `67c1442a7` with the patch committed (
 ## Merge-risk note
 
 `bin/lib/model-router.mjs` and `bin/lane-start.mjs` are the hot ops dispatcher/router files;
-the patch is based on ops `origin/main` `67c1442a7`. It does not touch the live
+the patch is based on ops `origin/main` `b8ca9a3c8`. It does not touch the live
 `docs/state/model-router*.json` files or the separate `runcomputer-holiday` maxConcurrent
 lowering note.

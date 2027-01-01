@@ -1,4 +1,4 @@
-From 113accd9286ce60dd3ca28ba5e273f25f827942a Mon Sep 17 00:00:00 2001
+From d2efb4049dfcda802bc6fb60410680d0d68c8340 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Thu, 31 Dec 2026 23:15:04 +0000
 Subject: [PATCH] #194: never re-arm the holiday cooldown from an old lane 429;
@@ -33,7 +33,7 @@ Checks: node --test bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.tes
  3 files changed, 323 insertions(+), 17 deletions(-)
 
 diff --git a/bin/lane-start.mjs b/bin/lane-start.mjs
-index 745e4b548..fe3cc9e68 100755
+index bb51485d4..70f7ab98f 100755
 --- a/bin/lane-start.mjs
 +++ b/bin/lane-start.mjs
 @@ -50,7 +50,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
@@ -43,9 +43,9 @@ index 745e4b548..fe3cc9e68 100755
 -import { loadRouter, loadScorecard, chooseRoute, writeRouteOverlay, markAccountCooldown, saveState, coolQuotaLaneRuns, endpointIdentity } from "./lib/model-router.mjs";
 +import { loadRouter, loadState, loadScorecard, chooseRoute, writeRouteOverlay, markAccountCooldown, saveState, coolQuotaLaneRuns, endpointIdentity } from "./lib/model-router.mjs";
  import { checkRateLimit, record429, recordSuccess, staggerDelays, getAllLimits, recordQuotaCooldown, coolingEndpointKeys } from "./lib/lane-rate-limiter.mjs";
+ import { limiterReport } from "./lib/limiter-identity.mjs";
  import { pauseAction, pauseLine, placePause, readPause } from "./lib/loop-pause.mjs";
- import { loadRoutingPreferences } from "./lib/model-routing-config.mjs";
-@@ -768,12 +768,17 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+@@ -769,12 +769,17 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
          log(`lane-start: rate limits not readable (${String(e?.message ?? e).slice(0, 140)}) — a QUOTA cools the resolved endpoint without the table's last_event_id`);
        }
        endpointCold = coolingEndpointKeys(limitRows, Date.now());
@@ -65,7 +65,7 @@ index 745e4b548..fe3cc9e68 100755
            for (const res of cooled.results) {
              if (res.cooled && res.account) log(`lane-start: ${args.dryRun ? "would cool" : "cooled"} ${res.account} until ${res.until} — lane #${res.row_id} ended on QUOTA/402 (${res.quota.code})`);
            }
-@@ -797,11 +802,16 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+@@ -798,11 +803,16 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
            }
          }
        }
@@ -81,9 +81,9 @@ index 745e4b548..fe3cc9e68 100755
 -      routerRoute = chooseRoute({ role: "lane", config: r.config, state: r.state, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, coolingEndpoints: endpointCold });
 +      routerRoute = chooseRoute({ role: "lane", config: r.config, state: routerState ?? r.state, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, coolingEndpoints: endpointCold });
        /**
-        * **The shared provider+key rate limiter is checked before a probe spends a request on a cooling key.** Its
-        * state is in Postgres (`loop.lane_rate_limits`) so it survives a safe-reset and is shared by every lane. An
-@@ -853,7 +863,7 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+        * **#2326 — the dry run says which limiter row governs the route, and one row means one cap.** The table held
+        * two rows for one key (legacy key-wide `base_url=''` + the endpoint row), so the cap a person could read was
+@@ -875,7 +885,7 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
            // just failed (the router state row above only covers the account, and a sibling account may share the pair).
            const failedPair = endpointIdentity({ keyEnv: routerRoute.keyEnv, baseURL: routerRoute.baseURL });
            if (failedPair) endpointCold.add(failedPair.key);
