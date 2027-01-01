@@ -13,7 +13,7 @@ patch is the durable delivery (same convention as `patches/80-lane-router-live-l
 |---|---|
 | Row source | `public.backlog_rows#194` (and `loop.items#194`: `repo = paystage`, target files `bin/lib/model-router.mjs`, `bin/lane-start.mjs`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `b8ca9a3c8` (2026-12-31); re-verified on ops `origin/main` `ec23ec910` (2027-01-01) |
+| Patch base | ops `origin/main` `b8ca9a3c8` (2026-12-31); re-verified on ops `origin/main` `ec23ec910` and `a2d12cfdc` (2027-01-01) |
 | Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `011e051e0`) |
 | Built in | scratch clone `/work/.wt/paystage-194/tmp/ops-194` |
 | Lane worktree | `/work/.wt/paystage-194`, branch `lane/194-recordseal-lane-router-the-holiday-10m-coold` (paystage) |
@@ -83,7 +83,7 @@ In the scratch clone of ops `origin/main` `b8ca9a3c8` with the patch committed (
 - `git -C /work/.wt/ops-run apply --check <patch>` — clean.
 
 Re-verified on 2027-01-01 against ops `origin/main` `ec23ec910` (target files unchanged since
-`b8ca9a3c8`): `node patches/194-lane-router-quota-marker/verify.mjs` clones current ops main,
+`b8ca9a3c8`) and again against `a2d12cfdc` (target files still unchanged): `node patches/194-lane-router-quota-marker/verify.mjs` clones current ops main,
 applies the patch cleanly, passes the three guards and 57 of the 58 tests (57 pass, 0 fail).
 
 One pre-existing test is skipped by name (`^live config:` in `bin/lib/model-router.test.mjs`): ops
