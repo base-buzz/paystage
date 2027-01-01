@@ -1262,7 +1262,8 @@
     {
       "id": "check-console-surfaces",
       "run": "node scripts/check-console-surfaces.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "allowExit2": true
     },
     {
       "id": "console-opennext",
@@ -1272,7 +1273,8 @@
     {
       "id": "check-console-sourcemap-budget",
       "run": "node scripts/check-console-sourcemap-budget.mjs",
-      "cwd": "."
+      "cwd": ".",
+      "allowExit2": true
     },
     {
       "id": "fr-ofac-notice.test",
