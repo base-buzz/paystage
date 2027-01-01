@@ -13,7 +13,7 @@ patch is the durable delivery (same convention as `patches/80-lane-router-live-l
 |---|---|
 | Row source | `public.backlog_rows#194` (and `loop.items#194`: `repo = paystage`, target files `bin/lib/model-router.mjs`, `bin/lane-start.mjs`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `410112673` (2027-01-01, Nexus `auto` lane primary; originally built on `b8ca9a3c8` 2026-12-31) |
+| Patch base | ops `origin/main` `cf1c6bd9b` (2027-01-01, Nexus `auto` lane primary; patch also applies to `410112673`; originally built on `b8ca9a3c8` 2026-12-31) |
 | Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `53de3c120`) |
 | Built in | scratch clone `/work/.wt/paystage-194/artefacts/tmp/ops-194-rebase` |
 | Lane worktree | `/work/.wt/paystage-194`, branch `lane/194-recordseal-lane-router-the-holiday-10m-coold` (paystage) |
@@ -90,7 +90,9 @@ Re-verified on 2027-01-01 against ops `origin/main` `a2d12cfdc` and again after 
 `410112673` (the Nexus `auto` primary commits `9a902fb15` / `2022b30bd` touched the same
 `bin/lane-start.mjs` probe block): the one conflict at the probe log line was resolved keeping
 both the provider-failure wording and the #194 `routerState = saveState(...)` assignment, and the
-five #194 tests now cool the Nexus primary so they still exercise the holiday route.
+five #194 tests now cool the Nexus primary so they still exercise the holiday route. Re-verified
+again on 2027-01-01 against `origin/main` `cf1c6bd9b` (the only change since `410112673` is
+`docs/state/host-queue.md`): patch applies cleanly, 3 guards exit 0, 58 tests pass / 0 fail.
 
 One pre-existing test is skipped by name (`^live config:` in `bin/lib/model-router.test.mjs`):
 ops `origin/main` enables the `subq-savant` free-pool entry without updating that assertion
@@ -101,6 +103,6 @@ test; every #194 and router/lane-start regression test runs.
 ## Merge-risk note
 
 `bin/lib/model-router.mjs` and `bin/lane-start.mjs` are the hot ops dispatcher/router files;
-the patch is based on ops `origin/main` `410112673` (2027-01-01). It does not touch the live
+the patch is based on ops `origin/main` `cf1c6bd9b` (2027-01-01). It does not touch the live
 `docs/state/model-router*.json` files or the separate `runcomputer-holiday` maxConcurrent
 lowering note.
