@@ -85,7 +85,7 @@
         "note": "cheapest advertised call per seller as listed; population is the priced sellers in this capture, not the full directory"
       },
       "definitions": {
-        "transfers7d": "USDC received by the payout address on Base over 7 days — the source's own income definition, `https://logicnodes.io/observatory`, read 2026-12-12; the event and chain of `transfers7d` are not documented by the source; not an x402 call count",
+        "transfers7d": "USDC received by the payout address on Base over 7 days \u2014 the source's own income definition, `https://logicnodes.io/observatory`, read 2026-12-12; the event and chain of `transfers7d` are not documented by the source; not an x402 call count",
         "income7dUsd": "per payout address; shared addresses excluded from the count"
       },
       "transfers7dReproduction": {
@@ -272,7 +272,7 @@
       },
       "zeroAddress": {
         "address": "0x0000000000000000000000000000000000000000",
-        "label": "0x0 — not a seller",
+        "label": "0x0 \u2014 not a seller",
         "usd": 659660.86,
         "excludedFromValue": true,
         "hosts": [
@@ -483,7 +483,7 @@
       "sourcePage": "https://paystage.xyz/lists",
       "sourceFile": "apps/console/src/lib/lists.generated.ts",
       "catalogueSnapshot": "2026-12-05",
-      "generatedAt": "2026-12-22",
+      "generatedAt": "2027-01-01",
       "uniqueAddresses": 230,
       "lists": 4,
       "cataloguePayees": 1573,
