@@ -13,6 +13,9 @@
 # Trial-key rate limit (both optional, defaults 3 per UTC day):
 #   RECORDSEAL_TRIAL_KEYS_PER_IP_PER_DAY
 #   RECORDSEAL_TRIAL_KEYS_PER_NETWORK_PER_DAY
+# Cloudflare Turnstile on the browser trial-key page (optional; when set, POST /v1/keys/trial
+# requires turnstile_token and verifies it with siteverify before minting a key):
+#   npx wrangler secret put RECORDSEAL_TURNSTILE_SECRET
 #
 # The key store is the RECORDSEAL_KEYS Durable Object namespace: one Durable Object per
 # key hash (idFromName(sha256(key))). The object holds the account record and performs
