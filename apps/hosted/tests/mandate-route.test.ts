@@ -16,6 +16,15 @@ const baseEnv = {
 
 const PRINCIPAL = { display: "Northwind Ltd", assertion: "self" } as const;
 
+/**
+ * A mandate that is live at the run, not on a calendar date.
+ *
+ * The route evaluates `expires_at` against the real clock (`mandateResponse`), so the old hardcoded
+ * `2027-01-31T23:59:59Z` was a fuse: on 2027-01-31 this test's expected `active` / `trust` verdict would flip to
+ * `expired` / `do_not_trust`. An expiry here is a stand-in for "not expired", so it is computed forward.
+ */
+const LIVE_EXPIRY = new Date(Date.now() + 30 * 86_400_000).toISOString();
+
 function mandate(overrides: Partial<MandateRecord> = {}): MandateRecord {
   return {
     serial: "vch-7F3",
@@ -23,7 +32,7 @@ function mandate(overrides: Partial<MandateRecord> = {}): MandateRecord {
     per_payment: "2.00",
     window_amount: "20.00",
     window_seconds: 86400,
-    expires_at: "2027-01-31T23:59:59Z",
+    expires_at: LIVE_EXPIRY,
     principal: PRINCIPAL,
     ...overrides,
   };
@@ -110,7 +119,7 @@ describe("GET /v1/mandate/:serial", () => {
       per_payment: "2.00",
       window_amount: "20.00",
       window_seconds: 86400,
-      expires_at: "2027-01-31T23:59:59Z",
+      expires_at: LIVE_EXPIRY,
     });
     expect(body.principal).toEqual({ display: "Northwind Ltd", assertion: "self" });
     expect(typeof body.as_of).toBe("string");

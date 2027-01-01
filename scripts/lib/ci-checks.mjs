@@ -69,6 +69,16 @@ export function validateManifest(manifest) {
     if (check.localOnlyReason !== undefined && (typeof check.localOnlyReason !== "string" || !check.localOnlyReason.trim())) {
       problems.push(`check ${check.id} localOnlyReason must be a non-empty sentence when present`);
     }
+    /**
+     * `needs` names checks that must have run before this one — the build-order dependencies the
+     * scoped selection used to drop (#2367 follow-up). The schema keeps the same shape as every other
+     * optional field: an array of check ids, resolved after all ids are known.
+     */
+    if (check.needs !== undefined) {
+      if (!Array.isArray(check.needs) || check.needs.some((id) => typeof id !== "string" || !id.trim())) {
+        problems.push(`check ${check.id} needs must be an array of check ids`);
+      }
+    }
     if (typeof check.id === "string") {
       if (ids.has(check.id)) problems.push(`duplicate check id: ${check.id}`);
       ids.add(check.id);
@@ -79,6 +89,40 @@ export function validateManifest(manifest) {
       }
     }
   }
+
+  /**
+   * `needs` must point at a real check, must not name itself and must not form a cycle: a dependency
+   * the selector cannot order is a manifest error, not something to discover at run time.
+   */
+  const needsOf = new Map();
+  for (const check of manifest.checks) {
+    if (!check || typeof check !== "object" || typeof check.id !== "string") continue;
+    const needs = Array.isArray(check.needs) ? check.needs.filter((id) => typeof id === "string") : [];
+    needsOf.set(check.id, needs);
+    for (const need of needs) {
+      if (need === check.id) problems.push(`check ${check.id} needs itself`);
+      else if (!ids.has(need)) problems.push(`check ${check.id} needs unknown check ${need}`);
+    }
+  }
+  const mark = new Map();
+  const cycles = new Set();
+  const walk = (id, trail) => {
+    if (mark.get(id) === 2) return;
+    if (mark.get(id) === 1) {
+      const start = trail.indexOf(id);
+      const cycle = [...(start >= 0 ? trail.slice(start) : trail), id];
+      const key = [...new Set(cycle)].sort().join("|");
+      if (!cycles.has(key)) {
+        cycles.add(key);
+        problems.push(`check dependency cycle: ${cycle.join(" → ")}`);
+      }
+      return;
+    }
+    mark.set(id, 1);
+    for (const need of needsOf.get(id) ?? []) if (needsOf.has(need)) walk(need, [...trail, id]);
+    mark.set(id, 2);
+  };
+  for (const id of needsOf.keys()) walk(id, []);
 
   for (const [workflow, meta] of Object.entries(manifest.workflows)) {
     if (!meta || typeof meta !== "object") {
@@ -186,6 +230,34 @@ function allChecks(manifest) {
 }
 
 /**
+ * Close a selection under the manifest's `needs` edges and order every need before its consumer.
+ *
+ * The scoped selection picks the checks of the workflows a change triggers; a consumer can be in that
+ * selection while the build it reads was never selected (the failure that refused the fixes-main
+ * landing eight times). Adding the needs transitively makes the selection self-contained. Order is
+ * stable: a dependency that already precedes its consumer keeps its place, so the full set's order is
+ * unchanged. A need that is already selected is emitted once, before the first consumer that needs it.
+ */
+export function checksWithNeeds(manifest, checks) {
+  const byId = checkById(manifest);
+  const ordered = [];
+  const done = new Set();
+  const visiting = new Set();
+  const visit = (id) => {
+    if (done.has(id) || visiting.has(id)) return;
+    const check = byId.get(id);
+    if (!check) return;
+    visiting.add(id);
+    for (const need of Array.isArray(check.needs) ? check.needs : []) visit(need);
+    visiting.delete(id);
+    done.add(id);
+    ordered.push(check);
+  };
+  for (const check of checks) visit(check.id);
+  return ordered;
+}
+
+/**
  * Which checks must local CI run for this change?
  *
  * - A path that triggers a workflow triggers all of its checks, never a narrowed fast subset:
@@ -196,15 +268,16 @@ function allChecks(manifest) {
 export function selectChecksForPaths(manifest, changedPaths, { full = false } = {}) {
   const problems = validateManifest(manifest);
   if (problems.length) {
-    return { checks: allChecks(manifest), ids: allChecks(manifest).map((c) => c.id), workflows: [...WORKFLOW_FILES], scope: "full", reason: `manifest invalid — full set (${problems[0]})`, fullFallback: true };
+    const checks = checksWithNeeds(manifest, allChecks(manifest));
+    return { checks, ids: checks.map((c) => c.id), workflows: [...WORKFLOW_FILES], scope: "full", reason: `manifest invalid — full set (${problems[0]})`, fullFallback: true };
   }
   if (full) {
-    const checks = allChecks(manifest);
+    const checks = checksWithNeeds(manifest, allChecks(manifest));
     return { checks, ids: checks.map((c) => c.id), workflows: [...WORKFLOW_FILES], scope: "full", reason: "requested full set", fullFallback: true };
   }
   const paths = (changedPaths ?? []).map((p) => String(p).trim()).filter(Boolean);
   if (paths.length === 0) {
-    const checks = allChecks(manifest);
+    const checks = checksWithNeeds(manifest, allChecks(manifest));
     return { checks, ids: checks.map((c) => c.id), workflows: [...WORKFLOW_FILES], scope: "full", reason: "no changed paths — absence of evidence falls back to the full set", fullFallback: true };
   }
 
@@ -226,12 +299,13 @@ export function selectChecksForPaths(manifest, changedPaths, { full = false } = 
     }
   }
   if (selected.length === 0) {
-    const checks = allChecks(manifest);
+    const checks = checksWithNeeds(manifest, allChecks(manifest));
     return { checks, ids: checks.map((c) => c.id), workflows: [...WORKFLOW_FILES], scope: "full", reason: "no workflow matched the changed paths — fell back to the full set", fullFallback: true };
   }
+  const checks = checksWithNeeds(manifest, selected);
   return {
-    checks: selected,
-    ids: selected.map((c) => c.id),
+    checks,
+    ids: checks.map((c) => c.id),
     workflows: triggeredWorkflows,
     scope: triggeredWorkflows.length === 1 && triggeredWorkflows[0] === "ci.yml" ? scope : "heavy",
     reason: `paths triggered ${triggeredWorkflows.join(", ")} (${scope})`,
