@@ -1,4 +1,4 @@
-From d2efb4049dfcda802bc6fb60410680d0d68c8340 Mon Sep 17 00:00:00 2001
+From 011e051e0d639c035dbd64b8b983d44467a3cb2b Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Thu, 31 Dec 2026 23:15:04 +0000
 Subject: [PATCH] #194: never re-arm the holiday cooldown from an old lane 429;
@@ -28,9 +28,9 @@ AREA: bin/lib/model-router.mjs, bin/lane-start.mjs (ops patch)
 Checks: node --test bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.test.mjs (32 pass, 0 fail); node --test bin/lane-start.test.mjs (26 pass, 0 fail); node bin/check-lane-quota-cooling.mjs; node bin/check-lane-pool.mjs; node bin/check-row-complexity-routing.mjs
 ---
  bin/lane-start.mjs                  |  20 +++-
- bin/lib/lane-quota-cooling.test.mjs | 173 +++++++++++++++++++++++++++-
+ bin/lib/lane-quota-cooling.test.mjs | 177 +++++++++++++++++++++++++++-
  bin/lib/model-router.mjs            | 147 +++++++++++++++++++++--
- 3 files changed, 323 insertions(+), 17 deletions(-)
+ 3 files changed, 327 insertions(+), 17 deletions(-)
 
 diff --git a/bin/lane-start.mjs b/bin/lane-start.mjs
 index bb51485d4..70f7ab98f 100755
@@ -93,7 +93,7 @@ index bb51485d4..70f7ab98f 100755
            routerRoute = chooseRoute({ role: "lane", config: r.config, state: routerState, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, failedModel, coolingEndpoints: endpointCold });
            continue;
 diff --git a/bin/lib/lane-quota-cooling.test.mjs b/bin/lib/lane-quota-cooling.test.mjs
-index b28c8dba8..f900c4a6f 100644
+index b28c8dba8..fe4bcb698 100644
 --- a/bin/lib/lane-quota-cooling.test.mjs
 +++ b/bin/lib/lane-quota-cooling.test.mjs
 @@ -12,11 +12,13 @@
@@ -111,7 +111,16 @@ index b28c8dba8..f900c4a6f 100644
  } from "./model-router.mjs";
  import { run } from "../lane-start.mjs";
  
-@@ -195,3 +197,172 @@ test("lane-start cools the QUOTA lane's account from the recent lane-run before
+@@ -173,6 +175,8 @@ test("lane-start cools the QUOTA lane's account from the recent lane-run before
+       error: (e) => errors.push(e),
+       deps: {
+         skipRouteProbe: true,
++        skipRateLimit: true,
++        getLimits: async () => [],
+         pauseReader: async () => ({ paused: false, hold: null, unreadable: null }),
+         viability: () => ({ ok: true, reasons: [] }),
+         reclaim: () => ({ ok: true, released: 0, parked: 0, dead: 0 }),
+@@ -195,3 +199,174 @@ test("lane-start cools the QUOTA lane's account from the recent lane-run before
      rmSync(dir, { recursive: true, force: true });
    }
  });
@@ -247,6 +256,8 @@ index b28c8dba8..f900c4a6f 100644
 +  const laneRun = oldHolidayRun(join(dir, "artefacts", "lane-run.jsonl"));
 +  const deps = () => ({
 +    skipRouteProbe: true,
++    skipRateLimit: true,
++    getLimits: async () => [],
 +    ensureLaneHome: () => {},
 +    pauseReader: async () => ({ paused: false, hold: null, unreadable: null }),
 +    viability: () => ({ ok: true, reasons: [] }),

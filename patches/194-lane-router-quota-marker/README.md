@@ -14,7 +14,7 @@ patch is the durable delivery (same convention as `patches/80-lane-router-live-l
 | Row source | `public.backlog_rows#194` (and `loop.items#194`: `repo = paystage`, target files `bin/lib/model-router.mjs`, `bin/lane-start.mjs`) |
 | Target repo | `base-buzz/paystage-ops` |
 | Patch base | ops `origin/main` `b8ca9a3c8` (2026-12-31) |
-| Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `d2efb4049`) |
+| Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `011e051e0`) |
 | Built in | scratch clone `/work/.wt/paystage-194/tmp/ops-194` |
 | Lane worktree | `/work/.wt/paystage-194`, branch `lane/194-recordseal-lane-router-the-holiday-10m-coold` (paystage) |
 
@@ -64,7 +64,9 @@ marker.
 - `bin/lib/lane-quota-cooling.test.mjs` — five new #194 tests: expired 429 does not re-arm and the
   route refills to the cap; clearing the account cooldown does not re-arm; a stale `saveState` copy
   cannot move marker/cooldown backwards; parallel `saveState` writers serialize; and two consecutive
-  `lane-start` dispatches after expiry both route holiday with no new 429.
+  `lane-start` dispatches after expiry both route holiday with no new 429. The `lane-start` deps stub
+  `skipRateLimit: true` and `getLimits: async () => []` so the tests do not depend on the live
+  `loop.lane_rate_limits` table (a real 429 cooldown there made the test fail under `LOOP_DB_URL`).
 
 ## Verification
 
@@ -76,7 +78,8 @@ In the scratch clone of ops `origin/main` `b8ca9a3c8` with the patch committed (
 - `node bin/check-lane-pool.mjs` — exit 0.
 - `node bin/check-row-complexity-routing.mjs` — exit 0.
 - `node patches/194-lane-router-quota-marker/verify.mjs` — clones ops main, applies cleanly, runs the
-  three guards and the 58 tests.
+  three guards and the 58 tests, with `LOOP_DB_URL` removed from the test child env so the result does
+  not depend on live rate-limit rows.
 - `git -C /work/.wt/ops-run apply --check <patch>` — clean.
 
 Re-verified on 2027-01-01 against ops `origin/main` `c5f56a1a3` (target files unchanged since

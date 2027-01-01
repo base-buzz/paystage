@@ -24,8 +24,12 @@ if (!existsSync(patch)) { console.error(`verify-194: missing ${patch}`); process
 const tmpRoot = join(FREE_ROOT, "artefacts", "tmp");
 mkdirSync(tmpRoot, { recursive: true });
 const dir = join(tmpRoot, `verify-194-${process.pid}`);
+// Keep the verification hermetic: the ops tests must not read the live loop Postgres rate-limit table
+// (a real 429 cooldown in `loop.lane_rate_limits` would otherwise make the router tests fail).
+const childEnv = { ...process.env };
+delete childEnv.LOOP_DB_URL;
 const run = (cmd, args, cwd = dir) => {
-  const r = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout: 180_000 });
+  const r = spawnSync(cmd, args, { cwd, env: childEnv, encoding: "utf8", timeout: 180_000 });
   if (r.status !== 0) {
     console.error(`verify-194: FAILED ${cmd} ${args.join(" ")}`);
     console.error(`${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-25).join("\n"));
