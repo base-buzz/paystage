@@ -22,13 +22,14 @@
  * answer's coverage says no source is ingested.
  */
 
-import { buildAnswer, contractSummary, ENTITY_TYPES, validateAnswer } from "./schema.js";
+import { contractSummary, ENTITY_TYPES, SOURCE_CLASSES, validateAnswer } from "./schema.js";
 import { buildReceipt, RECEIPT_ALG, RECEIPT_SCHEMA } from "./receipt.js";
 import { handleCatalog } from "./routes/catalog.js";
 import { authenticate, createKeyStore, KeyStore, mintTrialKey, QUERY_COST, readBalance } from "./keys.js";
 import { checkLicences, createLicenceStore } from "./licence.js";
 import { checkTrialRateLimit, TrialRateLimiter } from "./rate-limit.js";
 import { JWKS_PATH, RECEIPT_KID_DEFAULT, publishedJwks, signingKeyFromEnv } from "./signing.js";
+import { synthesizeEntityAnswer, toReceiptSource } from "./synthesis.js";
 import {
   createCheckoutSession,
   CREDIT_PRICE_CENTS,
@@ -45,9 +46,9 @@ const SERVICE_VERSION = "0.1.0";
 
 /** Sources the v1 contract knows about; none is ingested yet. */
 const NOT_IMPLEMENTED = [
-  "data ingestion (no source is ingested; answers carry an empty source set)",
+  "data ingestion (no source is ingested; answers carry an empty source set unless a RECORDSEAL_SOURCE_PROVIDER or RECORDSEAL_RETRIEVER binding supplies approved records)",
   "a populated recordseal_license_checks register (licence rows are read from RECORDSEAL_LICENCES; no rows exist yet)",
-  "POST /v1/synthesize",
+  "POST /v1/synthesize (custom schema endpoint; the entity answer synthesis layer is built)",
   "POST /v1/bounty",
   "POST /v1/watchdogs",
 ];
@@ -298,32 +299,38 @@ async function handleStripeWebhook(request, env) {
 }
 
 /**
- * Resolve the source records that would contribute to this answer.
+ * Resolve the source records that contribute to this answer.
  *
  * The v1 Worker has no data ingestion yet, so the default is an empty list. A test or a
  * future ingestion adapter may pass `env.RECORDSEAL_SOURCE_PROVIDER(query, env)` — never
- * client input — returning source records each carrying a compact `licence_check`. Every
- * returned source is subject to the licence-row gate before any credit is spent or any
- * receipt is signed.
+ * client input — returning source records each carrying a compact `licence_check`.
+ * `env.RECORDSEAL_RETRIEVER` (function(subject), `{ retrieve(subject) }`, or array) is
+ * accepted as an alias. Every returned source is subject to the licence-row gate before
+ * any credit is spent or any receipt is signed.
  */
 async function resolveContributingSources(query, env) {
   const provider = env?.RECORDSEAL_SOURCE_PROVIDER;
-  if (typeof provider !== "function") return [];
-  const result = await provider(query, env);
-  if (!Array.isArray(result)) throw new Error("RECORDSEAL_SOURCE_PROVIDER must return an array");
-  return result;
-}
-
-function receiptSource(source) {
-  return {
-    source_class: source.source_class,
-    native_id: source.native_id,
-    retrieved_at: source.retrieved_at,
-    raw_sha256: source.raw_sha256,
-    match_confidence: source.match_confidence,
-    coverage_limitation: source.coverage_limitation ?? null,
-    licence_check: source.licence_check,
-  };
+  if (typeof provider === "function") {
+    try {
+      const result = await provider(query, env);
+      if (!Array.isArray(result)) throw new Error("RECORDSEAL_SOURCE_PROVIDER must return an array");
+      return { attempted: true, records: result };
+    } catch {
+      return { attempted: true, records: [], error: "retrieval failed" };
+    }
+  }
+  const retriever = env?.RECORDSEAL_RETRIEVER;
+  if (retriever === undefined || retriever === null) return { attempted: false, records: [] };
+  try {
+    let rows;
+    if (typeof retriever === "function") rows = await retriever(query);
+    else if (typeof retriever.retrieve === "function") rows = await retriever.retrieve(query);
+    else if (Array.isArray(retriever)) rows = retriever;
+    else return { attempted: true, records: [], error: "retriever is not callable" };
+    return { attempted: true, records: Array.isArray(rows) ? rows : [] };
+  } catch {
+    return { attempted: true, records: [], error: "retrieval failed" };
+  }
 }
 
 async function handleQueryEntity(request, env) {
@@ -354,9 +361,15 @@ async function handleQueryEntity(request, env) {
     return error(400, "invalid_request", "jurisdiction must be a string of at most 100 characters.");
   }
 
+  const subject = { entity, id, jurisdiction: jurisdiction ?? null };
+  const retrieval = await resolveContributingSources(body.value, env);
+  if (retrieval.error) {
+    return error(503, "retrieval_unavailable", "The record retriever failed; no answer was served and no credit was spent.");
+  }
+
   // Resolve contributing sources and run the mandatory licence gate BEFORE spending a
   // credit or signing anything. Missing/invalid rows fail closed: 503, no receipt, no spend.
-  const contributingSources = await resolveContributingSources(body.value, env);
+  const contributingSources = retrieval.records;
   const licenceStore = createLicenceStore(env);
   const gate = await checkLicences(contributingSources, { licenceStore, now: new Date() });
   if (!gate.ok) {
@@ -368,20 +381,15 @@ async function handleQueryEntity(request, env) {
     );
   }
 
-  const checkedSources = [...new Set(contributingSources.map((source) => source.source_class).filter((value) => typeof value === "string"))];
-  const matched = contributingSources.some(
-    (source) => source.matched === true || (Array.isArray(source.facts) && source.facts.length > 0),
-  );
-  const built = buildAnswer({
-    entity,
-    id,
-    jurisdiction: jurisdiction ?? null,
-    matched,
-    sources: contributingSources,
-    checkedSources,
+  const built = await synthesizeEntityAnswer({
+    subject,
+    records: contributingSources,
+    requestedSources: SOURCE_CLASSES,
+    env,
+    retrievalAttempted: retrieval.attempted,
   });
 
-  const receiptSources = contributingSources.map(receiptSource);
+  const receiptSources = built.sources.map(toReceiptSource);
   const receipt = await buildReceipt({
     answer: built.answer,
     subject: built.subject,
