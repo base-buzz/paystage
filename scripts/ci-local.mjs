@@ -96,10 +96,13 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
   // Plan first: every signature is recorded before anything is dispatched, so a concurrent pool cannot
   // double-run an expensive command the legacy steps already covered.
   const planned = [];
+  /** Checks a legacy build/test step already covered — their `needs` consumers must not wait for them. */
+  const coveredByLegacy = new Set();
   for (const check of selection.checks) {
     const sig = commandSignature(check.cwd, check.run);
     if (dedupedSignatures.has(sig)) {
       skipped += 1;
+      coveredByLegacy.add(check.id);
       continue;
     }
     dedupedSignatures.add(sig);
@@ -115,16 +118,25 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
   const local = planned.filter((entry) => !entry.external).map((entry) => entry.check);
 
   /**
-   * The `console-opennext`, `check-console-surfaces` and sourcemap-budget steps read
-   * `apps/console/.next`/`.open-next`, so they must start only after `console-build` has finished
-   * (including its one retry). Everything else in the list is independent: the top costs measured on
-   * 2026-12-31 were opennext 187 s, console-build 154 s, root-test 76 s and console-typecheck 72 s.
+   * Selection order is not enough once the pool runs checks concurrently: a check declared with
+   * `needs` starts only after the check it reads has finished (or a legacy build/test step already
+   * covered it), and the `console-opennext`, `check-console-surfaces` and sourcemap-budget steps
+   * read `apps/console/.next`/`.open-next`, so they keep waiting behind `console-build` too (including
+   * its one retry). Everything else in the list is independent: the top costs measured on 2026-12-31
+   * were opennext 187 s, console-build 154 s, root-test 76 s and console-typecheck 72 s.
    */
   const CONSOLE_BUILD_DEPENDENTS = new Set(["console-opennext", "check-console-surfaces", "check-console-sourcemap-budget"]);
+  const needsOf = new Map((sharedManifest.checks ?? []).map((check) => [check.id, Array.isArray(check.needs) ? check.needs : []]));
   const parallel = !TIMING_CTX.sequential && TIMING_CTX.concurrency > 1;
-  const dependents = parallel ? local.filter((check) => CONSOLE_BUILD_DEPENDENTS.has(check.id)) : [];
-  const independent = parallel ? local.filter((check) => !CONSOLE_BUILD_DEPENDENTS.has(check.id)) : local;
-  const hasConsoleBuild = independent.some((check) => check.id === CONSOLE_BUILD_ID);
+  const dependents = local.filter((check) => CONSOLE_BUILD_DEPENDENTS.has(check.id));
+  const hasConsoleBuild = local.some((check) => check.id === CONSOLE_BUILD_ID);
+  const localIds = new Set(local.map((check) => check.id));
+  const finished = new Set(coveredByLegacy);
+  const blockersOf = (check) => {
+    const blockers = [...(needsOf.get(check.id) ?? [])];
+    if (CONSOLE_BUILD_DEPENDENTS.has(check.id)) blockers.push(CONSOLE_BUILD_ID);
+    return blockers.filter((id) => localIds.has(id) && !finished.has(id));
+  };
 
   const report = (check, result, allowed) => {
     if (allowed) {
@@ -183,10 +195,18 @@ async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
   }
 
   // One batch: console-build runs beside root-test, root-typecheck, console-typecheck, hosted-* and the cheap
-  // guards. The dependents then run once it has settled (even when it failed — the sequential run did the same,
-  // and hiding its failure behind the build's would be worse).
-  await pool(independent);
-  if (dependents.length > 0) await pool(dependents);
+  // guards. A check whose needs have not finished waits for the next wave (even when its need failed — the
+  // sequential run did the same, and hiding that failure behind the build's would be worse). The fallback
+  // batch only fires for a cycle the manifest validation already refuses; it keeps a bad manifest from hanging.
+  let pending = [...local];
+  while (pending.length > 0) {
+    const ready = pending.filter((check) => blockersOf(check).length === 0);
+    const batch = ready.length > 0 ? ready : pending;
+    const batchIds = new Set(batch.map((check) => check.id));
+    pending = pending.filter((check) => !batchIds.has(check.id));
+    await pool(batch);
+    for (const check of batch) finished.add(check.id);
+  }
   if (dependents.length > 0 && !hasConsoleBuild) {
     console.log("ci-local: console build output checks ran without a console-build step in this selection — they read what was on disk");
   }

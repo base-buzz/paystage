@@ -60,6 +60,7 @@
           "pre-push-fast.test",
           "pre-push-merge-window.test",
           "ci-local.test",
+          "ci-local-selection.test",
           "check-profile-probes.test",
           "check-market-count-units",
           "check-market-count-units.test",
@@ -502,6 +503,11 @@
     {
       "id": "ci-local.test",
       "run": "node --test scripts/ci-local.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "ci-local-selection.test",
+      "run": "node --test scripts/ci-local-selection.test.mjs",
       "cwd": "."
     },
     {
@@ -1242,7 +1248,10 @@
     {
       "id": "console-test",
       "run": "npm test",
-      "cwd": "apps/console"
+      "cwd": "apps/console",
+      "needs": [
+        "root-build"
+      ]
     },
     {
       "id": "check-numeric-decode",
@@ -1263,6 +1272,9 @@
       "id": "check-console-surfaces",
       "run": "node scripts/check-console-surfaces.mjs",
       "cwd": ".",
+      "needs": [
+        "console-build"
+      ],
       "allowExit2": true
     },
     {
@@ -1274,6 +1286,9 @@
       "id": "check-console-sourcemap-budget",
       "run": "node scripts/check-console-sourcemap-budget.mjs",
       "cwd": ".",
+      "needs": [
+        "console-opennext"
+      ],
       "allowExit2": true
     },
     {
