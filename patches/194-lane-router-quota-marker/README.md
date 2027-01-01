@@ -13,9 +13,9 @@ patch is the durable delivery (same convention as `patches/80-lane-router-live-l
 |---|---|
 | Row source | `public.backlog_rows#194` (and `loop.items#194`: `repo = paystage`, target files `bin/lib/model-router.mjs`, `bin/lane-start.mjs`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `b8ca9a3c8` (2026-12-31); re-verified on ops `origin/main` `ec23ec910` and `a2d12cfdc` (2027-01-01) |
-| Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `011e051e0`) |
-| Built in | scratch clone `/work/.wt/paystage-194/tmp/ops-194` |
+| Patch base | ops `origin/main` `410112673` (2027-01-01, Nexus `auto` lane primary; originally built on `b8ca9a3c8` 2026-12-31) |
+| Patch | `patches/194-lane-router-quota-marker/lane-router-quota-marker.patch` (`git format-patch` mbox, one commit `53de3c120`) |
+| Built in | scratch clone `/work/.wt/paystage-194/artefacts/tmp/ops-194-rebase` |
 | Lane worktree | `/work/.wt/paystage-194`, branch `lane/194-recordseal-lane-router-the-holiday-10m-coold` (paystage) |
 
 ## Apply
@@ -61,39 +61,46 @@ marker.
     by `saveState`, and routes from `routerState` rather than the initial stale `r.state`. Parallel
     lane-start runs therefore see the newest marker, and below the holiday cap `chooseRoute` keeps
     selecting the holiday route (refilling the pool to the cap) until the configured concurrency cap.
+  - the rebase onto current ops main keeps the Nexus-era provider-failure fallback (406/5xx no
+    longer recorded as a rate-limit row; only 402/429/401/404 do) alongside the merged state write.
 - `bin/lib/lane-quota-cooling.test.mjs` — five new #194 tests: expired 429 does not re-arm and the
   route refills to the cap; clearing the account cooldown does not re-arm; a stale `saveState` copy
   cannot move marker/cooldown backwards; parallel `saveState` writers serialize; and two consecutive
   `lane-start` dispatches after expiry both route holiday with no new 429. The `lane-start` deps stub
   `skipRateLimit: true` and `getLimits: async () => []` so the tests do not depend on the live
   `loop.lane_rate_limits` table (a real 429 cooldown there made the test fail under `LOOP_DB_URL`).
+  The tests cool the Nexus `auto` primary (ops main since 2027-01-01) so the holiday route they are
+  about is the one `chooseRoute` falls through to; the live routing order is left unchanged.
 
 ## Verification
 
-In the scratch clone of ops `origin/main` `b8ca9a3c8` with the patch committed (`tmp/ops-194`):
+In the scratch clone of ops `origin/main` `410112673` with the patch committed:
 
 - `node --test bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.test.mjs bin/lane-start.test.mjs`
-  — 58 tests, 58 pass, 0 fail (12 quota-cooling, 20 model-router, 26 lane-start).
+  — 59 tests, 58 pass, 1 fail, the only failure being the pre-existing `live config:` assertion
+  below. With `--test-skip-pattern='^live config:'`: 58 tests, 58 pass, 0 fail.
 - `node bin/check-lane-quota-cooling.mjs` — exit 0.
 - `node bin/check-lane-pool.mjs` — exit 0.
 - `node bin/check-row-complexity-routing.mjs` — exit 0.
-- `node patches/194-lane-router-quota-marker/verify.mjs` — clones ops main, applies cleanly, runs the
-  three guards and the 58 tests, with `LOOP_DB_URL` removed from the test child env so the result does
-  not depend on live rate-limit rows.
-- `git -C /work/.wt/ops-run apply --check <patch>` — clean.
+- `node patches/194-lane-router-quota-marker/verify.mjs` — clones current ops main, applies
+  cleanly, runs the three guards and the router/lane-start tests with `LOOP_DB_URL` removed from
+  the test child env so the result does not depend on live rate-limit rows.
 
-Re-verified on 2027-01-01 against ops `origin/main` `ec23ec910` (target files unchanged since
-`b8ca9a3c8`) and again against `a2d12cfdc` (target files still unchanged): `node patches/194-lane-router-quota-marker/verify.mjs` clones current ops main,
-applies the patch cleanly, passes the three guards and 57 of the 58 tests (57 pass, 0 fail).
+Re-verified on 2027-01-01 against ops `origin/main` `a2d12cfdc` and again after main moved to
+`410112673` (the Nexus `auto` primary commits `9a902fb15` / `2022b30bd` touched the same
+`bin/lane-start.mjs` probe block): the one conflict at the probe log line was resolved keeping
+both the provider-failure wording and the #194 `routerState = saveState(...)` assignment, and the
+five #194 tests now cool the Nexus primary so they still exercise the holiday route.
 
-One pre-existing test is skipped by name (`^live config:` in `bin/lib/model-router.test.mjs`): ops
-`origin/main` `ec23ec910` enabled the `subq-savant` free-pool entry without updating that assertion,
-so it already fails on a clean ops `origin/main` checkout with or without this patch. The skip is
-only for that unrelated test; every #194 and router/lane-start regression test runs.
+One pre-existing test is skipped by name (`^live config:` in `bin/lib/model-router.test.mjs`):
+ops `origin/main` enables the `subq-savant` free-pool entry without updating that assertion
+(`freePool.filter((e) => e.provider === "runcomputer").length` expects 0), so it already fails on a
+clean ops `origin/main` checkout with or without this patch. The skip is only for that unrelated
+test; every #194 and router/lane-start regression test runs.
 
 ## Merge-risk note
 
 `bin/lib/model-router.mjs` and `bin/lane-start.mjs` are the hot ops dispatcher/router files;
-the patch is based on ops `origin/main` `b8ca9a3c8` (re-verified on `ec23ec910`). It does not touch the live
+the patch is based on ops `origin/main` `410112673` (2027-01-01). It does not touch the live
 `docs/state/model-router*.json` files or the separate `runcomputer-holiday` maxConcurrent
 lowering note.

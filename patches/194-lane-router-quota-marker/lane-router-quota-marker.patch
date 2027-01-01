@@ -1,8 +1,8 @@
-From 011e051e0d639c035dbd64b8b983d44467a3cb2b Mon Sep 17 00:00:00 2001
+From 53de3c120a19353928275ac9631df35435b6390d Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Thu, 31 Dec 2026 23:15:04 +0000
 Subject: [PATCH] #194: never re-arm the holiday cooldown from an old lane 429;
- single-writer router state
+  single-writer router state
 
 The holiday 10m cooldown was re-armed on every dispatch from one old lane
 #2207 429 (lastQuotaEventId stayed 36413), so the pool could not refill past
@@ -18,22 +18,25 @@ a few lanes even while the holiday had capacity.
   while it was loaded. Hot-path tests cover expiry, clearing, a stale copy, and
   parallel writers.
 - bin/lane-start.mjs: reloads the shared state before cooling and before
-  chooseRoute, and keeps the merged state returned by saveState, so parallel
-  lane-start runs route from the newest marker and pool capacity fills to the
-  holiday cap.
+  chooseRoute, keeps the merged state returned by saveState, and keeps the
+  current main's provider-failure fallback log (406/5xx); parallel lane-start
+  runs route from the newest marker and pool capacity fills to the holiday cap.
 - bin/lib/lane-quota-cooling.test.mjs: 5 new #194 tests, including two
-  consecutive dispatches after the cooldown expires with no new 429.
+  consecutive dispatches after the cooldown expires with no new 429. The
+  holiday tests cool the Nexus auto primary (current main route) so they still
+  exercise the RunComputer holiday route the row names.
 
+Rebased onto ops origin/main 410112673 (2027-01-01, Nexus auto primary).
 AREA: bin/lib/model-router.mjs, bin/lane-start.mjs (ops patch)
-Checks: node --test bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.test.mjs (32 pass, 0 fail); node --test bin/lane-start.test.mjs (26 pass, 0 fail); node bin/check-lane-quota-cooling.mjs; node bin/check-lane-pool.mjs; node bin/check-row-complexity-routing.mjs
+Checks: node --test --test-skip-pattern='^live config:' bin/lib/lane-quota-cooling.test.mjs bin/lib/model-router.test.mjs bin/lane-start.test.mjs (58 pass, 0 fail; the skipped 'live config:' assertion already fails on clean origin/main because free-pool.json enables subq-savant); node bin/check-lane-quota-cooling.mjs; node bin/check-lane-pool.mjs; node bin/check-row-complexity-routing.mjs
 ---
- bin/lane-start.mjs                  |  20 +++-
- bin/lib/lane-quota-cooling.test.mjs | 177 +++++++++++++++++++++++++++-
- bin/lib/model-router.mjs            | 147 +++++++++++++++++++++--
- 3 files changed, 327 insertions(+), 17 deletions(-)
+ bin/lane-start.mjs                  |  20 ++-
+ bin/lib/lane-quota-cooling.test.mjs | 185 +++++++++++++++++++++++++++-
+ bin/lib/model-router.mjs            | 147 ++++++++++++++++++++--
+ 3 files changed, 335 insertions(+), 17 deletions(-)
 
 diff --git a/bin/lane-start.mjs b/bin/lane-start.mjs
-index bb51485d4..70f7ab98f 100755
+index 833e9dd90..f85bb38e9 100755
 --- a/bin/lane-start.mjs
 +++ b/bin/lane-start.mjs
 @@ -50,7 +50,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
@@ -83,17 +86,17 @@ index bb51485d4..70f7ab98f 100755
        /**
         * **#2326 — the dry run says which limiter row governs the route, and one row means one cap.** The table held
         * two rows for one key (legacy key-wide `base_url=''` + the endpoint row), so the cap a person could read was
-@@ -875,7 +885,7 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
+@@ -883,7 +893,7 @@ export async function run({ argv = process.argv.slice(2), env = process.env, log
            // just failed (the router state row above only covers the account, and a sibling account may share the pair).
            const failedPair = endpointIdentity({ keyEnv: routerRoute.keyEnv, baseURL: routerRoute.baseURL });
            if (failedPair) endpointCold.add(failedPair.key);
 -          if (!args.dryRun) saveState(routerState, r.paths?.statePath ?? undefined);
 +          if (!args.dryRun) routerState = saveState(routerState, r.paths?.statePath ?? undefined);
-           log(`lane-start: ${routerRoute.account} route probe answered ${out.status} for ${failedModel}${retryAfterSec ? ` (retry-after ${retryAfterSec}s)` : ""} — cooled this route and failing over`);
+           log(`lane-start: ${routerRoute.account} route probe answered ${out.status} for ${failedModel}${retryAfterSec ? ` (retry-after ${retryAfterSec}s)` : ""} — ${quotaStatus ? "cooled this route" : "provider failure"} and failing over`);
            routerRoute = chooseRoute({ role: "lane", config: r.config, state: routerState, freePool: r.freePool, now: Date.now(), preferences: routingPreferences, scorecard, activeByAccount, failedModel, coolingEndpoints: endpointCold });
            continue;
 diff --git a/bin/lib/lane-quota-cooling.test.mjs b/bin/lib/lane-quota-cooling.test.mjs
-index b28c8dba8..fe4bcb698 100644
+index b28c8dba8..bfb10a39d 100644
 --- a/bin/lib/lane-quota-cooling.test.mjs
 +++ b/bin/lib/lane-quota-cooling.test.mjs
 @@ -12,11 +12,13 @@
@@ -120,7 +123,7 @@ index b28c8dba8..fe4bcb698 100644
          pauseReader: async () => ({ paused: false, hold: null, unreadable: null }),
          viability: () => ({ ok: true, reasons: [] }),
          reclaim: () => ({ ok: true, released: 0, parked: 0, dead: 0 }),
-@@ -195,3 +199,174 @@ test("lane-start cools the QUOTA lane's account from the recent lane-run before
+@@ -195,3 +199,182 @@ test("lane-start cools the QUOTA lane's account from the recent lane-run before
      rmSync(dir, { recursive: true, force: true });
    }
  });
@@ -133,7 +136,12 @@ index b28c8dba8..fe4bcb698 100644
 +  JSON.stringify({ type: "final", reason: { kind: "error", error: { code: "RATE_LIMIT", message: '429: {"message":"Holiday DeepSeek request-per-minute limit reached. Wait a moment and try again.","type":"rate_limit_error"}' } }, text: "" }),
 +].join("\n") + "\n";
 +const HOLIDAY_KEY = "NEW_RUNCOMPUTER@https://api.runcomputer.id/v1";
-+const HOLIDAY_CAP = PREFERENCES.lane[0].max_concurrent ?? CONFIG.accounts["runcomputer-holiday"].maxConcurrent;
++const HOLIDAY_CAP = PREFERENCES.lane.find((p) => p.account === "runcomputer-holiday")?.max_concurrent ?? CONFIG.accounts["runcomputer-holiday"].maxConcurrent;
++// The lane primary is Nexus `auto` (2027-01-01); cool it in these holiday tests so chooseRoute falls through to the
++// RunComputer holiday route the row is about.
++const coolNexus = (state, now = NOW) => {
++  state.accounts.nexus = { cooldownUntil: new Date(Math.max(now, Date.now()) + 3_600_000).toISOString(), cooldownBasis: "429", lastError: "test: nexus cooling so the holiday route is next" };
++};
 +const oldHolidayRun = (logPath) => ({
 +  row_id: 2207, event_id: 36413, at: new Date(NOW - 600_000).toISOString(),
 +  route_account: "runcomputer-holiday", model_route: "runcomputer/deepseek-v4.1-flash-1214-holiday",
@@ -156,6 +164,7 @@ index b28c8dba8..fe4bcb698 100644
 +    assert.equal(state.accounts["runcomputer-holiday"].cooldownUntil, until, "the expired cooldown is not re-armed");
 +
 +    // Pool refills to the cap: below the cap the holiday route is chosen, at the cap it is skipped.
++    coolNexus(state, afterExpiry);
 +    for (let active = 0; active < HOLIDAY_CAP; active++) {
 +      const route = chooseRoute({ role: "lane", config: CONFIG, state, freePool: [], preferences: PREFERENCES, now: afterExpiry, activeByAccount: { "runcomputer-holiday": active } });
 +      assert.equal(route.account, "runcomputer-holiday", `active ${active} < cap ${HOLIDAY_CAP} must still route to the holiday`);
@@ -177,6 +186,7 @@ index b28c8dba8..fe4bcb698 100644
 +    const again = coolQuotaLaneRuns({ laneRuns: [laneRun], config: CONFIG, state, now: NOW + 600_000, readLog: () => RATE_LIMIT_LOG });
 +    assert.deepEqual(again.cooled, [], "the processed event marker survives clearing the account cooldown");
 +    assert.equal(state.accounts["runcomputer-holiday"], undefined, "clearing is not undone");
++    coolNexus(state, NOW + 600_000);
 +    const route = chooseRoute({ role: "lane", config: CONFIG, state, freePool: [], preferences: PREFERENCES, now: NOW + 600_000 });
 +    assert.equal(route.account, "runcomputer-holiday");
 +  } finally {
@@ -252,6 +262,7 @@ index b28c8dba8..fe4bcb698 100644
 +  const seed = defaultState();
 +  seed.accounts["runcomputer-holiday"] = { cooldownUntil: expired, cooldownBasis: "10m-429", lastQuotaEventId: 36413, lastError: "lane #2207 real turn failed: 429 concurrent request limit reached" };
 +  seed.quotaEvents[HOLIDAY_KEY] = { lastEventId: 36413, cooldownUntil: expired };
++  coolNexus(seed, NOW);
 +  writeFileSync(statePath, JSON.stringify(seed));
 +  const laneRun = oldHolidayRun(join(dir, "artefacts", "lane-run.jsonl"));
 +  const deps = () => ({
@@ -283,7 +294,7 @@ index b28c8dba8..fe4bcb698 100644
 +    const saved = JSON.parse(readFileSync(statePath, "utf8"));
 +    assert.equal(saved.accounts["runcomputer-holiday"].cooldownUntil, expired, "the state marker was not overwritten by the old event");
 +    // Even after the operator clears the account cooldown, the same old event stays processed.
-+    saved.accounts = {};
++    delete saved.accounts["runcomputer-holiday"];
 +    writeFileSync(statePath, JSON.stringify(saved));
 +    const logs = [];
 +    const errors = [];
@@ -296,7 +307,7 @@ index b28c8dba8..fe4bcb698 100644
 +  }
 +});
 diff --git a/bin/lib/model-router.mjs b/bin/lib/model-router.mjs
-index 7022cb468..5bf2ed81e 100644
+index 5b9a2c0c1..0b6921129 100644
 --- a/bin/lib/model-router.mjs
 +++ b/bin/lib/model-router.mjs
 @@ -19,7 +19,7 @@
