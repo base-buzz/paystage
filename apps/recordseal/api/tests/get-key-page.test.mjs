@@ -38,3 +38,11 @@ test("get-key.html never logs, stores or puts the issued key in the URL", () => 
   // The key reaches the DOM only through textContent on the dedicated element.
   assert.match(page, /keyEl\.textContent = data\.api_key;/);
 });
+
+test("get-key.html keeps the headline phrase together and the footer copy legible", () => {
+  // The desktop headline wraps between "RecordSeal" and "API key", never leaving "key" orphaned.
+  assert.match(page, /<h1[^>]*>[\s\S]*Get your RecordSeal <span class="whitespace-nowrap text-emerald-300">API key<\/span>/);
+  // Footer secondary copy is slate-300 on the dark page, not the lower-contrast slate-400.
+  const footer = page.slice(page.indexOf("<footer"), page.indexOf("</footer>"));
+  assert.doesNotMatch(footer, /text-slate-400/);
+});
