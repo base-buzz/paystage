@@ -99,3 +99,17 @@ and needs Dave's approval.
 
 The 10 pre-existing failures (4 lane-start + 6 model-router) are on ops main `49b5b97a` without this patch
 and are out of row scope; this patch does not add any failure.
+
+## Resume re-verification (2027-01-02T08:18Z)
+
+Re-ran on the same scratch tree at ops main `49b5b97a` + patch: `git apply --check` clean (exit 0);
+`bin/check-open-code-route.test.mjs` 19 pass / 0 fail; `--structural-only` PASS; live
+`with-secret OPEN_CODE_API_KEY` PASS (`/models` 200, chat 200, headerless control 400
+`MissingSessionID`); `check-nexus-route.mjs --no-live` ok; paystage `npm run typecheck` exit 0 and
+`npm test` 1038 pass / 0 fail; both vault aliases present (51 chars, sha256 `80952c3e63`).
+
+Delivery is blocked only on the push identity: this branch is rank 10/971 in the paystage
+`push-lanes` order (6 taken priority-top lanes ahead of the first taken priority-none lane, while the
+refill sweep runs `--limit=3`), and `docs/state/push-gate-ledger.jsonl` has no entry for #2362, so the
+branch has never been gated or pushed. `lane-propose` therefore exits 4 (`no-sha-on-origin`) and the
+row stays taken; nothing is forced and no push is made from this lane.
