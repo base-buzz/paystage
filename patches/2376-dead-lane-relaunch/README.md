@@ -245,3 +245,41 @@ node bin/check-finished-lane-handoff.mjs  # ok · store not checked
 node --test bin/lib/finished-lane.test.mjs bin/lib/lane-alive.test.mjs bin/lane-pool.test.mjs  # 20 pass
 node bin/check-lane-spawn-schema.mjs      # ok — 6 loop.items column shapes
 ```
+
+## Re-verification on ops main acf0a655d (2027-01-02T08:36Z)
+
+Ops `origin/main` moved again from `49b5b97a0` to `acf0a655d` (the `#2357` loop-supervisor merge into main). The
+patch is unchanged and still applies with plain `git am` (no `--3way`) to a fresh clone at `acf0a655d`; verified from
+that clone at `/work/.wt/paystage-2376/tmp/ops-2376-acf` (commit `d1498c9d3`):
+
+```sh
+TMPDIR=<lane artefacts>/tmp node --test bin/lib/lane-relaunch.test.mjs
+# -> 7 pass, 0 fail
+
+TMPDIR=<lane artefacts>/tmp node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s) (fixture 7 pass, 0 fail)
+
+TMPDIR=<lane artefacts>/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop \
+  node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 8 taken row(s), 0 violation(s)
+
+TMPDIR=<lane artefacts>/tmp node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs \
+  bin/lib/reclaim-attempts.test.mjs bin/lane-collect-final.test.mjs
+# -> 30 pass, 0 fail
+
+node bin/check-loop-timers.mjs            # PASS — 97 fact(s), 0 failure(s)
+node bin/check-lane-alive.mjs             # PASS — claimed rows with no process count 0
+node bin/check-finished-lane-handoff.mjs  # ok · store not checked
+node bin/check-lane-spawn-schema.mjs      # ok — 6 loop.items column shapes
+node --test bin/lib/finished-lane.test.mjs bin/lib/lane-alive.test.mjs bin/lane-pool.test.mjs  # 20 pass
+```
+
+The check is still **not on ops main**: this paystage lane can deliver the patch only (rule 14, no push) and
+`lane-propose` refuses a sha not on origin. On 2027-01-02T08:05Z the push identity's sweep gated this branch green
+(`pre-push CI passed (main@e889dd27)`) but the actual push was refused by the root-owned pre-push hook running in
+the stale `/work/paystage` main checkout: `check-claims` reports 3 stale measurement drifts on `main`'s old tree
+(`docs/state/measurements.json` measured 2026-12-02 against `refresh_days` 30), recorded in
+`/work/paystage/docs/state/pre-push-refusals.jsonl` at `2027-01-02T08:05:51.655Z` with `hookStatus: 1`. The same
+refusal was recorded for four other lane branches around the same time (2381, 2378, 2377, 2372), so it is an
+environment/push-hook issue, not this patch; the gate itself passed on the branch tree (`/work/.ci-gate/worktrees/push-ci-P5pmx9`,
+`node scripts/check-claims.mjs` exit 0, 127 measurements, 0 stale).
