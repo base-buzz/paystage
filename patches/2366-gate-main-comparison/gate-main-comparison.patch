@@ -1,0 +1,429 @@
+From eed40ad4382fc11f95254afda6e961c39f9f6016 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Sat, 2 Jan 2027 04:34:32 +0000
+Subject: [PATCH] fix(2366): a gate never needs a second slot for its main
+ comparison
+
+Three ci-gate runs at the cap of 3 deadlocked each other: each outer gate held
+a slot while its main-branch comparison (gatePush's main gate) asked the shared
+pool for a second slot, so all three timed out at 300s and the ledger recorded
+"the main gate queued for a slot ... no exemption" as a gate failure.
+
+- bin/lib/pre-push-ci.mjs: the main comparison in gatePush (and the merged
+  main-fix gate) now passes noSlot: true, so it runs without acquiring a slot.
+  A gate also marks the checks it runs with PAYSTAGE_GATE_NESTED=1; any gate
+  invoked from inside an outer gate reuses the outer slot instead of asking for
+  a second one (noSlot: false forces the pool for fixtures that test it).
+  When a main comparison still reports queued, gatePush returns
+  { ok:false, queued:true, fault:"queued", failed:[] } instead of fault:"lane",
+  so callers take the existing queue path and write no ledger failure.
+- bin/pre-push-ci.test.mjs: cap-1 fixtures prove an outer gate holding the only
+  slot never deadlocks its main comparison (no 300s timeout), and a gate whose
+  check invokes another gate reuses the outer slot; a queued main comparison is
+  a non-verdict, not a lane failure.
+- bin/check-ci-gate-cap.mjs, bin/check-ci-gate-cache.mjs: their slot-pool
+  fixtures pass noSlot: false so they still exercise the real cap inside a gate.
+
+Tests (scratch ops clone at 6868ee802): node --test bin/pre-push-ci.test.mjs
+(35 pass), bin/check-push-gate-ledger.test.mjs (7 pass), bin/push-lanes.test.mjs
+(4 pass), bin/lib/ci-gate.test.mjs (4 pass), bin/push-main.test.mjs (12 pass,
+1 sudo-skip); checks check-push-gate-ledger, check-pre-push-check-set,
+check-ci-gate-cap, check-ci-gate-cache, check-option1-gate-fix, check-prepush-pass
+all exit 0.
+
+AREA: bin/lib/pre-push-ci.mjs, bin/pre-push-ci.test.mjs, bin/check-ci-gate-cap.mjs, bin/check-ci-gate-cache.mjs (ops patch)
+---
+ bin/check-ci-gate-cache.mjs |   8 +--
+ bin/check-ci-gate-cap.mjs   |   2 +-
+ bin/lib/pre-push-ci.mjs     | 102 +++++++++++++++++++++++--------
+ bin/pre-push-ci.test.mjs    | 119 +++++++++++++++++++++++++++++++++++-
+ 4 files changed, 198 insertions(+), 33 deletions(-)
+
+diff --git a/bin/check-ci-gate-cache.mjs b/bin/check-ci-gate-cache.mjs
+index afeb05a2d..c053f996b 100644
+--- a/bin/check-ci-gate-cache.mjs
++++ b/bin/check-ci-gate-cache.mjs
+@@ -80,7 +80,7 @@ try {
+   const events = () => readFileSync(logPath, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+   const installs = () => events().filter((e) => e.event === "install").length;
+ 
+-  const run1 = prePushCiGate({ repoRoot: repo, sha: sha1 });
++  const run1 = prePushCiGate({ repoRoot: repo, sha: sha1, noSlot: false });
+   check(run1.ok === true, `first gate run failed: ${run1.line}`);
+   check(run1.slot && run1.slot.cap >= 1 && run1.slot.cap <= 3, `gate slot cap was not 1..3: ${JSON.stringify(run1.slot)}`);
+   check(Boolean(run1.worktree) && isOnWork(run1.worktree), `gate worktree is not on /work: ${run1.worktree}`);
+@@ -92,7 +92,7 @@ try {
+   const startCwds = events().filter((e) => e.event === "start").map((e) => e.cwd);
+   check(startCwds.every((cwd) => isOnWork(cwd) && !cwd.startsWith("/tmp/")), `ci-local did not run in a /work worktree: ${JSON.stringify(startCwds)}`);
+ 
+-  const run2 = prePushCiGate({ repoRoot: repo, sha: sha1 });
++  const run2 = prePushCiGate({ repoRoot: repo, sha: sha1, noSlot: false });
+   check(run2.ok === true, `second gate run failed: ${run2.line}`);
+   check(run2.cache && run2.cache.hits.some((h) => h.rel === "."), `second run did not hit the root dependency cache: ${JSON.stringify(run2.cache)}`);
+   check(run2.cache && run2.cache.hits.some((h) => h.rel === "apps/console"), `second run did not hit the apps/console dependency cache: ${JSON.stringify(run2.cache)}`);
+@@ -104,7 +104,7 @@ try {
+   git(repo, ["add", "code.txt"]);
+   git(repo, ["commit", "-q", "-m", "code-only commit"]);
+   const sha2 = git(repo, ["rev-parse", "HEAD"]);
+-  const run3 = prePushCiGate({ repoRoot: repo, sha: sha2 });
++  const run3 = prePushCiGate({ repoRoot: repo, sha: sha2, noSlot: false });
+   check(run3.ok === true, `third gate run failed: ${run3.line}`);
+   check(run3.cache && run3.cache.hits.some((h) => h.rel === "."), `same-lockfile commit missed the cache: ${JSON.stringify(run3.cache)}`);
+   check(installs() === 2, `same-lockfile commit re-installed (installs=${installs()})`);
+@@ -114,7 +114,7 @@ try {
+   git(repo, ["add", "package-lock.json"]);
+   git(repo, ["commit", "-q", "-m", "lockfile v2"]);
+   const sha3 = git(repo, ["rev-parse", "HEAD"]);
+-  const run4 = prePushCiGate({ repoRoot: repo, sha: sha3 });
++  const run4 = prePushCiGate({ repoRoot: repo, sha: sha3, noSlot: false });
+   check(run4.ok === true, `fourth gate run failed: ${run4.line}`);
+   check(run4.cache && run4.cache.misses.some((m) => m.rel === "."), `changed lockfile did not miss the cache: ${JSON.stringify(run4.cache)}`);
+   check(run4.cache && run4.cache.saved.some((s) => s.rel === "."), `changed lockfile did not save a new cache entry: ${JSON.stringify(run4.cache)}`);
+diff --git a/bin/check-ci-gate-cap.mjs b/bin/check-ci-gate-cap.mjs
+index 4a2e4d95f..6e23fd5ef 100644
+--- a/bin/check-ci-gate-cap.mjs
++++ b/bin/check-ci-gate-cap.mjs
+@@ -29,7 +29,7 @@ const check = (ok, message) => { if (!ok) problems.push(message); };
+ 
+ const WORKER = `
+ import { prePushCiGate } from ${JSON.stringify(join(ROOT, "bin", "lib", "pre-push-ci.mjs"))};
+-const r = prePushCiGate({ repoRoot: process.env.FIXTURE_REPO, sha: process.env.FIXTURE_SHA });
++const r = prePushCiGate({ repoRoot: process.env.FIXTURE_REPO, sha: process.env.FIXTURE_SHA, noSlot: false });
+ console.log(JSON.stringify({ ok: r.ok, slot: r.slot, worktree: r.worktree, line: r.line }));
+ process.exit(r.ok ? 0 : 1);
+ `;
+diff --git a/bin/lib/pre-push-ci.mjs b/bin/lib/pre-push-ci.mjs
+index dc57a5c96..d6fa0cf04 100644
+--- a/bin/lib/pre-push-ci.mjs
++++ b/bin/lib/pre-push-ci.mjs
+@@ -171,6 +171,27 @@ export function gateSlotWaitMs(env = process.env) {
+   return Number.isFinite(raw) && raw > 0 ? raw : 5 * 60 * 1000;
+ }
+ 
++/**
++ * **A gate run never needs a second slot for its own checks or main comparison (#2366).**
++ *
++ * A gate worktree runs deterministic checks; some of those checks (and the main-branch comparison `gatePush` makes
++ * after a lane failure) run another gate. If that inner gate asks the shared pool for a slot, three outer gates at
++ * the cap of three deadlock each other: every outer gate holds a slot while its inner gate waits for one, until the
++ * 300s wait gives up and the ledger records `the main gate queued for a slot` as a gate failure.
++ *
++ * The outer gate marks its child processes with this env var. A nested gate then runs **without a slot**: it already
++ * runs inside the outer gate's slot, so the memory cap is still respected. The main comparison in `gatePush` also
++ * passes `noSlot: true` explicitly, so it never asks for a second slot even when invoked outside a gate process
++ * (e.g. from a fixture with cap 1 holding the only slot). Tests that deliberately exercise slot acquisition pass
++ * `noSlot: false` or clear the marker.
++ */
++export const GATE_NESTED_ENV = "PAYSTAGE_GATE_NESTED";
++
++/** Is this process running inside a gate slot's check phase? */
++export function gateNested(env = process.env) {
++  return String(env?.[GATE_NESTED_ENV] ?? "") === "1";
++}
++
+ /**
+  * Run the repo's local CI for one branch tip in a throwaway worktree. Returns { ok, line, failed?, slot?, cache? }.
+  *
+@@ -178,28 +199,35 @@ export function gateSlotWaitMs(env = process.env) {
+  * one of at most three measured-memory slots shared by all push paths, and a fresh worktree restores any
+  * node_modules tree whose lockfile hash is already cached (keyed by lockfile, never by commit sha).
+  */
+-function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs = 0, priority = 0, reserveForFix = false, env = process.env }) {
++function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs = 0, priority = 0, reserveForFix = false, noSlot = null, env = process.env }) {
+   const isPaystage = existsSync(join(repoRoot, "scripts", "ci-local.mjs"));
+   const limits = deriveGateConcurrency({ env });
+   const root = gateRoot({ repoRoot, env });
+-  let slot;
+-  try {
+-    slot = acquireGateSlot({
+-      cap: limits.cap, slotsDir: join(root, "slots"), repoRoot, env,
+-      waitTimeoutMs: slotWaitMs, priority, reserveForFix,
+-    });
+-  } catch (error) {
+-    if (error instanceof GateSlotQueueError || error?.queued === true) {
+-      return { ok: false, queued: true, failed: [], line: String(error.line ?? error.message), queuedMs: error.waitedMs ?? null, gateRoot: root };
++  // #2366: an inner gate reuses the outer gate's slot; an explicit noSlot:true (the main comparison) never asks
++  // for a second slot; noSlot:false forces normal slot acquisition for fixtures that test the pool itself.
++  const reuseOuterSlot = noSlot === true || (noSlot !== false && gateNested(env));
++  let slot = null;
++  if (!reuseOuterSlot) {
++    try {
++      slot = acquireGateSlot({
++        cap: limits.cap, slotsDir: join(root, "slots"), repoRoot, env,
++        waitTimeoutMs: slotWaitMs, priority, reserveForFix,
++      });
++    } catch (error) {
++      if (error instanceof GateSlotQueueError || error?.queued === true) {
++        return { ok: false, queued: true, failed: [], line: String(error.line ?? error.message), queuedMs: error.waitedMs ?? null, gateRoot: root };
++      }
++      const detail = lastLine(error?.message) || "unknown";
++      return { ok: false, failed: [], line: `ops local CI could not acquire a gate slot: ${detail.slice(0, 140)}`, gateRoot: root };
+     }
+-    const detail = lastLine(error?.message) || "unknown";
+-    return { ok: false, failed: [], line: `ops local CI could not acquire a gate slot: ${detail.slice(0, 140)}`, gateRoot: root };
+   }
+   let wt = null;
+-  const slotInfo = () => ({
+-    slot: { index: slot.index, index1: slot.index1, cap: slot.cap, limits },
+-    worktreeRoot: root,
+-  });
++  const slotInfo = () => (reuseOuterSlot
++    ? { slot: null, noSlot: true, worktreeRoot: root }
++    : {
++      slot: { index: slot.index, index1: slot.index1, cap: slot.cap, limits },
++      worktreeRoot: root,
++    });
+   try {
+     wt = makeGateWorktreeDir({ repoRoot, root });
+     git(["worktree", "add", "--detach", wt, sha], { cwd: repoRoot });
+@@ -213,7 +241,7 @@ function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs =
+       const npmCache = join(root, "npm-cache");
+       mkdirSync(tmpDir, { recursive: true });
+       mkdirSync(npmCache, { recursive: true });
+-      const childEnv = { ...process.env, TMPDIR: tmpDir, NPM_CONFIG_CACHE: npmCache, npm_config_cache: npmCache };
++      const childEnv = { ...process.env, TMPDIR: tmpDir, NPM_CONFIG_CACHE: npmCache, npm_config_cache: npmCache, [GATE_NESTED_ENV]: "1" };
+       let result;
+       try {
+         const out = execFileSync("node", [join(wt, "scripts", "ci-local.mjs"), "--changed", "origin/main"], {
+@@ -255,6 +283,7 @@ function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs =
+     const detEnv = cleanDeterministicEnv(process.env);
+     detEnv.TMPDIR = scratchTmp;
+     detEnv.GITHUB_WORKSPACE = scratchWs;
++    detEnv[GATE_NESTED_ENV] = "1";
+     // A local ~/.dsh plugin mirror is host state, not repository state; GitHub runners have none and the check
+     // reports mirror-only. Keep that host mirror out of the clean gate verdict.
+     detEnv.APIKEYS_INSTALLED_DIR = join(scratchRoot, "no-installed-apikeys-plugin");
+@@ -312,7 +341,7 @@ function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs =
+           };
+         }
+       }
+-      const advisoryResults = runAdvisoryChecks({ wt, checks: checkSet.advisory, env: { ...process.env, TMPDIR: scratchTmp } });
++      const advisoryResults = runAdvisoryChecks({ wt, checks: checkSet.advisory, env: { ...process.env, TMPDIR: scratchTmp, [GATE_NESTED_ENV]: "1" } });
+       const advisory = summarizeAdvisory(advisoryResults);
+       try {
+         writeAdvisoryMonitor({ root: repoRoot, sha, checkSet: checkSet.name, deterministic: checkSet.deterministic.length, summary: advisory });
+@@ -340,7 +369,7 @@ function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs =
+     if (wt) {
+       try { git(["worktree", "remove", "--force", wt], { cwd: repoRoot }); } catch { try { rmSync(wt, { recursive: true, force: true }); } catch {} }
+     }
+-    slot.release();
++    if (slot) slot.release();
+   }
+ }
+ 
+@@ -689,8 +718,11 @@ function gateMainFixOnMain({ repoRoot, sha, mainSha, gate, gateOptions = {}, env
+     }
+     const mergedSha = git(["rev-parse", "HEAD"], { cwd: dir });
+     let result;
+-    try { result = gate({ repoRoot, sha: mergedSha, ...gateOptions, env }); }
++    try { result = gate({ repoRoot, sha: mergedSha, ...gateOptions, noSlot: true, env }); }
+     catch (error) { return { ok: false, mergedSha, failed: [], line: `merged main-fix gate threw: ${String(error?.message ?? error).split("\n")[0].slice(0, 140)}` }; }
++    if (result?.queued === true) {
++      return { ok: false, queued: true, mergedSha, failed: [], line: `main-fix merged gate queued for a slot (${result.line ?? "queued"})`, queuedMs: result.queuedMs ?? null };
++    }
+     if (!result?.ok) {
+       return { ok: false, mergedSha, failed: result?.failed ?? [], line: `main-fix merged result is not fully green on main (${mergedSha.slice(0, 8)}): ${result?.line ?? "gate failed"}` };
+     }
+@@ -755,15 +787,27 @@ export function gatePush({
+   let main = null;
+   if (mainSha) {
+     try {
+-      const result = gate({ repoRoot, sha: mainSha, ...gateOptions, env });
++      /**
++       * #2366: the main comparison runs without a slot. The lane gate has already released its slot, but an outer
++       * gate process may still hold one (a gate whose check re-runs gatePush); asking the shared pool for a second
++       * slot is how three gates deadlocked each other and every push timed out at 300s. `noSlot: true` runs the
++       * comparison inside the caller's slot (or outside the pool when the lane gate's own slot was released).
++       */
++      const result = gate({ repoRoot, sha: mainSha, ...gateOptions, noSlot: true, env });
+       main = { ...result, sha: mainSha };
+     } catch (error) { mainError = String(error?.message ?? error).split("\n")[0].slice(0, 160); }
+   }
+   if (main?.queued === true) {
++    /**
++     * #2366: a main comparison that still reports a slot wait is a queue outcome, never a lane failure. Returning
++     * `queued:true` (with `failed: []`) makes every caller take the existing queue path and write no ledger record;
++     * before this, it was returned as `fault: "lane"` and recorded as `gate: skip` with "the main gate queued for a
++     * slot ... no exemption" — a gate failure for a comparison that never ran.
++     */
+     return {
+-      ok: false, exempt: null, fault: "lane", failed: laneFailed,
+-      line: `pre-push CI failed: ${lane.line}; the main gate queued for a slot (${main.line}) — a main-fix comparison cannot be made, so there is no exemption`,
+-      mainSha, mainError, checkSet, main,
++      ok: false, queued: true, exempt: null, fault: "queued", failed: [],
++      line: `main gate queued for a slot (${main.line}) — a queue, not a gate failure; no comparison was made`,
++      queuedMs: main.queuedMs ?? null, mainSha, mainError, checkSet, main,
+     };
+   }
+   const cmp = compareFailures({ lane, main });
+@@ -771,6 +815,12 @@ export function gatePush({
+ 
+   if (recorded && main && cmp.mainFailed.length > 0 && !cmp.introducesNewFailure) {
+     const merged = gateMainFixOnMain({ repoRoot, sha, mainSha, gate, gateOptions, env });
++    if (merged.queued === true) {
++      return {
++        ok: false, queued: true, exempt: null, fault: "queued", failed: [],
++        line: merged.line, queuedMs: merged.queuedMs ?? null, mainSha, mainError, checkSet, main,
++      };
++    }
+     if (merged.ok) {
+       return {
+         ok: true, exempt: "main-fix", fault: null, failed: laneFailed,
+@@ -924,8 +974,8 @@ export function gateRefusal({ env = process.env, uid = typeof process.getuid ===
+  * gate refuses instead of executing branch code that could read the write credential. Every caller keeps importing
+  * `prePushCiGate` and gets the refusal for free.
+  */
+-export function prePushCiGate({ repoRoot, sha, timeoutMs = null, env = process.env, slotWaitMs = 0, reserveForFix = false }) {
++export function prePushCiGate({ repoRoot, sha, timeoutMs = null, env = process.env, slotWaitMs = 0, reserveForFix = false, noSlot = null }) {
+   const refused = gateRefusal({ env });
+   if (refused) return refused;
+-  return prePushCiGateInProcess({ repoRoot, sha, timeoutMs, env, slotWaitMs, priority: gatePriority(env), reserveForFix });
++  return prePushCiGateInProcess({ repoRoot, sha, timeoutMs, env, slotWaitMs, priority: gatePriority(env), reserveForFix, noSlot });
+ }
+diff --git a/bin/pre-push-ci.test.mjs b/bin/pre-push-ci.test.mjs
+index f2c328ce4..239d723e0 100644
+--- a/bin/pre-push-ci.test.mjs
++++ b/bin/pre-push-ci.test.mjs
+@@ -22,7 +22,7 @@ import {
+   gatePushWhenSlotFree, gateQueueTimeoutMs, gateSlotQueuedLine, gateSlotWaitMs, isQuarantined, isRecordedMainFix,
+   mainCheckout, prePushAdvisoryPath, prePushCiGate, pushGateLedgerPath, readGateRecords, recordedGateStatus, validateGateRecord,
+ } from "./lib/pre-push-ci.mjs";
+-import { GATE_PRIORITY_PUSH, GateSlotQueueError, acquireGateSlot, gatePriority } from "./lib/ci-gate.mjs";
++import { GATE_MEASURED_PEAK_BYTES, GATE_PRIORITY_PUSH, GateSlotQueueError, acquireGateSlot, gatePriority } from "./lib/ci-gate.mjs";
+ import { advisoryWorkflowProblems, opsCheckSet, workflowRunCommands } from "./lib/ops-check-set.mjs";
+ 
+ const ROOT = new URL("..", import.meta.url).pathname;
+@@ -746,7 +746,8 @@ test("real gate with the cap saturated: the wait is queued (failed:[]) and no ve
+   try {
+     holdAllSlots(root);
+     const started = Date.now();
+-    const verdict = prePushCiGate({ repoRoot: repo.dir, sha: repo.sha, slotWaitMs: 300 });
++    // noSlot: false forces the real pool even when this test itself runs inside an outer gate (#2366).
++    const verdict = prePushCiGate({ repoRoot: repo.dir, sha: repo.sha, slotWaitMs: 300, noSlot: false });
+     assert.equal(verdict.ok, false);
+     assert.equal(verdict.queued, true);
+     assert.deepEqual(verdict.failed, []);
+@@ -828,6 +829,120 @@ test("gatePushWhenSlotFree exits queued when the bounded total timeout expires (
+   assert.equal(gateQueueTimeoutMs({ PAYSTAGE_GATE_QUEUE_TIMEOUT_MS: "1234" }), 1234);
+ });
+ 
++test("gatePush's main comparison runs without a slot; a queued main is a non-verdict, never a lane failure", () => {
++  const fx = fixtureRepo("main-no-slot", { mainChecks: ["check-a.mjs"], laneChecks: ["check-a.mjs"] });
++  const calls = [];
++  const gate = (args) => {
++    calls.push(args);
++    if (args.sha === fx.lane) return { ok: false, failed: ["check-a.mjs"], line: "ci-local failed: check-a.mjs" };
++    if (args.sha === fx.main) return { ok: false, queued: true, failed: [], line: QUEUE_LINE, queuedMs: 300_000 };
++    return { ok: true, failed: [], line: "ok" };
++  };
++  try {
++    const verdict = gatePush({ repoRoot: fx.dir, sha: fx.lane, mainRef: "main", fetch: false, gate, gateOptions: { slotWaitMs: 300_000 } });
++    assert.equal(calls.length, 2, "the lane gate and the main comparison are the two gate calls");
++    assert.equal(calls[0].noSlot, undefined, "the lane gate still takes its own slot");
++    assert.equal(calls[1].sha, fx.main);
++    assert.equal(calls[1].noSlot, true, "the main comparison must ask for no slot (#2366)");
++    assert.equal(verdict.ok, false);
++    assert.equal(verdict.queued, true, "a main comparison that still queues is a queue outcome, not a lane failure");
++    assert.equal(verdict.fault, "queued");
++    assert.deepEqual(verdict.failed, [], "a queued main comparison names no failed check");
++    assert.doesNotMatch(verdict.line, /pre-push CI failed/);
++    assert.match(verdict.line, /main gate queued for a slot .* queue, not a gate failure/);
++  } finally { fx.cleanup(); }
++});
++
++test("cap 1 fixture: an outer gate holding the only slot never deadlocks its main comparison (no 300s timeout)", () => {
++  const fx = fixtureRepo("main-comparison-cap1", { mainChecks: ["check-a.mjs"], laneChecks: ["check-a.mjs"] });
++  const root = scratch("main-comparison-cap1-root-");
++  const previous = { root: process.env.CI_GATE_ROOT, limit: process.env.CI_GATE_MEMORY_LIMIT_BYTES, tmp: process.env.TMPDIR };
++  // cap 1: the derived memory cap is floor((0.75 * limit) / peak) == 1.
++  process.env.CI_GATE_ROOT = root;
++  process.env.CI_GATE_MEMORY_LIMIT_BYTES = String(Math.ceil((1.5 * GATE_MEASURED_PEAK_BYTES) / 0.75));
++  process.env.TMPDIR = root;
++  try {
++    holdAllSlots(root, 1); // the outer gate holds the only slot with this live pid
++    const script = `import { gatePush, prePushCiGate } from ${JSON.stringify(new URL("./lib/pre-push-ci.mjs", import.meta.url).href)};
++const lane = process.env.FX_LANE;
++const verdict = gatePush({
++  repoRoot: process.env.FX_DIR, sha: lane, mainRef: "main", fetch: false,
++  gateOptions: { slotWaitMs: 300_000 },
++  gate: (args) => args.sha === lane
++    ? { ok: false, failed: ["check-a.mjs"], line: "ci-local failed: check-a.mjs" }
++    : prePushCiGate(args),
++});
++console.log(JSON.stringify(verdict));
++`;
++    const started = Date.now();
++    const child = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
++      cwd: ROOT, encoding: "utf8", timeout: 15_000,
++      env: {
++        ...process.env, CI_GATE_ROOT: root,
++        CI_GATE_MEMORY_LIMIT_BYTES: process.env.CI_GATE_MEMORY_LIMIT_BYTES,
++        TMPDIR: root, FX_DIR: fx.dir, FX_LANE: fx.lane,
++      },
++    });
++    const elapsed = Date.now() - started;
++    assert.equal(child.status, 0, `the cap-1 fixture must finish, not deadlock/timeout (status ${child.status}, signal ${child.signal}, ${elapsed}ms): ${child.stderr}`);
++    assert.ok(elapsed < 15_000, `the cap-1 fixture took ${elapsed}ms`);
++    const verdict = JSON.parse(child.stdout.trim().split("\n").pop());
++    assert.equal(verdict.ok, false);
++    assert.equal(verdict.queued, undefined, "the main comparison must not queue for a slot");
++    assert.equal(verdict.fault, "lane");
++    assert.match(verdict.line, /also failing on main \(check-a\.mjs\) — main-red is not an exemption/);
++    assert.doesNotMatch(verdict.line, /queued for a slot|gave up after 300s/);
++  } finally {
++    if (previous.root === undefined) delete process.env.CI_GATE_ROOT; else process.env.CI_GATE_ROOT = previous.root;
++    if (previous.limit === undefined) delete process.env.CI_GATE_MEMORY_LIMIT_BYTES; else process.env.CI_GATE_MEMORY_LIMIT_BYTES = previous.limit;
++    if (previous.tmp === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = previous.tmp;
++    rmSync(root, { recursive: true, force: true });
++    fx.cleanup();
++  }
++});
++
++test("cap 1 fixture: a gate whose check invokes another gate reuses the outer slot instead of deadlocking", () => {
++  const outerRoot = scratch("nested-gate-root-");
++  const nested = opsFixture("nested-inner", { deterministic: { "det-ok": "process.exit(0);\n" } });
++  const resultPath = join(outerRoot, "nested.json");
++  const nestedCheck = `import { writeFileSync } from "node:fs";
++import { prePushCiGate } from ${JSON.stringify(new URL("./lib/pre-push-ci.mjs", import.meta.url).pathname)};
++const r = prePushCiGate({ repoRoot: process.env.NESTED_REPO, sha: process.env.NESTED_SHA, timeoutMs: 3000 });
++writeFileSync(process.env.NESTED_RESULT, JSON.stringify({ ok: r.ok, noSlot: r.noSlot, slot: r.slot, line: r.line }));
++if (!r.ok || r.noSlot !== true) process.exit(1);
++`;
++  const outer = opsFixture("nested-outer", { deterministic: { "det-nested": nestedCheck } });
++  const previous = {
++    root: process.env.CI_GATE_ROOT, limit: process.env.CI_GATE_MEMORY_LIMIT_BYTES, tmp: process.env.TMPDIR,
++    repo: process.env.NESTED_REPO, sha: process.env.NESTED_SHA, res: process.env.NESTED_RESULT,
++  };
++  process.env.CI_GATE_ROOT = outerRoot;
++  process.env.CI_GATE_MEMORY_LIMIT_BYTES = String(Math.ceil((1.5 * GATE_MEASURED_PEAK_BYTES) / 0.75));
++  process.env.TMPDIR = outerRoot;
++  process.env.NESTED_REPO = nested.dir;
++  process.env.NESTED_SHA = nested.sha;
++  process.env.NESTED_RESULT = resultPath;
++  try {
++    const started = Date.now();
++    const verdict = prePushCiGate({ repoRoot: outer.dir, sha: outer.sha, timeoutMs: 8000 });
++    const elapsed = Date.now() - started;
++    assert.equal(verdict.ok, true, `outer gate failed instead of reusing its slot: ${verdict.line}`);
++    assert.equal(verdict.slot?.cap, 1, "the fixture ran at cap 1");
++    assert.ok(elapsed < 7000, `nested gate took ${elapsed}ms (deadlock/timeout)`);
++    const inner = JSON.parse(readFileSync(resultPath, "utf8"));
++    assert.equal(inner.ok, true, inner.line);
++    assert.equal(inner.noSlot, true, "the nested gate must run without acquiring a second slot");
++    assert.equal(inner.slot, null);
++  } finally {
++    for (const [key, value] of [["CI_GATE_ROOT", previous.root], ["CI_GATE_MEMORY_LIMIT_BYTES", previous.limit], ["TMPDIR", previous.tmp], ["NESTED_REPO", previous.repo], ["NESTED_SHA", previous.sha], ["NESTED_RESULT", previous.res]]) {
++      if (value === undefined) delete process.env[key]; else process.env[key] = value;
++    }
++    rmSync(outerRoot, { recursive: true, force: true });
++    nested.cleanup();
++    outer.cleanup();
++  }
++});
++
+ test("a push-priority waiter takes the next slot ahead of a lane waiter; the cap stays 3", () => {
+   const root = scratch("slot-priority-");
+   const slots = holdAllSlots(root);
+-- 
+2.53.0
+
