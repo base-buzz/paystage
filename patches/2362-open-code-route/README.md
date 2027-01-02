@@ -15,10 +15,10 @@ created `/work/.wt/paystage-2362`, while every file the row names
 |---|---|
 | Row source | `public.backlog_rows#2362` — opencode.ai lane provider (inert config, held pending approval) and its duplicate vault names |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | authored on ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch); **re-verified 2027-01-02 on ops `origin/main` `49b5b97a0b18bb40e74c0cc242ec55bd92b360ae`** (also re-verified earlier the same day on `95faebd08eb7a5506221f083f5cc6a53de76f17c`) |
-| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `a8996045f`; applies as `a935cdc25` on `49b5b97a` in the scratch clone) |
+| Patch base | authored on ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch); re-verified 2027-01-02T08:38Z on ops `origin/main` `acf0a655d3a5b081cf88b1405d1aa4d20de97a14`; **also re-verified 2027-01-02 on `49b5b97a0b18bb40e74c0cc242ec55bd92b360ae` and earlier on `95faebd08eb7a5506221f083f5cc6a53de76f17c`** |
+| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `a8996045f`; applies as `98268089` on `acf0a655d` in scratch clone `artefacts/ops-verify-acf0`, and as `a935cdc25` on `49b5b97a`) |
 | Origin | rebased from agent-25's `feat/open-code-route` `bd9f7431acbf8e8db8eca2b65d385e11dae47a4b`; conflicts with the `nexus` / `aion-local` providers resolved keeping both (current default `aion-local/deepseek/deepseek-v4.1-flash-1214`, nexus kept for rollback) |
-| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-verify-49` (current ops main `49b5b97a`; earlier clones `ops-check-2362` at `95faebd08`, `6868ee802` before the AION switch) |
+| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-verify-acf0` (current ops main `acf0a655d`; earlier `ops-verify-49` at `49b5b97a`, `ops-check-2362` at `95faebd08`, `6868ee802` before the AION switch) |
 | Lane worktree | `/work/.wt/paystage-2362`, branch `lane/2362-opencode-ai-lane-provider-inert-config-held` (paystage) |
 | Row state | `taken`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
 
@@ -100,17 +100,20 @@ and needs Dave's approval.
 The 10 pre-existing failures (4 lane-start + 6 model-router) are on ops main `49b5b97a` without this patch
 and are out of row scope; this patch does not add any failure.
 
-## Resume re-verification (2027-01-02T08:29Z)
+## Resume re-verification (2027-01-02T08:38Z, ops main `acf0a655d`)
 
-Re-ran on the same scratch tree at ops main `49b5b97a` + patch: `git apply --check` clean (exit 0);
-`bin/check-open-code-route.test.mjs` 19 pass / 0 fail; `--structural-only` PASS; live
-`with-secret OPEN_CODE_API_KEY` PASS (`/models` 200, chat 200, headerless control 400
-`MissingSessionID`); `check-nexus-route.mjs --no-live` ok; paystage `npm run typecheck` exit 0 and
-`npm test` 1038 pass / 0 fail; `node scripts/check-claims.mjs` clean; both vault aliases present
-(51 chars, sha256 `80952c3e63`).
+Ops `origin/main` advanced from `49b5b97a` to `acf0a655d` (the #2357 loop-supervisor merge). A fresh
+scratch clone `artefacts/ops-verify-acf0` at `acf0a655d` + this patch: `git apply --check` clean and
+`git am` clean (one commit `98268089`); `bin/check-open-code-route.test.mjs` 19 pass / 0 fail;
+`--structural-only` PASS (default stays `aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert);
+live `with-secret OPEN_CODE_API_KEY` PASS (`/models` 200 with 40 models and declared limits matching,
+chat 200 `deepseek-v4.1-flash`, headerless control 400 `MissingSessionID`); `check-nexus-route.mjs
+--no-live` ok; paystage `npm run typecheck` exit 0; `npm test` 1038 pass / 0 fail (1 skipped);
+`node scripts/check-claims.mjs` clean (791 files); both vault aliases present (51 chars, sha256
+`80952c3e63`).
 
-Delivery is blocked only on the push identity: this branch is now rank 3/971 in the paystage
-`push-lanes` order (`--dry-run --limit=12`: only two taken priority-top lanes ahead of it), while the
-refill sweep runs `--limit=3`; `docs/state/push-gate-ledger.jsonl` still has no entry for #2362, so
-the branch has never been gated or pushed. `lane-propose` therefore exits 4 (`no-sha-on-origin`) and
-the row stays taken; nothing is forced and no push is made from this lane.
+Delivery is blocked only on the push identity: `push-lanes --dry-run --limit=12` on paystage ranks
+this branch 6/971 (five taken priority-top lanes ahead of the first taken priority-none lane), while
+the refill sweep runs `--limit=2`; `docs/state/push-gate-ledger.jsonl` still has no entry for #2362,
+so the branch has never been gated or pushed. `lane-propose` therefore exits 4 (`no-sha-on-origin`)
+and the row stays taken; nothing is forced and no push is made from this lane.
