@@ -275,3 +275,48 @@ paystage pre-push hook passes on its unchanged patch-only diff (only
 at 10:56Z, so `lane-propose` still exits 4 (`no-sha-on-origin`) and the row stays taken; the lane
 does not push (rule 14). Note: updating `raw` leaves `docs/backlog.md` snapshot stale until the
 next `backlog-sync render`; the lane did not edit the generated mirror.
+
+## Resume re-verification + push-refusal root cause (2027-01-02T11:25Z, ops main `8a08ea791`)
+
+Ops `origin/main` advanced `2e8e11be1` → `8a08ea791` (`5f6a77c67` reconcile merge-stall + `8a08ea791`
+main-red-gate fixture; it touches `bin/check-main-merge-passes.mjs`, `bin/main-red-gate.test.mjs`,
+`bin/merge-path-health*`, `bin/reconcile-loop*` and `ci/ops-checks.json`, not the open-code provider/router
+files). The #2362 mbox applies on `8a08ea791` with no conflict: `git apply --check` exit 0 in
+`artefacts/ops-base-9c85` (reset to `8a08ea791`), and `git am` in `artefacts/ops-verify-9c85` lands one commit
+`78f27f17a` with the same diff. No regeneration was needed.
+
+Re-verified on `8a08ea791` + patch at 11:25-11:27Z: `bin/check-open-code-route.test.mjs` **19 pass / 0 fail**;
+`--structural-only` PASS (provider `open-code`, `x-opencode-session` declared, both models, default stays
+`aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert); live `with-secret OPEN_CODE_API_KEY` PASS
+(`/models` 200 40 models limits match, chat 200 `deepseek-v4.1-flash`, headerless control 400
+`MissingSessionID`); fresh negative guards in `artefacts/guard-8a08/` all exit 1 (missing session header,
+missing `-fast` model, `agent-default-model` → `open-code`, `roles.lane` includes `open-code`);
+`check-nexus-route.mjs --no-live` ok. Paystage checks in the worktree: `npm run typecheck` exit 0;
+`TMPDIR=... npm test` exit 0 — **1038 pass, 0 fail, 2 skipped** (1040 tests); `secret-names.mjs` shows
+`refs.OPEN_CODE_API_KEY` and `refs.OPENCODE_KEY1` both 51 chars, sha256 `80952c3e63` (neither deleted or
+renamed).
+
+**Root cause of the repeated push refusal (found this resume).** The 10:56Z store repair worked: the 11:07Z
+push sweep DID reach this branch. `docs/state/push-gate-ledger.jsonl` records a **pass** for
+`b470a5d5726c27558e4da07e3c9c1dd5503fdd5f` (`pre-push CI passed (main@e889dd27)`) at 11:07:20.191Z, then a
+**skip** at 11:07:21.326Z (`push refused: paystage pre-push checks failed — push refused before the push
+identity was invoked`). `docs/state/pre-push-refusals.jsonl` records `hookStatus: 1` with empty `stderr`.
+The same pair appears for #2372/#2378 at 10:41Z and #2381 at 11:07Z. Reproduced by hand:
+
+- the root-owned rich hook `/usr/local/lib/paystage-push/hooks/paystage-pre-push` runs with cwd
+  `/work/paystage` (the `worktree` push-lanes passes to `pushRef` is its own repo root), and that checkout's
+  `main` is **stale**: `HEAD bcb92399b` is 52 commits behind `origin/main e889dd277` (`node
+  bin/check-one-main.mjs --repo /work/paystage` → FAIL 0 ahead, 52 behind). On that tree `node
+  scripts/check-claims.mjs` exits 1 with 3 stale measurements (`supply.rawTotal`,
+  `supply.lists.ofac.count`, `supply.lists.ofac.unique-contribution`, all measured `2026-12-02T15:05:00.000Z`
+  against `refresh_days 30`), so the hook exits 1 before the push identity runs.
+- the same hook run in the lane worktree (whose tree contains `origin/main e889dd277`, where those
+  measurements are refreshed) exits 0; `node scripts/check-claims.mjs` there says `clean (791 files)`.
+
+So the gate verdict is about the branch tip in a throwaway worktree, but the rich pre-push hook is about the
+stale main checkout's files. Fix required outside this lane: fast-forward `/work/paystage` `main` to
+`origin/main e889dd277` (clean tree; only untracked ledger jsonl) and re-run the sweep, and/or have
+`push-lanes` run the rich hook in a worktree at `origin/main`/the lane tip. Separately the row is still
+labelled `repo = paystage` while the payload lives in `base-buzz/paystage-ops`, so delivery still needs the
+patch applied to ops main (or the row relabelled to `ops`). This resume records the row as blocked on the
+`external` gate rather than contributing another identical re-verification commit.
