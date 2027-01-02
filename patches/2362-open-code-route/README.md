@@ -348,3 +348,34 @@ The master cleared the external gate at 12:01Z (`loop.items.reason`: stale `/wor
 At commit time the branch tip is still not on origin (`refs/heads/lane/2362*` absent); the lane does not
 push (rule 14). `lane-propose` requires the sha on origin and is expected to report `no-sha-on-origin`
 until the push identity's sweep reaches this branch. Nothing is forced.
+
+## Resume re-verification (2027-01-02T12:30Z, ops main `6267293a9`)
+
+Ops `origin/main` is still `6267293a9`. The #2362 mbox still applies cleanly on the baseline snapshot
+`artefacts/ops-base-9c85` (`git apply --check` exit 0); no regeneration was needed. Re-verified on
+`6267293a9` + patch in `artefacts/ops-verify-9c85` (commit `b579598d2`) at 12:27-12:31Z:
+
+- `node --test bin/check-open-code-route.test.mjs` -> **19 pass / 0 fail**;
+- `node bin/check-open-code-route.mjs --structural-only` -> **PASS** (provider `open-code`,
+  `x-opencode-session` declared, both models, default stays `aion-local/deepseek/deepseek-v4.1-flash-1214`,
+  route inert);
+- live `bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs` -> **PASS** (`/models` 200
+  40 models limits match, chat 200 `deepseek-v4.1-flash`, headerless control 400 `MissingSessionID`);
+- fresh negative guards in `artefacts/guard-this-resume/` all exit 1: missing `x-opencode-session`
+  header, missing `-fast` model, `agent-default-model` -> `open-code`, `roles.lane` includes `open-code`,
+  and router account without the header;
+- `node bin/check-nexus-route.mjs --no-live` -> ok (exit 0);
+- `bin/lib/model-router.test.mjs` 15 pass / 6 fail vs baseline 14 pass / 6 fail (same 6 pre-existing);
+  `bin/lane-start.test.mjs` 23 pass / 5 fail on both patched and unpatched `6267293a9` (same 5
+  pre-existing, unchanged by this patch).
+- Paystage checks in the worktree: `npm run typecheck` exit 0; `npm test` exit 0 — **1038 pass, 0 fail,
+  1 skipped** (1039 tests); `node scripts/check-claims.mjs` clean (791 files); `secret-names.mjs` shows
+  `refs.OPEN_CODE_API_KEY` and `refs.OPENCODE_KEY1` both 51 chars, sha256 `80952c3e63` (neither deleted
+  nor renamed).
+
+The worktree again arrived with the tracked root `RESULT.txt` deleted; it was restored to HEAD content
+(origin/main's tracked file) before this commit, leaving only this README change. Branch tip is still not
+on origin at 12:30Z (`git ls-remote origin 'refs/heads/lane/2362*'` empty). `push-lanes --dry-run
+--no-fetch` from `/work/paystage` ranks this branch **1/971** (`value=taken priority=top
+last=2027-01-02T12:06:41Z`, `not on origin — would be gated and pushed`). The lane does not push
+(rule 14); `lane-propose` exits 4 (`no-sha-on-origin`) until the push identity's sweep reaches it.
