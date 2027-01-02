@@ -144,3 +144,21 @@ that trips it once; the row is closed only when the check is on main and has fir
 and test are in this patch and were run from the scratch clone (`check-dead-lane-relaunch.mjs` deterministic
 and `--live` both PASS, fixture 7/7). **Not yet on ops main**: the patch must be applied/merged to
 `base-buzz/paystage-ops` and the live check re-run from ops main before the row is closed.
+
+## Re-verification on ops main after the AION switch (2027-01-02T06:42Z)
+
+Ops `origin/main` moved from `6868ee802` to `533fcad6d` (`#2371` routing cache, `#2373` push speed and the
+06:19Z NEXUS→AION switch). The patch still applies cleanly with plain `git am` (no `--3way`) to `533fcad6d` in a
+fresh clone, and from that clone:
+
+```sh
+TMPDIR=/work/tmp node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s) (fixture 7 pass, 0 fail)
+
+TMPDIR=/work/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 9 taken row(s), 0 violation(s)
+```
+
+The AION switch is a lane-model route change only; it does not alter the reclaim/spawn contract this patch guards.
+The 19:15 NZDT switch was announced after the Nexus death analysis above was measured, and the provider errors quoted
+there remain the reason those lanes died.
