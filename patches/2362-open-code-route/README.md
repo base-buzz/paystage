@@ -15,10 +15,10 @@ created `/work/.wt/paystage-2362`, while every file the row names
 |---|---|
 | Row source | `public.backlog_rows#2362` — opencode.ai lane provider (inert config, held pending approval) and its duplicate vault names |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02) |
-| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `9cf51a177`) |
-| Origin | rebased from agent-25's `feat/open-code-route` `bd9f7431acbf8e8db8eca2b65d385e11dae47a4b` onto current ops main; conflicts with the new `nexus` / `aion-local` providers resolved keeping both |
-| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-2362` |
+| Patch base | ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch) |
+| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `a8996045f`; applies as `8f00ba8df` in a fresh clone) |
+| Origin | rebased from agent-25's `feat/open-code-route` `bd9f7431acbf8e8db8eca2b65d385e11dae47a4b`; conflicts with the `nexus` / `aion-local` providers resolved keeping both (current default `aion-local/deepseek/deepseek-v4.1-flash-1214`, nexus kept for rollback) |
+| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-check-2362` (first built at `6868ee802`, re-rebased onto `533fcad6d` on resume) |
 | Lane worktree | `/work/.wt/paystage-2362`, branch `lane/2362-opencode-ai-lane-provider-inert-config-held` (paystage) |
 | Row state | `taken`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
 
@@ -44,7 +44,7 @@ A lane cannot relabel its own row.
   `https://opencode.ai/inference/go/openai/v1`, `apiKeyEnv: OPEN_CODE_API_KEY`) with the required
   `x-opencode-session` header and the **two models** `deepseek-v4.1-flash` and
   `deepseek-v4.1-flash-fast` (context 1,000,000 / max 384,000 each, read from the live `/models`
-  catalog on 2027-01-01). `agent-default-model` is unchanged (`nexus/auto`).
+  catalog on 2027-01-01). `agent-default-model` is unchanged (`aion-local/deepseek/deepseek-v4.1-flash-1214`, the current operator default; `nexus` stays for rollback); the guard fails if it changes to `open-code`.
 - **`docs/state/model-router.json`** — inert `open-code` account with its `x-opencode-session`
   header template (`paystage-row-{row}`) and sourced prices; deliberately **absent from
   `roles.lane`**, the routing preference cache, the free pool and any fallback chain, so the router
@@ -83,14 +83,17 @@ A lane cannot relabel its own row.
 (sha256 `80952c3e63`). Neither alias is deleted or renamed by this patch; the dedupe is row #2347
 and needs Dave's approval.
 
-## Verification (scratch clone at ops main `6868ee802` + this patch, 2027-01-02)
+## Verification (scratch clone at ops main `533fcad6d` + this patch, 2027-01-02)
 
 | Check | Result |
 |---|---|
-| `git am patches/2362-open-code-route/open-code-route.patch` on ops `origin/main` `6868ee802` | clean, one commit (`57a89129b` in the test worktree) |
-| `node --test bin/check-open-code-route.test.mjs` | **19 pass, 0 fail** |
-| `node --test bin/lane-start.test.mjs` | **27 pass, 0 fail** |
-| `node bin/check-open-code-route.mjs --structural-only` | **PASS (exit 0)** — 2 models, header declared, default stays `nexus/auto`, route inert |
-| `bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs` | **PASS (exit 0)** — `/models` 200 (40 models, limits match), chat 200 (`deepseek-v4.1-flash`), control without header 400 `MissingSessionID` |
-| `node bin/check-nexus-route.mjs --no-live` | **ok (exit 0)** |
-| `node --test bin/lib/model-router.test.mjs` | 1 **pre-existing** failure on ops main (`freePool.filter(e => e.provider === "runcomputer").length === 0` — the tracked `docs/state/free-pool.json` still carries the enabled `subq-savant` entry); reproduced on unmodified ops `origin/main`. Open-code assertions pass. Not caused by this patch; left untouched (out of row scope). |
+| `git am patches/2362-open-code-route/open-code-route.patch` on ops `origin/main` `533fcad6d` | clean, one commit (`8f00ba8df` in a fresh clone) |
+| `TMPDIR=/work/.wt/paystage-2362/artefacts/tmp node --test bin/check-open-code-route.test.mjs` | **19 pass, 0 fail** |
+| `TMPDIR=... node bin/check-open-code-route.mjs --structural-only` | **PASS (exit 0)** — 2 models, header declared, default stays `aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert |
+| `TMPDIR=... bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs` | **PASS (exit 0)** — `/models` 200 (40 models, limits match), chat 200 (`deepseek-v4.1-flash`), control without header 400 `MissingSessionID` |
+| `TMPDIR=... node bin/check-nexus-route.mjs --no-live` | **ok (exit 0)** — AION default intact |
+| `TMPDIR=... node --test bin/lane-start.test.mjs` | 24 pass, 4 fail — the 4 failures reproduce identically on unmodified ops main `533fcad6d` (stale nexus expectations left by the AION switch); not caused by this patch |
+| `TMPDIR=... node --test bin/lib/model-router.test.mjs` | 15 pass, 6 fail — the 6 failures reproduce identically on unmodified ops main `533fcad6d` (stale pre-AION-switch expectations); the 2 new open-code assertions pass |
+
+The 10 pre-existing failures (4 lane-start + 6 model-router) are on ops main `533fcad6d` without this patch
+and are out of row scope; this patch does not add any failure.

@@ -1,4 +1,4 @@
-From 9cf51a177ef13dc8808b145489eb5424f237c7b2 Mon Sep 17 00:00:00 2001
+From a8996045f0bebc05d14b87b08d663eb09b9dada2 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Fri, 1 Jan 2027 07:44:41 +0000
 Subject: [PATCH] feat(open-code): inert provider + session-header route check
@@ -9,9 +9,11 @@ Content-Transfer-Encoding: 8bit
 
 Row #2362 delivery for base-buzz/paystage-ops, carried as a patch in the
 paystage tree because loop.items stores the row with repo=paystage while the
-provider/router files live only in ops. Rebased from agent-25's
-feat/open-code-route bd9f7431a onto ops main 6868ee802 (nexus/aion-local
-already present); no live wiring, no lane dispatch.
+provider/router files live only in ops. Originally rebased from agent-25's
+feat/open-code-route bd9f7431a; this revision is rebased onto ops origin/main
+533fcad6d (2027-01-02 19:15 NZDT AION switch), keeping both the aion-local
+account/default and the nexus rollback block alongside open-code. No live
+wiring, no lane dispatch.
 
 Operator decision 2027-01-01 20:12 NZDT was to add opencode.ai as a lane route
 to measure it while its Go balance runs to 2027-01-18. gb held it at 07:37Z: it
@@ -33,11 +35,13 @@ Measured 2027-01-01 against the live key:
 What lands:
 - docs/state/lane-headless.patch.yml: `open-code` provider block with the
   `x-opencode-session` header and the two models (option only;
-  agent-default-model stays nexus/auto; context/max from the live catalog).
+  agent-default-model remains aion-local/deepseek/deepseek-v4.1-flash-1214,
+  the current operator default, and never changes to open-code; context/max
+  from the live catalog).
 - docs/state/model-router.json: inert `open-code` account + sourced prices;
   deliberately NOT in roles.lane, the routing preference cache, the free pool
   or any fallback chain, so no refill, ramp or route-selection default can
-  pick it.
+  pick it. aion-local and nexus remain intact.
 - bin/lib/model-router.mjs: routeFor carries an account's `headers`;
   writeRouteOverlay emits them with {row} = the lane's row id, so a future
   lane gets its own session; open-code declares low/high reasoning levels
@@ -62,17 +66,19 @@ Vault aliases untouched: OPEN_CODE_API_KEY and OPENCODE_KEY1 are the same
 credential (sha256 80952c3e63); #2347 is the vault dedupe row and neither
 alias is deleted or renamed without Dave's approval.
 
-Verification (scratch clone of ops main 6868ee802 + this patch):
-- node --check 3/3;
+Verification (scratch clone of ops main 533fcad6d + this patch):
 - node --test bin/check-open-code-route.test.mjs -> 19 pass, 0 fail;
-- node --test bin/lane-start.test.mjs -> 27 pass, 0 fail;
 - node bin/check-open-code-route.mjs --structural-only -> PASS (exit 0);
 - bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs -> PASS
   (exit 0: /models 200, chat 200, control without header 400 MissingSessionID);
-- node bin/check-nexus-route.mjs --no-live -> ok (exit 0);
-- node --test bin/lib/model-router.test.mjs -> 1 pre-existing failure on ops
-  main (free-pool runcomputer entry assertion), unrelated to this patch;
-  open-code assertions pass.
+- node bin/check-nexus-route.mjs --no-live -> ok (exit 0, AION default intact);
+- node --test bin/lib/model-router.test.mjs -> 15 pass, 6 fail: the 6 failures
+  reproduce on unmodified ops main 533fcad6d (stale pre-AION-switch
+  expectations); the 2 new open-code assertions pass;
+- node --test bin/lane-start.test.mjs -> 24 pass, 4 fail: the 4 failures
+  reproduce identically on unmodified ops main 533fcad6d (stale nexus
+  expectations from the AION switch); not caused by this patch, left untouched
+  as out of row scope.
 ---
  bin/check-open-code-route.mjs      | 491 +++++++++++++++++++++++++++++
  bin/check-open-code-route.test.mjs | 412 ++++++++++++++++++++++++
@@ -1114,10 +1120,10 @@ index 561b42369..906a67331 100644
    const eco = readFileSync(writeRouteOverlay({ free: false, provider: "opengateway", baseURL: "https://apis.opengateway.ai/v1", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY" }, tempDir()), "utf8");
    assert.match(eco, /reasoningEfforts:/);
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index d9fde4149..c195b26e3 100644
+index 0d4a25d97..047b30ade 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
-@@ -811,6 +811,12 @@
+@@ -813,6 +813,12 @@
        "reason": "docs/backlog.md is a generated view absent from a clean worktree (#51)",
        "retries": 0
      },
@@ -1131,13 +1137,13 @@ index d9fde4149..c195b26e3 100644
        "check": "bin/check-operator-labels.mjs",
        "reason": "hot state-plane reading is not materialised in a clean worktree (#1885)",
 diff --git a/docs/state/lane-headless.patch.yml b/docs/state/lane-headless.patch.yml
-index ebcd15cde..44da6a5bf 100644
+index 134788029..cc7fc1f45 100644
 --- a/docs/state/lane-headless.patch.yml
 +++ b/docs/state/lane-headless.patch.yml
-@@ -176,6 +176,63 @@
-             toolUpdate: addition-only
-             inputModalities:
-               - text
+@@ -180,6 +180,63 @@
+ # AION key now — the Nexus plan's included usage is exhausted and lanes were falling back to the
+ # free route. The nexus provider block above stays intact so rollback is a one-line change of
+ # provider/model here. The spawn-time lane order lives in docs/state/model-router.json.
 +      # **OpenCode (opencode.ai) — operator decision 2027-01-01 20:12 NZDT: add it as a lane route while its Go
 +      # balance runs to 2027-01-18, to check its performance.** Measured against the live key on 2027-01-01:
 +      #   GET /models → 200 and lists `deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1214", limit context 1,000,000 /
@@ -1199,13 +1205,13 @@ index ebcd15cde..44da6a5bf 100644
    name: "@deepseek-ai/dsh-agent-default-model"
    config:
 diff --git a/docs/state/model-router.json b/docs/state/model-router.json
-index 431f6b7ef..2aeeb76eb 100644
+index a17655300..db9a546f5 100644
 --- a/docs/state/model-router.json
 +++ b/docs/state/model-router.json
-@@ -77,6 +77,19 @@
-       "windowHours": 168,
-       "contextWindow": 131072,
-       "note": "2027-01-01 21:48 NZDT (operator Dave): loop lanes use the NEXUS key on the `auto` model (was the 1214-ultrafast router). GET /models (79 models): `auto` supports_chat true, supports_tools true, context_length undefined; contextWindow 131072 is the floor of published chat+tools contexts auto can route to (gpt-oss-120b 131072), so DSH never budgets past whichever model auto picks. The 1214-ultrafast entry stays in the overlay for one-line rollback. Earlier 2027-01-01 20:57 NZDT (operator Dave): all loop work uses the NEXUS key; the 1214-ultrafast router is the lane primary. GET /models: supports_chat true, supports_tools true, context_length 1048576; no maxTokens field published (DSH route default 128000 applies)."
+@@ -89,6 +89,19 @@
+       "contextWindow": 1048576,
+       "maxConcurrent": 4,
+       "note": "2027-01-02 19:15 NZDT (operator Dave, via CoS): all loop lane work switched from NEXUS to the AION key now \u2014 the Nexus plan's included usage is exhausted (Fireworks mail 19:00 NZDT) and lanes were falling back to the free route. AION is reached through the local compatibility proxy (bin/aion-proxy.mjs, 127.0.0.1:8787); key alias AION, resolved by bin/with-secret. maxConcurrent 4 = the lanes AION has run cleanly in 24h (gb's ramp condition: do not jump in one burst); raise as AION stays clean."
 +    },
 +    "open-code": {
 +      "provider": "open-code",
@@ -1222,9 +1228,9 @@ index 431f6b7ef..2aeeb76eb 100644
      }
    },
    "roles": {
-@@ -148,6 +161,20 @@
+@@ -161,6 +174,20 @@
        "outPerM": 1.5,
-       "source": "fireworks.ai/pricing Ultra-fast rates, read 2027-01-01 20:47 NZDT: DeepSeek V4.1 Flash 1214 (Preview) $0.375 input / $0.0075 cached / $1.50 output per 1M tokens. A direct call's usage.cost matched these rates exactly (302 prompt tokens -> $0.00011325, 49 completion -> $0.0000735, total $0.00018675). The operator's 'base model rates through 2 Jan 2027' claim is not on the fetched pages — docs.fireworks.ai/nexus/ultra-fast says a Lucky drop is a daily draw with eligibility Nexus Pass or paid plan, and the API cost matched Ultra-fast list, not base — UNVERIFIED. | 2027-01-01 21:52 NZDT: a Nexus auto call routed to this model returned usage.cost $0.002126625 for 71 uncached input + 1400 output tokens = these Ultra-fast rates exactly (base Standard rates $0.15 in / $0.003 cached / $0.60 out per 1M would be $0.00085065), so the base-rate promo was NOT in effect on this key at that time. Operator-stated, not on the public pages (Dave, 2027-01-01 21:50 NZDT, verbatim): \"Ultra-fast is on for all Nexus users through Jan 2, which means Nexus Auto runs at 1,500 tok/s and all users pay base model rates for ultra-fast models (including Muse Spark Open and DeepSeek 1214).\"",
+       "source": "fireworks.ai/pricing Ultra-fast rates, read 2027-01-01 20:47 NZDT: DeepSeek V4.1 Flash 1214 (Preview) $0.375 input / $0.0075 cached / $1.50 output per 1M tokens. A direct call's usage.cost matched these rates exactly (302 prompt tokens -> $0.00011325, 49 completion -> $0.0000735, total $0.00018675). The operator's 'base model rates through 2 Jan 2027' claim is not on the fetched pages \u2014 docs.fireworks.ai/nexus/ultra-fast says a Lucky drop is a daily draw with eligibility Nexus Pass or paid plan, and the API cost matched Ultra-fast list, not base \u2014 UNVERIFIED. | 2027-01-01 21:52 NZDT: a Nexus auto call routed to this model returned usage.cost $0.002126625 for 71 uncached input + 1400 output tokens = these Ultra-fast rates exactly (base Standard rates $0.15 in / $0.003 cached / $0.60 out per 1M would be $0.00085065), so the base-rate promo was NOT in effect on this key at that time. Operator-stated, not on the public pages (Dave, 2027-01-01 21:50 NZDT, verbatim): \"Ultra-fast is on for all Nexus users through Jan 2, which means Nexus Auto runs at 1,500 tok/s and all users pay base model rates for ultra-fast models (including Muse Spark Open and DeepSeek 1214).\"",
        "read_at": "2027-01-01T20:47:00+13:00"
 +    },
 +    "open-code/deepseek-v4.1-flash": {
