@@ -13,8 +13,8 @@ This lane cannot write `/work/.wt/ops-run`, so the patch is the durable delivery
 |---|---|
 | Row | #2376 — `Dead lane processes: a claimed row whose process is gone is relaunched within 5 minutes, preserving unpushed commits (#2337)` |
 | Row source | `public.backlog_rows#2376`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02) |
-| Patch | `patches/2376-dead-lane-relaunch/dead-lane-relaunch.patch` (`git format-patch` mbox, one commit `4415de0c8`) |
+| Patch base | ops `origin/main` `49b5b97a0` (2027-01-02) |
+| Patch | `patches/2376-dead-lane-relaunch/dead-lane-relaunch.patch` (`git format-patch` mbox, one commit `cba7220ef`) |
 | Built in | scratch clone `/work/.wt/paystage-2376/tmp/ops-2376` |
 | Lane branch | `lane/2376-dead-lane-processes-a-claimed-row-whose-proc` (paystage) |
 
@@ -214,3 +214,34 @@ Paystage lane checks: `npm run typecheck` exit 0; `TMPDIR=<lane artefacts>/tmp n
 1 skipped). The check is still **not on ops main** and the row stays taken until the ops patch is applied to
 `base-buzz/paystage-ops` main and `--live` is fired from there; this lane cannot write `/work/.wt/ops-run` or push
 its branch.
+
+## Re-verification on ops main 49b5b97a0 (2027-01-02T07:53Z)
+
+Ops `origin/main` moved from `95faebd08` to `49b5b97a0` (`#2339` lane-cap label, `#2341`, `#2342`). The only hunk that
+did not apply as plain context to the older patch was the `bin/lane-spawn.mjs` import block: the adjacent
+`lane-cap.mjs` import gained `formatCapBinding, resolveLaneCap` in #2339. The patch was rebuilt on `49b5b97a0` with
+`git am -3`, which auto-merged only `bin/lane-spawn.mjs` (keeping main's `formatCapBinding, resolveLaneCap` import line
+and adding only `pidAlive`) and `ci/ops-checks.json` (adding only the check entry). The regenerated patch (commit
+`cba7220ef` against `49b5b97a0`) now applies with plain `git am` (no `--3way`) in a fresh clone:
+
+```sh
+TMPDIR=<lane artefacts>/tmp node --test bin/lib/lane-relaunch.test.mjs
+# -> 7 pass, 0 fail
+
+TMPDIR=<lane artefacts>/tmp node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s)
+
+TMPDIR=<lane artefacts>/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop \
+  node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 14 taken row(s), 0 violation(s)
+
+TMPDIR=<lane artefacts>/tmp node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs \
+  bin/lib/reclaim-attempts.test.mjs bin/lane-collect-final.test.mjs
+# -> 30 pass, 0 fail
+
+node bin/check-loop-timers.mjs            # PASS — 97 fact(s), 0 failure(s)
+node bin/check-lane-alive.mjs             # PASS — claimed rows with no process count 0
+node bin/check-finished-lane-handoff.mjs  # ok · store not checked
+node --test bin/lib/finished-lane.test.mjs bin/lib/lane-alive.test.mjs bin/lane-pool.test.mjs  # 20 pass
+node bin/check-lane-spawn-schema.mjs      # ok — 6 loop.items column shapes
+```

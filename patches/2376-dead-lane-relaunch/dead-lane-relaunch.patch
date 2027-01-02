@@ -1,4 +1,4 @@
-From 4415de0c814e3c1d2e6b8c968f2004732275ec0b Mon Sep 17 00:00:00 2001
+From cba7220ef1551a1a68f76460758b72a68ea1a802 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Sat, 2 Jan 2027 04:47:14 +0000
 Subject: [PATCH] #2376: relaunch a dead lane within 5 minutes, preserving
@@ -240,7 +240,7 @@ index 000000000..d3520d4c8
 +}
 +process.exit(failures.length === 0 ? 0 : (LIVE && failures.some((f) => /unreadable|LOOP_DB_URL/.test(f)) ? 2 : 1));
 diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
-index 621c6f39a..85e714bf7 100644
+index 3d4f8c1ea..4ea1ca8f1 100644
 --- a/bin/lane-spawn.mjs
 +++ b/bin/lane-spawn.mjs
 @@ -58,6 +58,7 @@ import { RESULT_TEMPLATE } from "./lib/result-contract.mjs";
@@ -250,7 +250,7 @@ index 621c6f39a..85e714bf7 100644
 +import { pidAlive } from "./lib/lane-state.mjs";
  import { agentPidOf } from "./lib/lane-lease.mjs";
  import { livePoolFromStore } from "./lib/lane-pool.mjs";
- import { MEM_PER_LANE_BYTES, deriveLaneCap, worktreeHeadroom } from "./lib/lane-cap.mjs";
+ import { MEM_PER_LANE_BYTES, deriveLaneCap, formatCapBinding, resolveLaneCap, worktreeHeadroom } from "./lib/lane-cap.mjs";
 @@ -478,12 +479,19 @@ export function rowTextOf(rowId, opsRoot = OPS_ROOT) {
   * Is the previous attempt in this worktree still running? `laneLogFinal` decides a `final` line or a terminal
   * `error` whose recorded agent pid is gone; a missing/unreadable log is not a running lane (#2065).
@@ -1288,10 +1288,10 @@ index 3ff849ccc..7b16d33de 100644
       * The research lease reclaim: an answered claim or a re-offered one is not a lane, and a live lease is not
       * expired. Nothing here touches a claim whose lease is in the future.
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index d9fde4149..1f0dc5676 100644
+index 3fc608912..3a82a1b34 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
-@@ -61,6 +61,7 @@
+@@ -63,6 +63,7 @@
      "bin/check-cross-seller-payer-overlap.mjs",
      "bin/check-data-marketplace.test.mjs",
      "bin/check-dead-path-recovery.mjs",
