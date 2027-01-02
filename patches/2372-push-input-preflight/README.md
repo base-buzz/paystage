@@ -77,7 +77,7 @@ node bin/check-option1-gate-fix.mjs
 # -> check-option1-gate-fix: PASS
 
 git diff --check HEAD~1..HEAD       # clean
-git -C /work/.wt/ops-run apply --check patches/2372-push-input-preflight/push-inputs-preflight.patch   # applies cleanly
+git -C /work/.wt/paystage-2372/tmp/ops-2372-indep apply --check --reverse /work/.wt/paystage-2372/patches/2372-push-input-preflight/push-inputs-preflight.patch   # applied cleanly on 533fcad6d
 ```
 
 The refusal tests plant a marker in the fixture's `scripts/ci-local.mjs` and assert it was never created; each
