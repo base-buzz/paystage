@@ -162,3 +162,30 @@ TMPDIR=/work/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop node b
 The AION switch is a lane-model route change only; it does not alter the reclaim/spawn contract this patch guards.
 The 19:15 NZDT switch was announced after the Nexus death analysis above was measured, and the provider errors quoted
 there remain the reason those lanes died.
+
+## Re-verification on ops main 95faebd08 (2027-01-02T07:15Z)
+
+Ops `origin/main` moved again from `533fcad6d` to `95faebd08` (`#2338` red-main hold, `#2341` live-checkpoint). Plain
+`git am` (no `--3way`) still applies the patch cleanly to `95faebd08` in a fresh clone, and from that clone:
+
+```sh
+TMPDIR=/work/tmp node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s) (fixture 7 pass, 0 fail)
+
+TMPDIR=/work/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop \
+  node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 15 taken row(s), 0 violation(s)
+
+node --test bin/lib/lane-relaunch.test.mjs
+# -> 7 pass, 0 fail
+node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs \
+  bin/lib/reclaim-attempts.test.mjs bin/lane-collect-final.test.mjs
+# -> 30 pass, 0 fail
+node bin/check-loop-timers.mjs          # PASS — 84 fact(s), 0 failure(s)
+node bin/check-lane-alive.mjs           # PASS
+node bin/check-finished-lane-handoff.mjs # ok
+```
+
+`bin/lane-start.test.mjs` has the same 4 failures on unpatched ops `95faebd08`, so they are pre-existing and not caused
+by this patch. The row still cannot close from this paystage lane: the check is delivered here as an ops patch and must
+be applied to `base-buzz/paystage-ops` main and fired there (`--live`) before the done-when is satisfied.
