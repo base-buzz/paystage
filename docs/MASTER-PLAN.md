@@ -27,7 +27,7 @@ incorporating **4 January 2027**.
 | `@recordseal/mcp-server` | **0.1.2 on npm** (latest; 0.1.0 published 30 Dec 03:28Z, 0.1.1 09:28Z, 0.1.2 09:38Z) | npm registry; MCP Registry `server.json` prepared at 0.1.2 (held for review) |
 | Staged US data | Three free slices, **2,000 raw records**: NY property assessment (1,000), Chicago traffic crashes (500), CourtListener dockets (500) | `/srv/warehouse/datasets/recordseal/manifest.jsonl`; hashes, saved terms and licence rows recorded (row #2159) |
 | Measured CPU baseline | Entity resolution: **95.0% strict / 99.0% confirmed** merge precision on the 200-entity hand-checked sample; CPU pandas join/dedupe: 0.457 s / 6.738 s / 58.346 s at scale 1 / 100 / 500 | White paper §4.1-§4.2; rows #2166, #2198 |
-| NVIDIA acceleration | **Planned, not measured**: NIM embeddings (live hosted embedding blocked by account function access) and RAPIDS cuDF (free-T4 Colab benchmark package sent to gb 31 Dec, not run yet) | White paper §4.2, §7; rows #2197, #2198 |
+| NVIDIA acceleration | **Partly measured (2 Jan 2027)**: RAPIDS cuDF 2.43x end to end at 1.2M rows with byte-identical output (§7.2); NIM embeddings still **planned, not measured** (live hosted embedding blocked by account function access)
 
 **In one sentence:** the product surface, white paper, npm package and staged US data
 are live; the API redeploy with real ingested data, the Colab T4 cuDF benchmark and
@@ -119,11 +119,16 @@ older figures are corrected to these.
   complete). Live hosted embeddings are blocked by account function access: HTTP 400
   `DEGRADED` for `nvidia/nemotron-3.5-embed-1b` and `-8b`, HTTP 404 for other catalogue
   ids (re-probed 30 Dec 11:35 UTC). No NIM accuracy or latency claim is made.
-- **NVIDIA RAPIDS cuDF:** the same join/dedupe pipeline in CPU pandas and
-  `cudf.pandas` on the same data, with an equivalence check on output digests. The
-  free-T4 Colab notebook and bundled slices were sent to gb on 31 December; the GPU
-  run has not executed, so no cuDF speed-up is claimed. Results will be added in place
-  to the white paper when they land.
+- **NVIDIA RAPIDS cuDF: measured, 2 Jan 2027 (row #2384).** The same join/dedupe
+  pipeline in CPU pandas and `cudf.pandas` on the same staged data, with a byte-identical
+  output requirement: **240,000 rows 10.36 s → 4.44 s (2.33x)** and **1,200,000 rows
+  51.15 s → 21.08 s (2.43x), digest match true at both scales**. Per-stage at 1.2M rows:
+  `load_parquet` 11.68x, `identifier_conflicts` 9.78x, `summarise` 7.06x, `ny_resolve`
+  2.00x, `dockets_resolve` 1.09x, `chicago_resolve` 1.03x. Hardware: Tesla T4 16 GB
+  (Colab), cuDF 26.06, pandas 2.2.3, 2-vCPU Xeon @ 2.0 GHz, 1 warm-up + 3 runs, median.
+  Caveats: modest scale, an entry-level T4, a 2-vCPU pandas baseline, and the
+  entity-resolve stages not yet GPU-optimised. Raw result JSONs plus the notebook are
+  held with row #2384; the white paper §7.2/§7.3 carry the same figures.
 - **Production path:** NIM embeddings for candidate scoring, RAPIDS cuDF for joins and
   reranking, with deterministic fallbacks; neither is in production.
 

@@ -214,11 +214,9 @@ the #2198 join/dedupe pipeline measures:
 One warm-up and three timed runs; median reported. At scale 1 the vectorised pipeline
 reproduces the reference resolver exactly: 4,569 entities, 5,190 identifiers, 324
 aliases, 3,348 edges and 36 candidates from 2,000 raw records. The scale-500 spread is
-host load on the shared Z440, not a pipeline change. **No GPU speed-up is claimed:** the
-RAPIDS `cudf.pandas` run on a free T4 has not run; row #2198 is blocked because the
-headless lane has no GPU device, no browser/Colab/Kaggle session and no free-GPU
-credential. The notebook, equivalence-checked benchmark script and CPU results are
-committed on branch #2198.
+host load on the shared Z440, not a pipeline change. **The GPU run has since executed (2 January 2027, row #2384):** the same pipeline in
+`cudf.pandas` on a free Tesla T4 reproduces the CPU output byte for byte and runs
+2.33x faster at 240,000 rows and 2.43x at 1,200,000 rows (§4.3).
 
 **NIM embedding matcher (blocked, #2197).** The script, SQLite cache, retry/backoff,
 LSH blocking, cosine scoring and offline tests are complete, but live hosted embeddings
@@ -229,10 +227,45 @@ returned 200) returned HTTP 400 `DEGRADED function cannot be invoked` for
 `Not found for account` for every other embedding model id. No live NIM matches file
 exists; the pipeline is verified only against a local mock NIM server.
 
-This draft therefore makes **no** NIM embedding accuracy/latency claim and **no** cuDF
-speed-up claim. The measured benchmark results are the CPU entity-resolution
+This draft therefore makes **no** NIM embedding accuracy/latency claim. The cuDF
+speed-up is measured (§4.3) and is claimed only at the scale and hardware stated there. The measured benchmark results are the CPU entity-resolution
 precision/recall in §4.1 and the CPU pandas baseline above. The NIM and RAPIDS GPU
 numbers will be added, with hardware and dataset sizes, before this paper is published.
+
+### 4.3 RAPIDS cuDF vs pandas, measured 2027-01-02 (row #2384)
+
+The same join/dedupe pipeline runs twice over the same staged data — CPU pandas and RAPIDS
+cuDF via `cudf.pandas` — and the two outputs must agree byte for byte (SHA-256 digest
+comparison inside the run). Measured on Colab, Tesla T4 16 GB, cuDF 26.06, pandas 2.2.3,
+2-vCPU Xeon @ 2.00 GHz; one warm-up plus three timed runs, median reported:
+
+| Rows | CPU pandas | GPU cuDF | Speed-up | Output digest |
+|---:|---:|---:|---:|---|
+| 240,000 | 10.36 s | 4.44 s | 2.33x | identical |
+| 1,200,000 | 51.15 s | 21.08 s | 2.43x | identical (`0d7f3b46…`) |
+
+At 1,200,000 rows the corpus is 600,000 NY property assessment rolls, 300,000 Chicago
+traffic crashes and 300,000 CourtListener dockets (50.9 MB of parquet). Per-stage speed-ups
+at that scale:
+
+| Stage | CPU | GPU | Speed-up |
+|---|---:|---:|---:|
+| `load_parquet` | 1.59 s | 0.14 s | **11.68x** |
+| `identifier_conflicts` | 16.14 s | 1.65 s | **9.78x** |
+| `summarise` | 4.77 s | 0.68 s | **7.06x** |
+| `ny_resolve` | 18.93 s | 9.48 s | **2.00x** |
+| `dockets_resolve` | 6.47 s | 5.93 s | **1.09x** |
+| `chicago_resolve` | 3.30 s | 3.19 s | **1.03x** |
+
+The Z440 CPU reference (Xeon E5-2695 v4, 36 threads, pandas) runs 1,200,000 rows in
+58.35 s and 240,000 rows in 6.74 s, so the GPU column is faster than a 36-thread server CPU
+on the same data.
+
+**Limitations, stated plainly.** The scale is modest (1.2 M rows, not the warehouse); the GPU
+is an entry-level T4, not a data-centre part; the pandas baseline runs on 2 vCPUs, which
+flatters the ratio against a many-core host; and the entity-resolve stages are not yet
+GPU-optimised, which is exactly where they show 1.03–1.09x. The 2.4x end-to-end figure is a
+measurement at this scale on this hardware, not a projection.
 
 ## 5. Provenance model
 
@@ -312,7 +345,7 @@ run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
 | Trial keys, atomic per-key credit ledger, test-mode Stripe checkout/webhook | Implemented and tested offline (#2158); no live Stripe key or real payment |
 | NIM embedding matcher | Implemented and offline-tested (#2197); live hosted embedding blocked by account access (re-probed 11:35 UTC: HTTP 400 DEGRADED / 404); no benchmark result yet |
 | RAPIDS CPU pandas baseline | Measured on Z440 at scale 1/100/500 (#2198); reproduces reference counts at scale 1 |
-| RAPIDS cuDF vs pandas GPU speed-up | Not run (#2198 blocked: no free T4 runtime/GPU device); no speed-up claimed |
+| RAPIDS cuDF vs pandas GPU speed-up | **Measured 2027-01-02 (#2384)**: 2.33x at 240k rows, 2.43x at 1.2M rows, byte-identical output (§4.3) |
 | Fail-closed licence gate (Worker) | Implemented and tested on main (#2160); reads optional `RECORDSEAL_LICENCES` KV; no licence rows exist yet, so no source contributes |
 | Ed25519 JWS receipt, public JWKS and verifier | Implemented and tested on main (#2160); not deployed — live Worker still reports HMAC-SHA256/hmac-v1 |
 | Live Worker health contract | `GET https://api.recordseal.app/health` returned HTTP 200 on 2026-12-30 with `receipt.alg: HMAC-SHA256`, `receipt.configured: true`, `storage.configured: true` (pre-#2160 build) |
@@ -322,6 +355,36 @@ run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
 **Publication gate.** Nothing in this draft is published. It is sent to gb for review;
 the NIM and RAPIDS benchmark numbers must be added and the status table re-checked
 before any public release.
+
+### 7.3 Planned NVIDIA work
+
+The measurement in §4.3 is the first step: the same pipeline, identical output, 2.4x end to
+end and up to 11.7x on individual stages. What follows is planned work, not measured, and no
+number below is a claim about a result we have not run.
+
+1. **Verifiable agent answers (headline).** A plain-English question goes to GPU retrieval
+   (NeMo Retriever embeddings over the staged corpus), then to GPU entity resolution, and
+   returns an answer with a signed receipt naming the rows it used. The differentiator is the
+   receipt, not the prose: every claim in the answer is tied to a source row the reader can
+   recompute.
+2. **GPU entity resolution at warehouse scale.** Model the joined records as a graph and use
+   cuGraph to find match clusters across hundreds of millions of rows, replacing the
+   join-per-source approach that dominates the runtime today. §4.3 shows where the time is —
+   `ny_resolve` at 2.00x and the other resolve stages at 1.03–1.09x — so this is the largest
+   remaining gain.
+3. **Small task models, not fact memorisation.** Fine-tune a small Nemotron-class model,
+   served through NIM, to translate a question into the structured query the resolver runs: a
+   query-writing task, not a knowledge store, so the model never becomes the source of a
+   factual claim. The facts stay in the records and the receipt. Blocked today by NIM function
+   access on the current account (§4.2).
+4. **Reference agent.** Publish the `@recordseal/mcp-server` MCP server with a NIM-based agent
+   that answers public-records questions with receipts, as a worked example a third party can
+   run. The MCP server exists; the agent half does not.
+5. **What the NVIDIA credits would fund.** Warehouse-scale benchmark runs on data-centre
+   GPUs, the cuGraph and GPU fuzzy-matching work in (2), the small-model fine-tune and NIM
+   serving in (3), and the reference-agent build in (4). They buy measurement and engineering
+   time on hardware we do not hold here; they are not a production dependency, and nothing in
+   §4.3 changes if they are not granted.
 
 ## 8. Evidence
 
