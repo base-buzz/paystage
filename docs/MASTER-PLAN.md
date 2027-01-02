@@ -230,8 +230,12 @@ the CRE examples are row #2311.
 Supporting work on the same path: NIM embedding access unblock (#2197), signed
 per-match provenance (#2199), licence-register rows (#2310), CRE beachhead examples
 (#2311), and the top-5 metro priority (#2309). The loop fixes (#190, #189, #191,
-#194) and the master-plan freshness cron (#196) are queued behind the Inception path
-and do not delay it.
+#194) and the master-plan freshness cron (#196) are tracked by the loop store. **Dated
+claim (source: `public.backlog_rows` / `loop.items`, read 2027-01-02T04:20Z; checked by
+`node bin/check-plan-claims.mjs` in paystage-ops):** on 2027-01-01 loop work was what
+delayed the Inception path — the earlier sentence "loop work does not delay the Inception
+path" is withdrawn; #189, #190, #191, #194 and #196 are `done` at this reading.
+<!-- plan-claim: {"id":"loop-work-inception-path","source":"public.backlog_rows","date":"2027-01-02T04:20Z","rows":{"189":"done","190":"done","191":"done","194":"done","196":"done"}} -->
 
 ---
 
@@ -283,10 +287,12 @@ and do not delay it.
    webhook are tested offline only. Enable after rate limiting and abuse controls.
 6. **MCP Registry listing.** `server.json` is prepared at 0.1.2 and held for review;
    npm publication is already live at 0.1.2.
-7. **Loop blockers behind the Inception path (not RecordSeal product):** #190 merge
-   push refusal, #194 holiday cooldown re-arm, #189/#191 router wiring; account-2 and
-   account-3 are 402 out of balance; the holiday route is the only lane route. These
-   are queued behind the Inception path and do not delay it.
+7. **Loop work (not a RecordSeal product blocker).** #190 merge push refusal, #194
+   holiday cooldown re-arm and #189/#191 router wiring are `done` at the 2027-01-02
+   store reading (source: `public.backlog_rows` / `loop.items`; checked by
+   `node bin/check-plan-claims.mjs`); account-2 and account-3 remain 402 and the holiday
+   route is the only lane route. The earlier "queued behind the Inception path and do not
+   delay it" sentence was stale on 2027-01-01 and is withdrawn.
 
 ### Decisions waiting on the operator
 
