@@ -1,0 +1,928 @@
+From 112e1da4b7a30a80dc8a37f2214c1563e8ee11af Mon Sep 17 00:00:00 2001
+From: paystage lane <lane@example.com>
+Date: Sat, 2 Jan 2027 05:00:18 +0000
+Subject: [PATCH] ops(2378): lane brief names the gate's own check set, propose
+ records its result
+
+lane-spawn's briefFor() now names the one command that runs the pre-push gate's exact check set for the tree (paystage: node scripts/ci-local.mjs --changed origin/main; ops: node bin/ci-local.mjs) instead of only npm run typecheck / npm test / 'the relevant check'. lane-propose requires that command among --check (or an already-recorded pass from lane-collect), runs it, and records each check result plus the gateCheck verdict on the proposed transition's event evidence (loop.propose now forwards evidence to loop.transition). lane-collect passes its strict gate verdict or a recorded push-gate pass, falling back to letting lane-propose run the gate command for an already-on-origin branch with no recorded pass. bin/lib/gate-check-set.mjs is the single source of the mapping; bin/check-lane-brief-gate-set.mjs fails closed on drift and runs bin/lane-brief-gate-set.test.mjs, which trips the missing-command and missing-record paths once. Registered in ci/ops-checks.json deterministic set.
+---
+ bin/check-lane-brief-gate-set.mjs |  74 ++++++++++++
+ bin/lane-brief-gate-set.test.mjs  | 185 ++++++++++++++++++++++++++++++
+ bin/lane-collect.mjs              |  27 ++++-
+ bin/lane-propose.mjs              |  75 ++++++++++--
+ bin/lane-propose.test.mjs         | 105 ++++++++++++++---
+ bin/lane-spawn.mjs                |  27 ++---
+ bin/lib/gate-check-set.mjs        | 151 ++++++++++++++++++++++++
+ bin/lib/loop-state.mjs            |   6 +-
+ ci/ops-checks.json                |   1 +
+ 9 files changed, 605 insertions(+), 46 deletions(-)
+ create mode 100644 bin/check-lane-brief-gate-set.mjs
+ create mode 100644 bin/lane-brief-gate-set.test.mjs
+ create mode 100644 bin/lib/gate-check-set.mjs
+
+diff --git a/bin/check-lane-brief-gate-set.mjs b/bin/check-lane-brief-gate-set.mjs
+new file mode 100644
+index 000000000..e2fb0239e
+--- /dev/null
++++ b/bin/check-lane-brief-gate-set.mjs
+@@ -0,0 +1,74 @@
++#!/usr/bin/env node
++/**
++ * #2378 — the lane brief names the gate's own check set, and one command runs it before propose.
++ *
++ * The condition this guard fails closed on:
++ *   - `lane-spawn`'s briefFor() must name the gate's exact check command for the tree in "Checks to run" and pass
++ *     the same command to `lane-propose` (paystage: `node scripts/ci-local.mjs --changed origin/main`, the command
++ *     prePushCiGate runs; ops: `node bin/ci-local.mjs`, the shared ci/ops-checks.json set the gate reads);
++ *   - `lane-propose` must require that command among `--check` and record the result on the proposed transition's
++ *     evidence (via `loop.propose({ ..., evidence })` -> `loop.transition(..., $4::jsonb)`);
++ *   - the command constants must still match the gate source (`pre-push-ci.mjs`, `bin/ci-local.mjs`).
++ *
++ *   node bin/check-lane-brief-gate-set.mjs
++ *
++ * Exit 0 the brief and propose step carry the gate's exact check set and the fixture trips the failure path ·
++ * 1 the contract drifted or the fixture failed · 2 the guard could not read its inputs / run the fixture.
++ */
++import { execFileSync } from "node:child_process";
++import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { briefFor } from "./lane-spawn.mjs";
++import { GATE_CHECK_SET, verifyLaneBriefGateSet } from "./lib/gate-check-set.mjs";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const REQUIRED = ["bin/lane-spawn.mjs", "bin/lane-propose.mjs", "bin/lane-collect.mjs", "bin/lib/loop-state.mjs", "bin/lib/pre-push-ci.mjs", "bin/ci-local.mjs"];
++for (const rel of REQUIRED) {
++  if (!existsSync(join(ROOT, rel))) {
++    console.error(`check-lane-brief-gate-set: cannot read ${rel} — failing closed (exit 2)`);
++    process.exit(2);
++  }
++}
++const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
++
++let problems;
++try {
++  problems = verifyLaneBriefGateSet({
++    briefFor,
++    gateSource: read("bin/lib/pre-push-ci.mjs"),
++    ciLocalSource: read("bin/ci-local.mjs"),
++    proposeSource: read("bin/lane-propose.mjs"),
++    loopStateSource: read("bin/lib/loop-state.mjs"),
++    collectSource: read("bin/lane-collect.mjs"),
++  });
++} catch (error) {
++  console.error(`check-lane-brief-gate-set: could not verify the contract — ${String(error?.message ?? error).split("\n")[0]} (failing closed)`);
++  process.exit(2);
++}
++if (problems.length) {
++  for (const problem of problems) console.error(`check-lane-brief-gate-set: ${problem}`);
++  process.exit(1);
++}
++
++/* The fixture trips the failure path once: a broken brief and a propose that stops recording the result must both
++ * be reported, so the guard is proven to fail closed rather than only pass on the current source. */
++let scratch = null;
++try { scratch = mkdtempSync(join(tmpdir(), "lane-brief-gate-set-")); }
++catch { scratch = mkdtempSync(join(ROOT, "test", `.tmp-lane-brief-gate-set-${process.pid}-`)); }
++try {
++  const env = { ...process.env, TMPDIR: scratch };
++  delete env.NODE_TEST_CONTEXT;
++  execFileSync(process.execPath, ["--test", join(ROOT, "bin/lane-brief-gate-set.test.mjs")], {
++    cwd: ROOT, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"], env,
++  });
++} catch (error) {
++  const out = `${error?.stdout ?? ""}${error?.stderr ?? ""}`.trim();
++  console.error(`check-lane-brief-gate-set: the failure-path fixture did not pass${out ? `\n${out.split("\n").slice(-12).join("\n")}` : ""}`);
++  process.exit(error?.code === "ENOENT" || error?.code === "ETIMEDOUT" ? 2 : 1);
++} finally {
++  try { rmSync(scratch, { recursive: true, force: true }); } catch { /* best effort */ }
++}
++
++console.log(`check-lane-brief-gate-set: PASS — brief names the gate's exact check set (paystage: ${GATE_CHECK_SET.paystage.command}; ops: ${GATE_CHECK_SET.ops.command}), lane-propose requires it and records its result on the proposed transition evidence, lane-collect passes its already-recorded gate verdict, and the fixture trips both failure paths`);
+diff --git a/bin/lane-brief-gate-set.test.mjs b/bin/lane-brief-gate-set.test.mjs
+new file mode 100644
+index 000000000..34ffc6a9e
+--- /dev/null
++++ b/bin/lane-brief-gate-set.test.mjs
+@@ -0,0 +1,185 @@
++/**
++ * #2378 — the lane brief names the gate's own check set, and one command runs it before propose.
++ *
++ * This test trips the guard's failure path once: a brief that omits the gate command and a propose path that does
++ * not record the result must both be reported as problems, so `bin/check-lane-brief-gate-set.mjs` fails closed on
++ * the condition instead of trusting the source by eye.
++ */
++import test from "node:test";
++import assert from "node:assert/strict";
++import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { briefFor } from "./lane-spawn.mjs";
++import { proposeLane } from "./lane-propose.mjs";
++import {
++  GATE_CHECK_SET, checksSection, gateCheckCommand, gateCheckEvidence, isGateCheckCommand,
++  missingGateCheckCommand, verifyLaneBriefGateSet,
++} from "./lib/gate-check-set.mjs";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
++const SHA = "0123456789abcdef0123456789abcdef01234567";
++
++function worktreeWithResult() {
++  const dir = mkdtempSync(join(tmpdir(), "lane-brief-gate-set-"));
++  writeFileSync(join(dir, "RESULT.txt"), [
++    "ROW: #2378", `SHA: ${SHA}`, "CHANGED: 1 — fixture", "TESTS: 1 pass, 0 fail (fixture)",
++    "FAILED: none", "UNVERIFIED: none", "DONE_WHEN: fixture", "ANOMALY: none", "",
++  ].join("\n"));
++  return dir;
++}
++
++function gitFor(dir = worktreeWithResult()) {
++  return (args) => {
++    const cmd = args.join(" ");
++    if (cmd === "rev-parse --abbrev-ref HEAD") return "lane/2378-fixture";
++    if (cmd === "rev-parse HEAD") return SHA;
++    if (cmd === "status --porcelain") return "";
++    if (cmd.includes("--git-common-dir")) return "/work/paystage/.git";
++    if (cmd === "rev-parse --show-toplevel") return dir;
++    throw new Error(`unexpected git ${cmd}`);
++  };
++}
++
++function briefForRepo(repo) {
++  return briefFor({
++    row: { row_id: 2378, title: "fixture" },
++    repo,
++    lane: `${repo}-2378`,
++    worktree: `/work/.wt/${repo}-2378`,
++    branch: "lane/2378-fixture",
++    session: "session-fixture",
++    leaseExpiresAt: new Date(0).toISOString(),
++    doneWhen: { text: "fixture done-when", source: null },
++    method: "git worktree add",
++  });
++}
++
++test("the gate check command is exact per repo and fails closed on an unknown repo", () => {
++  assert.equal(gateCheckCommand("paystage"), "node scripts/ci-local.mjs --changed origin/main");
++  assert.equal(gateCheckCommand("ops"), "node bin/ci-local.mjs");
++  assert.throws(() => gateCheckCommand("unknown"), /failing closed/);
++  assert.equal(isGateCheckCommand("paystage", "  node   scripts/ci-local.mjs --changed origin/main "), true);
++  assert.equal(missingGateCheckCommand("paystage", ["npm test"]), true);
++  assert.equal(missingGateCheckCommand("paystage", ["npm test", GATE_CHECK_SET.paystage.command]), false);
++});
++
++test("the brief names the gate's exact check command for both repos and passes it to propose", () => {
++  for (const repo of ["paystage", "ops"]) {
++    const brief = briefForRepo(repo);
++    const command = gateCheckCommand(repo);
++    assert.ok(checksSection(brief).includes(`\`${command}\``), `${repo} brief names ${command} in Checks to run`);
++    assert.ok(brief.includes(`--check "${command}"`), `${repo} brief passes ${command} to lane-propose`);
++    assert.match(brief, /records each check result|records the result|evidence/i);
++  }
++});
++
++test("the real tree satisfies the guard", () => {
++  const problems = verifyLaneBriefGateSet({
++    briefFor,
++    gateSource: read("bin/lib/pre-push-ci.mjs"),
++    ciLocalSource: read("bin/ci-local.mjs"),
++    proposeSource: read("bin/lane-propose.mjs"),
++    loopStateSource: read("bin/lib/loop-state.mjs"),
++    collectSource: read("bin/lane-collect.mjs"),
++  });
++  assert.deepEqual(problems, []);
++});
++
++test("the guard fails closed when a brief omits the gate command (trip once)", () => {
++  const brokenBriefFor = (opts) => briefForRepo(opts.repo).replaceAll(gateCheckCommand(opts.repo), "npm test");
++  const problems = verifyLaneBriefGateSet({
++    briefFor: brokenBriefFor,
++    gateSource: read("bin/lib/pre-push-ci.mjs"),
++    ciLocalSource: read("bin/ci-local.mjs"),
++    proposeSource: read("bin/lane-propose.mjs"),
++    loopStateSource: read("bin/lib/loop-state.mjs"),
++    collectSource: read("bin/lane-collect.mjs"),
++  });
++  assert.ok(problems.some((p) => /does not name the gate's exact check command/.test(p)), problems.join("\n"));
++});
++
++test("the guard fails closed when propose stops recording the result (trip once)", () => {
++  const brokenPropose = read("bin/lane-propose.mjs")
++    .replace("await propose({ row, sha, evidence })", "await propose({ row, sha })");
++  const problems = verifyLaneBriefGateSet({
++    briefFor,
++    gateSource: read("bin/lib/pre-push-ci.mjs"),
++    ciLocalSource: read("bin/ci-local.mjs"),
++    proposeSource: brokenPropose,
++    loopStateSource: read("bin/lib/loop-state.mjs"),
++    collectSource: read("bin/lane-collect.mjs"),
++  });
++  assert.ok(problems.some((p) => /does not pass the recorded check result to propose/.test(p)), problems.join("\n"));
++});
++
++test("loop.propose records the check evidence on the proposed transition", async () => {
++  process.env.LOOP_SKIP_MIRROR_SYNC = "1";
++  const { propose } = await import("./lib/loop-state.mjs");
++  const calls = [];
++  const db = {
++    async query(sql, params) {
++      calls.push({ sql, params });
++      if (/loop\.session_can/.test(sql)) return { rows: [{ role: "consumer", can_push: false }] };
++      if (/loop\.transition/.test(sql)) return { rows: [{ row_id: params[0], state: "proposed" }] };
++      return { rows: [] };
++    },
++  };
++  const evidence = { source: "lane-propose", gateCheck: gateCheckEvidence({ repo: "paystage", command: gateCheckCommand("paystage"), ok: true, durationMs: 12 }) };
++  await propose(db, { session: "session-test-00000000", row: 2378, sha: "a".repeat(40), shaResolve: async () => "paystage", evidence });
++  const transition = calls.find((c) => /loop\.transition/.test(c.sql));
++  assert.ok(transition, "propose reached loop.transition");
++  assert.match(transition.sql, /\$4::jsonb/);
++  assert.deepEqual(JSON.parse(transition.params[3]), evidence);
++});
++
++test("a recorded gate pass from lane-collect is accepted and marked recorded on the evidence", async () => {
++  const captured = [];
++  const code = await proposeLane({
++    argv: [
++      "--row", "920",
++      "--check", "git diff --check",
++      "--gate-check-recorded", JSON.stringify({ ok: true, command: gateCheckCommand("paystage"), durationMs: null, source: "lane-collect-pre-push-gate" }),
++    ],
++    deps: {
++      git: gitFor(),
++      runCheck: () => "",
++      shaHome: async () => "paystage",
++      propose: async ({ evidence }) => { captured.push(evidence); },
++      log: () => {},
++      error: () => {},
++    },
++  });
++  assert.equal(code, 0);
++  assert.equal(captured.length, 1);
++  assert.equal(captured[0].gateCheck.ok, true);
++  assert.equal(captured[0].gateCheck.recorded, true);
++  assert.equal(captured[0].gateCheck.source, "lane-collect-pre-push-gate");
++  assert.equal(captured[0].gateCheck.command, gateCheckCommand("paystage"));
++});
++
++test("a recorded gate result that is not a pass or names another command is refused", async () => {
++  for (const recorded of [
++    { ok: false, command: gateCheckCommand("paystage") },
++    { ok: true, command: gateCheckCommand("ops") },
++  ]) {
++    const errors = [];
++    let proposed = false;
++    const code = await proposeLane({
++      argv: ["--row", "920", "--check", "git diff --check", "--gate-check-recorded", JSON.stringify(recorded)],
++      deps: {
++        git: gitFor(),
++        runCheck: () => "",
++        shaHome: async () => "paystage",
++        propose: async () => { proposed = true; },
++        log: () => {},
++        error: (m) => errors.push(m),
++      },
++    });
++    assert.equal(code, 3);
++    assert.equal(proposed, false);
++    assert.ok(errors.length > 0);
++  }
++});
+diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
+index 24d19b39a..3f8a171a7 100644
+--- a/bin/lane-collect.mjs
++++ b/bin/lane-collect.mjs
+@@ -24,7 +24,8 @@ import { laneReportPath, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { laneLogFinal } from "./lib/lane-state.mjs";
+ import { agentPidOf } from "./lib/lane-lease.mjs";
+ import { authCookie, rpc } from "./handover-manager.mjs";
+-import { mainCheckout, recordGateVerdict, repoName } from "./lib/pre-push-ci.mjs";
++import { mainCheckout, recordGateVerdict, recordedGateStatus, repoName } from "./lib/pre-push-ci.mjs";
++import { gateCheckCommand } from "./lib/gate-check-set.mjs";
+ import { gatePushAsync, pushRefOrThrowAsync } from "./lib/lane-collect-async.mjs";
+ import { mainRedHold, mainRedState } from "./lib/main-red-hold.mjs";
+ import { helperIdentityRefusal } from "./lib/push-identity.mjs";
+@@ -575,8 +576,28 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+   beat("row", { row, stage: "propose" });
+   let proposeError = null;
+   try {
+-    execFileSync("node", [join(ROOT, "bin", "lane-propose.mjs"), "--row", String(row), "--check", "git diff --check"], {
+-      cwd: worktree, stdio: "pipe", timeout: 120_000, env: { ...process.env },
++    const proposeRoot = TOP(worktree);
++    const proposeRepo = repoName(proposeRoot);
++    const gateCommand = gateCheckCommand(proposeRepo);
++    const recorded = gate?.ok
++      ? { ok: true, command: gateCommand, durationMs: null, source: gate.exempt === "main-fix" ? "lane-collect-main-fix-gate" : "lane-collect-pre-push-gate", line: gate.line }
++      : (() => {
++          const status = recordedGateStatus({ root: proposeRoot, sha: head, repo: proposeRepo, env: process.env });
++          return status.pass
++            ? { ok: true, command: gateCommand, durationMs: null, source: "push-gate-ledger", line: `recorded pass (${status.records} record(s))` }
++            : null;
++        })();
++    const proposeArgs = ["--row", String(row), "--check", "git diff --check"];
++    let proposeTimeout = 120_000;
++    if (recorded) proposeArgs.push("--gate-check-recorded", JSON.stringify(recorded));
++    else {
++      // No gate ran in this collect (the branch was already on origin) and no pass is recorded for this exact
++      // sha: let lane-propose run the gate's own check command rather than claim a result that does not exist.
++      proposeArgs.push("--check", gateCommand);
++      proposeTimeout = Number(process.env.LANE_COLLECT_PROPOSE_TIMEOUT_MS ?? 900_000);
++    }
++    execFileSync("node", [join(ROOT, "bin", "lane-propose.mjs"), ...proposeArgs], {
++      cwd: worktree, stdio: "pipe", timeout: proposeTimeout, env: { ...process.env },
+     });
+     const aheadNow = Number(git(worktree, ["rev-list", "--count", "origin/main..HEAD"]));
+     console.log(`proposed #${row} — ${branch} (${aheadNow} commit(s))`);
+diff --git a/bin/lane-propose.mjs b/bin/lane-propose.mjs
+index 3ee04d1a7..bf3bd812d 100644
+--- a/bin/lane-propose.mjs
++++ b/bin/lane-propose.mjs
+@@ -29,6 +29,7 @@ export const OPS_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+ import { validateResult, resultRefusal } from "./lib/result-contract.mjs";
+ import { laneReportPath, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { partitionDirtyLines, porcelainPaths } from "./lib/lane-propose.mjs";
++import { gateCheckCommand, gateCheckEvidence, isGateCheckCommand, missingGateCheckCommand } from "./lib/gate-check-set.mjs";
+ 
+ /**
+  * `lane/920-…` names row 920. This is the spawner's own branch convention (`bin/lane-spawn.mjs`), so the argument is
+@@ -59,7 +60,7 @@ export function repoForWorktree(gitCommonDir) {
+ 
+ /**
+  * The whole lane-side flow as one function, with every side effect injectable so the test does not need a store:
+- * `git(args)`, `runCheck(cmd)`, `shaHome(sha)`, `propose({row, sha})`, `log`/`error`.
++ * `git(args)`, `runCheck(cmd)`, `shaHome(sha)`, `propose({row, sha, evidence})`, `log`/`error`.
+  */
+ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.cwd(), deps = {} } = {}) {
+   /**
+@@ -73,11 +74,11 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
+   });
+   const runCheck = deps.runCheck ?? ((cmd) => execFileSync("bash", ["-c", cmd], { cwd, encoding: "utf8", timeout: 600_000 }));
+   const shaHome = deps.shaHome ?? (async (sha) => (await import("./lib/loop-state.mjs")).shaHome(sha));
+-  const propose = deps.propose ?? (async ({ row, sha }) => {
++  const propose = deps.propose ?? (async ({ row, sha, evidence }) => {
+     const { connect } = await import("./lib/loop-db.mjs");
+     const loop = await import("./lib/loop-state.mjs");
+     const { db, close } = await connect();
+-    try { return await loop.propose(db, { session: loop.currentSession(), row, sha }); }
++    try { return await loop.propose(db, { session: loop.currentSession(), row, sha, evidence }); }
+     finally { await close(); }
+   });
+   const log = deps.log ?? console.log;
+@@ -151,19 +152,74 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
+     log(`lane-propose: ${resultLabel} satisfies the contract — ${verdict.values.TESTS}; anomaly: ${verdict.values.ANOMALY.slice(0, 80)}`);
+   }
+ 
++  const repo = deps.repo ?? repoForWorktree(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]));
++  if (!repo) {
++    error(`lane-propose: cannot determine the repo for this worktree (its git common dir is not a paystage/ops checkout) — the gate's own check command is unknown, refusing (fail closed)`);
++    return 2;
++  }
++  let gateCommand;
++  try { gateCommand = gateCheckCommand(repo); }
++  catch (e) { error(`lane-propose: ${String(e.message ?? e).split("\n")[0]}`); return 2; }
++
++  /**
++   * `lane-collect` already ran the strict pre-push gate for this exact commit (or finds its recorded pass in the
++   * push-gate ledger) and passes that verdict here, so the propose path does not re-run a 15-minute gate a second
++   * time. The recorded result must still be a pass for this tree's exact gate command; anything else is refused.
++   */
++  let recordedGate = null;
++  const recordedRaw = flag("gate-check-recorded");
++  if (recordedRaw) {
++    try { recordedGate = JSON.parse(recordedRaw); }
++    catch { error("lane-propose: --gate-check-recorded must be a JSON object"); return 2; }
++    if (!recordedGate || typeof recordedGate !== "object" || Array.isArray(recordedGate)) {
++      error("lane-propose: --gate-check-recorded must be a JSON object"); return 2;
++    }
++    if (!isGateCheckCommand(repo, recordedGate.command)) {
++      error(`lane-propose: refusing — the recorded gate check names ${JSON.stringify(recordedGate.command)}, not this tree's gate command ${gateCommand}`);
++      return 3;
++    }
++    if (recordedGate.ok !== true) {
++      error(`lane-propose: refusing — the recorded gate check is not a pass (${String(recordedGate.line ?? "no detail")})`);
++      return 3;
++    }
++  }
++
+   const checks = checksFromArgs(argv);
+-  const toRun = checks.length > 0 ? checks : ["git diff --check"];
+-  for (const cmd of toRun) {
++  if (!recordedGate && missingGateCheckCommand(repo, checks)) {
++    error(`lane-propose: refusing — the gate's own check set command for ${repo} was not named with --check: ${gateCommand}`);
++    error(`lane-propose: run it before propose and pass --check "${gateCommand}" so the result is recorded on the proposed event`);
++    return 3;
++  }
++  const checkResults = [];
++  for (const cmd of checks) {
++    const started = Date.now();
+     try {
+       runCheck(cmd);
+-      log(`lane-propose: check passed — ${cmd}`);
++      const durationMs = Date.now() - started;
++      checkResults.push({ command: cmd, ok: true, durationMs });
++      log(`lane-propose: check passed — ${cmd} (${durationMs} ms)`);
+     } catch (e) {
++      const durationMs = Date.now() - started;
++      checkResults.push({ command: cmd, ok: false, durationMs });
+       error(`lane-propose: check FAILED — ${cmd}`);
+       const out = String(e.stdout ?? "") + String(e.stderr ?? "");
+       if (out.trim()) error(out.trim().split("\n").slice(-12).join("\n"));
+       return 3;
+     }
+   }
++  const gateResult = checkResults.find((result) => isGateCheckCommand(repo, result.command));
++  const gateCheck = recordedGate
++    ? gateCheckEvidence({
++        repo, command: gateCommand, ok: true, durationMs: recordedGate.durationMs ?? null,
++        source: recordedGate.source ?? "recorded-gate", recorded: true,
++      })
++    : gateCheckEvidence({ repo, command: gateCommand, ok: Boolean(gateResult?.ok), durationMs: gateResult?.durationMs ?? null });
++  const evidence = {
++    source: "lane-propose",
++    recordedAt: new Date().toISOString(),
++    checks: checkResults,
++    gateCheck,
++  };
+ 
+   if (subject) {
+     const close = deps.closeSubject ?? ((id) => execFileSync("node", [join(OPS_ROOT, "bin", "research-close.mjs"), id], { cwd, encoding: "utf8", timeout: 120_000 }));
+@@ -185,14 +241,13 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
+     error(`lane-propose: do not push it yourself — rule 14. The push identity's bin/push-lanes.mjs sweep pushes lane branches, then bin/lane-collect.mjs proposes. Nothing was written; the row stays taken.`);
+     return 4;
+   }
+-  const repo = deps.repo ?? repoForWorktree(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]));
+-  if (repo && home !== repo) {
++  if (home !== repo) {
+     error(`lane-propose: warning — this worktree is ${repo} but the sha lives in ${home}; the row label and the store will be checked by loop.propose()`);
+   }
+ 
+   try {
+-    await propose({ row, sha });
+-    log(`lane-propose: #${row} proposed at ${sha.slice(0, 8)} — auto-merge can now pick it up`);
++    await propose({ row, sha, evidence });
++    log(`lane-propose: #${row} proposed at ${sha.slice(0, 8)} — gate check result recorded (${gateCommand}, ${evidence.gateCheck.durationMs ?? "?"} ms)`);
+     return 0;
+   } catch (e) {
+     error(`lane-propose: the store refused #${row} — ${String(e.message).split("\n")[0]}`);
+diff --git a/bin/lane-propose.test.mjs b/bin/lane-propose.test.mjs
+index 0750e923f..013b2492d 100644
+--- a/bin/lane-propose.test.mjs
++++ b/bin/lane-propose.test.mjs
+@@ -13,9 +13,11 @@ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { checksFromArgs, proposeLane, repoForWorktree, rowFromBranch } from "./lane-propose.mjs";
+ import { LANE_RUNTIME_PATHS, isRuntimeOnlyLine, partitionDirtyLines, porcelainPaths } from "./lib/lane-propose.mjs";
++import { gateCheckCommand } from "./lib/gate-check-set.mjs";
+ import { classifyRow } from "./lib/auto-merge.mjs";
+ 
+ const SHA = "0123456789abcdef0123456789abcdef01234567";
++const GATE_CHECK = gateCheckCommand("paystage");
+ 
+ /** A worktree with a RESULT.txt that satisfies the contract (#1242), because a lane that proposes owes the seven keys. */
+ function worktreeWithResult({ omit = [], blank = [] } = {}) {
+@@ -66,13 +68,13 @@ test("a lane that proposes itself becomes eligible for auto-merge", async () =>
+   let stored = { row_id: 920, repo: "paystage", proposed_sha: null, state: "taken", gate: "", attempt: 0, title: "x" };
+   const writes = [];
+   const code = await proposeLane({
+-    argv: ["--row", "920", "--check", "true"],
++    argv: ["--row", "920", "--check", GATE_CHECK],
+     deps: {
+       git: gitFor(),
+       runCheck: () => "",
+       shaHome: async () => "paystage",
+-      propose: async ({ row, sha }) => {
+-        writes.push({ row, sha });
++      propose: async ({ row, sha, evidence }) => {
++        writes.push({ row, sha, evidence });
+         stored = { ...stored, state: "proposed", proposed_sha: sha };
+       },
+       log: () => {},
+@@ -80,7 +82,11 @@ test("a lane that proposes itself becomes eligible for auto-merge", async () =>
+     },
+   });
+   assert.equal(code, 0);
+-  assert.deepEqual(writes, [{ row: 920, sha: SHA }], "the existing loop.propose path is what writes");
++  assert.equal(writes.length, 1);
++  assert.equal(writes[0].row, 920);
++  assert.equal(writes[0].sha, SHA, "the existing loop.propose path is what writes");
++  assert.equal(writes[0].evidence.gateCheck.command, GATE_CHECK);
++  assert.equal(writes[0].evidence.gateCheck.ok, true);
+   assert.equal(stored.state, "proposed");
+   assert.equal(stored.proposed_sha, SHA);
+ 
+@@ -121,7 +127,7 @@ test("a red check is refused before anything is proposed", async () => {
+   let proposed = false;
+   const errors = [];
+   const code = await proposeLane({
+-    argv: ["--row", "920", "--check", "npm test"],
++    argv: ["--row", "920", "--check", GATE_CHECK],
+     deps: {
+       git: gitFor(),
+       runCheck: () => { throw Object.assign(new Error("red"), { stdout: "1 failing test" }); },
+@@ -133,13 +139,13 @@ test("a red check is refused before anything is proposed", async () => {
+   });
+   assert.equal(code, 3);
+   assert.equal(proposed, false);
+-  assert.ok(errors.some((m) => /check FAILED — npm test/.test(m)));
++  assert.ok(errors.some((m) => m.includes("check FAILED") && m.includes(GATE_CHECK)));
+ });
+ 
+ test("a sha that is not on origin is refused, and the helper never pushes", async () => {
+   const errors = [];
+   const code = await proposeLane({
+-    argv: ["--row", "920"],
++    argv: ["--row", "920", "--check", GATE_CHECK],
+     deps: {
+       git: gitFor(),
+       runCheck: () => "",
+@@ -156,18 +162,20 @@ test("a sha that is not on origin is refused, and the helper never pushes", asyn
+ test("the row argument is optional when the branch names it", async () => {
+   let called = null;
+   const code = await proposeLane({
+-    argv: [],
++    argv: ["--check", GATE_CHECK],
+     deps: {
+       git: gitFor({ branch: "lane/1236-tick-spawn" }),
+       runCheck: () => "",
+       shaHome: async () => "paystage",
+-      propose: async ({ row, sha }) => { called = { row, sha }; },
++      propose: async ({ row, sha, evidence }) => { called = { row, sha, evidence }; },
+       log: () => {},
+       error: () => {},
+     },
+   });
+   assert.equal(code, 0);
+-  assert.deepEqual(called, { row: 1236, sha: SHA });
++  assert.equal(called.row, 1236);
++  assert.equal(called.sha, SHA);
++  assert.equal(called.evidence.gateCheck.command, GATE_CHECK);
+ });
+ 
+ test("a detached or non-lane branch with no --row is a usage error", async () => {
+@@ -206,7 +214,7 @@ test("known runtime files alone do not dirty a finished lane (#78)", async () =>
+   const writes = [];
+   const errors = [];
+   const code = await proposeLane({
+-    argv: ["--row", "920", "--check", "true"],
++    argv: ["--row", "920", "--check", GATE_CHECK],
+     deps: {
+       git: gitFor({ dirty: "?? docs/state/pre-push-ci-local.jsonl\n M PROVENANCE.md" }),
+       runCheck: () => "",
+@@ -217,7 +225,9 @@ test("known runtime files alone do not dirty a finished lane (#78)", async () =>
+     },
+   });
+   assert.equal(code, 0, errors.join("\n"));
+-  assert.deepEqual(writes, [{ row: 920, sha: SHA }], "the lane still proposes its committed HEAD");
++  assert.equal(writes.length, 1);
++  assert.equal(writes[0].row, 920);
++  assert.equal(writes[0].sha, SHA, "the lane still proposes its committed HEAD");
+   assert.equal(errors.length, 0);
+   assert.ok(logs.some((m) => /ignoring 2 known runtime path\(s\)/.test(m)), logs.join("\n"));
+ });
+@@ -263,7 +273,9 @@ test("runtime-only classification is exact, unstaged/untracked, and never hides
+ });
+ 
+ test("real git porcelain keeps the leading space of an unstaged runtime change (#78)", async () => {
+-  const dir = mkdtempSync(join(tmpdir(), "lane-propose-git-"));
++  const scratch = mkdtempSync(join(tmpdir(), "lane-propose-git-"));
++  const dir = join(scratch, "paystage");
++  mkdirSync(dir, { recursive: true });
+   const g = (args) => execFileSync("git", args, { cwd: dir, stdio: "pipe" });
+   g(["init", "-q", "-b", "lane/920-runtime"]);
+   g(["config", "user.name", "lane test"]);
+@@ -291,7 +303,7 @@ test("real git porcelain keeps the leading space of an unstaged runtime change (
+   const errors = [];
+   const logs = [];
+   const code = await proposeLane({
+-    argv: ["--row", "920", "--check", "true"],
++    argv: ["--row", "920", "--check", GATE_CHECK],
+     cwd: dir,
+     deps: {
+       shaHome: async () => "paystage",
+@@ -302,7 +314,10 @@ test("real git porcelain keeps the leading space of an unstaged runtime change (
+     },
+   });
+   assert.equal(code, 0, errors.join("\n"));
+-  assert.deepEqual(writes, [{ row: 920, sha: g(["rev-parse", "HEAD"]).toString().trim() }]);
++  assert.equal(writes.length, 1);
++  assert.equal(writes[0].row, 920);
++  assert.equal(writes[0].sha, g(["rev-parse", "HEAD"]).toString().trim());
++  assert.equal(writes[0].evidence.gateCheck.command, GATE_CHECK);
+   assert.ok(logs.some((m) => /ignoring 2 known runtime path\(s\)/.test(m)), logs.join("\n"));
+ });
+ 
+@@ -316,3 +331,63 @@ test("a blank ANOMALY is refused — that is the shape of a lane that did not lo
+   assert.equal(code, 6);
+   assert.ok(errors.some((m) => /empty ANOMALY/.test(m)), errors.join("\n"));
+ });
++
++test("a lane that omits the gate's own check command is refused before anything is proposed (#2378)", async () => {
++  const errors = [];
++  let proposed = false;
++  const code = await proposeLane({
++    argv: ["--row", "920", "--check", "npm test"],
++    deps: {
++      git: gitFor(),
++      runCheck: () => "",
++      shaHome: async () => "paystage",
++      propose: async () => { proposed = true; },
++      log: () => {},
++      error: (m) => errors.push(m),
++    },
++  });
++  assert.equal(code, 3);
++  assert.equal(proposed, false);
++  assert.ok(errors.some((m) => /gate's own check set command/.test(m) && m.includes(GATE_CHECK)), errors.join("\n"));
++});
++
++test("a propose with no --check is refused — git diff --check is not the gate's check set (#2378)", async () => {
++  const errors = [];
++  const code = await proposeLane({
++    argv: ["--row", "920"],
++    deps: {
++      git: gitFor(),
++      runCheck: () => "",
++      shaHome: async () => "paystage",
++      propose: async () => { throw new Error("must not propose"); },
++      log: () => {},
++      error: (m) => errors.push(m),
++    },
++  });
++  assert.equal(code, 3);
++  assert.ok(errors.some((m) => m.includes(GATE_CHECK)), errors.join("\n"));
++});
++
++test("every named check result is recorded, with the gate check named separately (#2378)", async () => {
++  const seen = [];
++  const code = await proposeLane({
++    argv: ["--row", "920", "--check", GATE_CHECK, "--check", "npm run typecheck"],
++    deps: {
++      git: gitFor(),
++      runCheck: (cmd) => { seen.push(cmd); return ""; },
++      shaHome: async () => "paystage",
++      propose: async ({ evidence }) => { seen.push(evidence); },
++      log: () => {},
++      error: () => {},
++    },
++  });
++  assert.equal(code, 0);
++  const evidence = seen.find((entry) => typeof entry === "object" && entry.gateCheck);
++  assert.ok(evidence, "evidence was passed to propose()");
++  assert.equal(evidence.source, "lane-propose");
++  assert.deepEqual(evidence.checks.map((c) => c.command), [GATE_CHECK, "npm run typecheck"]);
++  assert.ok(evidence.checks.every((c) => c.ok === true && Number.isFinite(c.durationMs)));
++  assert.equal(evidence.gateCheck.command, GATE_CHECK);
++  assert.equal(evidence.gateCheck.ok, true);
++  assert.equal(evidence.gateCheck.repo, "paystage");
++});
+diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
+index 621c6f39a..f2334b741 100644
+--- a/bin/lane-spawn.mjs
++++ b/bin/lane-spawn.mjs
+@@ -76,6 +76,7 @@ import {
+ import { GATEWAY_CEILING_FILE as GATEWAY_CEILING_RELATIVE, readCeiling } from "./lib/gateway-ceiling.mjs";
+ import { DISK_LANE_FLOOR_BYTES, diskRefusal } from "./lib/disk-self-heal.mjs";
+ import { restoreLaneDependencies } from "./lib/lane-deps.mjs";
++import { gateCheckBriefLine, gateCheckCommand } from "./lib/gate-check-set.mjs";
+ 
+ export const ROOT = new URL("..", import.meta.url).pathname;
+ export const OPS_ROOT = process.env.OPS_ROOT ?? new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+@@ -779,18 +780,12 @@ export function briefFor({ row, repo, lane, worktree, branch, session, leaseExpi
+   const depsLine = deps?.kind === "lane-store" && deps.storeAvailable
+     ? `- Dependencies were restored by spawn from the shared lockfile-keyed store (\`${storePath}\`); do not run \`npm ci\` over a restored tree. Run \`npm ci\` only if a tree is missing.`
+     : "- Dependencies were not restored from the shared store (miss/unavailable); spawn ran a private `npm ci` when it could. Run `npm ci` only if a tree is still missing.";
+-  const checks = repo === "paystage"
+-    ? [
+-        depsLine,
+-        "- `npm run typecheck`",
+-        "- `npm test`",
+-        "- the row's own done-when command, if it names one",
+-      ]
+-    : [
+-        "- `git diff --check`",
+-        "- the row's own done-when command, if it names one",
+-        "- the relevant `node bin/check-*.mjs` for whatever you touched (there is no single ops CI; name the check you ran)",
+-      ];
++  const gateCommand = gateCheckCommand(repo);
++  const checks = [
++    depsLine,
++    gateCheckBriefLine(repo),
++    "- the row's own done-when command, if it names one",
++  ];
+   return `# Lane brief — #${row.row_id} ${row.title}
+ 
+ - **Repo:** \`${REPO_PATH(repo)}\` (${repo})
+@@ -831,12 +826,12 @@ A finished lane does not wait for a human to mark it. After your **last commit**
+ A finished lane does not wait for a human to mark it. After your **last commit** and with the checks above **green**:
+ 
+ \`\`\`
+-node ${OPS_ROOT}/bin/lane-propose.mjs --row ${row.row_id} --check "<each check you ran, one --check per command>"
++node ${OPS_ROOT}/bin/lane-propose.mjs --row ${row.row_id} --check "${gateCommand}" --check "<any other check you ran>"
+ \`\`\`
+ 
+-It resolves your HEAD sha, re-runs the checks you name, requires a clean tree, and calls the existing
+-\`loop.propose()\` so \`auto-merge\` can pick the row up on its next pass. Use \`--check "npm run typecheck"\`
+-and \`--check "npm test"\` (paystage) or the \`node bin/check-*.mjs\` checks you ran (ops).
++It resolves your HEAD sha, re-runs the checks you name, requires the gate's own check set command for this tree
++(\`${gateCommand}\`) among them, records each check result on the proposed event evidence, requires a clean tree, and
++calls the existing \`loop.propose()\` so \`auto-merge\` can pick the row up on its next pass.
+ 
+ **It never pushes.** If it says the sha is not on origin, the push identity's \`bin/push-lanes.mjs\` sweep has
+ not pushed this branch yet — leave the row taken and say so in your report; do not force it. A proposed sha
+diff --git a/bin/lib/gate-check-set.mjs b/bin/lib/gate-check-set.mjs
+new file mode 100644
+index 000000000..db9860b2f
+--- /dev/null
++++ b/bin/lib/gate-check-set.mjs
+@@ -0,0 +1,151 @@
++/**
++ * #2378 — the lane brief names the gate's own check set, and one command runs it before propose.
++ *
++ * Before this module the brief listed `npm run typecheck`, `npm test` and "the relevant check" for ops. Those are
++ * not what the pre-push gate runs: paystage's gate runs `scripts/ci-local.mjs --changed origin/main` (the shared
++ * `ci/checks.json` set; the rich pre-push suite runs `scripts/ci-local.mjs` too), and the ops gate runs the named
++ * deterministic set from `ci/ops-checks.json` that `bin/ci-local.mjs` also runs. A lane could pass its brief and
++ * still fail the gate on a main-wide red it never ran.
++ *
++ * This file is the single source of that mapping. `lane-spawn` writes the command into the brief, `lane-propose`
++ * requires it among `--check` and records its result on the proposed event evidence, and
++ * `bin/check-lane-brief-gate-set.mjs` fails closed when either side drifts from the gate source.
++ */
++
++/** The one command per repo that runs the gate's own check set for a tree. */
++export const GATE_CHECK_SET = Object.freeze({
++  paystage: Object.freeze({
++    repo: "paystage",
++    command: "node scripts/ci-local.mjs --changed origin/main",
++    label: "the shared ci/checks.json set through scripts/ci-local.mjs; the pre-push suite runs ci-local",
++  }),
++  ops: Object.freeze({
++    repo: "ops",
++    command: "node bin/ci-local.mjs",
++    label: "the named deterministic ci/ops-checks.json set through bin/ci-local.mjs, the same opsCheckSet the gate reads",
++  }),
++});
++
++/** Look up one repo's gate check command; an unknown repo is a refusal, never a fallback. */
++export function gateCheckEntry(repo) {
++  const key = String(repo ?? "");
++  const entry = Object.prototype.hasOwnProperty.call(GATE_CHECK_SET, key) ? GATE_CHECK_SET[key] : null;
++  if (!entry) throw new Error(`gate-check-set: no gate check command for repo ${JSON.stringify(repo)} — failing closed`);
++  return entry;
++}
++
++export function gateCheckCommand(repo) {
++  return gateCheckEntry(repo).command;
++}
++
++/** Normalise whitespace so a shell-quoted command is compared by its words, not its spacing. */
++export function normalizeCommand(command) {
++  return String(command ?? "").trim().replace(/\s+/g, " ");
++}
++
++export function isGateCheckCommand(repo, command) {
++  return normalizeCommand(command) === normalizeCommand(gateCheckCommand(repo));
++}
++
++/** True when the named checks do not include the gate's exact command for this repo. */
++export function missingGateCheckCommand(repo, commands = []) {
++  return !Array.from(commands ?? []).some((command) => isGateCheckCommand(repo, command));
++}
++
++/** The one bullet the brief's "Checks to run" section carries for this repo. */
++export function gateCheckBriefLine(repo) {
++  const { command, label } = gateCheckEntry(repo);
++  return `- \`${command}\` — the gate's own check set for this tree (${label}). Run it before propose and pass the same command as \`--check\`: lane-propose requires it, re-runs it, and records the result.`;
++}
++
++/** The shape recorded on the proposed transition's evidence for the gate check command. */
++export function gateCheckEvidence({ repo, command, ok, durationMs = null, source = "lane-propose", recorded = false, at = new Date().toISOString() }) {
++  const ms = Number(durationMs);
++  return {
++    repo: String(repo),
++    command: normalizeCommand(command ?? gateCheckCommand(repo)),
++    ok: Boolean(ok),
++    durationMs: Number.isFinite(ms) ? ms : null,
++    source: String(source),
++    recorded: Boolean(recorded),
++    at,
++  };
++}
++
++/** The text under the brief's `## Checks to run` heading (up to the next `## ` heading). */
++export function checksSection(brief) {
++  const text = String(brief ?? "");
++  const heading = "## Checks to run";
++  const start = text.indexOf(heading);
++  if (start < 0) return "";
++  const rest = text.slice(start + heading.length);
++  const next = rest.search(/\n##\s/);
++  return (next < 0 ? rest : rest.slice(0, next)).trim();
++}
++
++/**
++ * The guard's pure verification: source assertions plus generated briefs for both repos. Returns an array of
++ * problems; empty means the brief names the gate's exact command and the propose step records its result.
++ * Callers pass the source text and `briefFor` so a fixture can trip the failure path without touching the tree.
++ */
++export function verifyLaneBriefGateSet({
++  briefFor,
++  gateSource = "",
++  ciLocalSource = "",
++  proposeSource = "",
++  loopStateSource = "",
++  collectSource = "",
++} = {}) {
++  const problems = [];
++  const check = (ok, message) => { if (!ok) problems.push(message); };
++
++  check(/scripts",\s*"ci-local\.mjs"\),\s*"--changed",\s*"origin\/main"/.test(gateSource),
++    "bin/lib/pre-push-ci.mjs no longer runs scripts/ci-local.mjs --changed origin/main for the paystage gate");
++  check(/opsCheckSet\(\{\s*root:\s*wt\s*\}\)/.test(gateSource),
++    "bin/lib/pre-push-ci.mjs no longer reads opsCheckSet for the ops gate");
++  check(/from "\.\/lib\/ops-check-set\.mjs"/.test(ciLocalSource) && /opsCheckSet\(/.test(ciLocalSource) && /localCiPlan/.test(ciLocalSource),
++    "bin/ci-local.mjs no longer runs the shared ops check set (opsCheckSet/localCiPlan)");
++
++  check(/from "\.\/lib\/gate-check-set\.mjs"/.test(proposeSource),
++    "bin/lane-propose.mjs does not import the gate check set module");
++  check(/missingGateCheckCommand\(/.test(proposeSource),
++    "bin/lane-propose.mjs does not require the gate's check command among --check");
++  check(/gateCheckEvidence\(/.test(proposeSource),
++    "bin/lane-propose.mjs does not build the gate check result evidence");
++  check(/await propose\(\{\s*row,\s*sha,\s*evidence\s*\}\)/.test(proposeSource),
++    "bin/lane-propose.mjs does not pass the recorded check result to propose()");
++  check(/evidence\s*=\s*null/.test(loopStateSource) && /loop\.transition\(\$1,'proposed',\$2,\$3,null,\$4::jsonb\)/.test(loopStateSource),
++    "bin/lib/loop-state.mjs propose() does not record evidence on the proposed transition");
++  check(/from "\.\/lib\/gate-check-set\.mjs"/.test(collectSource) && /--gate-check-recorded/.test(collectSource),
++    "bin/lane-collect.mjs does not pass its already-recorded gate result to lane-propose (--gate-check-recorded)");
++
++  for (const repo of ["paystage", "ops"]) {
++    const { command } = gateCheckEntry(repo);
++    if (typeof briefFor !== "function") { problems.push("verifyLaneBriefGateSet needs briefFor"); break; }
++    let brief = "";
++    try {
++      brief = briefFor({
++        row: { row_id: 2378, title: "fixture" },
++        repo,
++        lane: `${repo}-2378`,
++        worktree: `/work/.wt/${repo}-2378`,
++        branch: "lane/2378-fixture",
++        session: "session-fixture",
++        leaseExpiresAt: new Date(0).toISOString(),
++        doneWhen: { text: "fixture done-when", source: null },
++        method: "git worktree add",
++      });
++    } catch (error) {
++      problems.push(`briefFor(${repo}) threw: ${String(error?.message ?? error).split("\n")[0]}`);
++      continue;
++    }
++    const section = checksSection(brief);
++    check(section.includes(`\`${command}\``),
++      `briefFor(${repo}) does not name the gate's exact check command \`${command}\` in "Checks to run"`);
++    check(brief.includes(`--check "${command}"`),
++      `briefFor(${repo}) does not pass \`--check "${command}"\` to lane-propose`);
++    check(/records? (the |its )?result|records each check result|evidence/i.test(brief),
++      `briefFor(${repo}) does not say the propose step records the check result`);
++  }
++  return problems;
++}
+diff --git a/bin/lib/loop-state.mjs b/bin/lib/loop-state.mjs
+index 7722d331c..f27dbe447 100644
+--- a/bin/lib/loop-state.mjs
++++ b/bin/lib/loop-state.mjs
+@@ -467,13 +467,15 @@ export async function validateSha(sha, verb, { resolve = shaHome, optional = fal
+   return home;
+ }
+ 
+-export async function propose(db, { session, row, sha, shaResolve = shaHome }) {
++export async function propose(db, { session, row, sha, shaResolve = shaHome, evidence = null }) {
+   await requireRegistered(db, session);
+   const home = await validateSha(sha, "propose", { resolve: shaResolve });
+   if (home && row?.repo && row.repo !== home) {
+     console.error(`loop-state: row ${row.row_id ?? "?"} is labelled ${row.repo} but its sha lives in ${home} — proposing anyway; auto-merge reads the sha, not the label`);
+   }
+-  const r = (await q(db, "select * from loop.transition($1,'proposed',$2,$3)", [row, session, sha])).rows[0] ?? null;
++  /** #2378: the proposed transition carries the check results (including the gate's own check set command) as evidence. */
++  const payload = evidence == null ? null : JSON.stringify(evidence);
++  const r = (await q(db, "select * from loop.transition($1,'proposed',$2,$3,null,$4::jsonb)", [row, session, sha, payload])).rows[0] ?? null;
+   await syncMirrorsAfter(db, r);
+   return r;
+ }
+diff --git a/ci/ops-checks.json b/ci/ops-checks.json
+index d9fde4149..b9df72ad7 100644
+--- a/ci/ops-checks.json
++++ b/ci/ops-checks.json
+@@ -112,6 +112,7 @@
+     "bin/check-label-constraint.mjs",
+     "bin/check-labelled-provenance.mjs",
+     "bin/check-lane-alive.mjs",
++    "bin/check-lane-brief-gate-set.mjs",
+     "bin/check-lane-pool.mjs",
+     "bin/check-lane-quota-cooling.mjs",
+     "bin/check-lane-report.mjs",
+-- 
+2.53.0
+
