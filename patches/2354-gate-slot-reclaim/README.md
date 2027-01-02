@@ -165,6 +165,20 @@ writable `artefacts/tmp`); `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks
 exit 0; `TMPDIR=<lane>/artefacts/tmp npm test` 1038 pass, 0 fail, 2 skipped; `node scripts/check-claims.mjs` clean.
 The lane branch is still not on origin (push-lanes `--limit=2` has not reached rank 6 among taken rows).
 
+**Re-verified on resume (2027-01-02 09:55Z, ops origin/main `2e8e11be1` — #2363 weekly loop self-review):** the
+commits since `9c85eb98a` touch only `bin/check-loop-self-review.mjs`, `bin/lib/loop-self-review.mjs`,
+`bin/loop-self-review*.mjs`, `bin/check-loop-db-local.mjs`, `bin/loop-daily-status.mjs`, `ci/ops-checks.json`,
+`docs/runbooks/loop-{self-review,timers}.md`, `docs/specs/loop-self-review.sql`, `docs/state/host-queue.md`,
+`systemd/paystage-loop-self-review.*` and their tests, none of the gate-slot files. Fresh `git clone` of ops
+origin/main in `artefacts/ops-2354-new` at `2e8e11be1`; `git am gate-slot-reclaim.patch` applied cleanly
+(`1d5be6754`); `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail; `node --test
+bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs bin/check-push-gate-ledger.test.mjs`
+-> 52 pass, 0 fail; `node --test bin/push-speed.test.mjs bin/option1-gate-fix.test.mjs bin/push-main.test.mjs`
+-> 30 pass, 6 skipped (sudo-only), 0 fail (scratch test harness's hardcoded `/work/tmp` pointed at the lane's
+writable `artefacts/tmp`); `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage `npm run typecheck`
+exit 0; `TMPDIR=<lane>/artefacts/tmp npm test` 1038 pass, 0 fail, 2 skipped; `node scripts/check-claims.mjs` clean.
+The lane branch is still not on origin, so `lane-propose` leaves the row taken.
+
 **Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
 of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
 (including #2348's concurrent gate pool and fixes-main reservation) and does not include the #R1 changes.
