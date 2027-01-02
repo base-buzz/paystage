@@ -1,4 +1,4 @@
-From b4efaad178ace56e80b6e3cfdf921a105ddc16ac Mon Sep 17 00:00:00 2001
+From 9ee32aa424ad9bb0c35ef1460eb70e87c7684d3d Mon Sep 17 00:00:00 2001
 From: paystage lane <lane@example.com>
 Date: Sat, 2 Jan 2027 05:00:18 +0000
 Subject: [PATCH] ops(2381): lane brief names the gate's own check set; propose
@@ -928,7 +928,7 @@ index 7722d331c..4ccbe57f9 100644
    return r;
  }
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index 6dda5953e..fef71aa23 100644
+index d7b935df9..8f17cb0b6 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
 @@ -114,6 +114,7 @@

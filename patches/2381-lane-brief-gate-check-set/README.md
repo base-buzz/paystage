@@ -17,9 +17,9 @@ the durable delivery (same convention as `patches/198-file-leases/`, `patches/78
 |---|---|
 | Row | #2381 — `The lane brief names the gate's own check set, and one command runs it before propose` |
 | Row source | `public.backlog_rows#2381`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` (2027-01-02) |
-| Patch | `patches/2381-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit `b4efaad17`) |
-| Built in | scratch clone `.tmp/ops-rebase-2381-2` (from `/work/.wt/ops-run` at `origin/main` `9c85eb98a`) |
+| Patch base | ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` (2027-01-02) |
+| Patch | `patches/2381-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit `9ee32aa42`) |
+| Built in | scratch clone `artefacts/tmp/ops-rebase-2381-3` (from `/work/.wt/ops-run` at `origin/main` `2e8e11be1`) |
 | Lane branch | `lane/2381-the-lane-brief-names-the-gate-s-own-check-se` (paystage) |
 
 ## Apply
@@ -71,11 +71,11 @@ node patches/2381-lane-brief-gate-check-set/verify.mjs
 Clones `/work/.wt/ops-run` (or `OPS_REPO`), applies the patch to `origin/main`, links `node_modules` and runs the
 guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-collect/lane-spawn test files.
 
-## Verification (scratch clone of ops `origin/main` `9c85eb98a` with the patch applied)
+## Verification (scratch clone of ops `origin/main` `2e8e11be1` with the patch applied)
 
-Re-verified 2027-01-02 against current ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
+Re-verified 2027-01-02 against current ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
 patch applies (`git am -3`), `check-lane-brief-gate-set.mjs` PASS, `check-ci-local-parity.mjs` ok (208 checks),
-`node --test` **65 pass, 0 fail**. Rebased from `acf0a655d` onto `dcc519ed9` (`71f6a123c` moved lane-spawn imports) and then `9c85eb98a` (#2386 changed `ci/ops-checks.json` neighbours); the code change is identical.
+`node --test` **65 pass, 0 fail**. Rebased from `acf0a655d` onto `dcc519ed9` (`71f6a123c` moved lane-spawn imports), then `9c85eb98a` (#2386 changed `ci/ops-checks.json` neighbours) and `2e8e11be1` (#2363 weekly loop self-review); the code change is identical.
 
 - `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail**
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
@@ -84,8 +84,8 @@ patch applies (`git am -3`), `check-lane-brief-gate-set.mjs` PASS, `check-ci-loc
 - `node bin/check-ci-local-parity.mjs` → exit 0
 - `node bin/check-research-lanes.mjs` → exit 0
 - `node bin/check-lane-spawn-schema.mjs` → exit 0
-- `node patches/2381-lane-brief-gate-check-set/verify.mjs` (paystage worktree) → **exit 0**; patch applies cleanly on ops `origin/main` `9c85eb98a`, guard passes, `node --test` 65 pass / 0 fail
-- `git -C /work/.wt/ops-run apply --check <patch>` → clean against ops `origin/main` `9c85eb98a`
+- `node patches/2381-lane-brief-gate-check-set/verify.mjs` (paystage worktree) → **exit 0**; patch applies cleanly on ops `origin/main` `2e8e11be1`, guard passes, `node --test` 65 pass / 0 fail
+- `git -C /work/.wt/ops-run apply --check <patch>` → clean against ops `origin/main` `2e8e11be1`
 
 Environment-only failures in this lane sandbox (not caused by the patch): `node bin/check-pre-push-check-set.mjs`
 and its `bin/pre-push-ci.test.mjs` fixture fail at `EACCES: permission denied, mkdir '/work/.ci-gate/slots/slot-0'`
