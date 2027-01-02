@@ -46,17 +46,26 @@ export function buildAnswer({ entity, id, jurisdiction, matched, sources = [], c
   const unchecked = [...new Set(uncheckedSources)].filter((value) => !checked.includes(value));
   const facts = [];
   for (const source of sources) {
-    for (const fact of source.facts ?? []) {
+    const sourceId = source.source_id ?? source.source_class;
+    for (const fact of source.facts ?? source.claims ?? []) {
       facts.push({
         name: fact.name,
         value: fact.value,
+        source_id: fact.source_id ?? sourceId,
         source_class: source.source_class,
         retrieved_at: source.retrieved_at,
-        match_confidence: source.match_confidence,
+        match_confidence: fact.match_confidence ?? source.match_confidence,
       });
     }
   }
-  const status = matched ? "found" : checkedSources.length > 0 ? "not-found-in-checked-sources" : "incomplete-coverage";
+  // Coverage governs the status: if any source was not checked, the answer is
+  // incomplete-coverage even when facts were found in the sources that were checked.
+  // Only when every source was checked can the answer be found or not-found.
+  const status = unchecked.length > 0
+    ? "incomplete-coverage"
+    : matched || facts.length > 0
+      ? "found"
+      : "not-found-in-checked-sources";
   return {
     schema: ANSWER_SCHEMA,
     answer: {
@@ -173,7 +182,10 @@ export function validateAnswer(answer) {
           problems.push(`${where}: not an object`);
           return;
         }
-        checkKeys(fact, ["name", "value", "source_class", "retrieved_at", "match_confidence"], where, problems);
+        checkKeys(fact, ["name", "value", "source_id", "source_class", "retrieved_at", "match_confidence"], where, problems);
+        if (typeof fact.source_id !== "string" || fact.source_id.length === 0) problems.push(`${where}.source_id: not a non-empty string`);
+        if (typeof fact.source_class !== "string" || fact.source_class.length === 0) problems.push(`${where}.source_class: not a non-empty string`);
+        if (typeof fact.retrieved_at !== "string" || !DATE_RE.test(fact.retrieved_at)) problems.push(`${where}.retrieved_at: not a date-time`);
         if (typeof fact.match_confidence !== "number" || fact.match_confidence < 0 || fact.match_confidence > 1) problems.push(`${where}.match_confidence: not in [0,1]`);
       });
     }
@@ -209,7 +221,11 @@ export function validateAnswer(answer) {
         problems.push(`${where}: not an object`);
         return;
       }
-      checkKeys(source, ["source_class", "native_id", "retrieved_at", "raw_sha256", "match_confidence", "coverage_limitation", "licence_check"], where, problems);
+      checkKeys(source, ["source_id", "source_class", "native_id", "retrieved_at", "raw_sha256", "match_confidence", "coverage_limitation", "licence_check"], where, problems);
+      if (typeof source.source_id !== "string" || source.source_id.length === 0) problems.push(`${where}.source_id: not a non-empty string`);
+      if (typeof source.source_class !== "string" || source.source_class.length === 0) problems.push(`${where}.source_class: not a non-empty string`);
+      if (typeof source.retrieved_at !== "string" || !DATE_RE.test(source.retrieved_at)) problems.push(`${where}.retrieved_at: not a date-time`);
+      if (typeof source.match_confidence !== "number" || source.match_confidence < 0 || source.match_confidence > 1) problems.push(`${where}.match_confidence: not in [0,1]`);
       if (typeof source.raw_sha256 !== "string" || !HEX64_RE.test(source.raw_sha256)) problems.push(`${where}.raw_sha256: not a sha256 hex`);
       checkLicenceCheck(source.licence_check, `${where}.licence_check`, problems);
     });

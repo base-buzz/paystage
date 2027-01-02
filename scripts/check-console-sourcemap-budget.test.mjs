@@ -30,6 +30,9 @@ function fakeApp(mapBytes) {
   const dir = scratchDir("console-sourcemap-budget-test-");
   const binDir = join(dir, "node_modules", ".bin");
   mkdirSync(binDir, { recursive: true });
+  // The input the check measures: wrangler.toml's `main`, written by the OpenNext build.
+  mkdirSync(join(dir, ".open-next"), { recursive: true });
+  writeFileSync(join(dir, ".open-next", "worker.js"), "export default {};\n");
   const stub = join(binDir, "wrangler");
   writeFileSync(
     stub,
@@ -130,10 +133,54 @@ test("a wrangler that fails exits 2, which is not a pass", () => {
   try {
     const binDir = join(app, "node_modules", ".bin");
     mkdirSync(binDir, { recursive: true });
+    mkdirSync(join(app, ".open-next"), { recursive: true });
+    writeFileSync(join(app, ".open-next", "worker.js"), "export default {};\n");
     writeFileSync(join(binDir, "wrangler"), "#!/usr/bin/env node\nconsole.error('boom'); process.exit(3);\n", { mode: 0o755 });
     const result = runCheck(app);
     assert.equal(result.status, 2, result.out);
     assert.match(result.out, /cannot measure/);
+    assert.match(result.out, /wrangler dry-run failed/);
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+});
+
+/**
+ * 2027-01-01: in the gate's merged-result worktree there is no OpenNext build (the fixes commit changes
+ * test files), so the dry-run failed on the missing bundle and the check could not pass whatever the
+ * change was. An absent input is exit 2 with the reason, not a wrangler error, and the manifest marks
+ * this check allowExit2. deploy-console.yml runs it after console-opennext, where the budget still fails.
+ */
+test("an absent OpenNext build exits 2 with the reason instead of a wrangler failure", () => {
+  const app = scratchDir("console-sourcemap-budget-test-");
+  try {
+    const binDir = join(app, "node_modules", ".bin");
+    mkdirSync(binDir, { recursive: true });
+    // A wrangler that would fail loudly if it were reached: absence must be decided before it runs.
+    writeFileSync(join(binDir, "wrangler"), "#!/usr/bin/env node\nconsole.error('WRANGLER SHOULD NOT RUN'); process.exit(9);\n", { mode: 0o755 });
+    const result = runCheck(app);
+    assert.equal(result.status, 2, result.out);
+    assert.match(
+      result.out,
+      /cannot measure — no opennext build in this tree; the deploy-console workflow runs this check after console-opennext/,
+    );
+    assert.doesNotMatch(result.out, /WRANGLER SHOULD NOT RUN/);
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+});
+
+test("the bundle path comes from wrangler.toml's main, so a moved output is measured", () => {
+  const app = fakeApp(1000);
+  try {
+    writeFileSync(join(app, "wrangler.toml"), 'name = "moved"\nmain = "dist/worker.js"\n');
+    // The default location is absent; only the configured main exists.
+    rmSync(join(app, ".open-next"), { recursive: true, force: true });
+    mkdirSync(join(app, "dist"), { recursive: true });
+    writeFileSync(join(app, "dist", "worker.js"), "export default {};\n");
+    const result = runCheck(app, ["--limit-bytes", "2000"]);
+    assert.equal(result.status, 0, result.out);
+    assert.match(result.out, /1000 bytes/);
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
