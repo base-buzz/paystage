@@ -13,11 +13,11 @@ This lane cannot write `/work/.wt/ops-run`, so the patch is the durable delivery
 |---|---|
 | Row | #2353 — The main-red hold must read the gate's verdict, with a 35-minute freshness rule (approved, in build) |
 | Row source | `public.backlog_rows#2353`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `c0ad29f69dc1586051960b325c9dd36c939e2fe7` (2027-01-02) |
+| Patch base | ops `origin/main` `c0ad29f69dc1586051960b325c9dd36c939e2fe7` (2027-01-02), re-verified clean on `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` (2027-01-02) |
 | Patch | `patches/2353-main-red-hold/main-red-hold.patch` (`git format-patch` mbox, one commit `35949087d`) |
 | Built in | scratch clone under the lane's ignored `tmp/ops-2353` (`/work/.wt/paystage-2353/tmp/ops-2353`) |
 | Lane worktree | `/work/.wt/paystage-2353`, branch `lane/2353-the-main-red-hold-must-read-the-gate-s-verdi` (paystage) |
-| Row state | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; this lane is `session-96e838db-3441-45ab-9c87-08881c56aa44`, so it delivers the patch but cannot relabel the row |
+| Row state | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; a paystage lane cannot write `/work/.wt/ops-run` or relabel the row, so it delivers the patch |
 
 ## Apply
 
@@ -69,7 +69,7 @@ Out of scope: `bin/lib/auto-merge.mjs`'s separate `mainRed()` merge brake still 
 GitHub check-run source; this row changes the push hold (`mainRedState` / `mainRedHold`) and the
 sweeps that use it.
 
-## Verification run in this lane (scratch ops clone at `c0ad29f69`)
+## Verification run in this lane (scratch ops clone at ops `origin/main` `f75abaac5`)
 
 ```sh
 cd /work/.wt/paystage-2353/tmp/ops-2353
@@ -77,7 +77,7 @@ CI_GATE_ROOT=/work/.wt/paystage-2353/tmp/ci-gate TMPDIR=/work/.wt/paystage-2353/
   node --test bin/main-red-hold.test.mjs bin/push-lanes.test.mjs bin/push-lane-order.test.mjs \
     bin/merge-path-health.test.mjs bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs \
     bin/pre-push-ci.test.mjs bin/push-lanes-audit.test.mjs
-# -> 108 tests, 108 pass, 0 fail
+# -> 108 tests, 108 pass, 0 fail (patch applied on ops origin/main f75abaac5, 2027-01-02)
 
 node --check bin/lib/main-ci-verdict.mjs bin/lib/main-red-hold.mjs bin/push-lanes.mjs \
   bin/lane-collect.mjs bin/merge-path-health.mjs   # all clean
