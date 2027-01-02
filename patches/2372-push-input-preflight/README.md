@@ -66,7 +66,7 @@ launcher refused a `fix/...` target (only `refs/heads/main` or `refs/heads/lane/
 
 No schema change; no change to the gate, the ledger format or the root-owned launcher.
 
-## Verification run in this lane (fresh ops clone at `6868ee802`, patch applied with `git am`; re-verified on a clone at `f75abaac5` and on `533fcad6d` with the same 45/45 and PASS results)
+## Verification run in this lane (fresh ops clone at `6868ee802`, patch applied with `git am`; re-verified on a clone at `f75abaac5`, on `533fcad6d`, and on `2e8e11be` with the same 45/45 and PASS results)
 
 ```sh
 node --test bin/lib/push-inputs.test.mjs bin/push-branch.test.mjs bin/push-lanes-inputs.test.mjs \
@@ -77,7 +77,7 @@ node bin/check-option1-gate-fix.mjs
 # -> check-option1-gate-fix: PASS
 
 git diff --check HEAD~1..HEAD       # clean
-git -C /work/.wt/paystage-2372/tmp/ops-2372-indep apply --check --reverse /work/.wt/paystage-2372/patches/2372-push-input-preflight/push-inputs-preflight.patch   # applied cleanly on 533fcad6d
+git -C /work/.wt/paystage-2372/tmp/ops-2372-indep apply --check --reverse /work/.wt/paystage-2372/patches/2372-push-input-preflight/push-inputs-preflight.patch   # applied cleanly on 533fcad6d and on 2e8e11be
 ```
 
 On the paystage lane branch itself (rebased onto paystage `origin/main` `e889dd27`; the patch and this README only): `npm run typecheck` exits 0,
