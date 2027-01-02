@@ -1,4 +1,4 @@
-From e57deb04bb98d8724252b1792f59400f8285cd3d Mon Sep 17 00:00:00 2001
+From 46c1c196e935eb27e318ec11dc810e9afc2bb819 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Sat, 2 Jan 2027 04:29:00 +0000
 Subject: [PATCH] #2354: reclaim a gate slot only when its owner is confirmed
@@ -7,6 +7,8 @@ Subject: [PATCH] #2354: reclaim a gate slot only when its owner is confirmed
 Measured 2027-01-01: two superseded push wrappers held 2 of 3 gate slots for 46 and 99 minutes, and a lane-collect held one for 9h26m burning doomed gates while main was red. acquireGateSlot previously reclaimed any slot with a missing/unreadable meta after 5s (the !held.meta shortcut) and any slot older than a caller-supplied maxAgeMs, without recording why.
 
 One predicate, bin/lib/slot-reclaim.mjs slotReclaimDecision: reclaim only when the owner pid is confirmed not alive (kill(pid,0) -> ESRCH/EPERM handling) or the slot is past its own budget (meta.budgetMs, written by acquireGateSlot from the gate's run timeout + 10m margin; legacy slots fall back to the 2h GATE_SLOT_MAX_AGE_MS). Alive-within-budget, no-pid and unreadable/missing-meta slots are never reclaimed and carry a reason; every decision logs pid, observation, age, budget and reason (human line + JSONL). acquireGateSlot and push-lanes share the predicate; push-lanes scans and logs before waiting. Reclaim is an atomic rename, so a second run is a no-op.
+
+Rebased onto ops origin/main f75abaac5 (#2373 push-speed): fixture copy lists keep both pre-push-speed.mjs and slot-reclaim.mjs; pre-push-ci's budget call keeps #2373's timeout wiring.
 
 Tests: 25 pass (slot-reclaim + ci-gate) covering gone/past-budget reclaims, alive/no-pid/unreadable refusals with reasons, idempotency, logging evidence and budget declaration.
 ---
@@ -27,27 +29,27 @@ Tests: 25 pass (slot-reclaim + ci-gate) covering gone/past-budget reclaims, aliv
  create mode 100644 bin/lib/slot-reclaim.test.mjs
 
 diff --git a/bin/check-push-gate-ledger.test.mjs b/bin/check-push-gate-ledger.test.mjs
-index 1018699c6..a3d7f5743 100644
+index 3bc09684c..61a70567b 100644
 --- a/bin/check-push-gate-ledger.test.mjs
 +++ b/bin/check-push-gate-ledger.test.mjs
-@@ -32,6 +32,7 @@ const COPIED_FILES = [
-   "bin/check-push-gate-ledger.mjs",
+@@ -33,6 +33,7 @@ const COPIED_FILES = [
    "bin/lib/pre-push-ci.mjs",
+   "bin/lib/pre-push-speed.mjs",
    "bin/lib/ci-gate.mjs",
 +  "bin/lib/slot-reclaim.mjs",
    "bin/lib/ops-check-set.mjs",
    "bin/lib/revert-merge.mjs",
    "bin/lib/auto-merge.mjs",
 diff --git a/bin/handover-record-race.test.mjs b/bin/handover-record-race.test.mjs
-index 42cb39544..9e9489571 100644
+index 0d7f675ea..fd6a30826 100644
 --- a/bin/handover-record-race.test.mjs
 +++ b/bin/handover-record-race.test.mjs
 @@ -46,7 +46,7 @@ function fixtureRepo(base) {
    for (const f of ["handover-manager.mjs", "check-handover.mjs", "master-session.mjs", "safe-reset.mjs"]) {
      cpSync(join(BIN, f), join(shared, "bin", f));
    }
--  for (const f of ["archive-finished.mjs", "schema.mjs", "push-identity.mjs", "pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) cpSync(join(BIN, "lib", f), join(shared, "bin", "lib", f));
-+  for (const f of ["archive-finished.mjs", "schema.mjs", "push-identity.mjs", "pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "slot-reclaim.mjs", "pre-push-advisory-runner.mjs"]) cpSync(join(BIN, "lib", f), join(shared, "bin", "lib", f));
+-  for (const f of ["archive-finished.mjs", "schema.mjs", "push-identity.mjs", "pre-push-ci.mjs", "pre-push-speed.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) cpSync(join(BIN, "lib", f), join(shared, "bin", "lib", f));
++  for (const f of ["archive-finished.mjs", "schema.mjs", "push-identity.mjs", "pre-push-ci.mjs", "pre-push-speed.mjs", "ops-check-set.mjs", "ci-gate.mjs", "slot-reclaim.mjs", "pre-push-advisory-runner.mjs"]) cpSync(join(BIN, "lib", f), join(shared, "bin", "lib", f));
    // The loop.sessions seat is not this fixture's subject and the fixture has no database: a no-op adapter.
    writeFileSync(join(shared, "bin", "lib", "loop-db.mjs"), "export async function connect() { return { db: { query: async () => ({ rows: [] }) }, close: async () => {} }; }\n");
    const roles = [
@@ -370,10 +372,10 @@ index 3c5d793bd..e35e42d31 100644
 +  assert.match(src, /budgetMs: gateSlotBudgetMs\(\{ timeoutMs: runTimeoutMs, env \}\)/);
 +});
 diff --git a/bin/lib/pre-push-ci.mjs b/bin/lib/pre-push-ci.mjs
-index dc57a5c96..400f8bd17 100644
+index bf224302b..13e6a5753 100644
 --- a/bin/lib/pre-push-ci.mjs
 +++ b/bin/lib/pre-push-ci.mjs
-@@ -141,7 +141,7 @@ export function ciLocalFailure(error) {
+@@ -145,7 +145,7 @@ export function ciLocalFailure(error) {
  
  import {
    GateSlotQueueError, acquireGateSlot, captureDependencyCache, deriveGateConcurrency, gatePriority, gateRoot,
@@ -382,7 +384,7 @@ index dc57a5c96..400f8bd17 100644
  } from "./ci-gate.mjs";
  
  /**
-@@ -182,11 +182,14 @@ function prePushCiGateInProcess({ repoRoot, sha, timeoutMs = null, slotWaitMs =
+@@ -189,11 +189,14 @@ function runPrePushCiGateInProcess({
    const isPaystage = existsSync(join(repoRoot, "scripts", "ci-local.mjs"));
    const limits = deriveGateConcurrency({ env });
    const root = gateRoot({ repoRoot, env });
@@ -790,15 +792,15 @@ index 000000000..38161bbda
 +  assert.match(line, /alive/);
 +});
 diff --git a/bin/option1-gate-fix.test.mjs b/bin/option1-gate-fix.test.mjs
-index ec81df867..ebf24fe0e 100644
+index f1740e3fc..cff2c0dfc 100644
 --- a/bin/option1-gate-fix.test.mjs
 +++ b/bin/option1-gate-fix.test.mjs
 @@ -113,7 +113,7 @@ function makeStaging(repos) {
    cpSync(join(ROOT, "security/paystage-push/bin-shims/git"), join(dir, "bin-shims/git"));
    cpSync(join(ROOT, "security/paystage-push/gitconfig"), join(dir, "gitconfig"));
    cpSync(join(ROOT, "bin/check-prepush-pass.mjs"), join(dir, "bin/check-prepush-pass.mjs"));
--  for (const f of ["pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
-+  for (const f of ["pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "slot-reclaim.mjs", "pre-push-advisory-runner.mjs"]) {
+-  for (const f of ["pre-push-ci.mjs", "pre-push-speed.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
++  for (const f of ["pre-push-ci.mjs", "pre-push-speed.mjs", "slot-reclaim.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
      cpSync(join(ROOT, "bin/lib", f), join(dir, "bin/lib", f));
    }
    // A fixture rich hook: records the ref lines it was handed, fails on demand, and never runs the real paystage
@@ -806,17 +808,17 @@ index ec81df867..ebf24fe0e 100644
    assert.equal(chown.status, 0, chown.stderr);
    const modes = [["bin", "0755"], ["hooks", "0755"], ["bin-shims", "0755"], ["bin/push-launcher.mjs", "0755"], ["hooks/pre-push", "0755"],
      ["hooks/paystage-pre-push", "0755"], ["bin-shims/git", "0755"], ["push-allow.json", "0644"], ["gitconfig", "0644"],
--    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])];
-+    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/slot-reclaim.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])];
+-    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/pre-push-speed.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])];
++    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/pre-push-speed.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/slot-reclaim.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])];
    for (const [rel, mode] of modes) {
      const r = sudo(["chmod", mode, join(dir, rel)]);
      assert.equal(r.status, 0, r.stderr);
 diff --git a/bin/pre-push-ci.test.mjs b/bin/pre-push-ci.test.mjs
-index f2c328ce4..6011534b4 100644
+index 537abcd91..639686c9a 100644
 --- a/bin/pre-push-ci.test.mjs
 +++ b/bin/pre-push-ci.test.mjs
-@@ -385,6 +385,7 @@ test("the pre-push hook refuses a commit without a recorded pass for that exact
-     cpSync(join(ROOT, "bin", "lib", "pre-push-ci.mjs"), join(dir, "bin", "lib", "pre-push-ci.mjs"));
+@@ -386,6 +386,7 @@ test("the pre-push hook refuses a commit without a recorded pass for that exact
+     cpSync(join(ROOT, "bin", "lib", "pre-push-speed.mjs"), join(dir, "bin", "lib", "pre-push-speed.mjs"));
      cpSync(join(ROOT, "bin", "lib", "ops-check-set.mjs"), join(dir, "bin", "lib", "ops-check-set.mjs"));
      cpSync(join(ROOT, "bin", "lib", "ci-gate.mjs"), join(dir, "bin", "lib", "ci-gate.mjs"));
 +    cpSync(join(ROOT, "bin", "lib", "slot-reclaim.mjs"), join(dir, "bin", "lib", "slot-reclaim.mjs"));
@@ -824,11 +826,11 @@ index f2c328ce4..6011534b4 100644
      writeFileSync(join(dir, "README.md"), "fixture\n");
      git(["add", "."]);
 diff --git a/bin/push-lanes-audit.test.mjs b/bin/push-lanes-audit.test.mjs
-index fd0034555..462ca5001 100644
+index 7073da841..f8a5b4cb5 100644
 --- a/bin/push-lanes-audit.test.mjs
 +++ b/bin/push-lanes-audit.test.mjs
-@@ -283,6 +283,7 @@ test("push-lanes sweep records the exact-commit pass before pushing a green bran
-     writeFileSync(join(repo, "bin", "lib", "pre-push-ci.mjs"), readFileSync(join(ROOT, "bin", "lib", "pre-push-ci.mjs"), "utf8"));
+@@ -284,6 +284,7 @@ test("push-lanes sweep records the exact-commit pass before pushing a green bran
+     writeFileSync(join(repo, "bin", "lib", "pre-push-speed.mjs"), readFileSync(join(ROOT, "bin", "lib", "pre-push-speed.mjs"), "utf8"));
      writeFileSync(join(repo, "bin", "lib", "ops-check-set.mjs"), readFileSync(join(ROOT, "bin", "lib", "ops-check-set.mjs"), "utf8"));
      writeFileSync(join(repo, "bin", "lib", "ci-gate.mjs"), readFileSync(join(ROOT, "bin", "lib", "ci-gate.mjs"), "utf8"));
 +    writeFileSync(join(repo, "bin", "lib", "slot-reclaim.mjs"), readFileSync(join(ROOT, "bin", "lib", "slot-reclaim.mjs"), "utf8"));
@@ -880,15 +882,15 @@ index a81b66970..a958dacee 100755
   * **Plan, gate, apply (#2348).** Planning reads the lane tip, the main-red hold and the recorded-pass fast path in
   * sweep order. The gate runs are the only part that overlaps; verdicts and pushes are applied afterwards in the
 diff --git a/bin/push-main.test.mjs b/bin/push-main.test.mjs
-index da3550538..1264e77b6 100644
+index 3618403a3..591c2e409 100644
 --- a/bin/push-main.test.mjs
 +++ b/bin/push-main.test.mjs
 @@ -139,7 +139,7 @@ exec /usr/bin/node "$(dirname "$0")/pre-push-real" "$@"
    cpSync(join(ROOT, "security/paystage-push/bin-shims/git"), join(dir, "bin-shims/git"));
    cpSync(join(ROOT, "security/paystage-push/gitconfig"), join(dir, "gitconfig"));
    cpSync(join(ROOT, "bin/check-prepush-pass.mjs"), join(dir, "bin/check-prepush-pass.mjs"));
--  for (const f of ["pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
-+  for (const f of ["pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "slot-reclaim.mjs", "pre-push-advisory-runner.mjs"]) {
+-  for (const f of ["pre-push-ci.mjs", "pre-push-speed.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
++  for (const f of ["pre-push-ci.mjs", "pre-push-speed.mjs", "slot-reclaim.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
      cpSync(join(ROOT, "bin/lib", f), join(dir, "bin/lib", f));
    }
    writeFileSync(join(dir, "hooks/paystage-pre-push"), RICH_HOOK_FIXTURE);
@@ -896,8 +898,8 @@ index da3550538..1264e77b6 100644
    cpSync(join(ROOT, "security/paystage-push/bin-shims/git"), join(dir, "bin-shims/git"));
    cpSync(join(ROOT, "security/paystage-push/gitconfig"), join(dir, "gitconfig"));
    cpSync(join(ROOT, "bin/check-prepush-pass.mjs"), join(dir, "bin/check-prepush-pass.mjs"));
--  for (const f of ["pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
-+  for (const f of ["pre-push-ci.mjs", "ops-check-set.mjs", "ci-gate.mjs", "slot-reclaim.mjs", "pre-push-advisory-runner.mjs"]) {
+-  for (const f of ["pre-push-ci.mjs", "pre-push-speed.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
++  for (const f of ["pre-push-ci.mjs", "pre-push-speed.mjs", "slot-reclaim.mjs", "ops-check-set.mjs", "ci-gate.mjs", "pre-push-advisory-runner.mjs"]) {
      cpSync(join(ROOT, "bin/lib", f), join(dir, "bin/lib", f));
    }
    writeFileSync(join(dir, "hooks/paystage-pre-push"), RICH_HOOK_FIXTURE);
@@ -905,8 +907,8 @@ index da3550538..1264e77b6 100644
    assert.equal(chown.status, 0, chown.stderr);
    for (const [rel, mode] of [["bin", "0755"], ["hooks", "0755"], ["bin-shims", "0755"], ["bin/push-launcher.mjs", "0755"], ["hooks/pre-push", "0755"],
      ["hooks/paystage-pre-push", "0755"], ["bin-shims/git", "0755"], ["push-allow.json", "0644"], ["gitconfig", "0644"],
--    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])]) {
-+    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/slot-reclaim.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])]) {
+-    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/pre-push-speed.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])]) {
++    ["bin/check-prepush-pass.mjs", "0644"], ...["bin/lib/pre-push-ci.mjs", "bin/lib/pre-push-speed.mjs", "bin/lib/ops-check-set.mjs", "bin/lib/ci-gate.mjs", "bin/lib/slot-reclaim.mjs", "bin/lib/pre-push-advisory-runner.mjs"].map((f) => [f, "0644"])]) {
      const r = sudo(["chmod", mode, join(dir, rel)]);
      assert.equal(r.status, 0, r.stderr);
    }
