@@ -1,0 +1,146 @@
+# #2376 — relaunch a dead lane within 5 minutes, preserving unpushed commits (ops patch)
+
+This is the #2376 implementation for `base-buzz/paystage-ops`, carried as an applicable patch in the
+paystage tree because `loop.items` stores the row with `repo = paystage` and the dispatcher created
+`/work/.wt/paystage-2376`, while every file the row names (`bin/lib/reclaim.mjs`, `bin/loop-reclaim.mjs`,
+`bin/lane-spawn.mjs`, `bin/lib/lane-relaunch.mjs`, `bin/check-dead-lane-relaunch.mjs`) lives in the ops repo.
+This lane cannot write `/work/.wt/ops-run`, so the patch is the durable delivery (same convention as
+`patches/198-file-leases/`, `patches/202-host-capacity/` and earlier ops-patch deliveries).
+
+## Provenance
+
+| Fact | Value |
+|---|---|
+| Row | #2376 — `Dead lane processes: a claimed row whose process is gone is relaunched within 5 minutes, preserving unpushed commits (#2337)` |
+| Row source | `public.backlog_rows#2376`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02) |
+| Patch | `patches/2376-dead-lane-relaunch/dead-lane-relaunch.patch` (`git format-patch` mbox, one commit `4415de0c8`) |
+| Built in | scratch clone `/work/.wt/paystage-2376/tmp/ops-2376` |
+| Lane branch | `lane/2376-dead-lane-processes-a-claimed-row-whose-proc` (paystage) |
+
+## Apply
+
+```sh
+cd /work/.wt/ops-run
+git checkout -b lane/2376-dead-lane-relaunch origin/main
+git am /work/.wt/paystage-2376/patches/2376-dead-lane-relaunch/dead-lane-relaunch.patch
+TMPDIR=/work/tmp node bin/check-dead-lane-relaunch.mjs
+LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop node bin/check-dead-lane-relaunch.mjs --live
+```
+
+Then relabel row #2376 to `repo = ops` in the store and propose the ops commit against #2376; a lane cannot
+relabel its own row. The row is closed only when the check is on ops main and has fired in a live pass (the
+`--live` run above).
+
+**Overlap note:** pending `patches/198-file-leases/file-leases-release.patch` also edits `bin/lane-spawn.mjs`
+(imports and `activeLanes`, around line 48/408). This patch edits `lane-spawn.mjs` at the import block near
+line 60 (adds `pidAlive`) and `laneStillRunning` near line 481. They do not touch the same hunk but share
+the file, so if #198 lands first, re-apply with `git am -3`.
+
+## What was wrong
+
+A claimed row whose lane process had exited was only **released to `queued`** by `loop-reclaim` (#2325);
+nothing relaunched it in the same pass, and the next refill only picked it up if capacity and priority allowed.
+Worse, `laneStillRunning()` in `bin/lane-spawn.mjs` treated any `lane-run.jsonl` that did not end in `final`
+as a running lane even when its recorded `.loop-agent-pid` was dead, so `lane-spawn` skipped the very row the
+reclaimer had released for relaunch.
+
+For a finished lane (log ended in `final`) whose branch had commits not on origin, #2325 released it to
+`queued` anyway: `lane-collect` only selects `taken` rows, `lane-propose` refuses a sha not on origin with
+exit 4 (`no-sha-on-origin`), and the next refill respawned the same finished lane — the measured #193 loop,
+with the unpushed commits stranded (#2337).
+
+## What it changes
+
+1. **`bin/lib/lane-relaunch.mjs` (new)** — the one decision, shared by reclaim, the check and the fixture:
+   - `unpushedCommitState()` reads `origin/<branch>..HEAD` when the branch is on origin, else `origin/main..HEAD`
+     (preferring `origin/main` over a lagging local `main`); unreadable is `known:false`, never "nothing unpushed".
+   - `preserveUnpushedWork()` commits any dirty worktree files on the lane branch (same contract as
+     `loop-reconcile.preserveLaneWork`) and reports the preserved sha/branch/unpushed count. It never resets,
+     cleans or deletes a branch.
+   - `relaunchDecision()` returns `none` for an alive pid, `hold` for ambiguous evidence, `collect` for a final
+     log, `overdue` past the 5-minute deadline, else `relaunch` (preserving unpushed work).
+   - `relaunchViolations()` is the check's fail-closed decision table: a dead-lane release with no
+     `spawned`/`started` within `RELAUNCH_WINDOW_MS` (5 minutes), a late relaunch, or a still-`taken` row with
+     a gone pid and no relaunch after its last activity is a violation.
+   - `spawnRelaunch()` / `relaunchReleasedLane()` resolve the active master session when the timer has no
+     `DSH_SESSION_ID`, refuse when preservation is not proven, spawn detached
+     `lane-start.mjs --repo <repo> --row N --count 1 --max-lanes 1 --no-reclaim` (which reuses the worktree and
+     reattaches the branch), and write a `relaunch_requested` event with the preserved sha/branch/unpushed count.
+2. **`bin/lib/reclaim.mjs`** — on the confirmed-dead live-lease path:
+   - preserves unpushed work before releasing; holds the row taken if preservation cannot be proven;
+   - holds a finished lane whose branch still has unpushed commits (reason names the branch and sha) instead of
+     releasing it into the #193 loop;
+   - appends the preserved sha/branch/unpushed count to the release reason and release event;
+   - calls the injected `relaunch` callback in the same pass, recording `relaunch-dead-lane` or
+     `relaunch-dead-lane-failed`.
+3. **`bin/loop-reclaim.mjs`** — wires `preserveUnpushedWork` and `relaunchReleasedLane` into `reclaimExpired`,
+   so the existing 5-minute `paystage-loop-reclaim.timer` both releases and relaunches in one pass.
+4. **`bin/lane-spawn.mjs`** — `laneStillRunning()` returns `false` when the recorded agent pid is gone, so an
+   unfinished log no longer blocks the relaunch; a live recorded pid still blocks a second agent in the worktree.
+5. **`bin/check-dead-lane-relaunch.mjs` (new)** — the fail-closed check:
+   - deterministic: asserts the 5-minute timer cadence, the reclaim wiring, the non-destructive preservation
+     guards, the lane-spawn dead-pid rule, runs `bin/lib/lane-relaunch.test.mjs`, and asserts the fixture drives
+     `relaunchViolations`/`preserveUnpushedWork`;
+   - `--live`: reads the live `loop.items`/`loop.events` store, classifies every taken row's latest started pid
+     with `laneProcessState`, and exits 1 on any overdue dead-lane relaunch; an unreadable store exits 2.
+6. **`bin/lib/lane-relaunch.test.mjs` (new)** — the fixture that trips the condition once (a dead-lane release
+   with no relaunch inside 5 minutes is a violation; relaunched inside the window is not; late is a violation),
+   plus real-git preservation tests, the finished-lane-held test, the spawn/event tests, and the dead-pid
+   `laneStillRunning` test.
+7. **`ci/ops-checks.json`** — registers `bin/check-dead-lane-relaunch.mjs` as a deterministic check.
+
+## Verification run in this lane (scratch ops clone at `6868ee802`)
+
+```sh
+node --test bin/lib/lane-relaunch.test.mjs
+# -> 7 pass, 0 fail (the fixture trips the missing-relaunch condition; preservation keeps the unpushed commit
+#    and commits dirty files; finished lane with unpushed commits is held; spawn/relaunch event; dead-pid guard)
+
+node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs bin/lib/reclaim-attempts.test.mjs \
+  bin/lane-collect-final.test.mjs
+# -> 26 pass + 4 pass, 0 fail (existing #2325/#1257/#2032/#2065 behaviour kept)
+
+node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s) (fixture 7 pass)
+
+LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 10 taken row(s), 0 overdue dead-lane relaunch(es)
+
+node bin/check-loop-timers.mjs      # PASS — 84 facts, 0 failures
+node bin/check-lane-alive.mjs       # PASS
+node bin/check-finished-lane-handoff.mjs # ok
+node --test bin/lib/finished-lane.test.mjs bin/lib/lane-alive.test.mjs bin/lane-pool.test.mjs # 20 pass
+node --test bin/lane-propose.test.mjs bin/lane-start.test.mjs # 42 pass
+```
+
+## Why Nexus lanes are "dying" (the row's second question)
+
+Measured 2027-01-02 02:45–04:47Z against `loop.events` and the lane logs:
+
+- **66 of 66 dead-lane releases in the last two hours had a final log** (`evidence->>'cause' = 'dead-lane'` and
+  the release reason says `its lane-run.jsonl ended in a final event`): `runcomputer-holiday` 26,
+  `nexus` 21, `account-3` 19. The Nexus lanes were not crashing mid-turn in this window; they **finished**
+  (e.g. `/work/.wt/paystage-2353/artefacts/lane-run.jsonl` has two `final` events, `/work/.wt/ops-2338/...`
+  has five) and then exited because `lane-propose` refused with exit 4
+  (`no-sha-on-origin`: the branch has not been pushed — rule 14 leaves pushing to the push identity).
+- `loop-reclaim`'s #2325 path treated the finished lane's gone pid as a dead lane under a live lease and released
+  it to `queued`; `lane-refill` (every 5 min) then spawned it again, which is the repeated #193/#2353/#2338
+  pattern. The only `push-lanes` unit in `ops/systemd` is `paystage-push-lanes-audit.timer` (`--audit`), so
+  finished lanes waited for the push identity's sweep and were respawned in the meantime.
+- Earlier routes did fail for real at the provider: `lane-run.err` for the `runcomputer-holiday` and
+  `account-3` lanes records `QUOTA: 402 insufficient_balance` and `RATE_LIMIT: 429 Holiday DeepSeek
+  request-per-minute limit reached`. The Nexus route (`nexus/auto`, `api.fireworks.ai`) showed no such
+  provider error in the sampled logs; its lanes finished and hit the unpushed-branch loop.
+
+This patch stops the finished-lane half of that loop by holding a finished lane with unpushed commits taken
+(naming its branch and sha) instead of releasing/respawning it; the push identity can then push and collect
+it, and a truly dead mid-lane process is preserved and relaunched in the same pass.
+
+## Row state / done-when
+
+The row's done-when is: the condition named in the title is enforced by a check that fails closed and a test
+that trips it once; the row is closed only when the check is on main and has fired in a live pass. The check
+and test are in this patch and were run from the scratch clone (`check-dead-lane-relaunch.mjs` deterministic
+and `--live` both PASS, fixture 7/7). **Not yet on ops main**: the patch must be applied/merged to
+`base-buzz/paystage-ops` and the live check re-run from ops main before the row is closed.

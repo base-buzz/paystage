@@ -1,0 +1,1304 @@
+From 4415de0c814e3c1d2e6b8c968f2004732275ec0b Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Sat, 2 Jan 2027 04:47:14 +0000
+Subject: [PATCH] #2376: relaunch a dead lane within 5 minutes, preserving
+ unpushed commits
+
+A claimed row whose lane process was gone had its claim released to queued,
+but nothing relaunched it in the same pass and lane-spawn treated an
+unfinished log as a running lane even when its recorded pid was dead. The
+result was the #193 loop: finished lanes released as dead, respawned, and
+their unpushed commits stranded because lane-propose refuses a sha not on
+origin (#2337).
+
+- bin/lib/lane-relaunch.mjs: unpushed-commit detection (origin/<branch> or
+  origin/main range), preserveUnpushedWork (commit dirty files on the lane
+  branch, never reset/delete), relaunchDecision, relaunchViolations, and
+  spawnRelaunch/relaunchReleasedLane (detached lane-start --row N
+  --no-reclaim in the same worktree).
+- bin/lib/reclaim.mjs: preserve before release; hold taken when preservation
+  cannot be proven; hold a finished lane whose branch still has unpushed
+  commits; append the preserved sha/branch to the release reason/event; call
+  the relaunch callback in the same pass.
+- bin/loop-reclaim.mjs: wire preserveUnpushedWork and relaunchReleasedLane.
+- bin/lane-spawn.mjs: laneStillRunning returns false when the recorded pid is
+  gone, so an unfinished log no longer blocks the relaunch.
+- bin/check-dead-lane-relaunch.mjs + bin/lib/lane-relaunch.test.mjs: the
+  fail-closed check (timer cadence <=5m, wiring assertions, fixture, and
+  --live pass) and the fixture that trips the missing-relaunch condition.
+- ci/ops-checks.json: register the deterministic check.
+---
+ bin/check-dead-lane-relaunch.mjs | 193 ++++++++++++
+ bin/lane-spawn.mjs               |  10 +-
+ bin/lib/lane-relaunch.mjs        | 499 +++++++++++++++++++++++++++++++
+ bin/lib/lane-relaunch.test.mjs   | 329 ++++++++++++++++++++
+ bin/lib/reclaim.mjs              |  80 ++++-
+ bin/loop-reclaim.mjs             |   8 +-
+ ci/ops-checks.json               |   1 +
+ 7 files changed, 1114 insertions(+), 6 deletions(-)
+ create mode 100755 bin/check-dead-lane-relaunch.mjs
+ create mode 100644 bin/lib/lane-relaunch.mjs
+ create mode 100644 bin/lib/lane-relaunch.test.mjs
+
+diff --git a/bin/check-dead-lane-relaunch.mjs b/bin/check-dead-lane-relaunch.mjs
+new file mode 100755
+index 000000000..d3520d4c8
+--- /dev/null
++++ b/bin/check-dead-lane-relaunch.mjs
+@@ -0,0 +1,193 @@
++#!/usr/bin/env node
++/**
++ * Guard for #2376: a claimed row whose process is gone is relaunched within 5 minutes, preserving unpushed commits.
++ *
++ *   node bin/check-dead-lane-relaunch.mjs          # deterministic: fixture + wiring assertions
++ *   bin/loop-db-env.sh node bin/check-dead-lane-relaunch.mjs --live   # also reads the live loop store
++ *
++ * **Why this check fails closed.** A dead lane that is merely *reported* looks like work in progress: the row keeps
++ * its claim and its lane slot while nobody is running. The fixture in `bin/lib/lane-relaunch.test.mjs` trips the
++ * condition once (a dead-lane release with no relaunch inside five minutes is a violation), and this script runs
++ * that fixture plus the source assertions that the scheduled reclaimer actually wires the preservation and the
++ * relaunch. In `--live` mode an unreadable store is exit 2, never green.
++ *
++ * Exit 0 the fixture and wiring hold (and in --live mode no claimed dead lane is overdue) ·
++ *      1 a source assertion or fixture failed, or a live violation exists ·
++ *      2 the check could not run (missing files, or --live without a readable store).
++ */
++import { execFileSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { RELAUNCH_WINDOW_MS, formatViolation, laneLogIsFinal, laneLogMtime, latestStartedByRow, relaunchViolations } from "./lib/lane-relaunch.mjs";
++import { laneProcessState } from "./lib/lane-alive.mjs";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const LIVE = process.argv.includes("--live");
++const JSON_OUT = process.argv.includes("--json");
++const argv = process.argv.slice(2);
++const flag = (name, fallback = null) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback; };
++const SINCE_MIN = Number(flag("since-minutes", process.env.DEAD_LANE_RELAUNCH_SINCE_MIN ?? "15"));
++const failures = [];
++const facts = [];
++const check = (ok, line) => { (ok ? facts : failures).push(line); };
++const read = (rel) => {
++  const file = join(ROOT, rel);
++  return existsSync(file) ? readFileSync(file, "utf8") : null;
++};
++
++/** "5min" / "30s" / "1h" -> minutes; null when unparseable. */
++export function durationMinutes(text) {
++  const m = /^(\d+(?:\.\d+)?)\s*(s|sec|second|min|minute|h|hr|hour)?$/i.exec(String(text ?? "").trim());
++  if (!m) return null;
++  const n = Number(m[1]);
++  const unit = (m[2] ?? "s").toLowerCase();
++  if (unit.startsWith("h")) return n * 60;
++  if (unit.startsWith("min") || unit === "m") return n;
++  return n / 60;
++}
++
++const required = [
++  "systemd/paystage-loop-reclaim.timer",
++  "systemd/paystage-loop-reclaim.service",
++  "bin/loop-reclaim.mjs",
++  "bin/lib/reclaim.mjs",
++  "bin/lib/lane-relaunch.mjs",
++  "bin/lib/lane-relaunch.test.mjs",
++  "bin/lane-spawn.mjs",
++];
++const sources = {};
++for (const rel of required) {
++  const text = read(rel);
++  check(Boolean(text), `${rel} is readable`);
++  if (text) sources[rel] = text;
++}
++
++const timer = sources["systemd/paystage-loop-reclaim.timer"] ?? "";
++const service = sources["systemd/paystage-loop-reclaim.service"] ?? "";
++const loopReclaim = sources["bin/loop-reclaim.mjs"] ?? "";
++const reclaim = sources["bin/lib/reclaim.mjs"] ?? "";
++const relaunch = sources["bin/lib/lane-relaunch.mjs"] ?? "";
++const laneSpawn = sources["bin/lane-spawn.mjs"] ?? "";
++
++/* 1 · the deadline is five minutes and the scheduled pass is at least as frequent. */
++check(RELAUNCH_WINDOW_MS === 5 * 60_000, "RELAUNCH_WINDOW_MS is exactly five minutes");
++const every = /^OnUnitActiveSec\s*=\s*(.+)$/m.exec(timer)?.[1] ?? null;
++const everyMin = durationMinutes(every);
++check(Number.isFinite(everyMin) && everyMin > 0 && everyMin <= 5, `paystage-loop-reclaim.timer fires every ${every ?? "(unreadable)"} (must be <= 5 min)`);
++check(/Unit=paystage-loop-reclaim\.service/.test(timer), "paystage-loop-reclaim.timer drives paystage-loop-reclaim.service");
++check(/loop-reclaim\.mjs\s+--json/.test(service), "paystage-loop-reclaim.service runs loop-reclaim.mjs --json");
++
++/* 2 · the reclaimer preserves unpushed work and calls the relaunch in the same pass. */
++check(/from\s+["']\.\/lib\/lane-relaunch\.mjs["']/.test(loopReclaim), "loop-reclaim imports the lane-relaunch module");
++check(/preserveUnpushedWork/.test(loopReclaim) && /relaunchReleasedLane/.test(loopReclaim), "loop-reclaim wires preserveUnpushedWork and relaunchReleasedLane");
++check(/preserve:\s*\(?[^,\n]*preserveUnpushedWork/.test(loopReclaim), "loop-reclaim passes preserve to reclaimExpired");
++check(/relaunch:\s*\(?[^,\n]*relaunchReleasedLane/.test(loopReclaim), "loop-reclaim passes relaunch to reclaimExpired");
++check(/await\s+preserve\s*\(/.test(reclaim), "reclaim preserves the dead lane's work before releasing it");
++check(/held-dead-preserve-unverified/.test(reclaim), "reclaim holds the row when preservation cannot be proven");
++check(/held-dead-unpushed/.test(reclaim), "reclaim holds a finished lane whose branch still has unpushed commits");
++check(/await\s+relaunch\s*\(/.test(reclaim), "reclaim calls relaunch in the same dead-lane pass");
++check(/preservedSuffix/.test(reclaim) && /unpushed work preserved on/.test(reclaim), "reclaim records the preserved sha and branch on the release reason");
++check(/preserved_sha/.test(reclaim) && /unpushed_commits/.test(reclaim), "reclaim records the preserved sha and unpushed count on the release event");
++
++/* 3 · preservation never destroys work: no reset, clean or branch delete in the relaunch/reclaim path. */
++for (const [name, text] of [["bin/lib/lane-relaunch.mjs", relaunch], ["bin/lib/reclaim.mjs", reclaim]]) {
++  check(!/reset\s+--hard/.test(text), `${name} does not reset a lane branch`);
++  check(!/branch\s+-D/.test(text), `${name} does not delete a lane branch`);
++  check(!/clean\s+-[a-z]*f/.test(text), `${name} does not clean the worktree`);
++}
++check(/method:\s*"existing"/.test(laneSpawn) && /branchExists/.test(laneSpawn), "lane-spawn reuses the existing worktree and reattaches the existing branch");
++check(/pidAlive/.test(laneSpawn) && /if \(pid != null && !alive\(pid\)\) return false;/.test(laneSpawn), "lane-spawn treats a gone recorded pid with an unfinished log as relaunchable (not a running lane)");
++
++/* 4 · the fixture trips the condition once and passes the fixed cases. */
++const testFile = join(ROOT, "bin", "lib", "lane-relaunch.test.mjs");
++let testOut = "";
++let testOk = false;
++try {
++  testOut = execFileSync(process.execPath, ["--test", testFile], { cwd: ROOT, encoding: "utf8", timeout: 120_000, stdio: "pipe" });
++  testOk = true;
++} catch (error) {
++  testOut = `${String(error.stdout ?? "")}${String(error.stderr ?? "")}`;
++}
++const passCount = Number(/^ℹ pass (\d+)$/m.exec(testOut)?.[1] ?? 0);
++const failCount = Number(/^ℹ fail (\d+)$/m.exec(testOut)?.[1] ?? 0);
++const skipCount = Number(/^ℹ skipped (\d+)$/m.exec(testOut)?.[1] ?? 0);
++check(testOk && passCount > 0 && failCount === 0 && skipCount === 0, `fixture bin/lib/lane-relaunch.test.mjs: ${passCount} pass, ${failCount} fail, ${skipCount} skipped`);
++const testSource = read("bin/lib/lane-relaunch.test.mjs") ?? "";
++check(/relaunchViolations\(/.test(testSource) && /preserveUnpushedWork\(/.test(testSource), "the fixture drives relaunchViolations and preserveUnpushedWork");
++
++/* 5 · live pass: no claimed row whose process is gone is overdue, and recent dead releases were relaunched in time. */
++let liveSummary = null;
++if (LIVE) {
++  const dsn = process.env.LOOP_DB_URL ?? process.env.SUPABASE_DB_URL ?? null;
++  if (!dsn) {
++    failures.push("--live needs LOOP_DB_URL (run under bin/loop-db-env.sh) — unreadable is not green");
++  } else if (!Number.isFinite(SINCE_MIN) || SINCE_MIN <= 0) {
++    failures.push(`--since-minutes must be positive, got ${flag("since-minutes")}`);
++  } else {
++    let pg;
++    try { pg = (await import("pg")).default; } catch (error) {
++      failures.push(`pg module unavailable: ${String(error.message).slice(0, 120)}`);
++    }
++    if (pg) {
++      const db = new pg.Client({ connectionString: dsn, ssl: dsn.startsWith("postgresql://postgres@127.0.0.1") ? false : { rejectUnauthorized: false }, statement_timeout: 20_000 });
++      try {
++        await db.connect();
++        const rows = (await db.query("select row_id, state, taken_at, lease_expires_at, repo, reason from loop.items where state = 'taken' order by row_id")).rows;
++        const ids = rows.map((r) => Number(r.row_id));
++        const recent = (await db.query(
++          "select id, row_id, at, kind, outcome, reason, evidence from loop.events where kind = 'lane_spawn' and at > now() - ($1::double precision * interval '1 minute') order by at, id",
++          [SINCE_MIN],
++        )).rows;
++        const forTaken = ids.length
++          ? (await db.query(
++            "select id, row_id, at, kind, outcome, reason, evidence from loop.events where row_id = any($1::int[]) order by at, id",
++            [ids],
++          )).rows
++          : [];
++        const seen = new Set();
++        const events = [];
++        for (const e of [...recent, ...forTaken]) {
++          const key = e.id == null ? `${e.row_id}|${e.at}|${e.outcome}` : String(e.id);
++          if (seen.has(key)) continue;
++          seen.add(key);
++          events.push(e);
++        }
++        const latestStarts = latestStartedByRow(events);
++        const activity = {};
++        for (const row of rows) {
++          const start = latestStarts.get(Number(row.row_id));
++          const worktree = start?.evidence?.worktree ?? null;
++          const logMs = laneLogMtime(worktree);
++          const rowEvents = events.filter((e) => Number(e.row_id) === Number(row.row_id));
++          const lastEvent = rowEvents.reduce((max, e) => Math.max(max, Date.parse(e.at) || 0), 0);
++          const anchors = [logMs, lastEvent].filter((n) => Number.isFinite(n) && n > 0);
++          activity[row.row_id] = anchors.length ? Math.max(...anchors) : null;
++          if (worktree && laneLogIsFinal(worktree)) row.finalLog = true;
++        }
++        const violations = relaunchViolations({
++          events,
++          rows,
++          now: Date.now(),
++          processState: laneProcessState,
++          lastActivityAt: (row) => activity[row.row_id] ?? row.lastActivityAt ?? null,
++        });
++        liveSummary = { taken: rows.length, events: events.length, since_minutes: SINCE_MIN, violations };
++        check(violations.length === 0, `live store: ${rows.length} taken row(s), ${violations.length} overdue dead-lane relaunch(es)${violations.length ? ` — ${violations.slice(0, 3).map(formatViolation).join("; ")}` : ""}`);
++      } catch (error) {
++        failures.push(`live store unreadable: ${String(error.message ?? error).split("\n")[0].slice(0, 160)}`);
++      } finally {
++        await db.end().catch(() => {});
++      }
++    }
++  }
++}
++
++if (JSON_OUT) {
++  console.log(JSON.stringify({ ok: failures.length === 0, live: liveSummary, failures, facts }, null, 2));
++} else {
++  for (const line of facts) console.log(`ok   ${line}`);
++  for (const line of failures) console.error(`FAIL ${line}`);
++  console.log(`check-dead-lane-relaunch: ${failures.length === 0 ? "PASS" : "FAIL"} — ${facts.length} fact(s), ${failures.length} failure(s)${liveSummary ? ` · live ${liveSummary.taken} taken row(s), ${liveSummary.violations.length} violation(s)` : ""}`);
++}
++process.exit(failures.length === 0 ? 0 : (LIVE && failures.some((f) => /unreadable|LOOP_DB_URL/.test(f)) ? 2 : 1));
+diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
+index 621c6f39a..85e714bf7 100644
+--- a/bin/lane-spawn.mjs
++++ b/bin/lane-spawn.mjs
+@@ -58,6 +58,7 @@ import { RESULT_TEMPLATE } from "./lib/result-contract.mjs";
+ import { laneReportCandidates, LANE_REPORT_RELATIVE } from "./lib/lane-report.mjs";
+ import { readRows as readDependencyRows, openDependenciesOf, readRowBlock } from "./lib/row-deps.mjs";
+ import { laneLogFinal } from "./lib/lane-state.mjs";
++import { pidAlive } from "./lib/lane-state.mjs";
+ import { agentPidOf } from "./lib/lane-lease.mjs";
+ import { livePoolFromStore } from "./lib/lane-pool.mjs";
+ import { MEM_PER_LANE_BYTES, deriveLaneCap, worktreeHeadroom } from "./lib/lane-cap.mjs";
+@@ -478,12 +479,19 @@ export function rowTextOf(rowId, opsRoot = OPS_ROOT) {
+  * Is the previous attempt in this worktree still running? `laneLogFinal` decides a `final` line or a terminal
+  * `error` whose recorded agent pid is gone; a missing/unreadable log is not a running lane (#2065).
+  */
+-export function laneStillRunning(worktree, { read = readFileSync, exists = existsSync, agentPid = undefined } = {}) {
++export function laneStillRunning(worktree, { read = readFileSync, exists = existsSync, agentPid = undefined, alive = pidAlive } = {}) {
+   const laneLog = join(worktree, "artefacts", "lane-run.jsonl");
+   if (!exists(laneLog)) return false;
+   let text = null;
+   try { text = read(laneLog, "utf8"); } catch { return false; /* unreadable log is not a completed lane */ }
+   const pid = agentPid === undefined ? agentPidOf(worktree) : agentPid;
++  /**
++   * **#2376: a recorded pid that is gone is not a running lane.** The log can end mid-step (status/tool_call), and
++   * before this check that unfinished log made `laneStillRunning` true forever, so `lane-spawn` skipped the dead
++   * lane the reclaimer had just released for relaunch. A live recorded pid still blocks a second agent; a dead one
++   * lets the relaunch start in the same worktree with its unpushed commits intact.
++   */
++  if (pid != null && !alive(pid)) return false;
+   return text !== null && !laneLogFinal(text, { agentPid: pid });
+ }
+ 
+diff --git a/bin/lib/lane-relaunch.mjs b/bin/lib/lane-relaunch.mjs
+new file mode 100644
+index 000000000..d8fa122ab
+--- /dev/null
++++ b/bin/lib/lane-relaunch.mjs
+@@ -0,0 +1,499 @@
++/**
++ * Dead lane processes: a claimed row whose process is gone is relaunched within 5 minutes, preserving unpushed
++ * commits (#2376, parent #2337).
++ *
++ * **The failure this replaces.** On 2027-01-01 a claimed row's lane process was gone while the claim still held.
++ * `loop-reclaim` reported the dead lane and released the row to `queued`, but it did not start a replacement; the
++ * next refill only picked it up if capacity and priority happened to allow it, and a lane whose branch was ahead of
++ * origin could be re-queued with its work stranded (#2337). A lane that finishes and fails `lane-propose` with
++ * `no-sha-on-origin` was released and respawned in a loop (the measured #193 pattern).
++ *
++ * The one rule here is deliberately narrow:
++ *
++ *   - **claimed, process confirmed gone, no final log** -> preserve unpushed commits (commit any dirty files on the
++ *     lane branch; never reset or delete the branch) and relaunch in the same worktree within `RELAUNCH_WINDOW_MS`;
++ *   - **claimed, process alive / ambiguous** -> leave it alone;
++ *   - **final log** -> a finished lane is collect/propose work, never a relaunch; when its branch still has unpushed
++ *     commits, hold the claim so the work is not stranded (#2337).
++ *
++ * Everything is a pure decision over evidence, so the check and the test drive the same functions production does.
++ */
++import { execFileSync, spawn, spawnSync } from "node:child_process";
++import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { laneProcessState } from "./lane-alive.mjs";
++import { laneLogState } from "./lane-lease.mjs";
++
++/** The title's deadline: a claimed row whose process is gone is relaunched within five minutes. */
++export const RELAUNCH_WINDOW_MS = 5 * 60_000;
++
++/** Action names the relaunch pass writes into `result.actions` and events. */
++export const RELAUNCH_ACTION = Object.freeze({
++  RELAUNCH: "relaunch-dead-lane",
++  RELAUNCH_FAILED: "relaunch-dead-lane-failed",
++  HELD_UNVERIFIED: "held-dead-preserve-unverified",
++  HELD_UNPUSHED: "held-dead-unpushed",
++});
++
++/** Run git and return its exit status instead of throwing: a check must be able to tell "no" from "unreadable". */
++export function git(args, { cwd = null, input = undefined, timeout = 30_000 } = {}) {
++  const argv = cwd ? ["-C", cwd, ...args] : args;
++  const r = spawnSync("git", argv, { encoding: "utf8", input, timeout });
++  return {
++    ok: r.status === 0,
++    status: r.status,
++    stdout: String(r.stdout ?? "").trim(),
++    stderr: String(r.stderr ?? "").trim().slice(0, 240),
++  };
++}
++
++export function isGitWorktree(path) {
++  if (!path || !existsSync(path)) return false;
++  const r = git(["rev-parse", "--is-inside-work-tree"], { cwd: path });
++  return r.ok && r.stdout === "true";
++}
++
++/**
++ * Commits on the lane branch that are not on origin.
++ *
++ * When `origin/<branch>` exists, the range is `origin/<branch>..HEAD` (what a push would actually send). When the
++ * branch has never been pushed, every commit above `origin/main` is unpushed. A missing base or unreadable repo is
++ * `known:false`, never "nothing unpushed": preserving work on an unreadable tree is not proven.
++ */
++export function unpushedCommitState({ worktree = null, branch = null, repoPath = null, base = "origin/main" } = {}) {
++  let cwd = null;
++  let ref = null;
++  let label = null;
++  if (worktree && isGitWorktree(worktree)) {
++    cwd = worktree;
++    ref = "HEAD";
++    label = `worktree ${worktree}`;
++  } else if (repoPath && branch) {
++    const check = git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repoPath });
++    if (check.ok) {
++      cwd = repoPath;
++      ref = branch;
++      label = `branch ${branch} in ${repoPath}`;
++    }
++  }
++  if (!cwd) return { known: false, sha: null, branch: branch ?? null, unpushed: null, hasUnpushed: false, onOrigin: false, reason: "no readable git worktree or branch" };
++
++  const head = git(["rev-parse", ref], { cwd });
++  if (!head.ok || !/^[0-9a-f]{7,40}$/.test(head.stdout)) {
++    return { known: false, sha: null, branch, unpushed: null, hasUnpushed: false, onOrigin: false, reason: `cannot read ${ref} in ${label}: ${head.stderr || "no sha"}` };
++  }
++  const branchName = branch || (() => {
++    const b = git(["rev-parse", "--abbrev-ref", ref], { cwd });
++    return b.ok && b.stdout && b.stdout !== "HEAD" ? b.stdout : null;
++  })();
++
++  let rangeBase = null;
++  let onOriginRef = null;
++  if (branchName) {
++    const remoteRef = `refs/remotes/origin/${branchName}`;
++    const hasRemote = git(["show-ref", "--verify", "--quiet", remoteRef], { cwd }).ok;
++    if (hasRemote) {
++      rangeBase = `origin/${branchName}`;
++      onOriginRef = rangeBase;
++    }
++  }
++  if (!rangeBase) {
++    /** "commits not on origin": prefer origin/main over a local main that may lag it. */
++    const candidates = base && base !== "main" ? [base, "origin/main", "main"] : ["origin/main", "main"];
++    for (const candidate of candidates) {
++      if (!candidate) continue;
++      if (git(["rev-parse", "--verify", "--quiet", candidate], { cwd }).ok) { rangeBase = candidate; break; }
++    }
++  }
++  if (!rangeBase) {
++    return { known: false, sha: head.stdout, branch: branchName, unpushed: null, hasUnpushed: false, onOrigin: false, reason: `no origin/main or main ref to compare ${label} against` };
++  }
++  const count = git(["rev-list", "--count", `${rangeBase}..${ref}`], { cwd });
++  const n = Number(count.stdout);
++  if (!count.ok || !Number.isInteger(n) || n < 0) {
++    return { known: false, sha: head.stdout, branch: branchName, unpushed: null, hasUnpushed: false, onOrigin: false, reason: `cannot count ${rangeBase}..${ref} in ${label}: ${count.stderr || "unreadable"}` };
++  }
++  return {
++    known: true,
++    sha: head.stdout,
++    branch: branchName,
++    base: rangeBase,
++    onOrigin: Boolean(onOriginRef) && n === 0,
++    unpushed: n,
++    hasUnpushed: n > 0,
++    reason: n > 0
++      ? `${n} commit(s) on ${branchName ?? ref} are not on origin (${rangeBase}..${ref})`
++      : `${branchName ?? ref} has no commits above ${rangeBase}`,
++  };
++}
++
++/**
++ * Preserve everything the dead lane left before a relaunch. Dirty worktree files are committed on the lane branch
++ * (the same contract `loop-reconcile.preserveLaneWork` uses); commits already on the branch are untouched. This
++ * function never resets, cleans or deletes a branch: the branch is the durable copy of the work.
++ */
++export function preserveUnpushedWork({ worktree, branch = null, repoPath = null, rowId = null, base = "origin/main" } = {}) {
++  if (!isGitWorktree(worktree)) {
++    return { known: false, preserved: false, committed: false, dirty: null, sha: null, branch, unpushed: null, hasUnpushed: false, reason: `worktree ${worktree ?? "(none)"} is not a readable git worktree` };
++  }
++  const status = git(["status", "--porcelain"], { cwd: worktree });
++  if (!status.ok) {
++    return { known: false, preserved: false, committed: false, dirty: null, sha: null, branch, unpushed: null, hasUnpushed: false, reason: `cannot read git status of ${worktree}: ${status.stderr || "unreadable"}` };
++  }
++  const dirtyLines = status.stdout ? status.stdout.split("\n").filter(Boolean) : [];
++  let committed = false;
++  let commitError = null;
++  if (dirtyLines.length > 0) {
++    const add = git(["add", "-A"], { cwd: worktree });
++    if (!add.ok) {
++      return { known: true, preserved: false, committed: false, dirty: dirtyLines.length, sha: null, branch, unpushed: null, hasUnpushed: false, reason: `git add -A failed in ${worktree}: ${add.stderr || "unreadable"}` };
++    }
++    const staged = git(["diff", "--cached", "--quiet"], { cwd: worktree });
++    if (!staged.ok) {
++      const message = `chore(${rowId ?? "lane"}): preserve unpushed work before relaunching a dead lane\n\n` +
++        `Written by bin/lib/lane-relaunch.mjs: the lane process was gone with ${dirtyLines.length} uncommitted path(s) in ` +
++        `${worktree}. This commit keeps them on the lane branch so the relaunched lane continues from the same tree.\n`;
++      const commit = git(["-c", "commit.gpgsign=false", "-c", "user.email=ops@paystage", "-c", "user.name=project team", "commit", "-q", "-F", "-"], { cwd: worktree, input: message });
++      if (!commit.ok) commitError = commit.stderr || "git commit failed";
++      else committed = true;
++    }
++  }
++  const state = unpushedCommitState({ worktree, branch, repoPath, base });
++  if (commitError || !state.known) {
++    return {
++      known: state.known,
++      preserved: false,
++      committed,
++      dirty: dirtyLines.length,
++      sha: state.sha,
++      branch: state.branch ?? branch,
++      unpushed: state.unpushed,
++      hasUnpushed: state.hasUnpushed,
++      reason: commitError ? `dirty work could not be committed: ${commitError}` : state.reason,
++    };
++  }
++  return {
++    known: true,
++    preserved: true,
++    committed,
++    dirty: dirtyLines.length,
++    sha: state.sha,
++    branch: state.branch ?? branch,
++    base: state.base,
++    onOrigin: state.onOrigin,
++    unpushed: state.unpushed,
++    hasUnpushed: state.hasUnpushed,
++    worktree,
++    reason: `unpushed work preserved at ${state.sha} on ${state.branch ?? branch ?? "HEAD"} (${state.unpushed} unpushed commit(s)${committed ? `, ${dirtyLines.length} dirty path(s) committed` : ""})`,
++  };
++}
++
++/**
++ * The pure decision for one claimed row. `process` is the `laneProcessState` classification for the claim's latest
++ * `started` pid; `finalLog` is whether the lane log ended in `final`. `deathAt` is the observed death/release time
++ * when known (used by the check); production passes `now` as the observation moment.
++ */
++export function relaunchDecision({
++  now = Date.now(),
++  deathAt = null,
++  startedAt = null,
++  process = null,
++  finalLog = false,
++  hasUnpushed = false,
++  windowMs = RELAUNCH_WINDOW_MS,
++} = {}) {
++  const p = process?.state ?? null;
++  if (p === "alive") return { action: "none", reason: "lane process is alive", deadlineAt: null };
++  if (p !== "gone") {
++    return { action: "hold", reason: process?.why ?? "no confirmed process state — cannot prove the lane is gone", deadlineAt: null };
++  }
++  if (finalLog) {
++    return {
++      action: "collect",
++      reason: "lane-run.jsonl ended in a final event — preserve unpushed commits and let collect/propose land it; never relaunch a finished lane",
++      deadlineAt: null,
++    };
++  }
++  /** `startedAt` is the spawn time, not the death time: a lane that ran 40 minutes and died a second ago is not late. */
++  const observedMs = deathAt == null ? NaN : Date.parse(String(deathAt));
++  const deadlineAt = Number.isFinite(observedMs) ? observedMs + windowMs : now + windowMs;
++  if (Number.isFinite(observedMs) && now > deadlineAt) {
++    return {
++      action: "overdue",
++      deadlineAt,
++      lateMs: now - deadlineAt,
++      reason: `process gone at ${new Date(observedMs).toISOString()} and still not relaunched after ${Math.round((now - observedMs) / 60_000)} min (limit ${Math.round(windowMs / 60_000)} min)`,
++      preserve: hasUnpushed,
++    };
++  }
++  return {
++    action: "relaunch",
++    deadlineAt: Math.max(now, deadlineAt),
++    preserve: hasUnpushed,
++    reason: `process gone without a final log — preserve unpushed commits and relaunch within ${Math.round(windowMs / 60_000)} min`,
++  };
++}
++
++/** Epoch ms of an event's `at` field, or NaN. */
++function eventMs(at) {
++  if (typeof at === "number") return Number.isFinite(at) ? at : NaN;
++  const n = at instanceof Date ? at.getTime() : Date.parse(String(at ?? ""));
++  return Number.isFinite(n) ? n : NaN;
++}
++
++function eventText(e) {
++  return `${e?.outcome ?? ""} ${e?.reason ?? ""}`;
++}
++
++function isDeadLaneRelease(e) {
++  if (e?.kind !== "lane_spawn") return false;
++  const outcome = String(e?.outcome ?? "");
++  if (outcome !== "released" && outcome !== "dead") return false;
++  return e?.evidence?.cause === "dead-lane" || /dead lane released/i.test(String(e?.reason ?? ""));
++}
++
++function isFinishedRelease(e) {
++  if (e?.evidence?.log_final === true) return true;
++  return /ended in a final event/i.test(String(e?.reason ?? ""));
++}
++
++/**
++ * **The check's decision table.** Given `loop.events` (any order) and the currently `taken` rows, return every
++ * claimed row whose process is gone and which has not been relaunched within the window.
++ *
++ * A dead-lane release/dead event is the observed death; the next `spawned`/`started` event for that row must land
++ * within `windowMs`. A finished lane (`log_final`) is collect/propose work, not a relaunch, so it is not a violation
++ * of this rule. A row still `taken` with a gone pid is checked against its last activity (`lastActivityAt`, e.g. the
++ * lane log mtime) so a process that died seconds ago is inside its 5-minute grace, not red.
++ */
++export function relaunchViolations({
++  events = [],
++  rows = [],
++  now = Date.now(),
++  windowMs = RELAUNCH_WINDOW_MS,
++  processState = laneProcessState,
++  lastActivityAt = null,
++} = {}) {
++  const violations = [];
++  const byRow = new Map();
++  for (const e of events) {
++    if (e?.row_id == null) continue;
++    const id = Number(e.row_id);
++    if (!byRow.has(id)) byRow.set(id, []);
++    byRow.get(id).push(e);
++  }
++  for (const list of byRow.values()) list.sort((a, b) => (eventMs(a.at) - eventMs(b.at)) || ((Number(a.id) || 0) - (Number(b.id) || 0)));
++
++  const seenMarkers = new Set();
++  for (const [rowId, list] of byRow) {
++    const starts = list.filter((e) => e?.kind === "lane_spawn" && (e.outcome === "spawned" || e.outcome === "started"));
++    for (const marker of list.filter(isDeadLaneRelease)) {
++      if (isFinishedRelease(marker)) continue;
++      const at = eventMs(marker.at);
++      if (!Number.isFinite(at)) continue;
++      seenMarkers.add(rowId);
++      const next = starts.find((e) => eventMs(e.at) > at);
++      if (next) {
++        const delta = eventMs(next.at) - at;
++        if (delta > windowMs) {
++          violations.push({
++            row_id: rowId,
++            kind: "late-relaunch",
++            death_at: new Date(at).toISOString(),
++            relaunch_at: new Date(eventMs(next.at)).toISOString(),
++            late_ms: delta - windowMs,
++            reason: `dead lane released at ${new Date(at).toISOString()} was relaunched ${Math.round(delta / 60_000)} min later (limit ${Math.round(windowMs / 60_000)} min)`,
++          });
++        }
++      } else if (now - at > windowMs) {
++        violations.push({
++          row_id: rowId,
++          kind: "missing-relaunch",
++          death_at: new Date(at).toISOString(),
++          relaunch_at: null,
++          late_ms: now - at - windowMs,
++          reason: `dead lane released at ${new Date(at).toISOString()} has no relaunch after ${Math.round((now - at) / 60_000)} min (limit ${Math.round(windowMs / 60_000)} min)`,
++        });
++      }
++    }
++  }
++
++  const activityFor = typeof lastActivityAt === "function"
++    ? lastActivityAt
++    : (row) => (lastActivityAt && lastActivityAt[row.row_id]) ?? row.lastActivityAt ?? null;
++
++  for (const row of rows ?? []) {
++    if (row?.state !== "taken") continue;
++    const rowId = Number(row.row_id);
++    if (seenMarkers.has(rowId)) continue;
++    const list = byRow.get(rowId) ?? [];
++    const starts = list.filter((e) => e?.kind === "lane_spawn" && e.outcome === "started");
++    const latest = starts.at(-1);
++    if (!latest) continue;
++    const pid = latest.evidence?.pid ?? null;
++    const startedAt = latest.evidence?.started_at ?? latest.at ?? row.taken_at ?? null;
++    const proc = processState(pid, { startedAt });
++    if (proc?.state !== "gone") continue;
++    const log = latest.evidence?.worktree ? laneLogState(latest.evidence.worktree, { now }) : null;
++    if (log?.known && log.final) continue;
++    const last = activityFor(row);
++    const lastMs = last == null ? NaN : eventMs(last);
++    const startedMs = eventMs(startedAt);
++    const anchor = Number.isFinite(lastMs) ? lastMs : startedMs;
++    if (!Number.isFinite(anchor)) continue;
++    if (now - anchor > windowMs) {
++      violations.push({
++        row_id: rowId,
++        kind: "dead-process-not-relaunched",
++        death_at: new Date(anchor).toISOString(),
++        relaunch_at: null,
++        late_ms: now - anchor - windowMs,
++        pid: Number.isInteger(Number(pid)) ? Number(pid) : null,
++        reason: `claimed row #${rowId} has no live lane process (${proc.why ?? "gone"}) and no relaunch for ${Math.round((now - anchor) / 60_000)} min after its last activity (limit ${Math.round(windowMs / 60_000)} min)`,
++      });
++    }
++  }
++  return violations;
++}
++
++/**
++ * Spawn `lane-start` for a released dead row, detached, so the claim is re-taken and a fresh agent starts in the
++ * same worktree and branch. `lane-start --no-reclaim` avoids recursing into the reclaimer that just released the row;
++ * `lane-spawn` reuses the existing worktree (`ensureWorktree`) and reattaches the existing branch, preserving its
++ * commits. The relaunch is asynchronous; the started event is the proof the agent actually came back.
++ */
++export function spawnRelaunch({
++  rowId,
++  repo = "paystage",
++  session,
++  opsRoot = new URL("../..", import.meta.url).pathname.replace(/\/$/, ""),
++  env = process.env,
++  logPath = null,
++  spawnImpl = spawn,
++} = {}) {
++  if (!rowId) return { ok: false, error: "no row id to relaunch" };
++  const logFile = logPath || env.LOOP_RELAUNCH_LOG || join(opsRoot, "tmp", "lane-relaunch.log");
++  if (!session) return { ok: false, error: "no session for the relaunch (DSH_SESSION_ID unset and no active master)" };
++  const script = join(opsRoot, "bin", "lane-start.mjs");
++  if (!existsSync(script)) return { ok: false, error: `lane-start.mjs not found at ${script}` };
++  const args = [script, "--repo", repo, "--row", String(rowId), "--count", "1", "--max-lanes", "1", "--no-reclaim"];
++  const childEnv = {
++    ...env,
++    DSH_SESSION_ID: session,
++    HOME: env.HOME || "/home/dsh",
++    TMPDIR: env.TMPDIR && env.TMPDIR.startsWith("/work/") ? env.TMPDIR : "/work/tmp",
++  };
++  let fd;
++  try {
++    mkdirSync(dirname(logFile), { recursive: true });
++    fd = openSync(logFile, "a");
++    const child = spawnImpl(process.execPath, args, { cwd: opsRoot, env: childEnv, detached: true, stdio: ["ignore", fd, fd] });
++    child.unref?.();
++    return { ok: true, pid: child.pid ?? null, session, command: [process.execPath, ...args], logPath: logFile };
++  } catch (error) {
++    return { ok: false, error: String(error?.message ?? error).split("\n")[0].slice(0, 200) };
++  } finally {
++    if (fd !== undefined) try { closeSync(fd); } catch { /* already closed */ }
++  }
++}
++
++/**
++ * The production relaunch callback for `reclaimExpired`. It resolves the active master session when the timer has
++ * no `DSH_SESSION_ID`, refuses when unpushed work could not be proven preserved, spawns the detached lane-start, and
++ * records a `relaunch_requested` lane event carrying the preserved sha and branch. A failure is returned, never
++ * thrown: the row is already queued and the next refill is the fallback.
++ */
++export async function relaunchReleasedLane({
++  db = null,
++  row,
++  evidence = null,
++  preserved = null,
++  env = process.env,
++  opsRoot = new URL("../..", import.meta.url).pathname.replace(/\/$/, ""),
++  spawnImpl = spawn,
++  logPath = null,
++  writeEvent = true,
++} = {}) {
++  if (preserved && (preserved.known === false || preserved.preserved === false)) {
++    return { ok: false, error: preserved.reason ?? "unpushed commits were not proven preserved" };
++  }
++  const repo = evidence?.repo === "ops" ? "ops" : (evidence?.repo === "paystage" ? "paystage" : (row?.repo === "ops" ? "ops" : "paystage"));
++  let session = env.DSH_SESSION_ID || null;
++  if (!session && db) {
++    try {
++      const r = await db.query("select session_id from loop.sessions where role = 'master' and retired_at is null");
++      if (r.rows.length === 1) session = r.rows[0].session_id;
++    } catch (error) {
++      return { ok: false, error: `cannot resolve the active master session: ${String(error?.message ?? error).split("\n")[0].slice(0, 160)}` };
++    }
++  }
++  if (!session) return { ok: false, error: "no active master session — cannot relaunch the released row" };
++  const spawned = spawnRelaunch({ rowId: row.row_id, repo, session, opsRoot, env, spawnImpl, logPath });
++  if (!spawned.ok) return spawned;
++  let eventId = null;
++  if (writeEvent && db) {
++    try {
++      const r = await db.query(
++        "select loop.lane_event($1,$2,$3,$4,$5::jsonb) as id",
++        [
++          session, row.row_id, "relaunch_requested",
++          `dead lane released — relaunch requested for #${row.row_id} (${repo}) with unpushed work preserved${preserved?.sha ? ` at ${preserved.sha}` : ""}`,
++          JSON.stringify({
++            cause: "dead-lane-relaunch",
++            row_id: row.row_id,
++            repo,
++            worktree: evidence?.worktree ?? preserved?.worktree ?? null,
++            branch: evidence?.branch ?? preserved?.branch ?? null,
++            preserved_sha: preserved?.sha ?? null,
++            preserved_branch: preserved?.branch ?? null,
++            unpushed_commits: preserved?.unpushed ?? null,
++            dirty_committed: preserved?.committed ?? null,
++            relaunch_pid: spawned.pid,
++            command: spawned.command,
++            log: spawned.logPath,
++          }),
++        ],
++      );
++      eventId = Number(r.rows?.[0]?.id ?? 0) || null;
++    } catch { /* the relaunch is already spawned; telemetry failure must not undo it */ }
++  }
++  return { ...spawned, eventId };
++}
++
++/** Read the last `lane_spawn` started event for each row, newest first — the live check's evidence reader. */
++export function latestStartedByRow(events = []) {
++  const map = new Map();
++  for (const e of events) {
++    if (e?.kind !== "lane_spawn" || e.outcome !== "started" || e.row_id == null) continue;
++    const id = Number(e.row_id);
++    const prev = map.get(id);
++    if (!prev || eventMs(e.at) >= eventMs(prev.at)) map.set(id, e);
++  }
++  return map;
++}
++
++/** A lane log's last write time in epoch ms, or null when the log is absent. Used as the live activity anchor. */
++export function laneLogMtime(worktree) {
++  if (!worktree) return null;
++  const file = join(worktree, "artefacts", "lane-run.jsonl");
++  try { return statSync(file).mtimeMs; } catch { return null; }
++}
++
++/** Read a lane's final-log state for the live check; absent worktree/log is `false`, never a finished lane. */
++export function laneLogIsFinal(worktree, { now = Date.now() } = {}) {
++  if (!worktree) return false;
++  try { return Boolean(laneLogState(worktree, { now }).final); } catch { return false; }
++}
++
++/** Format one violation for the check's stderr line. */
++export function formatViolation(v) {
++  return `#${v.row_id} ${v.kind}: ${v.reason}`;
++}
++
++/** Convenience for the test/check: parse a list of events with at as ISO strings; kept exported for fixtures. */
++export function readEventsForRow(text) {
++  return String(text ?? "").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
++}
++
++/** Re-exported for the check so it does not re-implement the lane liveness authority. */
++export { laneProcessState };
+diff --git a/bin/lib/lane-relaunch.test.mjs b/bin/lib/lane-relaunch.test.mjs
+new file mode 100644
+index 000000000..e43667118
+--- /dev/null
++++ b/bin/lib/lane-relaunch.test.mjs
+@@ -0,0 +1,329 @@
++/**
++ * #2376: a claimed row whose process is gone is relaunched within 5 minutes, preserving unpushed commits.
++ *
++ * The fixture trips the condition once: a dead-lane release with no relaunch inside five minutes is a violation,
++ * and the same fixture with a relaunch inside the window is not. Preservation is exercised against a real git repo
++ * (an unpushed commit plus a dirty file), and the reclaim integration proves both halves: a dead lane is preserved
++ * and its relaunch callback runs, while a finished lane with unpushed commits is held taken instead of released.
++ *
++ *   node --test bin/lib/lane-relaunch.test.mjs
++ */
++import test, { after } from "node:test";
++import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import {
++  RELAUNCH_WINDOW_MS,
++  preserveUnpushedWork,
++  relaunchDecision,
++  relaunchReleasedLane,
++  relaunchViolations,
++  spawnRelaunch,
++  unpushedCommitState,
++} from "./lane-relaunch.mjs";
++import { reclaimExpired } from "./reclaim.mjs";
++import { laneStillRunning } from "../lane-spawn.mjs";
++
++const TEST_TMP = join(new URL("../..", import.meta.url).pathname, "tmp");
++const MIN = 60_000;
++const CLEAN = [];
++const LOG_FILE = join(TEST_TMP, "lane-relaunch-test.log");
++CLEAN.push(LOG_FILE);
++after(() => { for (const dir of CLEAN) rmSync(dir, { recursive: true, force: true }); });
++const git = (cwd, args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
++
++function tempRepo({ branch = null } = {}) {
++  mkdirSync(TEST_TMP, { recursive: true });
++  const dir = mkdtempSync(join(TEST_TMP, "lane-relaunch-"));
++  CLEAN.push(dir);
++  execFileSync("git", ["init", "-q", "-b", "main", dir], { stdio: "ignore" });
++  git(dir, ["config", "user.email", "test@example.invalid"]);
++  git(dir, ["config", "user.name", "test"]);
++  writeFileSync(join(dir, "base.txt"), "base\n");
++  git(dir, ["add", "base.txt"]);
++  git(dir, ["commit", "-q", "-m", "base"]);
++  const base = git(dir, ["rev-parse", "HEAD"]);
++  git(dir, ["update-ref", "refs/remotes/origin/main", base]);
++  if (branch) git(dir, ["checkout", "-q", "-b", branch]);
++  return { dir, base };
++}
++
++const GONE = (pid) => ({ state: "gone", why: `pid ${pid} is gone`, pid });
++const ALIVE = (pid) => ({ state: "alive", why: `pid ${pid} is a live headless lane process`, pid });
++const UNKNOWN = { state: "unknown", why: "/proc is unreadable — cannot tell whether the lane is alive" };
++
++test("the check trips once: a dead-lane release with no relaunch within 5 minutes is a violation, inside the window is not", () => {
++  const T0 = Date.parse("2027-01-02T04:00:00Z");
++  const at = (ms) => new Date(ms).toISOString();
++  const started = { id: 1, row_id: 77, at: at(T0), kind: "lane_spawn", outcome: "started", evidence: { pid: 4242, started_at: at(T0) } };
++  const dead = {
++    id: 2, row_id: 77, at: at(T0 + MIN), kind: "lane_spawn", outcome: "released",
++    reason: "dead lane released: pid 4242 is gone; worktree+branch are intact — its lane-run.jsonl has no final event",
++    evidence: { cause: "dead-lane", log_final: false, pid: 4242 },
++  };
++
++  // No relaunch seven minutes after the death: the fixture trips the check.
++  const missing = relaunchViolations({ events: [started, dead], now: T0 + 7 * MIN, processState: GONE });
++  assert.equal(missing.length, 1, "a dead lane with no relaunch after the window is a violation");
++  assert.equal(missing[0].kind, "missing-relaunch");
++  assert.match(missing[0].reason, /no relaunch after 6 min/);
++
++  // Relaunched 3 minutes after death: inside the 5-minute window, no violation.
++  const inTime = {
++    id: 3, row_id: 77, at: at(T0 + 4 * MIN), kind: "lane_spawn", outcome: "started",
++    evidence: { pid: 5252, started_at: at(T0 + 4 * MIN) },
++  };
++  assert.deepEqual(relaunchViolations({ events: [started, dead, inTime], now: T0 + 7 * MIN, processState: GONE }), []);
++
++  // Relaunched 6 minutes after death: the window is exceeded and the check fails again.
++  const late = { ...inTime, id: 4, at: at(T0 + 7 * MIN), evidence: { pid: 6262, started_at: at(T0 + 7 * MIN) } };
++  const lateV = relaunchViolations({ events: [started, dead, late], now: T0 + 8 * MIN, processState: GONE });
++  assert.equal(lateV.length, 1);
++  assert.equal(lateV[0].kind, "late-relaunch");
++
++  // A finished lane (final log) is collect/propose work, not a relaunch.
++  const finished = { ...dead, evidence: { ...dead.evidence, log_final: true }, reason: `${dead.reason}; its lane-run.jsonl ended in a final event` };
++  assert.deepEqual(relaunchViolations({ events: [started, finished], now: T0 + 30 * MIN, processState: GONE }), []);
++
++  // A claimed row whose pid is gone with no relaunch is caught from its last activity too.
++  const stillTaken = [{ row_id: 88, state: "taken", taken_at: at(T0) }];
++  const started88 = { id: 5, row_id: 88, at: at(T0), kind: "lane_spawn", outcome: "started", evidence: { pid: 7373, started_at: at(T0) } };
++  const takenV = relaunchViolations({
++    events: [started88], rows: stillTaken, now: T0 + 8 * MIN, processState: GONE,
++    lastActivityAt: () => T0 + MIN,
++  });
++  assert.equal(takenV.length, 1);
++  assert.equal(takenV[0].kind, "dead-process-not-relaunched");
++  assert.match(takenV[0].reason, /claimed row #88 has no live lane process/);
++  // The same row with a live process or fresh activity is not a violation.
++  assert.deepEqual(relaunchViolations({ events: [started88], rows: stillTaken, now: T0 + 8 * MIN, processState: ALIVE, lastActivityAt: () => T0 + MIN }), []);
++  assert.deepEqual(relaunchViolations({ events: [started88], rows: stillTaken, now: T0 + 8 * MIN, processState: GONE, lastActivityAt: () => T0 + 7 * MIN }), []);
++});
++
++test("relaunchDecision: alive/ambiguous untouched, gone without final relaunches, gone past deadline is overdue, final collects", () => {
++  const now = Date.parse("2027-01-02T04:00:00Z");
++  assert.equal(relaunchDecision({ now, process: ALIVE(1) }).action, "none");
++  assert.equal(relaunchDecision({ now, process: UNKNOWN }).action, "hold");
++  assert.equal(relaunchDecision({ now, process: null }).action, "hold");
++  assert.equal(relaunchDecision({ now, process: GONE(2), finalLog: true }).action, "collect");
++  const go = relaunchDecision({ now, process: GONE(3), finalLog: false, startedAt: new Date(now - 40 * MIN).toISOString(), hasUnpushed: true });
++  assert.equal(go.action, "relaunch", "a lane that ran 40 minutes and died now is not late");
++  assert.equal(go.preserve, true);
++  assert.equal(go.deadlineAt, now + RELAUNCH_WINDOW_MS);
++  const overdue = relaunchDecision({ now, deathAt: new Date(now - 7 * MIN).toISOString(), process: GONE(4), finalLog: false });
++  assert.equal(overdue.action, "overdue");
++  assert.match(overdue.reason, /still not relaunched after 7 min/);
++});
++
++test("preserveUnpushedWork keeps the unpushed commit and commits dirty files on the lane branch", () => {
++  const { dir } = tempRepo({ branch: "lane/2376-fixture" });
++  writeFileSync(join(dir, "work.txt"), "unpushed commit\n");
++  git(dir, ["add", "work.txt"]);
++  git(dir, ["commit", "-q", "-m", "unpushed lane commit"]);
++  const before = git(dir, ["rev-parse", "HEAD"]);
++  writeFileSync(join(dir, "dirty.txt"), "uncommitted work\n");
++
++  const stateBefore = unpushedCommitState({ worktree: dir, branch: "lane/2376-fixture" });
++  assert.equal(stateBefore.known, true);
++  assert.equal(stateBefore.hasUnpushed, true);
++  assert.equal(stateBefore.unpushed, 1);
++
++  const kept = preserveUnpushedWork({ worktree: dir, branch: "lane/2376-fixture", rowId: 2376 });
++  assert.equal(kept.known, true);
++  assert.equal(kept.preserved, true);
++  assert.equal(kept.committed, true, "the dirty file is committed, not left to a relaunch that might reset it");
++  assert.equal(kept.dirty, 1);
++  assert.equal(kept.hasUnpushed, true);
++  assert.equal(kept.unpushed, 2, "the original unpushed commit plus the preservation commit");
++  assert.notEqual(kept.sha, before);
++
++  // The branch is the same branch and still contains the original unpushed commit and the dirty file.
++  assert.equal(git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]), "lane/2376-fixture");
++  assert.doesNotThrow(() => git(dir, ["merge-base", "--is-ancestor", before, "HEAD"]), "the original unpushed commit is still an ancestor of HEAD");
++  assert.equal(git(dir, ["show", "HEAD:dirty.txt"]), "uncommitted work");
++  assert.equal(git(dir, ["show", "HEAD:work.txt"]), "unpushed commit");
++
++  // A clean tree preserves without inventing a commit.
++  const clean = preserveUnpushedWork({ worktree: dir, branch: "lane/2376-fixture", rowId: 2376 });
++  assert.equal(clean.preserved, true);
++  assert.equal(clean.committed, false);
++  assert.equal(clean.sha, kept.sha);
++});
++
++test("reclaim: a dead lane is preserved and relaunched; a finished lane with unpushed commits is held taken", async () => {
++  const { dir } = tempRepo({ branch: "lane/9301-dead" });
++  writeFileSync(join(dir, "lane.txt"), "unpushed\n");
++  git(dir, ["add", "lane.txt"]);
++  git(dir, ["commit", "-q", "-m", "lane work"]);
++  writeFileSync(join(dir, "dirty.txt"), "dirty lane work\n");
++
++  const calls = [];
++  let wrote = false;
++  const db = {
++    async query(text, params) {
++      calls.push({ text, params });
++      if (/^\s*update loop\.items/i.test(text)) { wrote = true; return { rowCount: 1, rows: [] }; }
++      if (/from loop\.items/i.test(text) && /state = 'taken'/i.test(text)) return { rows: wrote ? [] : rows, rowCount: wrote ? 0 : rows.length };
++      return { rows: [], rowCount: 0 };
++    },
++  };
++  const rows = [{
++    row_id: 9301, attempt: 1, taken_by: "session-2376", taken_at: new Date(Date.now() - 10 * MIN).toISOString(),
++    lease_expires_at: new Date(Date.now() + 60 * MIN).toISOString(), late_min: null, reason: null,
++  }];
++  const evidence = new Map([[9301, { lane: "ops-9301", worktree: dir, branch: "lane/9301-dead", repo: "ops", base: "origin/main" }]]);
++  const start = new Map([[9301, { pid: 4242, started_at: new Date(Date.now() - 10 * MIN).toISOString() }]]);
++  const relaunches = [];
++  const oldRoot = process.env.OPS_ROOT;
++  process.env.OPS_ROOT = dir;
++  let result;
++  try {
++    result = await reclaimExpired(db, {
++      evidence: async () => evidence,
++      latestErrors: async () => new Map(),
++      deathCauses: async () => new Map(),
++      startEvidence: async () => start,
++      recordedDeath: async () => new Map(),
++      processState: GONE,
++      preserve: preserveUnpushedWork,
++      relaunch: async (args) => { relaunches.push(args); return { ok: true, pid: 9999, session: "session-2376" }; },
++      writeDead: async () => 1,
++      writeReleased: async () => 1,
++    });
++  } finally {
++    if (oldRoot === undefined) delete process.env.OPS_ROOT; else process.env.OPS_ROOT = oldRoot;
++  }
++  assert.equal(result.released, 1);
++  assert.equal(relaunches.length, 1, "the dead lane is relaunched in the same pass");
++  assert.equal(relaunches[0].preserved.preserved, true);
++  assert.equal(relaunches[0].preserved.hasUnpushed, true);
++  assert.equal(relaunches[0].preserved.committed, true);
++  assert.match(result.actions[0].reason, /unpushed work preserved on lane\/9301-dead at [0-9a-f]{7,40}/);
++  assert.deepEqual(result.actions.map((a) => a.action), ["released-dead-lane", "relaunch-dead-lane"]);
++
++  // Finished lane with unpushed commits: held taken, never released to queued.
++  const finishedRepo = tempRepo({ branch: "lane/9302-finished" });
++  writeFileSync(join(finishedRepo.dir, "finished.txt"), "unpushed finished work\n");
++  git(finishedRepo.dir, ["add", "finished.txt"]);
++  git(finishedRepo.dir, ["commit", "-q", "-m", "finished lane commit"]);
++  mkdirSync(join(finishedRepo.dir, "artefacts"), { recursive: true });
++  writeFileSync(join(finishedRepo.dir, "artefacts", "lane-run.jsonl"), '{"type":"session"}\n{"type":"final"}\n');
++  const calls2 = [];
++  let wrote2 = false;
++  const db2 = {
++    async query(text, params) {
++      calls2.push({ text, params });
++      if (/^\s*update loop\.items/i.test(text)) { wrote2 = true; return { rowCount: 1, rows: [] }; }
++      if (/from loop\.items/i.test(text) && /state = 'taken'/i.test(text)) return { rows: wrote2 ? [] : rows2, rowCount: wrote2 ? 0 : rows2.length };
++      return { rows: [], rowCount: 0 };
++    },
++  };
++  const rows2 = [{
++    row_id: 9302, attempt: 1, taken_by: "session-2376", taken_at: new Date(Date.now() - 10 * MIN).toISOString(),
++    lease_expires_at: new Date(Date.now() + 60 * MIN).toISOString(), late_min: null, reason: null,
++  }];
++  const evidence2 = new Map([[9302, { lane: "ops-9302", worktree: finishedRepo.dir, branch: "lane/9302-finished", repo: "ops", base: "origin/main" }]]);
++  const start2 = new Map([[9302, { pid: 4242, started_at: new Date(Date.now() - 10 * MIN).toISOString() }]]);
++  const relaunches2 = [];
++  const oldRoot2 = process.env.OPS_ROOT;
++  process.env.OPS_ROOT = finishedRepo.dir;
++  let result2;
++  try {
++    result2 = await reclaimExpired(db2, {
++      evidence: async () => evidence2,
++      latestErrors: async () => new Map(),
++      deathCauses: async () => new Map(),
++      startEvidence: async () => start2,
++      recordedDeath: async () => new Map(),
++      processState: GONE,
++      preserve: preserveUnpushedWork,
++      relaunch: async (args) => { relaunches2.push(args); return { ok: true, pid: 1 }; },
++      writeDead: async () => 1,
++      writeReleased: async () => 1,
++    });
++  } finally {
++    if (oldRoot2 === undefined) delete process.env.OPS_ROOT; else process.env.OPS_ROOT = oldRoot2;
++  }
++  assert.equal(result2.released, 0, "a finished lane with unpushed commits is not released");
++  assert.equal(result2.heldUnpushed, 1);
++  assert.equal(relaunches2.length, 0, "a finished lane is not relaunched");
++  assert.deepEqual(result2.actions.map((a) => a.action), ["held-dead-unpushed"]);
++  const reasonUpdate = calls2.find((c) => /^\s*update loop\.items/i.test(c.text));
++  assert.match(reasonUpdate.text, /set reason = \$2/);
++  assert.match(reasonUpdate.params[1], /lane\/9302-finished/);
++  assert.match(reasonUpdate.params[1], /[0-9a-f]{7,40}/);
++  assert.doesNotMatch(reasonUpdate.text, /state = 'queued'/);
++});
++
++test("spawnRelaunch launches lane-start detached for the released row with the master session and no recursive reclaim", async () => {
++  const calls = [];
++  const spawnImpl = (cmd, args, opts) => {
++    calls.push({ cmd, args, opts });
++    return { pid: 4242, unref() { calls.at(-1).unrefd = true; } };
++  };
++  const spawned = spawnRelaunch({
++    rowId: 2376, repo: "paystage", session: "session-master",
++    opsRoot: "/work/.wt/ops-run", env: { HOME: "/home/dsh", TMPDIR: "/work/tmp" }, spawnImpl,
++    logPath: LOG_FILE,
++  });
++  assert.equal(spawned.ok, true);
++  assert.equal(spawned.pid, 4242);
++  assert.equal(calls.length, 1);
++  assert.equal(calls[0].cmd, process.execPath);
++  assert.deepEqual(calls[0].args, [
++    "/work/.wt/ops-run/bin/lane-start.mjs", "--repo", "paystage", "--row", "2376",
++    "--count", "1", "--max-lanes", "1", "--no-reclaim",
++  ]);
++  assert.equal(calls[0].opts.detached, true);
++  assert.equal(calls[0].opts.env.DSH_SESSION_ID, "session-master");
++  assert.equal(calls[0].unrefd, true);
++
++  // A relaunch with no session refuses instead of guessing an identity.
++  assert.equal(spawnRelaunch({ rowId: 1, session: null, opsRoot: "/work/.wt/ops-run", spawnImpl }).ok, false);
++});
++
++test("relaunchReleasedLane resolves the master, records the preserved sha, and refuses unpreserved work", async () => {
++  const queries = [];
++  const db = {
++    async query(text, params) {
++      queries.push({ text, params });
++      if (/from loop\.sessions/i.test(text)) return { rows: [{ session_id: "session-master" }], rowCount: 1 };
++      if (/lane_event/i.test(text)) return { rows: [{ id: 777 }], rowCount: 1 };
++      return { rows: [], rowCount: 0 };
++    },
++  };
++  const spawnImpl = () => ({ pid: 5555, unref() {} });
++  const out = await relaunchReleasedLane({
++    db, row: { row_id: 9301 }, evidence: { repo: "ops", worktree: "/w", branch: "lane/9301-x" },
++    preserved: { known: true, preserved: true, sha: "abc1234", branch: "lane/9301-x", unpushed: 2, committed: true },
++    env: {}, opsRoot: "/work/.wt/ops-run", spawnImpl, logPath: LOG_FILE,
++  });
++  assert.equal(out.ok, true);
++  assert.equal(out.session, "session-master");
++  assert.equal(out.eventId, 777);
++  const event = queries.find((q) => /lane_event/i.test(q.text));
++  assert.equal(event.params[2], "relaunch_requested");
++  const evidence = JSON.parse(event.params[4]);
++  assert.equal(evidence.preserved_sha, "abc1234");
++  assert.equal(evidence.unpushed_commits, 2);
++  assert.equal(evidence.dirty_committed, true);
++
++  const refused = await relaunchReleasedLane({
++    db, row: { row_id: 9301 }, evidence: { repo: "ops" },
++    preserved: { known: true, preserved: false, reason: "dirty work could not be committed" },
++    env: {}, opsRoot: "/work/.wt/ops-run", spawnImpl,
++  });
++  assert.equal(refused.ok, false);
++  assert.match(refused.error, /dirty work could not be committed/);
++});
++
++test("lane-spawn's still-running guard treats a gone pid with an unfinished log as relaunchable, not as a running lane", () => {
++  const { dir } = tempRepo({ branch: "lane/2376-still-running" });
++  mkdirSync(join(dir, "artefacts"), { recursive: true });
++  writeFileSync(join(dir, "artefacts", "lane-run.jsonl"), '{"type":"session"}\n{"type":"tool_call","tool":"bash"}\n');
++  assert.equal(laneStillRunning(dir, { agentPid: 999999, alive: () => false }), false, "a gone recorded pid cannot make the unfinished log look like a running lane");
++  assert.equal(laneStillRunning(dir, { agentPid: 4242, alive: () => true }), true, "a live recorded pid still blocks a second agent in the same worktree");
++  writeFileSync(join(dir, ".loop-agent-pid"), "999999\n");
++  assert.equal(laneStillRunning(dir, { alive: () => false }), false, "the pid file is read and a gone pid allows the relaunch");
++});
+diff --git a/bin/lib/reclaim.mjs b/bin/lib/reclaim.mjs
+index a9eecf0be..47b067e0d 100644
+--- a/bin/lib/reclaim.mjs
++++ b/bin/lib/reclaim.mjs
+@@ -303,7 +303,7 @@ export async function writeDeadEvent(db, { session, rowId, verdict, evidence, ro
+ export async function writeReleasedEvent(db, {
+   session, rowId, reason, evidence, location, row,
+   cause = null, counted = null, parkCause = null, parked = null, action = null, dead = null, commits = null,
+-  process = null,
++  process = null, preserved = null,
+ }) {
+   const payload = {
+     lane: evidence?.lane ?? null, row_id: rowId, worktree: evidence?.worktree ?? null,
+@@ -318,6 +318,13 @@ export async function writeReleasedEvent(db, {
+     ...(action != null ? { action } : {}),
+     ...(dead != null ? { dead } : {}),
+     ...(commits != null ? { commits } : {}),
++    /** #2376/#2337: the unpushed work preserved before release/relaunch. */
++    ...(preserved?.known
++      ? {
++        preserved_sha: preserved.sha ?? null, preserved_branch: preserved.branch ?? null,
++        unpushed_commits: preserved.unpushed ?? null, dirty_committed: preserved.committed ?? false,
++      }
++      : {}),
+     /** #2325: the evidence the death was decided on — the pid, how it was read, and whether the run log was final. */
+     ...(process
+       ? {
+@@ -384,6 +391,9 @@ export async function reclaimExpired(db, {
+   startEvidence = laneStartEvidence,
+   recordedDeath = recordedDeaths,
+   processState = laneProcessState,
++  /** #2376: preserve unpushed work before release and relaunch the released row. Null in unit fixtures. */
++  preserve = null,
++  relaunch = null,
+   now = Date.now,
+ } = {}) {
+   const taken = await takenClaims(db);
+@@ -410,6 +420,7 @@ export async function reclaimExpired(db, {
+   let heldFinished = 0;
+   let renewals = 0;
+   let heldDead = 0;
++  let heldUnpushed = 0;
+   let ambiguousLive = 0;
+ 
+   for (const row of taken) {
+@@ -540,6 +551,48 @@ export async function reclaimExpired(db, {
+       const leaseMs = row.lease_expires_at == null ? NaN : Date.parse(row.lease_expires_at);
+       const leftMin = Number.isFinite(leaseMs) ? Math.max(0, Math.round((leaseMs - now()) / 60_000)) : null;
+       const finished = Boolean(finalLog?.known && finalLog.final);
++      /**
++       * **#2376/#2337: preserve the dead lane's unpushed work before anything moves.** Dirty files are committed on
++       * the lane branch; commits already on the branch are untouched and the branch/worktree are never reset. If
++       * preservation cannot be proven, the row is held taken rather than released into a state that might lose it.
++       */
++      let preserved = null;
++      if (!dryRun && preserve) {
++        try {
++          preserved = await preserve({
++            worktree: laneWorktree, branch: ev?.branch ?? start?.branch ?? null,
++            repoPath: repoPathFor(ev?.repo), rowId: row.row_id, base: ev?.base ?? "main",
++          });
++        } catch (error) {
++          preserved = { known: false, preserved: false, reason: String(error?.message ?? error).split("\n")[0].slice(0, 200) };
++        }
++        if (!preserved?.known || preserved?.preserved === false) {
++          heldDead += 1;
++          actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "held-dead-preserve-unverified", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, reason: preserved?.reason ?? "unpushed work could not be proven preserved" });
++          continue;
++        }
++        /**
++         * **A finished lane with unpushed commits is not released (#2337).** Releasing it to `queued` stranded the
++         * branch and respawned a lane that had already finished (the measured #193 loop). It stays taken with a
++         * reason naming the branch and sha so collect/propose or the push identity lands the work.
++         */
++        if (finished && preserved.hasUnpushed) {
++          const holdReason = `dead lane held: ${death.why}${account ? ` (${account})` : ""}; its lane-run.jsonl ended in a final event and ${preserved.branch ?? ev?.branch ?? "its branch"} still has ${preserved.unpushed} unpushed commit(s) at ${preserved.sha} — not released, so the work is not stranded; collect/propose or the push identity lands it`;
++          try {
++            await q(db, `
++              update loop.items
++                 set reason = $2, updated_at = now()
++               where row_id = $1 and state = 'taken' and date_trunc('milliseconds', taken_at) is not distinct from $3::timestamptz`,
++              [row.row_id, holdReason, row.taken_at]);
++          } catch { /* the hold action below still names the branch and sha */ }
++          heldUnpushed += 1;
++          actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "held-dead-unpushed", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, preserved_sha: preserved.sha, preserved_branch: preserved.branch ?? ev?.branch ?? null, unpushed_commits: preserved.unpushed, reason: holdReason });
++          continue;
++        }
++      }
++      const preservedSuffix = preserved?.known && (preserved.hasUnpushed || preserved.committed)
++        ? `; unpushed work preserved on ${preserved.branch ?? ev?.branch ?? "the lane branch"} at ${preserved.sha} (${preserved.unpushed ?? 0} unpushed commit(s)${preserved.committed ? `, ${preserved.dirty ?? 0} dirty path(s) committed` : ""})`
++        : "";
+       /**
+        * The reason carries **the evidence the death was decided on** — pid, what was observed, the route account,
+        * the lease time that was still left and whether the run log ended in a final event — in the shape the
+@@ -547,7 +600,7 @@ export async function reclaimExpired(db, {
+        * later instead of looking like a quiet timeout. The started-event time and the raw `/proc` observation go on
+        * the release event, where a machine reads them.
+        */
+-      const reason = `dead lane released: ${death.why}${account ? ` (${account})` : ""}; lease was still live (${leftMin == null ? "expiry unreadable" : `${leftMin}m left`}) and worktree+branch are intact${finished ? " — its lane-run.jsonl ended in a final event, so the lane had finished and never reached a propose; its branch and worktree are kept, so the next dispatch continues from them" : finalLog?.known ? " — its lane-run.jsonl has no final event, so the lane died" : ""}; released to queued so the row can be picked again and cannot hold a lane slot or route capacity`;
++      const reason = `dead lane released: ${death.why}${account ? ` (${account})` : ""}; lease was still live (${leftMin == null ? "expiry unreadable" : `${leftMin}m left`}) and worktree+branch are intact${finished ? " — its lane-run.jsonl ended in a final event, so the lane had finished and never reached a propose; its branch and worktree are kept, so the next dispatch continues from them" : finalLog?.known ? " — its lane-run.jsonl has no final event, so the lane died" : ""}; released to queued so the row can be picked again and cannot hold a lane slot or route capacity${preservedSuffix}`;
+       if (dryRun) {
+         actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "would-release-dead-lane", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, reason });
+         released += 1;
+@@ -565,16 +618,35 @@ export async function reclaimExpired(db, {
+         released += 1;
+         bump("dead-lane");
+         actioned.add(Number(row.row_id));
+-        actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "released-dead-lane", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, reason });
++        actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "released-dead-lane", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, preserved_sha: preserved?.sha ?? null, preserved_branch: preserved?.branch ?? null, unpushed_commits: preserved?.unpushed ?? null, reason });
+         try {
+           await writeReleased(db, {
+             session: row.taken_by, rowId: row.row_id, reason, evidence: ev, location, row,
+             cause: "dead-lane", counted: false, action: "released-dead-lane", dead: verdict.dead, commits: verdict.commits,
+             process: { ...death, log_final: finalLog?.known ? finalLog.final : null, account },
++            preserved,
+           });
+         } catch (error) {
+           actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "release event not written", error: String(error?.message ?? error).slice(0, 160) });
+         }
++        /**
++         * **Relaunch in the same pass, within the five-minute window (#2376).** The row is queued for `lane-start`
++         * to re-take; `lane-spawn` reuses the worktree and branch, so the preserved commits come along. A relaunch
++         * that fails is named here and left for the next refill rather than silently dropped.
++         */
++        if (relaunch) {
++          let out = null;
++          try {
++            out = await relaunch({ row, evidence: ev, start, location, preserved, death, finalLog, finished });
++          } catch (error) {
++            out = { ok: false, error: String(error?.message ?? error).split("\n")[0].slice(0, 200) };
++          }
++          if (out?.ok === false) {
++            actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "relaunch-dead-lane-failed", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, preserved_sha: preserved?.sha ?? null, preserved_branch: preserved?.branch ?? null, error: out.error ?? "relaunch failed" });
++          } else {
++            actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "relaunch-dead-lane", dead: verdict.dead, known: verdict.known, commits: verdict.commits, cause: "dead-lane", counted: false, parkCause: null, pid: death.pid, process: death.process, preserved_sha: preserved?.sha ?? null, preserved_branch: preserved?.branch ?? null, relaunch_pid: out?.pid ?? null, relaunch_session: out?.session ?? null, relaunch_event_id: out?.eventId ?? null });
++          }
++        }
+       } else {
+         missed += 1;
+         actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "moved by another writer" });
+@@ -782,7 +854,7 @@ export async function reclaimExpired(db, {
+   const stillExpired = dryRun
+     ? taken.filter((row) => isExpired(row) && !actioned.has(Number(row.row_id))).length
+     : (await expiredClaims(db)).length;
+-  return { released, releasedByReason: reasonCounts, parked, excusedLive, renewed, renewals, heldFinished, stillExpired, missed, dead, unknown, heldDead, ambiguousLive, actions, schema: schemaName() };
++  return { released, releasedByReason: reasonCounts, parked, excusedLive, renewed, renewals, heldFinished, stillExpired, missed, dead, unknown, heldDead, heldUnpushed, ambiguousLive, actions, schema: schemaName() };
+ }
+ 
+ /** The one line the operator reads. `still expired` is the check, not decoration. */
+diff --git a/bin/loop-reclaim.mjs b/bin/loop-reclaim.mjs
+index 3ff849ccc..7b16d33de 100644
+--- a/bin/loop-reclaim.mjs
++++ b/bin/loop-reclaim.mjs
+@@ -24,6 +24,7 @@
+ import pg from "pg";
+ import { schemaName } from "./lib/schema.mjs";
+ import { reclaimExpired, formatReclaim } from "./lib/reclaim.mjs";
++import { preserveUnpushedWork, relaunchReleasedLane } from "./lib/lane-relaunch.mjs";
+ 
+ const DRY = process.argv.includes("--dry-run");
+ const JSON_OUT = process.argv.includes("--json");
+@@ -81,7 +82,12 @@ try {
+ 
+   let research = { expired: 0, reclaimed: [] };
+   if (code === 0) {
+-    const result = await reclaimExpired(db, { dryRun: DRY });
++    const result = await reclaimExpired(db, {
++      dryRun: DRY,
++      /** #2376/#2337: preserve unpushed work before releasing a dead lane, then relaunch it in the same pass. */
++      preserve: (args) => preserveUnpushedWork(args),
++      relaunch: (args) => relaunchReleasedLane({ db, env: process.env, ...args }),
++    });
+     /**
+      * The research lease reclaim: an answered claim or a re-offered one is not a lane, and a live lease is not
+      * expired. Nothing here touches a claim whose lease is in the future.
+diff --git a/ci/ops-checks.json b/ci/ops-checks.json
+index d9fde4149..1f0dc5676 100644
+--- a/ci/ops-checks.json
++++ b/ci/ops-checks.json
+@@ -61,6 +61,7 @@
+     "bin/check-cross-seller-payer-overlap.mjs",
+     "bin/check-data-marketplace.test.mjs",
+     "bin/check-dead-path-recovery.mjs",
++    "bin/check-dead-lane-relaunch.mjs",
+     "bin/check-dedicated-payee-attribution.mjs",
+     "bin/check-demand-supply.mjs",
+     "bin/check-demand-units.mjs",
+-- 
+2.53.0
+
