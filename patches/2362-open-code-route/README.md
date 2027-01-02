@@ -15,10 +15,10 @@ created `/work/.wt/paystage-2362`, while every file the row names
 |---|---|
 | Row source | `public.backlog_rows#2362` — opencode.ai lane provider (inert config, held pending approval) and its duplicate vault names |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | authored on ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch); **re-verified 2027-01-02 on ops `origin/main` `95faebd08eb7a5506221f083f5cc6a53de76f17c`** |
-| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `a8996045f`; applies as `7561e19dd` on `95faebd08` in the scratch clone) |
+| Patch base | authored on ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch); **re-verified 2027-01-02 on ops `origin/main` `49b5b97a0b18bb40e74c0cc242ec55bd92b360ae`** (also re-verified earlier the same day on `95faebd08eb7a5506221f083f5cc6a53de76f17c`) |
+| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `a8996045f`; applies as `a935cdc25` on `49b5b97a` in the scratch clone) |
 | Origin | rebased from agent-25's `feat/open-code-route` `bd9f7431acbf8e8db8eca2b65d385e11dae47a4b`; conflicts with the `nexus` / `aion-local` providers resolved keeping both (current default `aion-local/deepseek/deepseek-v4.1-flash-1214`, nexus kept for rollback) |
-| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-check-2362` (first built at `6868ee802`, re-rebased onto `533fcad6d`, verified on `95faebd08` on resume) |
+| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-verify-49` (current ops main `49b5b97a`; earlier clones `ops-check-2362` at `95faebd08`, `6868ee802` before the AION switch) |
 | Lane worktree | `/work/.wt/paystage-2362`, branch `lane/2362-opencode-ai-lane-provider-inert-config-held` (paystage) |
 | Row state | `taken`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
 
@@ -83,18 +83,19 @@ A lane cannot relabel its own row.
 (sha256 `80952c3e63`). Neither alias is deleted or renamed by this patch; the dedupe is row #2347
 and needs Dave's approval.
 
-## Verification (scratch clone at ops main `95faebd08` + this patch, 2027-01-02)
+## Verification (scratch clone at ops main `49b5b97a` + this patch, 2027-01-02)
 
 | Check | Result |
 |---|---|
-| `git am patches/2362-open-code-route/open-code-route.patch` on ops `origin/main` `95faebd08` | clean, one commit (`7561e19dd` in the scratch clone) |
+| `git am patches/2362-open-code-route/open-code-route.patch` on ops `origin/main` `49b5b97a` | clean, one commit (`a935cdc25` in the scratch clone) |
 | `TMPDIR=/work/.wt/paystage-2362/artefacts/tmp node --test bin/check-open-code-route.test.mjs` | **19 pass, 0 fail** |
 | `TMPDIR=... node bin/check-open-code-route.mjs --structural-only` | **PASS (exit 0)** — 2 models, header declared, default stays `aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert |
 | `TMPDIR=... bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs` | **PASS (exit 0)** — `/models` 200 (40 models, limits match), chat 200 (`deepseek-v4.1-flash`), control without header 400 `MissingSessionID` |
 | `TMPDIR=... node bin/check-nexus-route.mjs --no-live` | **ok (exit 0)** — AION default intact |
-| `TMPDIR=... node --test bin/lane-start.test.mjs` | 24 pass, 4 fail — the 4 failures reproduce identically on unmodified ops main `95faebd08` (stale nexus expectations left by the AION switch); not caused by this patch |
-| `TMPDIR=... node --test bin/lib/model-router.test.mjs` | 15 pass, 6 fail (baseline on unmodified `95faebd08`: 14 pass, 6 fail) — the 6 failures reproduce identically; this patch adds 1 passing open-code assertion |
-| `git -C /work/.wt/ops-run apply --check` on ops `95faebd08` | clean (exit 0) |
+| `TMPDIR=... node --test bin/lane-start.test.mjs` | 24 pass, 4 fail — the 4 failures reproduce identically on unmodified ops main `49b5b97a` (stale nexus expectations left by the AION switch); not caused by this patch |
+| `TMPDIR=... node --test bin/lib/model-router.test.mjs` | 15 pass, 6 fail (baseline on unmodified `49b5b97a`: 14 pass, 6 fail) — the 6 failures reproduce identically; this patch adds 1 passing open-code assertion |
+| `node /work/.wt/ops-run/bin/secret-names.mjs` | `OPEN_CODE_API_KEY` and `OPENCODE_KEY1` both present, 51 chars, sha256 `80952c3e63` — neither alias deleted or renamed |
+| `git -C /work/.wt/ops-run apply --check` on ops `49b5b97a` | clean (exit 0) |
 
-The 10 pre-existing failures (4 lane-start + 6 model-router) are on ops main `95faebd08` without this patch
+The 10 pre-existing failures (4 lane-start + 6 model-router) are on ops main `49b5b97a` without this patch
 and are out of row scope; this patch does not add any failure.
