@@ -1,0 +1,96 @@
+# #2362 — opencode.ai lane provider (inert config, held pending approval) and its duplicate vault names (ops patch)
+
+This is the #2362 implementation for `base-buzz/paystage-ops`, carried as an applicable patch in
+the paystage tree because `loop.items` stores the row with `repo = paystage` and the dispatcher
+created `/work/.wt/paystage-2362`, while every file the row names
+(`docs/state/lane-headless.patch.yml`, `docs/state/model-router.json`, `bin/lib/model-router.mjs`,
+`bin/check-open-code-route.mjs`) lives only in the ops repo. This lane cannot write
+`/work/.wt/ops-run`, so the patch is the durable delivery (same convention as
+`patches/189-nvidia-lane-overflow/`, `patches/191-recordseal-lane-routing/`,
+`patches/198-file-leases/` and `patches/202-host-capacity/`).
+
+## Provenance
+
+| Fact | Value |
+|---|---|
+| Row source | `public.backlog_rows#2362` — opencode.ai lane provider (inert config, held pending approval) and its duplicate vault names |
+| Target repo | `base-buzz/paystage-ops` |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02) |
+| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `9cf51a177`) |
+| Origin | rebased from agent-25's `feat/open-code-route` `bd9f7431acbf8e8db8eca2b65d385e11dae47a4b` onto current ops main; conflicts with the new `nexus` / `aion-local` providers resolved keeping both |
+| Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-2362` |
+| Lane worktree | `/work/.wt/paystage-2362`, branch `lane/2362-opencode-ai-lane-provider-inert-config-held` (paystage) |
+| Row state | `taken`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
+
+## Apply
+
+```sh
+cd /work/.wt/ops-run
+git checkout -b lane/2362-open-code-route origin/main
+git am /work/.wt/paystage-2362/patches/2362-open-code-route/open-code-route.patch
+TMPDIR=/work/tmp node --test bin/check-open-code-route.test.mjs
+node bin/check-open-code-route.mjs --structural-only
+bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs
+node bin/check-nexus-route.mjs --no-live
+```
+
+Then relabel row #2362 to `repo = ops` in the store and propose the ops commit against #2362. The
+row is currently mislabelled `paystage`; the patch is the durable delivery until it is relabelled.
+A lane cannot relabel its own row.
+
+## What lands
+
+- **`docs/state/lane-headless.patch.yml`** — `open-code` provider block (OpenCode Go,
+  `https://opencode.ai/inference/go/openai/v1`, `apiKeyEnv: OPEN_CODE_API_KEY`) with the required
+  `x-opencode-session` header and the **two models** `deepseek-v4.1-flash` and
+  `deepseek-v4.1-flash-fast` (context 1,000,000 / max 384,000 each, read from the live `/models`
+  catalog on 2027-01-01). `agent-default-model` is unchanged (`nexus/auto`).
+- **`docs/state/model-router.json`** — inert `open-code` account with its `x-opencode-session`
+  header template (`paystage-row-{row}`) and sourced prices; deliberately **absent from
+  `roles.lane`**, the routing preference cache, the free pool and any fallback chain, so the router
+  cannot select it.
+- **`bin/lib/model-router.mjs`** — `routeFor` carries an account's `headers`;
+  `writeRouteOverlay` emits them with `{row}` = the lane's row id (per-lane stable session), and
+  declares open-code's `off/low/high` reasoning levels (catalog has low/high/max, no medium).
+- **`bin/check-open-code-route.mjs`** — exit 0/1/2 guard. Fails (exit 1) when:
+  the provider block or `x-opencode-session` header is missing; either of the two models is
+  missing or its declared limits are stale; the base URL drifts; the credential is refused; the
+  chat call fails; **or the held route becomes selectable** — listed in any `roles.*` array
+  (including `roles.lane`), named in `docs/state/model-routing-config.json`, named in the free
+  pool, added to `PROVIDER_MODEL_FALLBACKS`, or when **`agent-default-model` changes to
+  `open-code`**. Never prints the key. Advisory in `ci/ops-checks.json` because the live leg needs
+  the credential and network.
+- **`bin/check-open-code-route.test.mjs`** — 19 deterministic fixtures (pass, missing header, wrong
+  base URL, key absent, header rejected, unreachable, catalog dropped a model, stale limits, no
+  account, held/absent roles, `roles.lane` names open-code, default changes to open-code,
+  preference cache names open-code, free-pool entry names open-code, missing second model,
+  structural-only, unreadable overlay, committed overlay, headerless overlay).
+
+## Done-when mapping
+
+| Done-when clause | Where it is true |
+|---|---|
+| provider block exists with the session header and the two models | `docs/state/lane-headless.patch.yml` `open-code:` block; `node bin/check-open-code-route.mjs --structural-only` verifies both models and the header |
+| is inert (the router cannot select it) | `open-code` absent from `roles.lane`; check fails if it appears in any role list, preference cache, free pool or `PROVIDER_MODEL_FALLBACKS` |
+| check fails if the header is missing | `bin/check-open-code-route.mjs` exit 1; fixture "a provider with no session header is exit 1 before any network call" |
+| check fails if the default changes to it | check fails when `agent-default-model` provider is `open-code`; fixture "agent-default-model changing to open-code is exit 1" |
+| no lane dispatches on it until approved | inert guards above + tests; no live wiring, no route change, `roles.lane` unchanged |
+| neither vault alias deleted or renamed without Dave's approval | this patch touches no credential/vault state; `OPEN_CODE_API_KEY` and `OPENCODE_KEY1` remain both present and unchanged; #2347 is the vault dedupe row, operator-gated |
+
+## Vault aliases (untouched)
+
+`OPEN_CODE_API_KEY` (51 chars) and `OPENCODE_KEY1` (51 chars) are the same credential
+(sha256 `80952c3e63`). Neither alias is deleted or renamed by this patch; the dedupe is row #2347
+and needs Dave's approval.
+
+## Verification (scratch clone at ops main `6868ee802` + this patch, 2027-01-02)
+
+| Check | Result |
+|---|---|
+| `git am patches/2362-open-code-route/open-code-route.patch` on ops `origin/main` `6868ee802` | clean, one commit (`57a89129b` in the test worktree) |
+| `node --test bin/check-open-code-route.test.mjs` | **19 pass, 0 fail** |
+| `node --test bin/lane-start.test.mjs` | **27 pass, 0 fail** |
+| `node bin/check-open-code-route.mjs --structural-only` | **PASS (exit 0)** — 2 models, header declared, default stays `nexus/auto`, route inert |
+| `bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs` | **PASS (exit 0)** — `/models` 200 (40 models, limits match), chat 200 (`deepseek-v4.1-flash`), control without header 400 `MissingSessionID` |
+| `node bin/check-nexus-route.mjs --no-live` | **ok (exit 0)** |
+| `node --test bin/lib/model-router.test.mjs` | 1 **pre-existing** failure on ops main (`freePool.filter(e => e.provider === "runcomputer").length === 0` — the tracked `docs/state/free-pool.json` still carries the enabled `subq-savant` entry); reproduced on unmodified ops `origin/main`. Open-code assertions pass. Not caused by this patch; left untouched (out of row scope). |
