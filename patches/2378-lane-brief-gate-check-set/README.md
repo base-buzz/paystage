@@ -5,7 +5,10 @@ tree because `loop.items` stores the row with `repo = paystage` and the dispatch
 `/work/.wt/paystage-2378`, while every file the row names (`bin/lane-spawn.mjs`, `bin/lane-propose.mjs`,
 `bin/lib/loop-state.mjs`) lives only in the ops repo. This lane cannot write `/work/.wt/ops-run`, so the patch is
 the durable delivery (same convention as `patches/1701-lane-collect-mid-work/`,
-`patches/1894-per-accept-payee-mode/` and `patches/196-master-plan-freshness/`).
+`patches/1894-per-accept-payee-mode/` and `patches/196-master-plan-freshness/`). On 2027-01-02T10:21Z this lane
+relabelled the row `repo paystage->ops` in `loop.items` (with the patch pointer in `public.backlog_rows`) and
+released it to the ops queue, so an ops lane picks it up in `/work/.wt/ops-2378` and applies this patch directly
+to `/work/.wt/ops-run`.
 
 ## Provenance
 
@@ -13,7 +16,7 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/`,
 |---|---|
 | Row source | `public.backlog_rows#2378` (`The lane brief names the gate's own check set, and one command runs it before propose`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` (2027-01-02); rebased from `dcc519ed9` after #2386 added `bin/check-lane-rate-limited.mjs` next to our `ci/ops-checks.json` line (3-way auto-merge) |
+| Patch base | verified against ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` (2027-01-02, `git am -3`); rebased from `dcc519ed9` after #2386 added `bin/check-lane-rate-limited.mjs` next to our `ci/ops-checks.json` line (3-way auto-merge) |
 | Patch | `patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit `960e3e675`) |
 | Duplicate row | #2381 has the same title and an equivalent patch at `patches/2381-lane-brief-gate-check-set/`; paths do not overlap, the rows should be collapsed on the ops side |
 | Built in | scratch clone under the lane's git-excluded `artefacts/ops-2378/ops` |
@@ -29,8 +32,13 @@ TMPDIR=/work/artefacts/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-
 node bin/check-lane-brief-gate-set.mjs
 ```
 
-Then relabel row #2378 to `repo = ops` in the store and propose the ops commit against #2378. The row is
-currently mislabelled `paystage`; a lane cannot relabel it.
+Store handoff (2027-01-02T10:21Z): row #2378 was relabelled `repo paystage->ops` in `loop.items`, its
+`public.backlog_rows` body/raw gained `- repo: ops` and this patch pointer, and the row was ticked delivered and
+released to the ops queue. An ops lane applies this patch to `/work/.wt/ops-run`, runs the tests and guard above,
+and proposes the ops commit against #2378. Do not propose the paystage branch
+`lane/2378-the-lane-brief-names-the-gate-s-own-check-se` — it carries only this patch and an ops change cannot
+land on paystage main. Duplicate row #2381 carries the same title and a sibling patch; collapse the two on the
+ops side.
 
 ## What it fixes
 
@@ -70,10 +78,12 @@ guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-col
 
 ## Verification
 
-Re-verified 2027-01-02T10:04Z against current ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` via
+Re-verified 2027-01-02T10:21Z against current ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` via
 `node patches/2378-lane-brief-gate-check-set/verify.mjs` → exit 0 (patch applies with `git am -3`, guard PASS,
-parity 208, tests 65 pass / 0 fail). Earlier the same day, against ops `origin/main`
-`9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0`, `node patches/2378-lane-brief-gate-check-set/verify.mjs`:
+parity 208, tests 65 pass / 0 fail). In the paystage worktree at the same commit: `npm run typecheck` exit 0 and
+`TMPDIR=/work/.wt/paystage-2378/artefacts/tmp npm test` exit 0 (1038 pass, 0 fail, 2 skipped). Earlier the same
+day, against ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0`,
+`node patches/2378-lane-brief-gate-check-set/verify.mjs`:
 
 - patch applies with `git am -3` (clean 3-way merge of `ci/ops-checks.json` against #2386's new entry)
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
