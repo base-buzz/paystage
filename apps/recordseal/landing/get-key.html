@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get an API key — RecordSeal</title>
+  <meta name="description" content="Get a RecordSeal trial API key: 50 trial credits, no credit card, shown once with copy and ready-to-run cURL and MCP quick-start snippets.">
+  <meta name="theme-color" content="#090D16">
+  <link rel="canonical" href="https://recordseal.app/get-key.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RecordSeal">
+  <meta property="og:title" content="Get an API key — RecordSeal">
+  <meta property="og:description" content="Get a RecordSeal trial API key: 50 trial credits, no credit card, shown once.">
+  <meta property="og:url" content="https://recordseal.app/get-key.html">
+  <meta name="twitter:card" content="summary">
+  <!-- Cloudflare Turnstile site key. 1x00000000000000000000BB is Cloudflare's documented
+       invisible always-pass test key for staging; replace it with the production site key before launch. -->
+  <meta name="recordseal-turnstile-site-key" content="1x00000000000000000000BB">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#090D16',
+            line: '#1E293B'
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          boxShadow: {
+            seal: '0 0 0 1px rgba(16,185,129,.18), 0 30px 80px -30px rgba(16,185,129,.35)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { color-scheme: dark; }
+    body {
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(16,185,129,.10), transparent 60%),
+        radial-gradient(800px 500px at 95% 0%, rgba(6,182,212,.08), transparent 60%),
+        #090D16;
+    }
+    .hairline-grid {
+      background-image:
+        linear-gradient(to right, rgba(30,41,59,.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30,41,59,.35) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), transparent 85%);
+    }
+    ::selection { background: rgba(16,185,129,.35); color: #ECFDF5; }
+    .scrollbar-thin::-webkit-scrollbar { height: 8px; width: 8px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    pre { tab-size: 2; }
+  </style>
+  <script>
+    window.__recordsealTurnstileLoaded = false;
+    window.__recordsealInitTurnstile = null;
+    window.turnstileReady = function () {
+      window.__recordsealTurnstileLoaded = true;
+      if (typeof window.__recordsealInitTurnstile === 'function') window.__recordsealInitTurnstile();
+    };
+  </script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=turnstileReady" async defer></script>
+</head>
+<body class="font-sans text-slate-200 antialiased selection:bg-emerald-500/30" id="top">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-emerald-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink">Skip to content</a>
+
+  <header class="sticky top-0 z-40 border-b border-line/80 bg-ink/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
+      <a href="/" class="flex min-w-0 items-center gap-3" aria-label="RecordSeal home">
+        <svg class="h-9 w-9 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 3.5 42.5 14v20L24 44.5 5.5 34V14L24 3.5Z" stroke="#10B981" stroke-width="1.5"/>
+          <path d="M24 9.5 37 17v14l-13 7.5L11 31V17l13-7.5Z" stroke="#1E293B" stroke-width="1.5"/>
+          <path d="m16.5 24.5 5.2 5.2 9.9-11" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="24" cy="24" r="2.1" fill="#10B981"/>
+        </svg>
+        <span class="truncate">
+          <span class="block text-[15px] font-semibold tracking-tight text-white">RecordSeal</span>
+          <span class="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">(v1.4 · trial available)</span>
+        </span>
+      </a>
+
+      <nav class="hidden items-center gap-7 text-sm font-medium text-slate-400 lg:flex" aria-label="Primary">
+        <a class="transition hover:text-white" href="/#architecture">Architecture</a>
+        <a class="transition hover:text-white" href="/#api">API &amp; MCP</a>
+        <a class="transition hover:text-white" href="/#pricing">Pricing</a>
+        <a class="transition hover:text-white" href="/#compliance">Compliance</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="/llms.txt" class="hidden rounded-full border border-line bg-white/[0.02] px-3 py-1.5 font-mono text-[11px] text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200 sm:inline-flex" aria-label="Read the agent discovery file llms.txt">llms.txt</a>
+        <a href="/get-key.html" aria-current="page" class="hidden rounded-lg bg-emerald-400 px-3.5 py-2 text-sm font-semibold text-ink shadow-[0_0_28px_-8px_rgba(16,185,129,.8)] transition hover:bg-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink sm:inline-flex">Get an API key</a>
+        <button type="button" id="mobile-menu-btn" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-slate-300 transition hover:border-slate-500 lg:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden border-t border-line/80 bg-ink/95 px-5 pb-5 pt-3 lg:hidden">
+      <nav class="grid gap-1 text-sm" aria-label="Mobile">
+        <a class="rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="/#architecture">Architecture</a>
+        <a class="rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="/#api">API &amp; MCP</a>
+        <a class="rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="/#pricing">Pricing</a>
+        <a class="rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="/#compliance">Compliance</a>
+        <a class="rounded-lg px-3 py-2 font-semibold text-emerald-300 hover:bg-white/5 hover:text-white" href="/get-key.html">Get an API key</a>
+        <a class="rounded-lg px-3 py-2 font-mono text-xs text-cyan-200 hover:bg-white/5" href="/llms.txt">llms.txt</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="relative overflow-hidden border-b border-line/70">
+      <div class="hairline-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+      <div class="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-20">
+        <div class="grid items-start gap-10 lg:grid-cols-[.95fr_1.05fr] lg:gap-14">
+          <div>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,.9)]"></span>
+              TRIAL ACCESS
+            </span>
+            <h1 class="mt-6 text-4xl font-semibold tracking-[-0.035em] text-white sm:text-5xl lg:text-[3.1rem] lg:leading-[1.06]">
+              Get your RecordSeal <span class="whitespace-nowrap text-emerald-300">API key</span>
+            </h1>
+            <p class="mt-6 max-w-xl text-[15px] leading-7 text-slate-400 sm:text-[16px]">
+              Issue a trial key for the v1.4 RecordSeal API in one step. Every trial key includes <strong class="text-white">50 trial credits</strong> and needs no credit card.
+            </p>
+
+            <ul class="mt-7 grid gap-3 text-sm text-slate-400">
+              <li class="flex items-start gap-3">
+                <span class="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-300">
+                  <svg class="h-3 w-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>
+                </span>
+                <span><strong class="text-slate-200">50 trial credits.</strong> 1 credit is one <code class="font-mono text-[12px] text-cyan-200">POST /v1/query/entity</code> call; the trial key starts at 50.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-300">
+                  <svg class="h-3 w-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>
+                </span>
+                <span><strong class="text-slate-200">Shown once.</strong> The key is displayed a single time and only its hash is stored. Copy it before you leave this page.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-300">
+                  <svg class="h-3 w-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>
+                </span>
+                <span><strong class="text-slate-200">Human-verified.</strong> A Cloudflare Turnstile check runs before the key is issued. Your email is validated and is not stored.</span>
+              </li>
+            </ul>
+
+            <div class="mt-8 rounded-xl border border-line bg-[#0B1220]/80 p-4 pb-5">
+              <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">Agents without a browser</p>
+              <p class="mt-2 break-words text-xs leading-5 text-slate-400">Agents can provision a key directly with <code class="font-mono text-cyan-200">POST /v1/keys/trial</code> at <code class="font-mono text-cyan-200">api.recordseal.app</code>, or use the MCP tool <code class="font-mono text-emerald-200">recordseal_trial_key</code>.</p>
+            </div>
+          </div>
+
+          <div class="relative" aria-label="Get a trial API key">
+            <div class="absolute -inset-4 -z-10 rounded-[28px] bg-emerald-400/[0.05] blur-2xl" aria-hidden="true"></div>
+            <div class="overflow-hidden rounded-2xl border border-line bg-[#0B1220] shadow-seal">
+              <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+                <div>
+                  <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">Trial key</p>
+                  <h2 class="mt-1 text-base font-semibold text-white">Issue a 50-credit API key</h2>
+                </div>
+                <span class="shrink-0 rounded-full border border-emerald-400/25 bg-emerald-400/[0.06] px-2.5 py-0.5 font-mono text-[10px] text-emerald-300">50 credits</span>
+              </div>
+
+              <div id="request-panel" class="px-5 py-5 sm:px-6">
+                <form id="key-form" class="space-y-5" novalidate>
+                  <div>
+                    <label for="email" class="block text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Email</label>
+                    <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="you@example.com" class="mt-2 w-full rounded-lg border border-line bg-ink px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-400/60 focus:outline-none focus:ring-2 focus:ring-emerald-400/20">
+                    <p class="mt-1.5 text-[11px] leading-5 text-slate-400">Used to validate this request only; it is not stored on the key record.</p>
+                  </div>
+
+                  <div>
+                    <span class="block text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Human verification</span>
+                    <div class="mt-2 rounded-lg border border-line bg-ink/60 p-3">
+                      <div id="turnstile-widget"></div>
+                      <p id="turnstile-status" class="text-xs leading-5 text-slate-400" role="status" aria-live="polite">Loading Cloudflare Turnstile…</p>
+                    </div>
+                  </div>
+
+                  <div id="form-error" class="hidden rounded-lg border border-red-400/30 bg-red-400/[0.06] px-3.5 py-2.5 text-xs leading-5 text-red-200" role="alert"></div>
+
+                  <button id="submit-btn" type="submit" disabled class="w-full rounded-lg bg-emerald-400 px-4 py-3 text-sm font-semibold text-ink shadow-[0_0_28px_-10px_rgba(16,185,129,.9)] transition hover:bg-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220] disabled:cursor-not-allowed disabled:bg-emerald-400/25 disabled:text-emerald-100 disabled:shadow-none">
+                    Issue 50-credit key
+                  </button>
+                  <p class="text-center text-[11px] leading-5 text-slate-400">Free trial · no credit card · key shown once</p>
+                </form>
+              </div>
+
+              <div id="result-panel" class="hidden px-5 py-5 sm:px-6" tabindex="-1" aria-live="polite">
+                <div class="rounded-xl border border-emerald-400/30 bg-emerald-400/[0.05] p-4">
+                  <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Your trial API key · 50 credits granted</p>
+                  <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                    <code id="api-key" class="scrollbar-thin block min-w-0 flex-1 select-all break-all rounded-lg border border-line bg-ink px-3.5 py-3 font-mono text-[11px] leading-5 text-emerald-200 sm:text-[12px]"></code>
+                    <button id="copy-key-btn" type="button" class="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-2.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">Copy key</button>
+                  </div>
+                  <p class="mt-3 text-xs leading-5 text-amber-200">Copy this key now. It is shown once on this page and cannot be recovered later.</p>
+                </div>
+
+                <div class="mt-5 grid gap-4">
+                  <div class="overflow-hidden rounded-xl border border-line bg-ink">
+                    <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+                      <p class="font-mono text-[11px] font-medium text-cyan-200">cURL quick-start</p>
+                      <button type="button" data-copy-target="snippet-curl" class="rounded-md border border-line px-2.5 py-1 font-mono text-[10px] text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-200">Copy</button>
+                    </div>
+                    <div class="scrollbar-thin overflow-x-auto px-4 py-3">
+                      <pre class="whitespace-pre-wrap break-words font-mono text-[10px] leading-5 text-slate-300 sm:text-[11.5px]"><code id="snippet-curl">export RECORDSEAL_API_KEY=&lt;your key above&gt;
+API=https://api.recordseal.app
+AUTH="authorization: Bearer"
+curl -s "$API/v1/query/entity" \
+  -H "content-type: application/json" \
+  -H "$AUTH $RECORDSEAL_API_KEY" \
+  -d '{"entity":"parcel","id":"3924181007"}'</code></pre>
+                    </div>
+                  </div>
+
+                  <div class="overflow-hidden rounded-xl border border-line bg-ink">
+                    <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+                      <p class="font-mono text-[11px] font-medium text-emerald-200">MCP quick-start</p>
+                      <button type="button" data-copy-target="snippet-mcp" class="rounded-md border border-line px-2.5 py-1 font-mono text-[10px] text-slate-400 transition hover:border-emerald-400/40 hover:text-emerald-200">Copy</button>
+                    </div>
+                    <div class="scrollbar-thin overflow-x-auto px-4 py-3">
+                      <pre class="whitespace-pre-wrap break-words font-mono text-[10px] leading-5 text-slate-300 sm:text-[11.5px]"><code id="snippet-mcp">export RECORDSEAL_API_KEY=&lt;your key above&gt;
+npx @recordseal/mcp-server</code></pre>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                  <p class="text-xs leading-5 text-slate-400">Keep the key out of logs, source control and shared shells.</p>
+                  <button id="reset-btn" type="button" class="rounded-lg border border-line px-3.5 py-2 text-xs text-slate-300 transition hover:border-slate-500 hover:text-white">Get another key</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="mt-3 text-center text-[11px] leading-5 text-slate-400">The key is sent as <code class="font-mono text-slate-400">Authorization: Bearer &lt;api_key&gt;</code>. Read the balance with <code class="font-mono text-slate-400">GET /v1/credits/balance</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="border-b border-line/70">
+      <div class="mx-auto max-w-7xl px-5 py-12 sm:px-8">
+        <div class="grid gap-4 md:grid-cols-3">
+          <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">01 · Authenticate</p>
+            <h2 class="mt-3 text-sm font-semibold text-white">One header, every API call</h2>
+            <p class="mt-2 text-xs leading-5 text-slate-400">Send <code class="font-mono text-slate-300">authorization: Bearer</code> <code class="font-mono text-slate-300">$RECORDSEAL_API_KEY</code> on <code class="font-mono text-slate-300">POST /v1/query/entity</code>. A bad or missing key returns 401 before a credit is spent.</p>
+          </article>
+          <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">02 · Query</p>
+            <h2 class="mt-3 text-sm font-semibold text-white">50 trial credits</h2>
+            <p class="mt-2 text-xs leading-5 text-slate-400">Each <code class="font-mono text-slate-300">POST /v1/query/entity</code> costs 1 credit and returns a schema-matched answer with a signed <code class="font-mono text-slate-300">_provenance</code> receipt.</p>
+          </article>
+          <article class="rounded-2xl border border-line bg-white/[0.015] p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">03 · Keep it safe</p>
+            <h2 class="mt-3 text-sm font-semibold text-white">Shown once, never logged</h2>
+            <p class="mt-2 text-xs leading-5 text-slate-400">The page never writes the key to browser storage, the URL or a console log. RecordSeal stores only the SHA-256 hash of the key.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+    <div class="flex flex-col justify-between gap-6 border-t border-line pt-8 sm:flex-row sm:items-start">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <svg class="h-6 w-6" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 3.5 42.5 14v20L24 44.5 5.5 34V14L24 3.5Z" stroke="#10B981" stroke-width="1.5"/>
+            <path d="m16.5 24.5 5.2 5.2 9.9-11" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="text-sm font-semibold text-white">RecordSeal Limited</span>
+        </div>
+        <p class="mt-2 break-words text-xs leading-5 text-slate-300">Auckland, New Zealand · <a class="text-slate-300 underline decoration-slate-700 underline-offset-4 transition hover:text-cyan-200" href="mailto:dave@recordseal.app">dave@recordseal.app</a></p>
+        <p class="mt-2 text-[11px] leading-5 text-slate-300">A product company, not a consultancy. RecordSeal is not a raw data reseller: it synthesizes, normalizes and resolves public-record answers for agents.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-slate-300">
+        <a class="transition hover:text-cyan-200" href="/">Home</a>
+        <a class="transition hover:text-cyan-200" href="/llms.txt">llms.txt</a>
+        <a class="transition hover:text-cyan-200" href="/terms/">Terms of Service</a>
+        <a class="transition hover:text-cyan-200" href="/privacy/">Privacy Policy</a>
+      </div>
+    </div>
+    <p class="mt-8 pb-1 font-mono text-[10px] leading-5 text-slate-300">© 2026 RecordSeal Limited · RecordSeal v1.4</p>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var form = document.getElementById('key-form');
+      var emailInput = document.getElementById('email');
+      var submitBtn = document.getElementById('submit-btn');
+      var formError = document.getElementById('form-error');
+      var requestPanel = document.getElementById('request-panel');
+      var resultPanel = document.getElementById('result-panel');
+      var keyEl = document.getElementById('api-key');
+      var turnstileStatus = document.getElementById('turnstile-status');
+      var widgetEl = document.getElementById('turnstile-widget');
+
+      var turnstileToken = '';
+      var widgetId = null;
+      var submitting = false;
+
+      function siteKey() {
+        if (typeof window.RECORDSEAL_TURNSTILE_SITE_KEY === 'string' && window.RECORDSEAL_TURNSTILE_SITE_KEY.trim()) {
+          return window.RECORDSEAL_TURNSTILE_SITE_KEY.trim();
+        }
+        var meta = document.querySelector('meta[name="recordseal-turnstile-site-key"]');
+        return meta && meta.content ? meta.content.trim() : '';
+      }
+
+      function showError(message) {
+        formError.textContent = message;
+        formError.classList.remove('hidden');
+      }
+
+      function clearError() {
+        formError.textContent = '';
+        formError.classList.add('hidden');
+      }
+
+      function emailLooksValid() {
+        var value = emailInput.value.trim();
+        return value.length > 0 && value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value);
+      }
+
+      function updateSubmit() {
+        submitBtn.disabled = submitting || !turnstileToken || !emailLooksValid();
+      }
+
+      function initTurnstile() {
+        if (widgetId !== null || !window.turnstile || typeof window.turnstile.render !== 'function') return;
+        var key = siteKey();
+        if (!key) {
+          turnstileStatus.textContent = 'Verification is not configured on this deployment. Agents can still POST /v1/keys/trial directly.';
+          updateSubmit();
+          return;
+        }
+        try {
+          widgetId = window.turnstile.render(widgetEl, {
+            sitekey: key,
+            theme: 'dark',
+            callback: function (token) {
+              turnstileToken = typeof token === 'string' ? token : '';
+              turnstileStatus.textContent = turnstileToken ? 'Verified by Cloudflare Turnstile.' : 'Verification did not return a token.';
+              turnstileStatus.className = turnstileToken ? 'text-xs font-medium leading-5 text-emerald-300' : 'text-xs leading-5 text-red-200';
+              clearError();
+              updateSubmit();
+            },
+            'expired-callback': function () {
+              turnstileToken = '';
+              turnstileStatus.textContent = 'Verification expired. Complete the check again.';
+              turnstileStatus.className = 'text-xs leading-5 text-amber-200';
+              updateSubmit();
+            },
+            'error-callback': function () {
+              turnstileToken = '';
+              turnstileStatus.textContent = 'Verification failed. Reload the page and try again.';
+              turnstileStatus.className = 'text-xs leading-5 text-red-200';
+              updateSubmit();
+            }
+          });
+          turnstileStatus.textContent = '';
+          turnstileStatus.className = 'sr-only';
+        } catch (error) {
+          turnstileStatus.textContent = 'Verification could not start. Reload the page and try again.';
+          turnstileStatus.className = 'text-xs leading-5 text-red-200';
+        }
+        updateSubmit();
+      }
+
+      window.__recordsealInitTurnstile = initTurnstile;
+      if (window.__recordsealTurnstileLoaded) initTurnstile();
+
+      emailInput.addEventListener('input', function () {
+        clearError();
+        updateSubmit();
+      });
+
+      function fallbackCopy(text) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand('copy'); } catch (error) { /* ignore */ }
+        area.remove();
+      }
+
+      function copyText(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function flashButton(button, label) {
+        var previous = button.textContent;
+        button.textContent = label;
+        window.setTimeout(function () { button.textContent = previous; }, 1400);
+      }
+
+      document.querySelectorAll('[data-copy-target]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var target = document.getElementById(button.getAttribute('data-copy-target'));
+          if (!target) return;
+          copyText(target.textContent.trim());
+          flashButton(button, 'Copied');
+        });
+      });
+
+      document.getElementById('copy-key-btn').addEventListener('click', function (event) {
+        copyText(keyEl.textContent.trim());
+        flashButton(event.currentTarget, 'Copied');
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', function () {
+        window.location.reload();
+      });
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (submitting) return;
+        clearError();
+        if (!emailLooksValid()) {
+          showError('Enter a valid email address.');
+          emailInput.focus();
+          return;
+        }
+        if (!turnstileToken) {
+          showError('Complete the Cloudflare Turnstile verification first.');
+          return;
+        }
+
+        submitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Issuing key…';
+
+        var tokenForSubmit = turnstileToken;
+
+        try {
+          var response = await fetch('https://api.recordseal.app/v1/keys/trial', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              email: emailInput.value.trim(),
+              turnstile_token: tokenForSubmit
+            })
+          });
+          var data = await response.json().catch(function () { return {}; });
+          if (!response.ok || !data || typeof data.api_key !== 'string') {
+            var detail = data && data.error && typeof data.error.message === 'string'
+              ? data.error.message
+              : 'Could not issue a trial key (HTTP ' + response.status + ').';
+            showError(detail);
+            turnstileToken = '';
+            if (widgetId !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+              try { window.turnstile.reset(widgetId); } catch (error) { /* ignore */ }
+            }
+            updateSubmit();
+            return;
+          }
+
+          // Show the key once: textContent only, never logged, stored or put in the URL.
+          keyEl.textContent = data.api_key;
+          turnstileToken = '';
+          requestPanel.classList.add('hidden');
+          resultPanel.classList.remove('hidden');
+          resultPanel.focus();
+        } catch (error) {
+          showError('Network error while issuing the key. Check your connection and try again.');
+          turnstileToken = '';
+          if (widgetId !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+            try { window.turnstile.reset(widgetId); } catch (resetError) { /* ignore */ }
+          }
+          updateSubmit();
+        } finally {
+          submitting = false;
+          submitBtn.textContent = 'Issue 50-credit key';
+        }
+      });
+
+      var menuBtn = document.getElementById('mobile-menu-btn');
+      var mobileMenu = document.getElementById('mobile-menu');
+      if (menuBtn && mobileMenu) {
+        menuBtn.addEventListener('click', function () {
+          var open = mobileMenu.classList.toggle('hidden');
+          menuBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        });
+        mobileMenu.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileMenu.classList.add('hidden');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      updateSubmit();
+    })();
+  </script>
+</body>
+</html>

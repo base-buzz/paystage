@@ -9,7 +9,15 @@
  *
  *   node scripts/check-console-surfaces.mjs
  *
- * Exit 0 all surfaces pass · 1 any surface failed or the server could not start.
+ * Exit 0 all surfaces pass · 1 any surface failed or the server could not start · 2 cannot measure.
+ *
+ * **The input is the Next production build (2027-01-01).** `next start` only serves a built app:
+ * without `apps/console/.next/BUILD_ID` it refuses to start, which this check used to report as
+ * "the console server did not answer" — the same failure a genuinely broken page produces. In a
+ * gate worktree where `console-build` has not run (or failed) the check cannot pass whatever the
+ * change under test is, so an absent build is now exit 2 with the reason, and `ci/checks.json` marks
+ * it `allowExit2` for local CI. deploy-console.yml and console-ci.yml run it after `console-build`,
+ * where the build exists and a failed surface still fails.
  */
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -86,6 +94,15 @@ process.on("SIGTERM", () => {
 });
 
 async function main() {
+  const buildId = join(APP_DIR, ".next", "BUILD_ID");
+  if (!existsSync(buildId)) {
+    console.error(`check-console-surfaces: expected the Next production build at ${buildId}`);
+    console.error(
+      "check-console-surfaces: cannot measure — no next build in this tree; the deploy-console workflow runs this check after console-build",
+    );
+    process.exit(2);
+  }
+
   const port = await freePort();
   const started = startServer(port);
   server.child = started.child;

@@ -174,3 +174,77 @@ test("POST /v1/query/entity validates the request body before spending a credit"
   const stored = JSON.parse([...env.RECORDSEAL_KEYS.map.values()][0]);
   assert.equal(stored.credits_remaining, 50);
 });
+
+test("POST /v1/keys/trial verifies Turnstile when a secret is configured", async () => {
+  let verifyCall = null;
+  const env = makeEnv({
+    RECORDSEAL_TURNSTILE_SECRET: "turnstile-secret-fixture",
+    RECORDSEAL_TURNSTILE_FETCH: async (url, init) => {
+      verifyCall = { url, init };
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "content-type": "application/json" } });
+    },
+  });
+
+  const missing = await call(env, "/v1/keys/trial", { method: "POST", body: { email: "agent@example.com" } });
+  assert.equal(missing.status, 403);
+  assert.equal((await json(missing)).error.code, "turnstile_required");
+  assert.equal(env.RECORDSEAL_KEYS.map.size, 0);
+
+  const ok = await call(env, "/v1/keys/trial", {
+    method: "POST",
+    headers: { "cf-connecting-ip": "203.0.113.9" },
+    body: { email: "agent@example.com", turnstile_token: "token-fixture" },
+  });
+  assert.equal(ok.status, 201);
+  assert.match((await json(ok)).api_key, /^rsk_[0-9a-f]{48}$/);
+  assert.equal(verifyCall.url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+  assert.equal(verifyCall.init.method, "POST");
+  assert.match(verifyCall.init.headers["content-type"], /application\/x-www-form-urlencoded/);
+  const params = new URLSearchParams(verifyCall.init.body);
+  assert.equal(params.get("secret"), "turnstile-secret-fixture");
+  assert.equal(params.get("response"), "token-fixture");
+  assert.equal(params.get("remoteip"), "203.0.113.9");
+});
+
+test("POST /v1/keys/trial refuses a failed or unavailable Turnstile check", async () => {
+  for (const [label, fetchImpl, expected] of [
+    ["failed", async () => new Response(JSON.stringify({ success: false, "error-codes": ["invalid-input-response"] }), { status: 200 }), "turnstile_failed"],
+    ["unavailable", async () => { throw new Error("network down"); }, "turnstile_unavailable"],
+  ]) {
+    const env = makeEnv({
+      RECORDSEAL_TURNSTILE_SECRET: "turnstile-secret-fixture",
+      RECORDSEAL_TURNSTILE_FETCH: fetchImpl,
+    });
+    const response = await call(env, "/v1/keys/trial", { method: "POST", body: { turnstile_token: "bad-token" } });
+    assert.equal(response.status, 403, label);
+    assert.equal((await json(response)).error.code, expected, label);
+    assert.equal(env.RECORDSEAL_KEYS.map.size, 0, label);
+  }
+});
+
+test("POST /v1/keys/trial never logs the issued key", async () => {
+  const env = makeEnv({
+    RECORDSEAL_TURNSTILE_SECRET: "turnstile-secret-fixture",
+    RECORDSEAL_TURNSTILE_FETCH: async () => new Response(JSON.stringify({ success: true }), { status: 200 }),
+  });
+  const logged = [];
+  const original = {};
+  for (const method of ["log", "info", "debug", "warn", "error"]) {
+    original[method] = console[method];
+    console[method] = (...args) => { logged.push(args.map(String).join(" ")); };
+  }
+  try {
+    const response = await call(env, "/v1/keys/trial", {
+      method: "POST",
+      body: { email: "agent@example.com", turnstile_token: "token-fixture" },
+    });
+    assert.equal(response.status, 201);
+    const body = await json(response);
+    assert.match(body.api_key, /^rsk_[0-9a-f]{48}$/);
+    assert.ok(!logged.some((line) => line.includes(body.api_key)), "the issued key must never be logged");
+    // The stored record carries only the hash, never the plaintext key.
+    assert.ok(![...env.RECORDSEAL_KEYS.map.values()].some((value) => value.includes(body.api_key)));
+  } finally {
+    for (const method of Object.keys(original)) console[method] = original[method];
+  }
+});

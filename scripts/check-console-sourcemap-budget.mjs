@@ -30,9 +30,18 @@
  *
  * Exit 0 under the limit · 1 over the limit (or no map produced, or the wiring is wrong) · 2 cannot
  * measure (no wrangler, no build output, wrangler failed, workflow unreadable).
+ *
+ * **The build output is checked before wrangler runs (2027-01-01).** The input this measures is
+ * wrangler.toml's `main` — `.open-next/worker.js`, written by `npx opennextjs-cloudflare build`.
+ * In a gate worktree where that build has not run (the merged-result worktree of ci-local, where the
+ * fixes commit changes test files and the sourcemap cannot have moved), wrangler fails on the missing
+ * module and this check reported "cannot measure — wrangler dry-run failed" — a failure that cannot
+ * pass there regardless of the change under test. An absent bundle is now exit 2 with the reason, and
+ * `ci/checks.json` marks the check `allowExit2` so local CI tolerates the absence; deploy-console.yml
+ * still runs it after `console-opennext`, where the bundle exists and the budget still fails the deploy.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,6 +96,21 @@ export function wiringProblems(workflowText) {
   return problems;
 }
 
+/**
+ * The bundle wrangler would upload: `main` from wrangler.toml, which the OpenNext build writes. Read
+ * from the config rather than hardcoded so a moved output is measured, not assumed (the default is
+ * wrangler.toml's own `.open-next/worker.js`).
+ */
+export function workerMain(appDir) {
+  try {
+    const match = readFileSync(join(appDir, "wrangler.toml"), "utf8").match(/^\s*main\s*=\s*["']([^"']+)["']/m);
+    if (match) return match[1];
+  } catch {
+    /* no wrangler.toml — the OpenNext default is the only input this check can name */
+  }
+  return ".open-next/worker.js";
+}
+
 if (argv.includes("--wiring")) {
   const workflowPath = resolve(ROOT, flag("workflow", ".github/workflows/deploy-console.yml"));
   let workflow;
@@ -113,6 +137,12 @@ function scratchDir(prefix) {
     }
   }
   cannotMeasure("no writable temp directory");
+}
+
+const main = resolve(APP_DIR, workerMain(APP_DIR));
+if (!existsSync(main)) {
+  console.error(`check-console-sourcemap-budget: expected the OpenNext bundle at ${main}`);
+  cannotMeasure("no opennext build in this tree; the deploy-console workflow runs this check after console-opennext");
 }
 
 const wrangler = join(APP_DIR, "node_modules", ".bin", process.platform === "win32" ? "wrangler.cmd" : "wrangler");
