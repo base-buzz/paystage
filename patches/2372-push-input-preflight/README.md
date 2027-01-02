@@ -13,9 +13,9 @@ convention as `patches/198-file-leases/`, `patches/1701-lane-collect-mid-work/` 
 |---|---|
 | Row | #2372 — `Validate push inputs before the gate runs: target ref, full-sha expect, worktree HEAD` |
 | Row source | `public.backlog_rows#2372`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02); re-verified against `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` (2027-01-02) |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02); re-verified against `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` and `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02) |
 | Patch | `patches/2372-push-input-preflight/push-inputs-preflight.patch` (`git format-patch` mbox, one commit `5888c544f`) |
-| Built in | scratch clone `/work/.wt/paystage-2372/tmp/ops-2372`; re-verification clone `/work/.wt/paystage-2372/tmp/ops-2372-latest` |
+| Built in | scratch clone `/work/.wt/paystage-2372/tmp/ops-2372`; re-verification clones `/work/.wt/paystage-2372/tmp/ops-2372-latest` (f75abaac5) and `/work/.wt/paystage-2372/tmp/ops-2372-current` (533fcad6d) |
 | Lane branch | `lane/2372-validate-push-inputs-before-the-gate-runs-ta` (paystage) |
 
 ## Apply
@@ -66,7 +66,7 @@ launcher refused a `fix/...` target (only `refs/heads/main` or `refs/heads/lane/
 
 No schema change; no change to the gate, the ledger format or the root-owned launcher.
 
-## Verification run in this lane (fresh ops clone at `6868ee802`, patch applied with `git am`; re-verified on a fresh clone at `f75abaac5` with the same 45/45 and PASS results)
+## Verification run in this lane (fresh ops clone at `6868ee802`, patch applied with `git am`; re-verified on a clone at `f75abaac5` and on `533fcad6d` with the same 45/45 and PASS results)
 
 ```sh
 node --test bin/lib/push-inputs.test.mjs bin/push-branch.test.mjs bin/push-lanes-inputs.test.mjs \
