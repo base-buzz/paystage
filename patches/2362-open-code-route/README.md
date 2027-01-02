@@ -320,3 +320,31 @@ stale main checkout's files. Fix required outside this lane: fast-forward `/work
 labelled `repo = paystage` while the payload lives in `base-buzz/paystage-ops`, so delivery still needs the
 patch applied to ops main (or the row relabelled to `ops`). This resume records the row as blocked on the
 `external` gate rather than contributing another identical re-verification commit.
+
+## Resume re-verification after external gate cleared (2027-01-02T12:05Z, ops main `6267293a9`)
+
+The master cleared the external gate at 12:01Z (`loop.items.reason`: stale `/work/paystage` refreshed to
+`e889dd277`, check-claims clean). Verified this resume:
+
+- `/work/paystage` is at `e889dd277` (22 behind `origin/main 144ba641e`) and `node scripts/check-claims.mjs`
+  exits 0 (`claims: clean (791 files scanned)`). The pre-push hook blocker is gone; pushes succeeded at
+  11:48Z and the auto-merge gate passed at 11:58Z.
+- Ops `origin/main` advanced `8a08ea791` → `6267293a9` (`#2372 validate push inputs before the gate runs`).
+  The #2362 mbox applies cleanly there: `git apply --check` exit 0 in `artefacts/ops-base-9c85`; `git am`
+  in `artefacts/ops-verify-9c85` lands one commit `b579598d2` with the same diff. No regeneration needed.
+- Re-verified at 12:04-12:07Z on `6267293a9` + patch: `bin/check-open-code-route.test.mjs` **19 pass /
+  0 fail**; `--structural-only` PASS (provider `open-code`, `x-opencode-session` declared, both models,
+  default stays `aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert); live `with-secret
+  OPEN_CODE_API_KEY` PASS (`/models` 200 40 models limits match, chat 200 `deepseek-v4.1-flash`, headerless
+  control 400 `MissingSessionID`); negative guards in `artefacts/guard-8a08/` exit 1 for missing header,
+  missing `-fast` model, `agent-default-model` → `open-code`, and `roles.lane` including `open-code`;
+  `check-nexus-route.mjs --no-live` ok; `bin/lib/model-router.test.mjs` 15 pass / 6 fail vs baseline 14
+  pass / 6 fail (same 6 pre-existing failures).
+- Paystage checks in the worktree: `npm run typecheck` exit 0; `npm test` exit 0 — **1038 pass, 0 fail,
+  1 skipped** (1039 tests); `node scripts/check-claims.mjs` clean (791 files); `secret-names.mjs` shows
+  `refs.OPEN_CODE_API_KEY` and `refs.OPENCODE_KEY1` both 51 chars, sha256 `80952c3e63` (neither deleted
+  nor renamed).
+
+At commit time the branch tip is still not on origin (`refs/heads/lane/2362*` absent); the lane does not
+push (rule 14). `lane-propose` requires the sha on origin and is expected to report `no-sha-on-origin`
+until the push identity's sweep reaches this branch. Nothing is forced.
