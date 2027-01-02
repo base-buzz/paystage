@@ -15,8 +15,8 @@ created `/work/.wt/paystage-2362`, while every file the row names
 |---|---|
 | Row source | `public.backlog_rows#2362` — opencode.ai lane provider (inert config, held pending approval) and its duplicate vault names |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | authored on ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch); **re-verified 2027-01-02T09:26Z on ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0`** (lane-2386 failover/supervisor merge; applies cleanly with no conflicts); earlier rebase/re-verification on `dcc519ed9` (lane-2370 gateway-ceiling merge, auto-merged `bin/lib/model-router.mjs` keeping both `routeId`/`routeEligible` and open-code `headers`), `acf0a655d`, `49b5b97a` and `95faebd08` |
-| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `4b67bca632d49106588d64d87451c500b39fb7e0`; applies cleanly on `9c85eb98` in scratch clone `artefacts/ops-verify-9c85`, and passes `git apply --check` directly on clean `9c85eb98`) |
+| Patch base | authored on ops `origin/main` `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, the AION switch); **re-verified 2027-01-02T09:50Z on ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1`** (lane-2363 self-review merge; applies cleanly with no conflicts); earlier re-verification on `9c85eb98a` (lane-2386 failover/supervisor merge), `dcc519ed9` (lane-2370 gateway-ceiling merge, auto-merged `bin/lib/model-router.mjs` keeping both `routeId`/`routeEligible` and open-code `headers`), `acf0a655d`, `49b5b97a` and `95faebd08` |
+| Patch | `patches/2362-open-code-route/open-code-route.patch` (`git format-patch` mbox, one commit `4b67bca632d49106588d64d87451c500b39fb7e0`; applies cleanly on `2e8e11be1` in scratch clone `artefacts/ops-verify-9c85`, and passes `git apply --check` directly on clean `2e8e11be1`) |
 | Origin | rebased from agent-25's `feat/open-code-route` `bd9f7431acbf8e8db8eca2b65d385e11dae47a4b`; conflicts with the `nexus` / `aion-local` providers resolved keeping both (current default `aion-local/deepseek/deepseek-v4.1-flash-1214`, nexus kept for rollback) and lane-2370's router changes kept intact |
 | Built in | scratch clone `/work/.wt/paystage-2362/artefacts/ops-verify-9c85` (current ops main `9c85eb98`; baseline `artefacts/ops-base-9c85`; earlier `ops-verify-dcc519` at `dcc519ed9`, `ops-verify-acf0` at `acf0a655d`, `ops-verify-49` at `49b5b97a`, `ops-check-2362` at `95faebd08`) |
 | Lane worktree | `/work/.wt/paystage-2362`, branch `lane/2362-opencode-ai-lane-provider-inert-config-held` (paystage) |
@@ -159,3 +159,32 @@ Delivery is blocked only on the push identity. At 09:22Z `push-lanes --dry-run -
 #2362 entry in `loop.push_gate_ledger`; the branch is not on origin (remote
 `refs/heads/lane/2362*` absent), so `lane-propose` exits 4 (`no-sha-on-origin`) and the row stays taken.
 Nothing is forced and no push is made from this lane (rule 14).
+
+## Resume re-verification (2027-01-02T09:50Z, ops main `2e8e11be1`)
+
+Ops `origin/main` advanced `9c85eb98a` → `2e8e11be1` (lane-2363 standing loop self-review merge;
+it touches `bin/loop-self-review*`, `bin/loop-daily-status.mjs`, `ci/ops-checks.json`, runbooks,
+SQL and systemd units, not the open-code provider/router files). The #2362 mbox applies on
+`2e8e11be1` with no conflict: `git apply --check` exit 0, and `git am` in scratch clone
+`artefacts/ops-verify-9c85` lands one commit (`a357362c1`) with the same diff. No conflict
+resolution was needed, so the mbox was not regenerated.
+
+Re-verified on `2e8e11be1` + patch (baseline `artefacts/ops-base-9c85` at unmodified `2e8e11be1`):
+`bin/check-open-code-route.test.mjs` 19 pass / 0 fail; `--structural-only` PASS (provider `open-code`,
+`x-opencode-session` declared, both models present, default stays
+`aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert — absent from `roles.lane`, preferences,
+free pool and `PROVIDER_MODEL_FALLBACKS`); live `with-secret OPEN_CODE_API_KEY` PASS (`/models` 200
+with 40 models and declared limits matching, chat 200 `deepseek-v4.1-flash`, headerless control 400
+`MissingSessionID`); negative guards exit 1 for missing header, default→open-code and
+`roles.lane`→open-code; `check-nexus-route.mjs --no-live` ok; model-router 15 pass / 6 fail vs
+baseline 14 pass / 6 fail (same 6); lane-start 24 pass / 4 fail vs baseline 24 pass / 4 fail (same 4).
+Paystage checks in the worktree: `npm run typecheck` exit 0; `TMPDIR=... npm test` exit 0 — 1038
+pass, 0 fail, 2 skipped (1040 tests); `node scripts/check-claims.mjs` clean (791 files); both vault
+aliases `OPEN_CODE_API_KEY` and `OPENCODE_KEY1` still present, 51 chars, sha256 `80952c3e63`
+(neither deleted or renamed).
+
+Delivery is blocked only on the push identity. At 09:53Z `push-lanes --dry-run --no-fetch` from
+`/work/paystage` ranks this branch 6/971 (`value=taken`, `priority=none`); five taken lanes sit
+ahead, so this branch has not been pushed. The branch is not on origin (remote `refs/heads/lane/2362*`
+absent), so `lane-propose` exits 4 (`no-sha-on-origin`) and the row stays taken. Nothing is forced and
+no push is made from this lane (rule 14).
