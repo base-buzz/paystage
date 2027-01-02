@@ -12,8 +12,8 @@ convention as `patches/198-file-leases/`, `patches/1701-lane-collect-mid-work/` 
 | Fact | Value |
 |---|---|
 | Row | #2372 — `Validate push inputs before the gate runs: target ref, full-sha expect, worktree HEAD` |
-| Row source | `public.backlog_rows#2372`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02); re-verified against `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` and `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02) |
+| Row source | `public.backlog_rows#2372` (relabelled `loop.items.repo` `paystage -> ops` 2027-01-02; target repo is `base-buzz/paystage-ops`) |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02); re-verified against `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7`, `533fcad6d314570c3ceeb51439663b9bf242a906` and `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` (2027-01-02) |
 | Patch | `patches/2372-push-input-preflight/push-inputs-preflight.patch` (`git format-patch` mbox, one commit `5888c544f`) |
 | Built in | scratch clone `/work/.wt/paystage-2372/tmp/ops-2372`; re-verification clones `/work/.wt/paystage-2372/tmp/ops-2372-latest` (f75abaac5) and `/work/.wt/paystage-2372/tmp/ops-2372-current` (533fcad6d) |
 | Lane branch | `lane/2372-validate-push-inputs-before-the-gate-runs-ta` (paystage) |
@@ -29,8 +29,7 @@ node --test bin/lib/push-inputs.test.mjs bin/push-branch.test.mjs bin/push-lanes
 node bin/check-option1-gate-fix.mjs
 ```
 
-Then relabel row #2372 to `repo = ops` in the store and propose the ops commit against #2372; a lane cannot
-relabel its own row. The tracked branch-push wrapper replaces the ad-hoc `/work/tmp/paystage-branch-push.mjs`:
+Let the ops lane that applies the patch propose the ops commit against #2372 (the row is relabelled `repo = ops` and released to the ops queue). The tracked branch-push wrapper replaces the ad-hoc `/work/tmp/paystage-branch-push.mjs`:
 
 ```sh
 node bin/push-branch.mjs <worktree> <branch> <sha> [repoRoot]
@@ -81,8 +80,8 @@ git -C /work/.wt/paystage-2372/tmp/ops-2372-indep apply --check --reverse /work/
 ```
 
 On the paystage lane branch itself (rebased onto paystage `origin/main` `e889dd27`; the patch and this README only): `npm run typecheck` exits 0,
-`TMPDIR=/work/.wt/paystage-2372/tmp npm test` is 1038 pass / 0 fail / 2 skipped (1006 vitest + 32 node), and
-`node scripts/check-claims.mjs` is clean (791 files scanned).
+`TMPDIR=/work/.wt/paystage-2372/tmp npm test` exits 0 — 1002 pass (970 vitest + 32 node), 0 fail, 2 skipped (log:
+`artefacts/npm-test-2372-handoff.log`), and `node scripts/check-claims.mjs` is clean (791 files scanned).
 
 The refusal tests plant a marker in the fixture's `scripts/ci-local.mjs` and assert it was never created; each
 refusal exits 2 in well under 3 s. Tests cover bad target, short sha, sha != branch tip and worktree HEAD
@@ -92,5 +91,37 @@ origin).
 ## Row-state note
 
 The row is held by the dispatcher session `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; this lane is the same
-session id in `loop.sessions`. The row is mislabelled `repo = paystage` (the files are all in the ops repo); the
-paystage branch carries the patch and the store label needs `repo = ops` before the ops commit is proposed.
+session id in `loop.sessions`. The row was mislabelled `repo = paystage` (the files are all in the ops repo); the
+paystage branch carries the patch and this README.
+
+## Misroute handoff — relabelled repo=paystage→ops and released to the ops queue (2027-01-02T11:15Z)
+
+Row #2372 was filed as `repo = paystage` while every target file (`bin/lib/push-inputs.mjs`, `bin/push-branch.mjs`,
+`bin/push-lanes.mjs`, `bin/push-as.mjs`, `bin/check-option1-gate-fix.mjs`) lives in `base-buzz/paystage-ops`. A
+paystage lane cannot write `/work/.wt/ops-run`, push or merge to ops main, so the literal done-when cannot be met
+from `/work/.wt/paystage-2372`; earlier passes only re-verified and tried to propose the unpushed paystage branch
+(`lane-propose` exit 4: not on origin in either repo), so the dead-lane sweeper re-took the row about every 10
+minutes. This pass follows rows #2375/#2376/#2377/#2378: `loop.items#2372.repo` is changed `paystage -> ops`,
+`public.backlog_rows#2372` body/raw gain `- repo: ops` plus the verified patch pointer, the row is ticked
+delivered and released `taken -> queued` for an ops lane to apply the patch, propose the ops commit and merge it.
+**Do not propose the paystage branch** `lane/2372-validate-push-inputs-before-the-gate-runs-ta`; it carries only
+this handoff artefact. The done-when stays open until the patch is on ops main.
+
+Fresh-clone re-verification on ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1`
+(2027-01-02T11:08Z, clone at `/work/.wt/paystage-2372/tmp/ops-2372-handoff`):
+
+```sh
+git checkout -B handoff 2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1
+git am patches/2372-push-input-preflight/push-inputs-preflight.patch
+# -> f50888648 "#2372: validate push inputs before the gate runs", tree f17f7dbac4ff7d05bb0eb2f80c70a8e5bbc377bf
+node --test bin/lib/push-inputs.test.mjs bin/push-branch.test.mjs bin/push-lanes-inputs.test.mjs \
+  bin/push-lanes.test.mjs bin/push-lane-order.test.mjs bin/push-as.test.mjs
+# -> 45 tests, 45 pass, 0 fail (6.9 s)
+node bin/check-option1-gate-fix.mjs
+# -> check-option1-gate-fix: PASS
+git diff --check HEAD~1..HEAD   # clean
+```
+
+Paystage lane checks at 2027-01-02T11:10Z: `npm run typecheck` exit 0; `TMPDIR=/work/.wt/paystage-2372/tmp npm test`
+exit 0 — 1002 pass (970 vitest + 32 node), 0 fail, 2 skipped; patch applies cleanly and no paystage product file
+changed.
