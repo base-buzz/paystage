@@ -245,3 +245,33 @@ payload lives in `base-buzz/paystage-ops`. The branch is not on origin (remote
 so `lane-propose` exits 4 (`no-sha-on-origin`) and the row stays taken. Nothing is forced and no
 push is made from this lane (rule 14). Also the resumed worktree again arrived with the tracked root
 `RESULT.txt` deleted; it was restored to HEAD before this commit, leaving only this README change.
+
+## Resume re-verification (2027-01-02T10:56Z, ops main `2e8e11be1`)
+
+Ops `origin/main` is still `2e8e11be1` (`git ls-remote` at 10:55Z). The #2362 mbox still applies
+cleanly on the baseline snapshot `artefacts/ops-base-9c85` (`git apply --check` exit 0); no
+regeneration was needed. Re-verified on `2e8e11be1` + patch at 10:53-10:55Z:
+`bin/check-open-code-route.test.mjs` 19 pass / 0 fail; `--structural-only` PASS (provider
+`open-code`, `x-opencode-session` declared, two models, default stays
+`aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert); live `with-secret OPEN_CODE_API_KEY`
+PASS (`/models` 200 40 models limits match, chat 200 `deepseek-v4.1-flash`, headerless control 400
+`MissingSessionID`); negative guards exit 1 for missing header, default→open-code and
+`roles.lane`→open-code; `check-nexus-route.mjs --no-live` ok. Paystage checks in the worktree:
+`npm run typecheck` exit 0; `TMPDIR=... npm test` exit 0 — 1038 pass, 0 fail, 1 skipped (1039
+tests); `node scripts/check-claims.mjs` clean (791 files); `secret-names.mjs` shows
+`refs.OPEN_CODE_API_KEY` and `refs.OPENCODE_KEY1` both 51 chars, sha256 `80952c3e63` (neither
+deleted nor renamed).
+
+**Queue-ranking unblock attempted in the store (rule 51; no generated snapshot edited).** Row
+#2362's `public.backlog_rows.raw` lacked the `- priority: top` line that its `body` carried (the
+body had a trailing `  - priority: top` after the gate line), so `priorityOf(readRows())` read it
+as priority-none and `push-lanes` ranked this branch 4/971, outside the refill's `--limit=3`
+window behind three taken priority-top lanes. This resume normalised row #2362 in the store:
+inserted `    - priority: top` before `    · gate: none` in `raw` and `body` (updated_at now),
+leaving `status`/`claimed_by`/`loop.items` untouched. With that repair the dry-run at 10:53Z
+ranks this branch **1/971** (`value=taken priority=top`), inside every `--limit` window, and the
+paystage pre-push hook passes on its unchanged patch-only diff (only
+`patches/2362-open-code-route/*` changed; hook exits 0 in ~5s). The branch is still not on origin
+at 10:56Z, so `lane-propose` still exits 4 (`no-sha-on-origin`) and the row stays taken; the lane
+does not push (rule 14). Note: updating `raw` leaves `docs/backlog.md` snapshot stale until the
+next `backlog-sync render`; the lane did not edit the generated mirror.
