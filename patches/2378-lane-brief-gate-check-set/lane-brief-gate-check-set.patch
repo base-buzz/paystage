@@ -1,10 +1,12 @@
-From 431c463600d95b91f375f2fef21902b09b845e40 Mon Sep 17 00:00:00 2001
+From 960e3e675227fbcdc35b47a7c4f7ca2bf2f18f48 Mon Sep 17 00:00:00 2001
 From: paystage lane <lane@example.com>
 Date: Sat, 2 Jan 2027 05:00:18 +0000
-Subject: [PATCH] ops(2378): lane brief names the gate's own check set, propose
+Subject: [PATCH] ops(2378): lane brief names the gate's own check set; propose
  records its result
 
 lane-spawn's briefFor() now names the one command that runs the pre-push gate's exact check set for the tree (paystage: node scripts/ci-local.mjs --changed origin/main; ops: node bin/ci-local.mjs) instead of only npm run typecheck / npm test / 'the relevant check'. lane-propose requires that command among --check (or an already-recorded pass from lane-collect), runs it, and records each check result plus the gateCheck verdict on the proposed transition's event evidence (loop.propose now forwards evidence to loop.transition). lane-collect passes its strict gate verdict or a recorded push-gate pass, falling back to letting lane-propose run the gate command for an already-on-origin branch with no recorded pass. bin/lib/gate-check-set.mjs is the single source of the mapping; bin/check-lane-brief-gate-set.mjs fails closed on drift and runs bin/lane-brief-gate-set.test.mjs, which trips the missing-command and missing-record paths once. Registered in ci/ops-checks.json deterministic set.
+
+AREA: bin/lane-spawn.mjs, bin/lane-propose.mjs, bin/lane-collect.mjs, bin/lib/loop-state.mjs, bin/lib/gate-check-set.mjs, bin/check-lane-brief-gate-set.mjs, bin/lane-brief-gate-set.test.mjs, bin/lane-propose.test.mjs, ci/ops-checks.json (ops patch target base-buzz/paystage-ops; row is labelled paystage so delivery is the patches/2378-lane-brief-gate-check-set/ convention)
 ---
  bin/check-lane-brief-gate-set.mjs |  74 ++++++++++++
  bin/lane-brief-gate-set.test.mjs  | 185 ++++++++++++++++++++++++++++++
@@ -912,7 +914,7 @@ index 7722d331c..f27dbe447 100644
    return r;
  }
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index 3fc608912..33972c018 100644
+index 6dda5953e..fef71aa23 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
 @@ -114,6 +114,7 @@
@@ -922,7 +924,7 @@ index 3fc608912..33972c018 100644
 +    "bin/check-lane-brief-gate-set.mjs",
      "bin/check-lane-pool.mjs",
      "bin/check-lane-quota-cooling.mjs",
-     "bin/check-lane-report.mjs",
+     "bin/check-lane-rate-limited.mjs",
 -- 
 2.53.0
 

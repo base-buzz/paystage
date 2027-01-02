@@ -13,8 +13,9 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/`,
 |---|---|
 | Row source | `public.backlog_rows#2378` (`The lane brief names the gate's own check set, and one command runs it before propose`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679`; re-applied cleanly (3-way; `bin/lane-spawn.mjs` auto-merged with #2370) against current `dcc519ed9e9a3ee9d9399c97dd0ce578a950d736` on 2027-01-02 |
-| Patch | `patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit) |
+| Patch base | ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` (2027-01-02); rebased from `dcc519ed9` after #2386 added `bin/check-lane-rate-limited.mjs` next to our `ci/ops-checks.json` line (3-way auto-merge) |
+| Patch | `patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit `960e3e675`) |
+| Duplicate row | #2381 has the same title and an equivalent patch at `patches/2381-lane-brief-gate-check-set/`; paths do not overlap, the rows should be collapsed on the ops side |
 | Built in | scratch clone under the lane's git-excluded `artefacts/ops-2378/ops` |
 | Lane branch | `lane/2378-the-lane-brief-names-the-gate-s-own-check-se` (paystage) |
 
@@ -23,7 +24,7 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/`,
 ```sh
 cd /work/.wt/ops-run
 git checkout -b lane/2378-lane-brief-gate-check-set origin/main
-git am /work/.wt/paystage-2378/patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch
+git am -3 /work/.wt/paystage-2378/patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch
 TMPDIR=/work/artefacts/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs
 node bin/check-lane-brief-gate-set.mjs
 ```
@@ -58,26 +59,25 @@ currently mislabelled `paystage`; a lane cannot relabel it.
    wiring, and runs `bin/lane-brief-gate-set.test.mjs`, which trips the missing-command and missing-record
    failure paths once.
 
+## Verify without touching the shared ops checkout
+
+```sh
+node patches/2378-lane-brief-gate-check-set/verify.mjs
+```
+
+Clones `/work/.wt/ops-run` (or `OPS_REPO`), applies the patch to `origin/main`, links `node_modules` and runs the
+guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-collect/lane-spawn test files.
+
 ## Verification
 
-Re-verified 2027-01-02 against current ops `origin/main` `dcc519ed9` (patch applied with `git am --3way` in the
-lane's scratch clone; `bin/lane-spawn.mjs` had moved for #2370 and auto-merged without conflict):
+Re-verified 2027-01-02 against current ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` via
+`node patches/2378-lane-brief-gate-check-set/verify.mjs`:
 
+- patch applies with `git am -3` (clean 3-way merge of `ci/ops-checks.json` against #2386's new entry)
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
-- `TMPDIR=artefacts/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail** (18 + 8)
-- `TMPDIR=artefacts/tmp node --test bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs` → **21 pass, 0 fail**
-- `TMPDIR=artefacts/tmp node --test bin/lane-spawn-load.test.mjs bin/lane-spawn-plan.test.mjs` → **13 pass, 0 fail**
-- Earlier re-verified 2027-01-02 at `49b5b97a0`: 26 pass / 0 fail, 21 pass / 0 fail, check exit 0.
+- `node bin/check-ci-local-parity.mjs` → **exit 0** (208 checks)
+- `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs bin/lane-spawn-declared-files.test.mjs bin/lane-spawn-deps.test.mjs bin/lane-spawn-known-failures.test.mjs bin/lane-spawn-load.test.mjs bin/lane-spawn-plan.test.mjs` → **65 pass, 0 fail**
 
-Original verification (scratch clone at ops `origin/main` `6868ee802`):
-
-- `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail**
-- `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
-- `node bin/check-pre-push-check-set.mjs` → **exit 0** (267 deterministic checks; local CI and gate share the set)
-- `node --test bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs` → **21 pass, 0 fail**
-- `node --test --test-name-pattern="the lane brief" bin/push-lanes-audit.test.mjs` → **1 pass, 0 fail**
-- `git -C /work/.wt/ops-run apply --check <patch>` → clean against the ops tree at `origin/main`
-- `node --test bin/lib/null-sha.test.mjs` has two pre-existing environment failures unrelated to this patch
-  (`validateSha` origin probe for a fabricated sha; the `release` debris message expects a different refusal)
-- `node --test bin/push-lanes-audit.test.mjs` gate-slot fixtures need `/work/.ci-gate` which is not writable in
-  the lane sandbox (`EACCES`); the brief test above passes in isolation
+Earlier verification on 2027-01-02 at `dcc519ed9` and `49b5b97a0` gave the same guard PASS and test results; the
+patch was rebased from `6868ee802` to `dcc519ed9` (#2370 moved `lane-spawn.mjs` imports) and then to `9c85eb98a`
+(#2386 added a `ci/ops-checks.json` neighbour), with no change to the code.
