@@ -1,0 +1,139 @@
+{
+ "schema": "npm-audit-allowlist/1",
+ "note": "High/critical advisories with no fix available in the production tree, each with a review date. ws 8.23.1->8.23.4 was fixed, not allowed.",
+ "entries": [
+  {
+   "package": "@cloudflare/blindrsa-ts",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@cloudflare/privacypass-ts",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-controllers",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-pay",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-scaffold-ui",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-siwe",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-ui",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-utils",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@reown/appkit-wallet",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@walletconnect/core",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@walletconnect/sign-client",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@walletconnect/universal-provider",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "@walletconnect/utils",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "decode-uri-component",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "es-toolkit",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "query-string",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "sjcl",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  },
+  {
+   "package": "zod",
+   "severity": "high",
+   "reason": "no fix available (transitive dependency, upstream advisory)",
+   "added": "2027-01-02",
+   "review_by": "2027-04-02"
+  }
+ ]
+}

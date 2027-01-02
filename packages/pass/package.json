@@ -1,6 +1,6 @@
 {
   "name": "@paystage/pass",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Generate a Vouch spending pass from a signed mandate: an Apple Wallet .pkpass and a Google Wallet pass object.",
   "license": "MIT",
   "private": false,
@@ -45,7 +45,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@paystage/mandate": "0.1.0",
+    "@paystage/mandate": "0.1.1",
     "asn1js": "^3.1.0",
     "pkijs": "^3.3.0"
   },

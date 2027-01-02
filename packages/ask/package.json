@@ -1,6 +1,6 @@
 {
   "name": "@paystage/ask",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One importable approval card for agent spending: a framework-free web component and a headless API that turn an ask into approve, deny or approve-for-period, and issue a signed mandate.",
   "license": "MIT",
   "type": "module",
@@ -59,7 +59,7 @@
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "devDependencies": {
-    "@paystage/mandate": "0.1.0",
+    "@paystage/mandate": "0.1.1",
     "@types/node": "^20.14.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"

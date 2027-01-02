@@ -1,6 +1,6 @@
 {
   "name": "@paystage/agentkit-provider",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Guarded x402 action provider for @coinbase/agentkit: the same payment actions, with PayStage's payment gate attached to the x402Client AgentKit builds \u2014 so a payment the policy refuses is never signed.",
   "repository": {
     "type": "git",
@@ -33,7 +33,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@paystage/x402-guarded-client": "0.1.0"
+    "@paystage/x402-guarded-client": "0.1.1"
   },
   "peerDependencies": {
     "@coinbase/agentkit": ">=0.10.4"

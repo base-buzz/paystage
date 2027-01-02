@@ -6,7 +6,7 @@
     "hosted": "apps/hosted/src/mcp.ts"
   },
   "name": "@paystage/mcp",
-  "version": "0.8.19",
+  "version": "0.8.20",
   "toolCount": 10,
   "tools": [
     "evaluate_mcp_payment",
@@ -27,7 +27,7 @@
   ],
   "install": {
     "package": "@paystage/mcp",
-    "version": "0.8.19",
+    "version": "0.8.20",
     "transport": "stdio",
     "command": "npx",
     "args": [

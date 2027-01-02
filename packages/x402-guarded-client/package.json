@@ -1,7 +1,7 @@
 {
   "name": "@paystage/x402-guarded-client",
-  "version": "0.1.0",
-  "description": "The PayStage gate installed in x402's own v2 client: guardedFetch and guardedAxios refuse a payment before it is signed. Fail-closed by construction — a check that errors, times out or answers something unreadable produces no signature.",
+  "version": "0.1.1",
+  "description": "The PayStage gate installed in x402's own v2 client: guardedFetch and guardedAxios refuse a payment before it is signed. Fail-closed by construction \u2014 a check that errors, times out or answers something unreadable produces no signature.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

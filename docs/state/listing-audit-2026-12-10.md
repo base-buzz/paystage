@@ -11,7 +11,7 @@ No logins, no edits, no posts. Every listing value below is quoted from a page f
 <!-- listing-audit:expected
 {
   "package": "@paystage/mcp",
-  "version": "0.8.19",
+  "version": "0.8.20",
   "toolCount": 10,
   "toolsFile": "packages/mcp/src/tools.ts",
   "toolsExport": "TOOL_NAMES"
@@ -20,7 +20,7 @@ No logins, no edits, no posts. Every listing value below is quoted from a page f
 
 | Truth | Value | Source |
 |---|---|---|
-| Package version | `0.8.19` | [`packages/mcp/package.json:3`](../../packages/mcp/package.json#L3); npm `latest` was also `0.8.19` on 2026-12-10 (`https://registry.npmjs.org/@paystage%2Fmcp/latest`) |
+| Package version | `0.8.20` | [`packages/mcp/package.json:3`](../../packages/mcp/package.json#L3); npm `latest` was also `0.8.20` on 2026-12-10 (`https://registry.npmjs.org/@paystage%2Fmcp/latest`) |
 | Tool count | `10` | `TOOL_NAMES`, [`packages/mcp/src/tools.ts:37-48`](../../packages/mcp/src/tools.ts#L37-L48) |
 | Transport | `stdio` | [`packages/mcp/README.md:61`](../../packages/mcp/README.md#L61) — “The package exposes a `stdio` MCP server (bin: `paystage-mcp`).” |
 | Command | `npx` | [`packages/mcp/README.md:69`](../../packages/mcp/README.md#L69) |
@@ -49,7 +49,7 @@ inferred from adjacent prose.
 
 | Listing | Field | Listing value (quoted) | Package truth | Verdict |
 |---|---|---|---|---|
-| mcp.so | version | “Current release: **@paystage/mcp 0.8.19** — ten tools.” (page also says “Last updated 2026-12-08”) | `0.8.19` | **match** |
+| mcp.so | version | “Current release: **@paystage/mcp 0.8.19** — ten tools.” (page also says “Last updated 2026-12-08”) | `0.8.20` | **match** |
 | mcp.so | tool count | “ten tools”, and the “The ten tools” section lists 10 items | 10 | **match** |
 | mcp.so | tool list (names/machine-readable) | “Tool list not available yet … This listing does not currently have a tool list to display.” | 10 named tools | **not shown** |
 | mcp.so | transport | No transport field. Prose only: “runs locally over MCP”. | `stdio` | **not shown** |
@@ -57,7 +57,7 @@ inferred from adjacent prose.
 | mcp.so | args | `"args": ["-y", "@paystage/mcp"]` | `["-y", "-p", "@paystage/mcp", "paystage-mcp"]` | **mismatch** — omits `-p` and the explicit `paystage-mcp` bin; `npx` falls back to the bin named `mcp` (defined in `package.json`), so it can resolve, but it is not the documented invocation and depends on npx’s bin-name heuristic |
 | mcp.so | env | Two config blocks on the same page: `PAYSTAGE_POLICY_PATH` + `PAYSTAGE_RPC_URL`, with RPC `https://mainnet.base.org` in one and `https://base.publicnode.com` in the other | Both keys documented; README config shows `PAYSTAGE_POLICY_PATH` only (`PAYSTAGE_RPC_URL` documented as optional) | **match (keys) / inconsistent example** — both keys are ours; the two blocks disagree with each other on the RPC URL |
 | mcp.directory | listing | No listing exists (see URLs above: 404 page; absent from sitemap) | — | **not shown** |
-| mcp.directory | version | — no listing | `0.8.19` | **not shown** |
+| mcp.directory | version | — no listing | `0.8.20` | **not shown** |
 | mcp.directory | tool count | — no listing | 10 | **not shown** |
 | mcp.directory | transport | — no listing | `stdio` | **not shown** |
 | mcp.directory | command | — no listing | `npx` | **not shown** |

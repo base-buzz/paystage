@@ -30,17 +30,17 @@
   },
   "overrides": {
     "@walletconnect/utils": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
     "@reown/appkit": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
     "@reown/appkit-controllers": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
     "@reown/appkit-utils": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   }
 }

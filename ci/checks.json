@@ -206,7 +206,8 @@
           "check-recordseal-compliance",
           "check-recordseal-compliance.test",
           "check-fixture-dates",
-          "check-fixture-dates.test"
+          "check-fixture-dates.test",
+          "check-package-bumps"
         ],
         "paid-smoke": [
           "smoke-paid",
@@ -1339,6 +1340,11 @@
     {
       "id": "check-fixture-dates.test",
       "run": "node --test scripts/check-fixture-dates.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-package-bumps",
+      "run": "node scripts/check-package-bumps.mjs",
       "cwd": "."
     }
   ]

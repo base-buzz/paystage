@@ -1,6 +1,6 @@
 {
   "name": "@paystage/x-evm",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "PayStage guard for @x402/evm \u2014 evaluate the payment requirements before the EVM scheme signs",
   "license": "MIT",
   "type": "module",
@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@paystage/preflight": "^0.6.0",
-    "@paystage/policy": "0.4.1"
+    "@paystage/policy": "0.4.2"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

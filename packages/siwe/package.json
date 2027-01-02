@@ -1,6 +1,6 @@
 {
   "name": "@paystage/siwe",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One SIWE implementation for every PayStage surface: the message builder, the field validator, EIP-191 signer recovery and the sealed nonce/session cookies.",
   "license": "MIT",
   "private": true,

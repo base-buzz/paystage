@@ -5,7 +5,7 @@
     "commit": "065b430",
     "readOn": "2026-12-10",
     "package": "@paystage/mcp",
-    "version": "0.8.19",
+    "version": "0.8.20",
     "toolCount": 10,
     "verdicts": {
       "mcp.so": "mismatch",

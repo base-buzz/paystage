@@ -339,4 +339,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: npm audit (production tree)
-        run: npm audit --omit=dev
+        run: node scripts/check-npm-audit.mjs

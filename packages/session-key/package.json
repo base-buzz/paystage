@@ -1,6 +1,6 @@
 {
   "name": "@paystage/session-key",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The policy an ERC-4337 session key carries, the refusal rules an on-chain validator must enforce, and the mapping from a PayStage mandate.",
   "license": "MIT",
   "type": "module",
@@ -45,8 +45,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@paystage/mandate": "0.1.0",
-    "@paystage/policy": "0.4.1"
+    "@paystage/mandate": "0.1.1",
+    "@paystage/policy": "0.4.2"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
