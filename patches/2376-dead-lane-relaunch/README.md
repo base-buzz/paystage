@@ -189,3 +189,28 @@ node bin/check-finished-lane-handoff.mjs # ok
 `bin/lane-start.test.mjs` has the same 4 failures on unpatched ops `95faebd08`, so they are pre-existing and not caused
 by this patch. The row still cannot close from this paystage lane: the check is delivered here as an ops patch and must
 be applied to `base-buzz/paystage-ops` main and fired there (`--live`) before the done-when is satisfied.
+
+## Final lane verification (2027-01-02T07:44Z)
+
+Ops `origin/main` is still `95faebd08` (`git ls-remote origin refs/heads/main`). The patch was re-applied with plain
+`git am` (no `--3way`) to a fresh clone at `95faebd08` and re-checked from that clone:
+
+```sh
+TMPDIR=<lane artefacts>/tmp node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s) (fixture 7 pass, 0 fail)
+
+TMPDIR=<lane artefacts>/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop \
+  node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 15 taken row(s), 0 violation(s)
+
+node --test bin/lib/lane-relaunch.test.mjs
+# -> 7 pass, 0 fail
+node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs \
+  bin/lib/reclaim-attempts.test.mjs bin/lane-collect-final.test.mjs
+# -> 30 pass, 0 fail
+```
+
+Paystage lane checks: `npm run typecheck` exit 0; `TMPDIR=<lane artefacts>/tmp npm test` exit 0 (1002 pass, 0 fail,
+1 skipped). The check is still **not on ops main** and the row stays taken until the ops patch is applied to
+`base-buzz/paystage-ops` main and `--live` is fired from there; this lane cannot write `/work/.wt/ops-run` or push
+its branch.
