@@ -15,8 +15,8 @@ durable delivery (same convention as `patches/198-file-leases/`, `patches/202-ho
 | Row source | `public.backlog_rows#2354`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
 | Measured defect | two superseded push wrappers held 2 of 3 gate slots for 46 and 99 minutes; a lane-collect held one for 9h26m burning doomed gates while main was red |
 | Done-when | reclaim only when the owner pid is confirmed gone or the slot is past its own budget; alive, no-pid and unreadable cases are never reclaimed and say why; idempotent on a second run; logged with the evidence |
-| Patch base | ops `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` (2027-01-02, includes #2373 push-speed); re-verified clean apply on `533fcad6d` (AION lane-model switch, unrelated files) |
-| Patch | `patches/2354-gate-slot-reclaim/gate-slot-reclaim.patch` (`git format-patch` mbox, one commit `46c1c196e`; clean `git am` gives `849efe819` on `f75abaac5` and `a8d72aff2` on `533fcad6d`) |
+| Patch base | ops `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` (2027-01-02, includes #2373 push-speed); re-verified clean apply on `533fcad6d` (AION lane-model switch) and `1b36d5381` (#2338 red-main gate, unrelated files) |
+| Patch | `patches/2354-gate-slot-reclaim/gate-slot-reclaim.patch` (`git format-patch` mbox, one commit `46c1c196e`; clean `git am` gives `849efe819` on `f75abaac5`, `a8d72aff2` on `533fcad6d` and `749893c10` on `1b36d5381`) |
 | Built in | scratch clone `/work/.wt/paystage-2354/artefacts/ops-2354` (cloned from `/work/.wt/ops-run`) |
 | Lane branch | `lane/2354-reclaim-a-gate-slot-only-when-its-owner-is-c` (paystage) |
 
@@ -95,6 +95,14 @@ bin/push-speed.test.mjs bin/option1-gate-fix.test.mjs bin/push-main.test.mjs` ->
 0 fail (option1/push-main ran with the scratch test harness's hardcoded `WORKTMP` pointed at the lane's writable
 `artefacts/tmp` because this lane's sandbox cannot write `/work/tmp`; scratch-only, not part of the patch);
 `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage `npm run typecheck` exit 0, `npm test` exit 0.
+
+**Re-verified on resume (2027-01-02 07:07Z, ops origin/main `1b36d5381` — #2338 red-main gate):** the new
+commits touch only `bin/lib/main-red-gate.mjs`, `bin/lib/main-red-hold.mjs`, `bin/auto-merge.mjs`,
+`bin/reconcile-loop.mjs` and their tests, none of the gate-slot files. Fresh `git am` onto `1b36d5381` applied
+cleanly (`749893c10`); `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail;
+`node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs
+bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks:
+paystage `npm run typecheck` exit 0, `npm test` 1038 pass, 0 fail, 2 skipped, `node scripts/check-claims.mjs` exit 0.
 
 **Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
 of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
