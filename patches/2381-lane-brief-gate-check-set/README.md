@@ -73,6 +73,10 @@ guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-col
 
 ## Verification (scratch clone of ops `origin/main` `49b5b97a0` with the patch applied)
 
+Re-verified 2027-01-02 against current ops `origin/main` `acf0a655d` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
+patch applies cleanly with `git am`, `check-lane-brief-gate-set.mjs` PASS, `check-ci-local-parity.mjs` ok (208 checks),
+`node --test` **65 pass, 0 fail**.
+
 - `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail**
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
 - `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs bin/lane-spawn-declared-files.test.mjs bin/lane-spawn-deps.test.mjs bin/lane-spawn-known-failures.test.mjs bin/lane-spawn-load.test.mjs bin/lane-spawn-plan.test.mjs` → **65 pass, 0 fail**
