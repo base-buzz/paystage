@@ -1,0 +1,1261 @@
+From 4b67bca632d49106588d64d87451c500b39fb7e0 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Fri, 1 Jan 2027 07:44:41 +0000
+Subject: [PATCH] feat(open-code): inert provider + session-header route check
+ (HELD, no live wiring)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Row #2362 delivery for base-buzz/paystage-ops, carried as a patch in the
+paystage tree because loop.items stores the row with repo=paystage while the
+provider/router files live only in ops. Originally rebased from agent-25's
+feat/open-code-route bd9f7431a; this revision is rebased onto ops origin/main
+dcc519ed9 (2027-01-02), keeping the aion-local account/default, the nexus
+rollback block and lane-2370's gateway-ceiling router changes (routeId /
+routeEligible) alongside open-code. No live wiring, no lane dispatch.
+
+Operator decision 2027-01-01 20:12 NZDT was to add opencode.ai as a lane route
+to measure it while its Go balance runs to 2027-01-18. gb held it at 07:37Z: it
+is a third-party inference gateway, not one of Dave's Open Design accounts.
+This commit lands the declaration and the guard as INERT config only.
+
+Measured 2027-01-01 against the live key:
+- GET /models 200; deepseek-v4.1-flash ("DeepSeek V4.1 Flash 1214") limit
+  context 1,000,000 / output 384,000; -fast same limits.
+- POST /chat/completions without x-opencode-session -> 400 MissingSessionID;
+  with a stable value -> 200 JSON (stream:false) and 200 SSE (stream:true).
+- The session header needs no proxy: the installed pi-ai plugin applies
+  per-provider `headers` to the chat call (adapter.ts requestHeaders ->
+  streamSimple; pi-ai merges options.headers into openai-completions last).
+  Proven with a one-shot dsh against a local fixture that rejects a missing
+  header: the fixture saw x-opencode-session on the chat calls and the turn
+  completed (proof log /work/tmp/oc-fixture-headers.log, not committed).
+
+What lands:
+- docs/state/lane-headless.patch.yml: `open-code` provider block with the
+  `x-opencode-session` header and the two models (option only;
+  agent-default-model remains aion-local/deepseek/deepseek-v4.1-flash-1214,
+  the current operator default, and never changes to open-code; context/max
+  from the live catalog).
+- docs/state/model-router.json: inert `open-code` account + sourced prices;
+  deliberately NOT in roles.lane, the routing preference cache, the free pool
+  or any fallback chain, so no refill, ramp or route-selection default can
+  pick it. aion-local, nexus and lane-2370's router changes remain intact.
+- bin/lib/model-router.mjs: routeFor carries an account's `headers`;
+  writeRouteOverlay emits them with {row} = the lane's row id, so a future
+  lane gets its own session; open-code declares low/high reasoning levels
+  (the catalog lists low/high/max, no medium).
+- bin/check-open-code-route.mjs: exit 0/1/2; verifies the declaration (both
+  models), the router account, the generated per-row overlay and a live chat
+  completion through the configured header; never prints the key. It FAILS if
+  the session header is missing, the second model is dropped, the route
+  becomes selectable (any role list, routing preference cache, free-pool
+  entry or PROVIDER_MODEL_FALLBACKS chain), or agent-default-model changes to
+  open-code — "no lane dispatches on it until approved" is guarded, not a
+  comment. Advisory in ci/ops-checks.json because the live leg needs the
+  credential and network.
+- bin/check-open-code-route.test.mjs: 19 fixtures (pass, missing header, wrong
+  base URL, key absent, header rejected, unreachable, dropped catalog model,
+  stale limits, no account, held/absent roles, roles.lane names open-code,
+  default changes to open-code, preference cache names open-code, free-pool
+  entry names open-code, missing second model, structural-only, unreadable
+  overlay, committed overlay, headerless overlay).
+
+Vault aliases untouched: OPEN_CODE_API_KEY and OPENCODE_KEY1 are the same
+credential (sha256 80952c3e63); #2347 is the vault dedupe row and neither
+alias is deleted or renamed without Dave's approval.
+
+Verification (scratch clone of ops main dcc519ed9 + this patch, 2027-01-02):
+- git am -3 applies cleanly (auto-merges bin/lib/model-router.mjs and
+  ci/ops-checks.json against lane-2370); regenerated patch passes git apply
+  --check on dcc519ed9 without 3-way;
+- node --test bin/check-open-code-route.test.mjs -> 19 pass, 0 fail;
+- node bin/check-open-code-route.mjs --structural-only -> PASS (exit 0);
+- bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs -> PASS
+  (exit 0: /models 200 with 40 models and limits matching, chat 200
+  deepseek-v4.1-flash, control without header 400 MissingSessionID);
+- node bin/check-nexus-route.mjs --no-live -> ok (exit 0, AION default intact);
+- negative guards: missing header exit 1, agent-default-model -> open-code
+  exit 1, roles.lane includes open-code exit 1;
+- node --test bin/lib/model-router.test.mjs -> 15 pass, 6 fail (baseline on
+  unmodified dcc519ed9: 14 pass, 6 fail — the 6 pre-existing failures are
+  identical; the new open-code assertions and overlay-header test pass);
+- node --test bin/lane-start.test.mjs -> 24 pass, 4 fail, identical to
+  unmodified dcc519ed9 (the 4 failures are pre-existing stale nexus
+  expectations from the AION switch; left untouched as out of row scope);
+- node /work/.wt/ops-run/bin/secret-names.mjs -> OPEN_CODE_API_KEY and
+  OPENCODE_KEY1 both present, 51 chars, sha256 80952c3e63.
+---
+ bin/check-open-code-route.mjs      | 491 +++++++++++++++++++++++++++++
+ bin/check-open-code-route.test.mjs | 412 ++++++++++++++++++++++++
+ bin/lib/model-router.mjs           |  38 ++-
+ bin/lib/model-router.test.mjs      |  28 ++
+ ci/ops-checks.json                 |   6 +
+ docs/state/lane-headless.patch.yml |  57 ++++
+ docs/state/model-router.json       |  27 ++
+ 7 files changed, 1053 insertions(+), 6 deletions(-)
+ create mode 100644 bin/check-open-code-route.mjs
+ create mode 100644 bin/check-open-code-route.test.mjs
+
+diff --git a/bin/check-open-code-route.mjs b/bin/check-open-code-route.mjs
+new file mode 100644
+index 000000000..fa60818bd
+--- /dev/null
++++ b/bin/check-open-code-route.mjs
+@@ -0,0 +1,491 @@
++#!/usr/bin/env node
++/**
++ * Guard for the OpenCode Go lane route (`opencode.ai`), added by operator decision 2027-01-01 20:12 NZDT.
++ *
++ * **Why this check exists.** The route has two failure shapes that both look like a model problem from inside a lane:
++ *
++ *   1. **The session header is missing.** Measured 2027-01-01: `POST /chat/completions` without
++ *      `x-opencode-session` answers `400 {"type":"MissingSessionID"}`; with any stable value it is 200. The header
++ *      is declared once, in the pi-ai provider profile, because pi-ai applies per-provider `headers` to the chat
++ *      call (`requestHeaders(profile.headers, …)` → `streamSimple`). If that declaration is dropped — or a router
++ *      overlay is written without it — every lane turn fails with a 400 that reads like a bad model.
++ *   2. **The base URL or a model limit drifts.** The route is not in pi-ai's installed catalog, so the overlay is the
++ *      whole declaration: a host change, a `/v1` slip, or a stale `contextWindow`/`maxTokens` is silent until a
++ *      turn fails. The live `/models` payload is the authority for both.
++ *
++ * This check therefore reads the declaration, proves the two authorities (static overlay + router account) agree,
++ * and then serves a real chat completion **through the configured header**. It never prints the key.
++ *
++ * **The route is HELD (gb 2027-01-01 07:37Z).** opencode.ai is a third-party inference gateway, not one of the
++ * operator's Open Design accounts, so the account is inert: deliberately absent from `roles.lane`, the routing
++ * preference cache and the free pool, with the provider present in the lane overlay only as an option and
++ * `agent-default-model` still on the current default. This check FAILS if the route becomes selectable (any role
++ * list, a preference entry, a free-pool entry or a fallback chain) or if `agent-default-model` changes to it —
++ * "no lane dispatches on it until approved" is a guard, not a comment. Lifting the hold is a deliberate config +
++ * guard change, not a silent edit.
++ *
++ *   node bin/check-open-code-route.mjs
++ *   bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs
++ *   node bin/check-open-code-route.mjs --overlay <fixture.yml> --router <fixture.json> --expected-base-url <url>
++ *   node bin/check-open-code-route.mjs --json
++ *   node bin/check-open-code-route.mjs --structural-only     # no network, no key (the declaration only)
++ *
++ * Exit 0 route serves a chat completion · 1 the route is broken (wrong base URL, missing header, key refused,
++ * catalog/limit mismatch, chat rejected, or the held route became selectable/default) · 2 cannot verify
++ * (overlay/router unreadable, key absent, upstream unreachable, upstream 5xx).
++ *
++ * **Advisory in `ci/ops-checks.json`:** the live leg needs the key and the opencode.ai network, neither of which a
++ * clean GitHub checkout has. `bin/check-open-code-route.test.mjs` is the deterministic guard (it runs this same
++ * script against a local fixture upstream), so the mechanism stays tested on every gate.
++ */
++import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, dirname } from "node:path";
++import { fileURLToPath } from "node:url";
++import { writeRouteOverlay, PROVIDER_MODEL_FALLBACKS } from "./lib/model-router.mjs";
++
++const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
++const PROVIDER_ID = "open-code";
++const SESSION_HEADER = "x-opencode-session";
++const DEFAULT_MODEL = "deepseek-v4.1-flash";
++/** The two models the held route must declare (measured 2027-01-01 against the live catalog). */
++const REQUIRED_MODELS = ["deepseek-v4.1-flash", "deepseek-v4.1-flash-fast"];
++/** The measured base URL (OpenCode Go / OpenAI-compatible). A different host is a different route. */
++export const EXPECTED_BASE_URL = "https://opencode.ai/inference/go/openai/v1";
++
++const argv = process.argv.slice(2);
++const flag = (name, fallback) => {
++  const at = argv.indexOf(`--${name}`);
++  return at > -1 && argv[at + 1] && !argv[at + 1].startsWith("--") ? argv[at + 1] : fallback;
++};
++const JSON_OUT = argv.includes("--json");
++const STRUCTURAL_ONLY = argv.includes("--structural-only");
++const OVERLAY = flag("overlay", join(ROOT, "docs", "state", "lane-headless.patch.yml"));
++const ROUTER = flag("router", join(ROOT, "docs", "state", "model-router.json"));
++const ROUTING = flag("routing", join(ROOT, "docs", "state", "model-routing-config.json"));
++const EXPECTED_BASE = flag("expected-base-url", EXPECTED_BASE_URL).replace(/\/+$/, "");
++const REQUIRED_MODEL = flag("model", DEFAULT_MODEL);
++const TIMEOUT_MS = Number(flag("timeout-ms", "30000"));
++
++const evidence = {
++  overlay: OVERLAY,
++  router: ROUTER,
++  expectedBaseURL: EXPECTED_BASE,
++  provider: null,
++  header: null,
++  models: [],
++  default: null,
++  routerAccount: null,
++  inert: null,
++  routerOverlayHeader: null,
++  live: null,
++  negative: null,
++};
++
++function emit(code, message) {
++  if (JSON_OUT) console.log(JSON.stringify({ ok: code === 0, exit: code, message, ...evidence }, null, 1));
++  else if (code === 0) console.log(message);
++  else console.error(message);
++  process.exit(code);
++}
++
++/** YAML scalar: unquote a simple `"…"`/`'…'` value, drop an unquoted trailing ` # comment`. */
++function scalar(raw) {
++  let value = String(raw ?? "").trim();
++  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
++    try { return JSON.parse(value); } catch { return value.slice(1, -1); }
++  }
++  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1);
++  const hash = value.indexOf(" #");
++  if (hash > -1) value = value.slice(0, hash).trim();
++  return value;
++}
++
++/** The `- id: agent-default-model` block's provider/model — the default a lane falls back to without a router overlay. */
++export function parseDefaultModelBlock(text) {
++  const lines = String(text ?? "").split(/\r?\n/);
++  const start = lines.findIndex((line) => /^\s*-\s*id:\s*agent-default-model\s*$/.test(line));
++  if (start < 0) return null;
++  const out = { provider: null, model: null };
++  for (let i = start + 1; i < lines.length; i += 1) {
++    const line = lines[i];
++    if (/^\s*-\s*id:/.test(line)) break;
++    const match = /^\s*(provider|model):\s*(.+?)\s*$/.exec(line);
++    if (match) out[match[1]] = scalar(match[2]);
++  }
++  return out.provider || out.model ? out : null;
++}
++
++/**
++ * Parse the one provider block this check cares about from the lane overlay.
++ *
++ * The input is the repo's own overlay shape (a map at six spaces, fields at eight, `headers`/`models` nested at ten)
++ * — not YAML in general. It deliberately returns `null` rather than guessing when the block is absent, so a missing
++ * provider is a named failure and not a false pass.
++ */
++export function parseProviderBlock(text, providerId = PROVIDER_ID) {
++  const lines = String(text ?? "").split(/\r?\n/);
++  const target = new RegExp(`^(\\s*)${providerId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*$`);
++  let start = -1;
++  let providerIndent = 0;
++  for (let i = 0; i < lines.length; i += 1) {
++    const match = target.exec(lines[i]);
++    if (match) { start = i; providerIndent = match[1].length; break; }
++  }
++  if (start < 0) return null;
++
++  let end = lines.length;
++  for (let j = start + 1; j < lines.length; j += 1) {
++    const line = lines[j];
++    if (!line.trim() || line.trim().startsWith("#")) continue;
++    const indent = line.match(/^\s*/)[0].length;
++    if (indent <= providerIndent) { end = j; break; }
++  }
++
++  const out = { id: providerId, displayName: null, api: null, apiKeyEnv: null, baseURL: null, headers: {}, models: [] };
++  let section = null; // "headers" | "models" | null
++  let sectionIndent = 0;
++  let model = null;
++
++  for (let j = start + 1; j < end; j += 1) {
++    const line = lines[j];
++    const trimmed = line.trim();
++    if (!trimmed || trimmed.startsWith("#")) continue;
++    const indent = line.match(/^\s*/)[0].length;
++    const content = trimmed;
++
++    if (section === "headers" && indent > sectionIndent) {
++      const colon = content.indexOf(":");
++      if (colon > 0) {
++        const name = content.slice(0, colon).trim();
++        const value = scalar(content.slice(colon + 1));
++        if (name) out.headers[name.toLowerCase()] = value;
++      }
++      continue;
++    }
++    if (section === "models" && indent > sectionIndent) {
++      if (content.startsWith("- ")) {
++        const inner = content.slice(2).trim();
++        const colon = inner.indexOf(":");
++        if (colon > 0 && inner.slice(0, colon).trim() === "id") {
++          model = { id: scalar(inner.slice(colon + 1)), contextWindow: null, maxTokens: null };
++          out.models.push(model);
++        }
++        continue;
++      }
++      if (!model) continue;
++      const colon = content.indexOf(":");
++      if (colon > 0) {
++        const key = content.slice(0, colon).trim();
++        const value = scalar(content.slice(colon + 1));
++        if (key === "contextWindow") model.contextWindow = Number(value);
++        if (key === "maxTokens") model.maxTokens = Number(value);
++        if (key === "name") model.name = value;
++      }
++      continue;
++    }
++    // A top-level field of the provider block.
++    if (indent === providerIndent + 2) {
++      const colon = content.indexOf(":");
++      if (colon <= 0) continue;
++      const key = content.slice(0, colon).trim();
++      const raw = content.slice(colon + 1);
++      section = null;
++      if (key === "headers" || key === "models") { section = key; sectionIndent = indent; model = null; continue; }
++      if (raw.trim() === "") continue;
++      const value = scalar(raw);
++      if (key === "displayName") out.displayName = value;
++      if (key === "api") out.api = value;
++      if (key === "apiKeyEnv") out.apiKeyEnv = value;
++      if (key === "baseURL") out.baseURL = value;
++    }
++  }
++  return out;
++}
++
++/** The catalog context/output pair, tolerating both the measured shape and older OpenAI shapes. */
++function catalogLimits(entry) {
++  const context = Number(entry?.limit?.context ?? entry?.context_length ?? entry?.context_window ?? NaN);
++  const output = Number(entry?.limit?.output ?? entry?.max_completion_tokens ?? entry?.max_tokens ?? NaN);
++  return { context: Number.isFinite(context) ? context : null, output: Number.isFinite(output) ? output : null };
++}
++
++function normalised(url) { return String(url ?? "").replace(/\/+$/, ""); }
++
++async function getJson(url, headers) {
++  const response = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
++  const text = await response.text();
++  let body = null;
++  try { body = JSON.parse(text); } catch { body = null; }
++  return { status: response.status, text, body };
++}
++
++/** `POST /chat/completions` with the configured headers, and a control run without the session header. */
++async function chat(baseURL, model, headers, apiKey) {
++  const payload = {
++    model,
++    stream: false,
++    max_tokens: 16,
++    messages: [{ role: "user", content: "Reply with the single word: ok" }],
++  };
++  const post = async (requestHeaders) => {
++    const response = await fetch(`${baseURL}/chat/completions`, {
++      method: "POST",
++      headers: requestHeaders,
++      body: JSON.stringify(payload),
++      redirect: "follow",
++      signal: AbortSignal.timeout(TIMEOUT_MS),
++    });
++    const text = await response.text();
++    let body = null;
++    try { body = JSON.parse(text); } catch { body = null; }
++    return { status: response.status, text, body };
++  };
++  const base = { authorization: `Bearer ${apiKey}`, "content-type": "application/json", accept: "application/json" };
++  const control = { ...base };
++  for (const [name, value] of Object.entries(headers)) {
++    if (name.toLowerCase() !== SESSION_HEADER) control[name] = value;
++  }
++  return { withHeader: await post({ ...base, ...headers }), withoutHeader: await post(control) };
++}
++
++/** The configured value for a header, matching the name case-insensitively (JSON and YAML disagree on case). */
++function headerValue(headers, name) {
++  for (const [key, value] of Object.entries(headers ?? {})) {
++    if (key.toLowerCase() === name) return value;
++  }
++  return undefined;
++}
++
++function missingSession(response) {
++  const type = response?.body?.error?.type ?? response?.body?.type ?? "";
++  const message = String(response?.body?.error?.message ?? response?.body?.message ?? "");
++  return response?.status === 400 && (type === "MissingSessionID" || /missing x-opencode-session/i.test(message));
++}
++
++function failBroken(message, extra = {}) {
++  Object.assign(evidence, extra);
++  emit(1, `check-open-code-route: BROKEN — ${message}`);
++}
++
++function failUnverified(message, extra = {}) {
++  Object.assign(evidence, extra);
++  emit(2, `check-open-code-route: UNVERIFIED — ${message}`);
++}
++
++/* -------------------------------------------------------------------------------------------------------------- */
++/* 1. The static declaration.                                                                                    */
++/* -------------------------------------------------------------------------------------------------------------- */
++
++let overlayText;
++try { overlayText = readFileSync(OVERLAY, "utf8"); }
++catch { failUnverified(`cannot read the lane overlay ${OVERLAY} — the route cannot be verified from an unreadable declaration`); }
++
++const provider = parseProviderBlock(overlayText, PROVIDER_ID);
++if (!provider) failBroken(`the overlay ${OVERLAY} declares no \`${PROVIDER_ID}\` provider — the route is not configured`);
++evidence.provider = {
++  id: provider.id, api: provider.api, apiKeyEnv: provider.apiKeyEnv, baseURL: provider.baseURL,
++  headers: Object.fromEntries(Object.entries(provider.headers).map(([name]) => [name, "<declared>"])),
++  models: provider.models.map((m) => ({ id: m.id, contextWindow: m.contextWindow, maxTokens: m.maxTokens })),
++};
++
++if (!provider.apiKeyEnv) failBroken("the provider declares no apiKeyEnv — a lane would resolve no credential");
++if (provider.api !== "openai-completions") failBroken(`api is ${JSON.stringify(provider.api)}, expected "openai-completions"`);
++if (normalised(provider.baseURL) !== EXPECTED_BASE) {
++  failBroken(`baseURL is ${JSON.stringify(provider.baseURL)}, expected ${JSON.stringify(EXPECTED_BASE)} — the lane would call the wrong host or path`);
++}
++const sessionHeader = provider.headers[SESSION_HEADER];
++if (!sessionHeader) {
++  failBroken(`the provider declares no \`${SESSION_HEADER}\` header — measured 2027-01-01: without it every chat call is 400 MissingSessionID`);
++}
++evidence.header = { name: SESSION_HEADER, declared: true, valueLength: String(sessionHeader).length };
++
++for (const requiredId of REQUIRED_MODELS) {
++  if (!provider.models.some((m) => m.id === requiredId)) {
++    failBroken(`the provider declares no model \`${requiredId}\` — the route must declare both ${REQUIRED_MODELS.join(" and ")}`);
++  }
++}
++const primary = provider.models.find((m) => m.id === REQUIRED_MODEL);
++if (!primary) failBroken(`the provider declares no model \`${REQUIRED_MODEL}\` — the route cannot serve the model our lanes run`);
++for (const model of provider.models) {
++  if (!Number.isInteger(model.contextWindow) || model.contextWindow < 1) failBroken(`model ${model.id} has no positive integer contextWindow`);
++  if (!Number.isInteger(model.maxTokens) || model.maxTokens < 1) failBroken(`model ${model.id} has no positive integer maxTokens`);
++}
++evidence.models = provider.models.map((m) => ({ id: m.id, contextWindow: m.contextWindow, maxTokens: m.maxTokens }));
++
++const defaultModel = parseDefaultModelBlock(overlayText);
++if (!defaultModel?.provider) {
++  failBroken("the overlay declares no `agent-default-model` provider — the default guard cannot be verified");
++}
++evidence.default = {
++  provider: defaultModel.provider,
++  model: defaultModel.model,
++  pointsAtHeldRoute: defaultModel.provider === PROVIDER_ID,
++};
++if (defaultModel.provider === PROVIDER_ID) {
++  failBroken(`agent-default-model is ${defaultModel.provider}/${defaultModel.model} — the route is HELD (gb 2027-01-01 07:37Z): the default must not change to open-code until approved`);
++}
++
++/* -------------------------------------------------------------------------------------------------------------- */
++/* 2. The router account, and the overlay a router-chosen lane actually gets.                                     */
++/* -------------------------------------------------------------------------------------------------------------- */
++
++let routerConfig;
++try { routerConfig = JSON.parse(readFileSync(ROUTER, "utf8")); }
++catch { failUnverified(`cannot read the router config ${ROUTER} — a router-chosen lane cannot be verified from an unreadable config`); }
++
++const account = routerConfig?.accounts?.[PROVIDER_ID];
++if (!account) failBroken(`the router config ${ROUTER} has no \`${PROVIDER_ID}\` account — the lane pool cannot select this route`);
++evidence.routerAccount = {
++  provider: account.provider ?? null, keyEnv: account.keyEnv ?? null, baseURL: account.baseURL ?? null,
++  model: account.model ?? null, headers: Object.fromEntries(Object.entries(account.headers ?? {}).map(([name]) => [name, "<declared>"])),
++  laneRole: (routerConfig.roles?.lane ?? []).includes(PROVIDER_ID),
++};
++if (account.provider !== PROVIDER_ID) failBroken(`router account provider is ${JSON.stringify(account.provider)}, expected "${PROVIDER_ID}"`);
++if (account.keyEnv !== provider.apiKeyEnv) failBroken(`router keyEnv ${JSON.stringify(account.keyEnv)} does not match the overlay's ${JSON.stringify(provider.apiKeyEnv)} — two authorities disagree`);
++if (normalised(account.baseURL) !== EXPECTED_BASE) failBroken(`router baseURL ${JSON.stringify(account.baseURL)} does not match the measured ${JSON.stringify(EXPECTED_BASE)}`);
++if (account.model !== REQUIRED_MODEL) failBroken(`router model ${JSON.stringify(account.model)} is not ${JSON.stringify(REQUIRED_MODEL)}`);
++if (!String(headerValue(account.headers, SESSION_HEADER) ?? "").length) {
++  failBroken(`router account declares no \`${SESSION_HEADER}\` header, so writeRouteOverlay would emit a headerless lane overlay`);
++}
++/**
++ * **The route is HELD (gb 2027-01-01 07:37Z): no lane may dispatch on it until approved.** The account exists so the
++ * declaration is complete, but it must be unreachable from every selection path: role lists, the routing preference
++ * cache, the free pool and the provider fallback chains. If the hold is lifted, the operator updates the guard in the
++ * same change — a silent config edit that makes an unapproved provider selectable fails here.
++ */
++const rolesNamingRoute = Object.entries(routerConfig.roles ?? {})
++  .filter(([, list]) => Array.isArray(list) && list.includes(PROVIDER_ID))
++  .map(([role]) => role);
++const fallbackChains = Object.entries(PROVIDER_MODEL_FALLBACKS ?? {});
++const fallbackNamesRoute = fallbackChains.some(([prov, chain]) => prov === PROVIDER_ID || (Array.isArray(chain) && chain.some((m) => provider.models.some((declared) => declared.id === m))));
++
++let routingConfig = null;
++try { routingConfig = JSON.parse(readFileSync(ROUTING, "utf8")); }
++catch (error) {
++  if (error?.code !== "ENOENT") failUnverified(`cannot read the routing preference cache ${ROUTING} — the hold cannot be verified from an unreadable cache`);
++}
++const preferenceRoles = [];
++for (const [role, prefs] of Object.entries(routingConfig?.roles ?? {})) {
++  if (!Array.isArray(prefs)) continue;
++  for (const pref of prefs) {
++    if (pref?.provider === PROVIDER_ID || pref?.account === PROVIDER_ID || pref?.key_env === provider.apiKeyEnv) preferenceRoles.push(role);
++  }
++}
++const freePoolPath = flag("free-pool", routerConfig?.freePool ? join(ROOT, routerConfig.freePool) : join(ROOT, "docs", "state", "free-pool.json"));
++let freePoolEntries = [];
++try {
++  const parsed = JSON.parse(readFileSync(freePoolPath, "utf8"));
++  freePoolEntries = Array.isArray(parsed?.entries) ? parsed.entries : [];
++} catch (error) {
++  if (error?.code !== "ENOENT") failUnverified(`cannot read the free pool ${freePoolPath} — the hold cannot be verified from an unreadable pool`);
++}
++const freePoolNamingRoute = freePoolEntries
++  .filter((entry) => entry?.provider === PROVIDER_ID || entry?.account === PROVIDER_ID || entry?.keyEnv === provider.apiKeyEnv)
++  .map((entry) => String(entry?.name ?? entry?.provider ?? "?"));
++evidence.inert = {
++  rolesNamingRoute,
++  preferenceRoles: [...new Set(preferenceRoles)],
++  freePoolNamingRoute,
++  fallbackNamesRoute,
++};
++if (rolesNamingRoute.length) {
++  failBroken(`router roles.${rolesNamingRoute[0]} includes \`${PROVIDER_ID}\` — the route is HELD (gb 2027-01-01 07:37Z): no lane may dispatch on it until approved`);
++}
++if (preferenceRoles.length) {
++  failBroken(`routing preference cache ${ROUTING} names \`${PROVIDER_ID}\` for role(s) ${[...new Set(preferenceRoles)].join(", ")} — the route is HELD: no lane may dispatch on it until approved`);
++}
++if (freePoolNamingRoute.length) {
++  failBroken(`free pool ${freePoolPath} has entries naming \`${PROVIDER_ID}\` (${freePoolNamingRoute.join(", ")}) — the route is HELD: no lane may dispatch on it until approved`);
++}
++if (fallbackNamesRoute) {
++  failBroken(`model-router PROVIDER_MODEL_FALLBACKS has a chain naming \`${PROVIDER_ID}\` — the route is HELD: no lane may dispatch on it until approved`);
++}
++
++/* The generated overlay is what a router-chosen lane is handed: prove the header survives the writer. */
++let scratch = null;
++try {
++  scratch = mkdtempSync(join(tmpdir(), "open-code-route-check-"));
++  const generatedPath = writeRouteOverlay({
++    free: false, provider: account.provider, keyEnv: account.keyEnv, baseURL: account.baseURL,
++    model: account.model, headers: account.headers,
++  }, scratch, { rowId: 4242 });
++  const generated = parseProviderBlock(readFileSync(generatedPath, "utf8"), PROVIDER_ID);
++  const generatedHeader = generated?.headers?.[SESSION_HEADER];
++  evidence.routerOverlayHeader = generatedHeader ? "<row 4242>" : null;
++  if (!generated) failBroken("writeRouteOverlay produced no provider block for the router account");
++  if (normalised(generated.baseURL) !== EXPECTED_BASE) failBroken(`the generated lane overlay points at ${JSON.stringify(generated.baseURL)}, not the measured base URL`);
++  if (!generatedHeader) failBroken("the generated lane overlay has no session header — a router-chosen lane would send it headerless");
++  if (!String(generatedHeader).includes("4242")) failBroken(`the generated session header ${JSON.stringify(generatedHeader)} does not carry the lane's row id`);
++} catch (error) {
++  failBroken(`the generated lane overlay could not be written or read — ${String(error?.message ?? error).slice(0, 200)}`);
++} finally {
++  if (scratch) try { rmSync(scratch, { recursive: true, force: true }); } catch { /* best effort */ }
++}
++
++if (STRUCTURAL_ONLY) {
++  emit(0, `check-open-code-route: PASS (structural) — provider ${PROVIDER_ID} @ ${EXPECTED_BASE}; \`${SESSION_HEADER}\` declared; ${provider.models.length} model(s); default stays ${defaultModel.provider}/${defaultModel.model}; route inert (absent from roles, preferences, free pool, fallbacks); router account agrees and its per-row overlay carries the header (row 4242). Live leg skipped by --structural-only.`);
++}
++
++/* -------------------------------------------------------------------------------------------------------------- */
++/* 3. The live route: the catalog, then a real chat completion through the configured path.                      */
++/* -------------------------------------------------------------------------------------------------------------- */
++
++const apiKey = process.env[provider.apiKeyEnv];
++if (!apiKey) {
++  failUnverified(`${provider.apiKeyEnv} is absent from this environment, so the live chat leg cannot run — use \`bin/with-secret ${provider.apiKeyEnv} node bin/check-open-code-route.mjs\` (the configured key resolves; this check does not read the vault itself)`);
++}
++
++const auth = { authorization: `Bearer ${apiKey}`, accept: "application/json" };
++
++let modelsResponse;
++try { modelsResponse = await getJson(`${EXPECTED_BASE}/models`, auth); }
++catch (error) {
++  failUnverified(`GET ${EXPECTED_BASE}/models could not be reached (${String(error?.message ?? error).slice(0, 160)}) — the network or the host, not a proved route failure`);
++}
++if (modelsResponse.status === 401 || modelsResponse.status === 403) failBroken(`GET /models answered ${modelsResponse.status} — the credential was refused`);
++if (modelsResponse.status === 404) failBroken(`GET /models answered 404 — the base URL or its path is wrong`);
++if (modelsResponse.status >= 500) failUnverified(`GET /models answered ${modelsResponse.status} — the upstream is unhealthy, cannot verify the route`);
++if (modelsResponse.status !== 200) failBroken(`GET /models answered ${modelsResponse.status} — expected 200 (body: ${modelsResponse.text.slice(0, 120)})`);
++if (!modelsResponse.body) failBroken("GET /models returned a body that is not JSON");
++
++const catalog = Array.isArray(modelsResponse.body.data) ? modelsResponse.body.data
++  : Array.isArray(modelsResponse.body.models) ? modelsResponse.body.models : [];
++if (!catalog.length) failBroken("GET /models returned an empty model list");
++evidence.live = { modelsStatus: modelsResponse.status, catalogSize: catalog.length, chatStatus: null, headerRequired: null };
++
++for (const declared of provider.models) {
++  const found = catalog.find((entry) => String(entry?.id ?? "") === declared.id);
++  if (!found) failBroken(`the live catalog does not list the declared model ${JSON.stringify(declared.id)}`);
++  const limits = catalogLimits(found);
++  if (limits.context == null || limits.output == null) continue;
++  if (limits.context !== declared.contextWindow) {
++    failBroken(`model ${declared.id}: declared contextWindow ${declared.contextWindow} but the catalog says ${limits.context} — the overlay is stale`);
++  }
++  if (limits.output !== declared.maxTokens) {
++    failBroken(`model ${declared.id}: declared maxTokens ${declared.maxTokens} but the catalog says ${limits.output} — the overlay is stale`);
++  }
++}
++
++let chatResponse;
++try { chatResponse = await chat(EXPECTED_BASE, REQUIRED_MODEL, provider.headers, apiKey); }
++catch (error) {
++  failUnverified(`POST /chat/completions could not be reached (${String(error?.message ?? error).slice(0, 160)}) — cannot verify the route`);
++}
++const served = chatResponse.withHeader;
++evidence.live.chatStatus = served.status;
++if (missingSession(served)) {
++  failBroken(`POST /chat/completions with the configured header answered 400 MissingSessionID — the header is declared but was not accepted (check name/case/value)`);
++}
++if (served.status === 401 || served.status === 403) failBroken(`POST /chat/completions answered ${served.status} — the credential is present in the environment but was refused`);
++if (served.status >= 500) failUnverified(`POST /chat/completions answered ${served.status} — the upstream is unhealthy, cannot verify the route`);
++if (served.status !== 200) failBroken(`POST /chat/completions answered ${served.status} — expected 200 with the configured header (body: ${served.text.slice(0, 160)})`);
++if (!Array.isArray(served.body?.choices) || served.body.choices.length === 0) failBroken("POST /chat/completions returned 200 but no `choices` — the route does not serve a completion");
++
++/* The negative control is evidence, not a gate: it proves the requirement still exists; if the upstream stopped
++ * requiring the header the configured call still works, so the route is not broken by that change. */
++const control = chatResponse.withoutHeader;
++evidence.negative = { status: control.status, missingSessionID: missingSession(control) };
++evidence.live.headerRequired = missingSession(control);
++
++emit(0, `check-open-code-route: PASS — provider ${PROVIDER_ID} @ ${EXPECTED_BASE}; \`${SESSION_HEADER}\` declared and sent; /models 200 (${catalog.length} models, declared limits match); chat 200 (${REQUIRED_MODEL})${evidence.live.headerRequired ? " · control without the header is 400 MissingSessionID (the requirement still exists)" : " · NOTE: the upstream no longer rejects a missing session header (control was HTTP " + control.status + ")"}`);
+diff --git a/bin/check-open-code-route.test.mjs b/bin/check-open-code-route.test.mjs
+new file mode 100644
+index 000000000..b0d841e08
+--- /dev/null
++++ b/bin/check-open-code-route.test.mjs
+@@ -0,0 +1,412 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { spawn, spawnSync } from "node:child_process";
++import { createServer } from "node:http";
++import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, dirname } from "node:path";
++import { fileURLToPath } from "node:url";
++import { writeRouteOverlay } from "./lib/model-router.mjs";
++
++/**
++ * Fixtures for `bin/check-open-code-route.mjs`.
++ *
++ * The check has three legs: the declaration, the router account that a refill actually selects, and a live chat
++ * completion through the configured header. These tests exercise every exit code against a local upstream that
++ * behaves like the measured opencode.ai route (400 MissingSessionID without `x-opencode-session`, 200 with it), so
++ * the mechanism is gated deterministically and the advisory live run is not the only proof.
++ */
++const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
++const CHECK = join(ROOT, "bin", "check-open-code-route.mjs");
++const KEY_ENV = "OPEN_CODE_API_KEY";
++const FIXTURE_KEY = "fixture-open-code-key-not-a-real-credential";
++
++const MODELS = [
++  { id: "deepseek-v4.1-flash", object: "model", name: "DeepSeek V4.1 Flash 1214", limit: { context: 1_000_000, output: 384_000 } },
++  { id: "deepseek-v4.1-flash-fast", object: "model", name: "DeepSeek V4.1 Flash 1214 Fast", limit: { context: 1_000_000, output: 384_000 } },
++];
++
++function json(res, status, body) {
++  const payload = JSON.stringify(body);
++  res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(payload) });
++  res.end(payload);
++}
++
++/** A local upstream with the measured OpenCode session behaviour. `seen` records each chat request's headers. */
++function startFixture({ models = MODELS, requireHeader = true, rejectWithSession = false } = {}) {
++  const seen = [];
++  const server = createServer((req, res) => {
++    const chunks = [];
++    req.on("data", (chunk) => chunks.push(chunk));
++    req.on("end", () => {
++      if (req.method === "GET" && req.url === "/v1/models") return json(res, 200, { object: "list", data: models });
++      if (req.method === "POST" && req.url === "/v1/chat/completions") {
++        seen.push({ ...req.headers });
++        const hasSession = String(req.headers["x-opencode-session"] ?? "").length > 0;
++        if ((requireHeader && !hasSession) || (rejectWithSession && hasSession)) {
++          return json(res, 400, { type: "error", error: { type: "MissingSessionID", message: "Request is missing x-opencode-session and cannot be routed efficiently" } });
++        }
++        return json(res, 200, {
++          id: "fixture-completion", object: "chat.completion", model: "deepseek-v4.1-flash",
++          choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
++          usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 },
++        });
++      }
++      return json(res, 404, { error: { message: "not found" } });
++    });
++  });
++  return new Promise((resolve) => {
++    server.listen(0, "127.0.0.1", () => {
++      const port = server.address().port;
++      resolve({
++        baseURL: `http://127.0.0.1:${port}/v1`,
++        seen,
++        close: () => new Promise((done) => server.close(done)),
++      });
++    });
++  });
++}
++
++function overlayYaml({ baseURL, header = "fixture-lane", models = MODELS, withHeader = true, contextWindow = 1_000_000, maxTokens = 384_000, defaultProvider = "nexus", defaultModel = "auto" }) {
++  const modelBlock = models.map((model) => `          - id: ${model.id}
++            name: ${JSON.stringify(model.name ?? model.id)}
++            contextWindow: ${contextWindow}
++            maxTokens: ${maxTokens}`).join("\n");
++  return `- id: llm-pi-ai
++  name: "@deepseek-ai/dsh-llm-pi-ai"
++  config:
++    providers:
++      open-code:
++        displayName: OpenCode fixture
++        apiKeyEnv: ${KEY_ENV}
++        api: openai-completions
++        baseURL: ${JSON.stringify(baseURL)}
++${withHeader ? `        headers:
++          x-opencode-session: ${JSON.stringify(header)}
++` : ""}        models:
++${modelBlock}
++- id: agent-default-model
++  name: "@deepseek-ai/dsh-agent-default-model"
++  config:
++    provider: ${defaultProvider}
++    model: ${defaultModel}
++`;
++}
++
++function routerJson({ baseURL, withAccount = true, withLaneRole = false, header = "paystage-row-{row}" }) {
++  const accounts = withAccount
++    ? { "open-code": { provider: "open-code", keyEnv: KEY_ENV, baseURL, model: "deepseek-v4.1-flash", headers: { "x-opencode-session": header } } }
++    : {};
++  return JSON.stringify({ version: 1, accounts, roles: { lane: withLaneRole ? ["open-code"] : [] } }, null, 1);
++}
++
++/** The check prints its verdict as JSON on stdout with --json, and to stderr without it; assert on whichever it used. */
++const messageOf = (result) => String(result.json?.message ?? result.stderr ?? result.stdout ?? "");
++
++function tempDir() {
++  const dir = mkdtempSync(join(tmpdir(), "open-code-route-test-"));
++  return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
++}
++
++/**
++ * Run the check in a child process while the fixture server stays responsive: the fixture lives in this process, so a
++ * blocking `spawnSync` here would deadlock the child's requests against a server this event loop cannot serve.
++ */
++function runCheck({ overlay, router, args = [], key = FIXTURE_KEY }) {
++  const env = { ...process.env };
++  if (key === null) delete env[KEY_ENV];
++  else env[KEY_ENV] = key;
++  return new Promise((resolve) => {
++    const child = spawn(process.execPath, [CHECK, "--json", "--overlay", overlay, "--router", router, ...args], { env });
++    let stdout = "";
++    let stderr = "";
++    child.stdout.on("data", (chunk) => { stdout += chunk; });
++    child.stderr.on("data", (chunk) => { stderr += chunk; });
++    const timer = setTimeout(() => child.kill("SIGKILL"), 60_000);
++    child.on("close", (status) => {
++      clearTimeout(timer);
++      let json = null;
++      try { json = JSON.parse(stdout.trim()); } catch { json = null; }
++      resolve({ status, stdout, stderr, json });
++    });
++  });
++}
++
++test("PASS: the declaration, the router account and a real completion through the configured header", async () => {
++  const fixture = await startFixture();
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: fixture.baseURL }));
++    writeFileSync(router, routerJson({ baseURL: fixture.baseURL }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", fixture.baseURL] });
++    assert.equal(result.status, 0, result.stderr || result.stdout);
++    assert.equal(result.json?.ok, true);
++    assert.equal(result.json?.default?.provider, "nexus");
++    assert.equal(result.json?.routerAccount?.laneRole, false);
++    assert.deepEqual(result.json?.inert, { rolesNamingRoute: [], preferenceRoles: [], freePoolNamingRoute: [], fallbackNamesRoute: false });
++    assert.equal(result.json?.live?.chatStatus, 200);
++    assert.equal(result.json?.live?.headerRequired, true, "the control proves the upstream still rejects a missing session header");
++    assert.ok(fixture.seen.length >= 2, "one chat with the configured header, one control without it");
++    assert.ok(String(fixture.seen[0]["x-opencode-session"] ?? "").length > 0, "the check actually sent the configured header");
++    assert.equal(String(fixture.seen[1]["x-opencode-session"] ?? ""), "", "the control omits the session header");
++    assert.doesNotMatch(result.stdout + result.stderr, new RegExp(FIXTURE_KEY), "the check never prints the key");
++  } finally {
++    cleanup();
++    await fixture.close();
++  }
++});
++
++test("BROKEN: a provider with no session header is exit 1 before any network call", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1", withHeader: false }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1"] });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /declares no `x-opencode-session` header/);
++  } finally { cleanup(); }
++});
++
++test("BROKEN: a base URL that is not the measured route is exit 1", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "https://not-opencode.example/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "https://not-opencode.example/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "https://opencode.ai/inference/go/openai/v1"] });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /the lane would call the wrong host or path/);
++  } finally { cleanup(); }
++});
++
++test("UNVERIFIED: a key absent from the environment is exit 2, by name and without reading the vault", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1"], key: null });
++    assert.equal(result.status, 2);
++    assert.match(messageOf(result), /OPEN_CODE_API_KEY is absent/);
++  } finally { cleanup(); }
++});
++
++test("BROKEN: an upstream that rejects the configured session header is exit 1 and names MissingSessionID", async () => {
++  const fixture = await startFixture({ rejectWithSession: true });
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: fixture.baseURL }));
++    writeFileSync(router, routerJson({ baseURL: fixture.baseURL }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", fixture.baseURL] });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /400 MissingSessionID/);
++  } finally {
++    cleanup();
++    await fixture.close();
++  }
++});
++
++test("UNVERIFIED: an unreachable upstream is exit 2, not a claimed route failure", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:1/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:1/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:1/v1"] });
++    assert.equal(result.status, 2);
++    assert.match(messageOf(result), /could not be reached/);
++  } finally { cleanup(); }
++});
++
++test("BROKEN: a catalog that dropped a declared model is exit 1", async () => {
++  const fixture = await startFixture({ models: [MODELS[0]] });
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: fixture.baseURL }));
++    writeFileSync(router, routerJson({ baseURL: fixture.baseURL }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", fixture.baseURL] });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /live catalog does not list the declared model "deepseek-v4.1-flash-fast"/);
++  } finally {
++    cleanup();
++    await fixture.close();
++  }
++});
++
++test("BROKEN: a stale contextWindow/maxTokens against the live catalog is exit 1", async () => {
++  const fixture = await startFixture();
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: fixture.baseURL, contextWindow: 128_000, maxTokens: 32_000 }));
++    writeFileSync(router, routerJson({ baseURL: fixture.baseURL }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", fixture.baseURL] });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /declared contextWindow 128000 but the catalog says 1000000/);
++  } finally {
++    cleanup();
++    await fixture.close();
++  }
++});
++
++test("BROKEN: a router with no open-code account is exit 1", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    const noAccount = join(dir, "no-account.json");
++    writeFileSync(noAccount, routerJson({ baseURL: "http://127.0.0.1:9/v1", withAccount: false }));
++    const result = await runCheck({ overlay, router: noAccount, args: ["--expected-base-url", "http://127.0.0.1:9/v1"] });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /has no `open-code` account/);
++  } finally { cleanup(); }
++});
++
++test("HELD: an inert account absent from roles.lane still verifies structurally (membership is reported, not required)", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1", withLaneRole: false }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only"], key: null });
++    assert.equal(result.status, 0, messageOf(result));
++    assert.equal(result.json?.routerAccount?.laneRole, false, "the evidence records that the route is not selectable");
++  } finally { cleanup(); }
++});
++
++test("HELD: roles.lane naming open-code is exit 1 — no lane may dispatch on it until approved", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1", withLaneRole: true }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only"], key: null });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /roles\.lane includes `open-code`/);
++    assert.deepEqual(result.json?.inert?.rolesNamingRoute, ["lane"]);
++  } finally { cleanup(); }
++});
++
++test("HELD: agent-default-model changing to open-code is exit 1", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1", defaultProvider: "open-code", defaultModel: "deepseek-v4.1-flash" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only"], key: null });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /agent-default-model is open-code\/deepseek-v4\.1-flash/);
++    assert.equal(result.json?.default?.pointsAtHeldRoute, true);
++  } finally { cleanup(); }
++});
++
++test("HELD: a routing preference cache naming open-code is exit 1", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    const routing = join(dir, "routing.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(routing, JSON.stringify({ roles: { lane: [{ provider: "open-code", model: "deepseek-v4.1-flash", key_env: KEY_ENV }] } }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only", "--routing", routing], key: null });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /routing preference cache .* names `open-code` for role\(s\) lane/);
++    assert.deepEqual(result.json?.inert?.preferenceRoles, ["lane"]);
++  } finally { cleanup(); }
++});
++
++test("HELD: a free-pool entry naming open-code is exit 1", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    const pool = join(dir, "free-pool.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(pool, JSON.stringify({ entries: [{ name: "open-code", provider: "open-code", keyEnv: KEY_ENV, state: "enabled" }] }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only", "--free-pool", pool], key: null });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /free pool .* has entries naming `open-code` \(open-code\)/);
++    assert.deepEqual(result.json?.inert?.freePoolNamingRoute, ["open-code"]);
++  } finally { cleanup(); }
++});
++
++test("BROKEN: the provider must declare both models (the -fast model is required)", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1", models: [MODELS[0]] }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only"], key: null });
++    assert.equal(result.status, 1);
++    assert.match(messageOf(result), /declares no model `deepseek-v4\.1-flash-fast`/);
++  } finally { cleanup(); }
++});
++
++test("--structural-only verifies the declaration and router without a key or a network call", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const overlay = join(dir, "overlay.yml");
++    const router = join(dir, "router.json");
++    writeFileSync(overlay, overlayYaml({ baseURL: "http://127.0.0.1:9/v1" }));
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    const result = await runCheck({ overlay, router, args: ["--expected-base-url", "http://127.0.0.1:9/v1", "--structural-only"], key: null });
++    assert.equal(result.status, 0, result.stderr || result.stdout);
++    assert.equal(result.json?.live, null);
++  } finally { cleanup(); }
++});
++
++test("UNVERIFIED: an unreadable overlay is exit 2 — the declaration cannot be verified", async () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const router = join(dir, "router.json");
++    writeFileSync(router, routerJson({ baseURL: "http://127.0.0.1:9/v1" }));
++    const result = await runCheck({ overlay: join(dir, "absent.yml"), router, args: ["--expected-base-url", "http://127.0.0.1:9/v1"], key: null });
++    assert.equal(result.status, 2);
++    assert.match(messageOf(result), /cannot read the lane overlay/);
++  } finally { cleanup(); }
++});
++
++test("the committed overlay parses to the measured route", () => {
++  const text = readFileSync(join(ROOT, "docs", "state", "lane-headless.patch.yml"), "utf8");
++  const result = spawnSync(process.execPath, [CHECK, "--json", "--structural-only"], { encoding: "utf8", timeout: 60_000 });
++  assert.equal(result.status, 0, result.stderr);
++  const parsed = JSON.parse(result.stdout);
++  assert.equal(parsed.provider.baseURL, "https://opencode.ai/inference/go/openai/v1");
++  assert.equal(parsed.provider.apiKeyEnv, "OPEN_CODE_API_KEY");
++  assert.equal(parsed.provider.headers["x-opencode-session"], "<declared>");
++  assert.equal(parsed.provider.models.length, 2);
++  assert.deepEqual(parsed.provider.models.map((m) => m.id), ["deepseek-v4.1-flash", "deepseek-v4.1-flash-fast"]);
++  assert.notEqual(parsed.default?.provider, "open-code", "the held route must not be the overlay default");
++  assert.equal(parsed.routerAccount?.laneRole, false, "the held route must stay out of roles.lane");
++  assert.deepEqual(parsed.inert?.rolesNamingRoute, []);
++  assert.deepEqual(parsed.inert?.preferenceRoles, []);
++  assert.deepEqual(parsed.inert?.freePoolNamingRoute, []);
++  assert.equal(parsed.inert?.fallbackNamesRoute, false);
++  assert.match(text, /x-opencode-session: paystage-lanes/);
++});
++
++test("writeRouteOverlay keeps the header out of a free/route overlay when the route declares none", () => {
++  const { dir, cleanup } = tempDir();
++  try {
++    const plain = readFileSync(writeRouteOverlay({ free: false, provider: "open-design-ai3", baseURL: "https://amr-link.open-design.ai/v1", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI3_API_KEY" }, dir), "utf8");
++    assert.doesNotMatch(plain, /headers:/, "a route with no header requirement gets no empty block");
++  } finally { cleanup(); }
++});
+diff --git a/bin/lib/model-router.mjs b/bin/lib/model-router.mjs
+index 890858378..9243ceb22 100644
+--- a/bin/lib/model-router.mjs
++++ b/bin/lib/model-router.mjs
+@@ -380,6 +380,9 @@ function routeFor({ role, account, config, source }) {
+   return {
+     hold: false, role, account, routeId: account, source: source ?? account,
+     provider: a.provider, model: a.model, baseURL: a.baseURL, keyEnv: a.keyEnv,
++    // A route that needs a request header on the chat call declares it on its account (OpenCode's
++    // `x-opencode-session`); writeRouteOverlay carries it into the per-row overlay. Never a credential.
++    headers: a.headers ?? null,
+     modelRoute: `${a.provider}/${a.model}`, free: false,
+   };
+ }
+@@ -974,15 +977,38 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
+   // The model is intermittent (it was listed at 16:31 and absent at 16:35). lane-start proceeds with the
+   // RunComputer route on a 404 instead of re-routing; the overlay below carries retryPolicy so the lane
+   // retries inside the same session for ~5 minutes before the turn fails.
+-  const thinking = provider === "opengateway" || provider === "runcomputer";
++  // OpenCode's catalog lists reasoning effort `low/high/max` (no `medium`), so its overlay declares only the
++  // levels the endpoint serves; the harness default stays `low`, same as the other reasoning routes.
++  const thinking = provider === "opengateway" || provider === "runcomputer" || provider === "open-code";
++  const levels = provider === "open-code" ? ["off", "low", "high"] : ["off", "low", "medium", "high"];
+   const efforts = thinking
+     ? `            reasoningEfforts:
+-              off: null
+-              low: low
+-              medium: medium
+-              high: high
++${levels.map((level) => `              ${level}: ${level === "off" ? "null" : level}`).join("\n")}
+ `
+     : "";
++  /**
++   * **A route that must send a request header declares it on its account** (OpenCode's `x-opencode-session` is the
++   * measured reason this exists). pi-ai applies a provider profile's `headers` to the chat call, not only to model
++   * discovery, so the per-row overlay carries the block. `{row}` becomes the lane's row id, which makes every lane
++   * its own stable session; a caller with no row (a static route overlay) gets `shared`.
++   */
++  const headerLines = (() => {
++    const headers = route.headers;
++    if (!headers || typeof headers !== "object" || Array.isArray(headers)) return "";
++    const entries = Object.entries(headers);
++    if (!entries.length) return "";
++    const lines = [];
++    for (const [name, value] of entries) {
++      if (typeof name !== "string" || !/^[A-Za-z0-9-]+$/.test(name)) {
++        throw new Error(`writeRouteOverlay: header name ${JSON.stringify(name)} is not a fetch-safe token`);
++      }
++      if (typeof value !== "string" || !value || /[\r\n]/.test(value)) {
++        throw new Error(`writeRouteOverlay: header ${name} needs a non-empty single-line string value`);
++      }
++      lines.push(`          ${name}: ${JSON.stringify(value.replaceAll("{row}", rowId == null ? "shared" : String(rowId)))}`);
++    }
++    return `        headers:\n${lines.join("\n")}\n`;
++  })();
+   const effortDefault = thinking ? "    reasoningEffort: low\n" : "";
+   // Operator, 2026-12-20: RunComputer's free id is intermittent (404 "not available" then 200). Lanes are not
+   // time-sensitive, so retry the route inside the same lane session for ~5 minutes before the turn fails.
+@@ -1015,7 +1041,7 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
+         apiKeyEnv: ${route.keyEnv}
+         api: openai-completions
+         baseURL: ${JSON.stringify(route.baseURL)}
+-${retry}        models:
++${headerLines}${retry}        models:
+           - id: ${JSON.stringify(route.model)}
+             name: ${JSON.stringify(route.model)}
+             contextWindow: ${Number.isInteger(route.contextWindow) && route.contextWindow > 0 ? route.contextWindow : 1000000}
+diff --git a/bin/lib/model-router.test.mjs b/bin/lib/model-router.test.mjs
+index 561b42369..906a67331 100644
+--- a/bin/lib/model-router.test.mjs
++++ b/bin/lib/model-router.test.mjs
+@@ -27,6 +27,14 @@ test("live config: lanes prefer Nexus auto, then RunComputer holiday 1214, then
+   assert.equal(config.accounts["account-3"].keyEnv, "OPEN_DESIGN_AI3_API_KEY");
+   assert.equal(config.accounts["opengateway"].keyEnv, "OPENGATEWAY_KEY");
+   assert.equal(config.accounts["opengateway"].model, "deepseek/deepseek-v4.1-flash-eco");
++  // Operator 2027-01-01: OpenCode Go is a new lane route to measure, last in the hand order (not the default).
++  assert.equal(config.accounts["open-code"].keyEnv, "OPEN_CODE_API_KEY");
++  assert.equal(config.accounts["open-code"].baseURL, "https://opencode.ai/inference/go/openai/v1");
++  assert.equal(config.accounts["open-code"].model, "deepseek-v4.1-flash");
++  assert.equal(config.accounts["open-code"].headers["x-opencode-session"], "paystage-row-{row}");
++  // HOLD (gb 2027-01-01): opencode.ai is a third-party gateway, not an Open Design account. The account is inert:
++  // it is not in roles.lane, so chooseRoute/deriveLaneOrder can never select it until the operator lifts the hold.
++  assert.ok(!config.roles.lane.includes("open-code"), "open-code must stay out of roles.lane while held");
+   // Operator 2026-12-30: the lane primary is the RunComputer DeepSeek V4.1 Flash 1214 Holiday endpoint; subq remains allowed as its fallback.
+   assert.equal(config.accounts["runcomputer-holiday"].keyEnv, "NEW_RUNCOMPUTER");
+   assert.equal(config.accounts["runcomputer-holiday"].model, "deepseek-v4.1-flash-1214-holiday");
+@@ -167,6 +175,26 @@ test("an account-route overlay names the account's provider and keyEnv", () => {
+   assert.match(text, /provider: open-design-ai3/);
+ });
+ 
++test("a route that needs a request header carries it into the per-row overlay (OpenCode x-opencode-session)", () => {
++  const dir = tempDir();
++  try {
++    const route = {
++      free: false, provider: "open-code", baseURL: "https://opencode.ai/inference/go/openai/v1",
++      model: "deepseek-v4.1-flash", keyEnv: "OPEN_CODE_API_KEY",
++      headers: { "x-opencode-session": "paystage-row-{row}" },
++    };
++    const shared = readFileSync(writeRouteOverlay(route, dir), "utf8");
++    assert.match(shared, /headers:\n\s+x-opencode-session: "paystage-row-shared"/);
++    assert.doesNotMatch(shared, /Bearer |sk-[A-Za-z0-9]{16,}/, "the overlay carries a header value, never a credential");
++    const row = readFileSync(writeRouteOverlay(route, dir, { rowId: 4242 }), "utf8");
++    assert.match(row, /x-opencode-session: "paystage-row-4242"/);
++    assert.match(row, /reasoningEfforts:/, "OpenCode's catalog supports reasoning; the overlay declares the levels");
++    assert.match(row, /reasoningEffort: low/, "lanes default to low, same as the other reasoning routes");
++    assert.throws(() => writeRouteOverlay({ ...route, headers: { "bad header": "x" } }, dir), /fetch-safe token/);
++    assert.throws(() => writeRouteOverlay({ ...route, headers: { "x-ok": "" } }, dir), /non-empty single-line/);
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++});
++
+ test("the lane overlay declares reasoning for the routes whose endpoint accepts reasoning_effort", () => {
+   const eco = readFileSync(writeRouteOverlay({ free: false, provider: "opengateway", baseURL: "https://apis.opengateway.ai/v1", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY" }, tempDir()), "utf8");
+   assert.match(eco, /reasoningEfforts:/);
+diff --git a/ci/ops-checks.json b/ci/ops-checks.json
+index 3fc608912..d82259626 100644
+--- a/ci/ops-checks.json
++++ b/ci/ops-checks.json
+@@ -817,6 +817,12 @@
+       "reason": "docs/backlog.md is a generated view absent from a clean worktree (#51)",
+       "retries": 0
+     },
++    {
++      "check": "bin/check-open-code-route.mjs",
++      "reason": "live leg needs the OPEN_CODE_API_KEY credential (resolved through bin/with-secret) and the opencode.ai network, neither of which exists in a clean GitHub checkout; the local gate runs it and reports a missing/refused route in the advisory verdict and docs/state/pre-push-advisory.json",
++      "retries": 0,
++      "timeoutMs": 45000
++    },
+     {
+       "check": "bin/check-operator-labels.mjs",
+       "reason": "hot state-plane reading is not materialised in a clean worktree (#1885)",
+diff --git a/docs/state/lane-headless.patch.yml b/docs/state/lane-headless.patch.yml
+index 134788029..cc7fc1f45 100644
+--- a/docs/state/lane-headless.patch.yml
++++ b/docs/state/lane-headless.patch.yml
+@@ -180,6 +180,63 @@
+ # AION key now — the Nexus plan's included usage is exhausted and lanes were falling back to the
+ # free route. The nexus provider block above stays intact so rollback is a one-line change of
+ # provider/model here. The spawn-time lane order lives in docs/state/model-router.json.
++      # **OpenCode (opencode.ai) — operator decision 2027-01-01 20:12 NZDT: add it as a lane route while its Go
++      # balance runs to 2027-01-18, to check its performance.** Measured against the live key on 2027-01-01:
++      #   GET /models → 200 and lists `deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1214", limit context 1,000,000 /
++      #     output 384,000) and `deepseek-v4.1-flash-fast`;
++      #   POST /chat/completions without `x-opencode-session` → 400 `{"type":"MissingSessionID"}`;
++      #   with any stable value → 200 JSON (Accept: application/json + stream:false) or 200 SSE (stream:true).
++      #
++      # **The session header needs no proxy.** pi-ai applies per-provider `headers` to the **chat** call, not only to
++      # model discovery: `dsh-llm-pi-ai` builds `requestHeaders(profile.headers, …)` and passes it to `streamSimple`
++      # (adapter.ts, `headers: requestHeaders(profile.headers, …)`), and pi-ai's openai-completions client merges
++      # `options.headers` into every request last. Declaring the header here is the whole fix; a lane turn proves it,
++      # because without it every chat call is the measured 400. `bin/check-open-code-route.mjs` fails when the
++      # declaration or the live route is missing.
++      #
++      # Prices are the price book's (docs/state/spend-price-quotes.json, read 2026-12-24):
++      # `deepseek-v4.1-flash` $0.15/M in / $0.60/M out; `-fast` $0.30/M in / $1.20/M out; the catalog's 2× peak
++      # multiplier applies Mon-Fri 01:00-04:00 and 06:00-10:00 UTC. `apiKeyEnv` is a reference only — the value is
++      # resolved through `bin/with-secret` and never written here.
++      #
++      # **INERT CONFIG — the route is HELD (gb 2027-01-01 07:37Z).** opencode.ai is a third-party inference gateway,
++      # not one of the operator's Open Design accounts; the account in `docs/state/model-router.json` is deliberately
++      # absent from `roles.lane`, so no refill, ramp or route-selection default can pick it. Do not dispatch a lane on
++      # it until the operator lifts the hold. `agent-default-model` below is unchanged; `writeRouteOverlay` emits this
++      # header block with `{row}` replaced by the lane's row id, so a future router-written lane gets its own session.
++      open-code:
++        displayName: OpenCode Go
++        apiKeyEnv: OPEN_CODE_API_KEY
++        api: openai-completions
++        baseURL: https://opencode.ai/inference/go/openai/v1
++        headers:
++          x-opencode-session: paystage-lanes
++        models:
++          - id: deepseek-v4.1-flash
++            name: DeepSeek V4.1 Flash 1214 (OpenCode Go)
++            contextWindow: 1000000
++            maxTokens: 384000
++            # The catalog lists reasoning effort low/high/max; declare the harness levels this route serves.
++            reasoningEfforts:
++              off: null
++              low: low
++              high: high
++            systemPromptUpdate: in-history
++            toolUpdate: addition-only
++            inputModalities:
++              - text
++          - id: deepseek-v4.1-flash-fast
++            name: DeepSeek V4.1 Flash 1214 Fast (OpenCode Go)
++            contextWindow: 1000000
++            maxTokens: 384000
++            reasoningEfforts:
++              off: null
++              low: low
++              high: high
++            systemPromptUpdate: in-history
++            toolUpdate: addition-only
++            inputModalities:
++              - text
+ - id: agent-default-model
+   name: "@deepseek-ai/dsh-agent-default-model"
+   config:
+diff --git a/docs/state/model-router.json b/docs/state/model-router.json
+index a17655300..db9a546f5 100644
+--- a/docs/state/model-router.json
++++ b/docs/state/model-router.json
+@@ -89,6 +89,19 @@
+       "contextWindow": 1048576,
+       "maxConcurrent": 4,
+       "note": "2027-01-02 19:15 NZDT (operator Dave, via CoS): all loop lane work switched from NEXUS to the AION key now \u2014 the Nexus plan's included usage is exhausted (Fireworks mail 19:00 NZDT) and lanes were falling back to the free route. AION is reached through the local compatibility proxy (bin/aion-proxy.mjs, 127.0.0.1:8787); key alias AION, resolved by bin/with-secret. maxConcurrent 4 = the lanes AION has run cleanly in 24h (gb's ramp condition: do not jump in one burst); raise as AION stays clean."
++    },
++    "open-code": {
++      "provider": "open-code",
++      "keyEnv": "OPEN_CODE_API_KEY",
++      "baseURL": "https://opencode.ai/inference/go/openai/v1",
++      "model": "deepseek-v4.1-flash",
++      "headers": {
++        "x-opencode-session": "paystage-row-{row}"
++      },
++      "weeklyLimitUsd": null,
++      "reservePct": 25,
++      "windowHours": 168,
++      "note": "2027-01-01 (operator Dave 20:12 NZDT; HOLD by gb 07:37Z): opencode.ai is a third-party inference gateway, NOT one of Dave's Open Design accounts. The provider block and this account are INERT config: the account is intentionally absent from roles.lane, so no refill, ramp or route-selection default can pick it until the operator lifts the hold. Do not dispatch a lane on it. The chat endpoint requires x-opencode-session (measured 2027-01-01: 400 MissingSessionID without it, 200 with); writeRouteOverlay emits the header with {row} = the lane's row id."
+     }
+   },
+   "roles": {
+@@ -161,6 +174,20 @@
+       "outPerM": 1.5,
+       "source": "fireworks.ai/pricing Ultra-fast rates, read 2027-01-01 20:47 NZDT: DeepSeek V4.1 Flash 1214 (Preview) $0.375 input / $0.0075 cached / $1.50 output per 1M tokens. A direct call's usage.cost matched these rates exactly (302 prompt tokens -> $0.00011325, 49 completion -> $0.0000735, total $0.00018675). The operator's 'base model rates through 2 Jan 2027' claim is not on the fetched pages \u2014 docs.fireworks.ai/nexus/ultra-fast says a Lucky drop is a daily draw with eligibility Nexus Pass or paid plan, and the API cost matched Ultra-fast list, not base \u2014 UNVERIFIED. | 2027-01-01 21:52 NZDT: a Nexus auto call routed to this model returned usage.cost $0.002126625 for 71 uncached input + 1400 output tokens = these Ultra-fast rates exactly (base Standard rates $0.15 in / $0.003 cached / $0.60 out per 1M would be $0.00085065), so the base-rate promo was NOT in effect on this key at that time. Operator-stated, not on the public pages (Dave, 2027-01-01 21:50 NZDT, verbatim): \"Ultra-fast is on for all Nexus users through Jan 2, which means Nexus Auto runs at 1,500 tok/s and all users pay base model rates for ultra-fast models (including Muse Spark Open and DeepSeek 1214).\"",
+       "read_at": "2027-01-01T20:47:00+13:00"
++    },
++    "open-code/deepseek-v4.1-flash": {
++      "inPerM": 0.15,
++      "cacheReadPerM": 0.003,
++      "outPerM": 0.6,
++      "source": "opencode.ai /inference/go/openai/v1/models cost block, quoted in docs/state/spend-price-quotes.json read 2026-12-24 21:50 NZDT: input $0.15/M, cache read $0.003/M, output $0.60/M; 2x peak multiplier Mon-Fri 01:00-04:00 and 06:00-10:00 UTC",
++      "read_at": "2026-12-24T21:55:00+13:00"
++    },
++    "open-code/deepseek-v4.1-flash-fast": {
++      "inPerM": 0.3,
++      "cacheReadPerM": 0.006,
++      "outPerM": 1.2,
++      "source": "opencode.ai /inference/go/openai/v1/models cost block, quoted in docs/state/spend-price-quotes.json read 2026-12-24 21:50 NZDT: input $0.30/M, cache read $0.006/M, output $1.20/M; 2x peak multiplier Mon-Fri 01:00-04:00 and 06:00-10:00 UTC",
++      "read_at": "2026-12-24T21:55:00+13:00"
+     }
+   },
+   "nearResetHours": 24,
+-- 
+2.53.0
+
