@@ -261,3 +261,17 @@ bin/push-speed.test.mjs` -> 7 pass; `node bin/check-ci-gate-cap.mjs` -> PASS. La
 `npm run typecheck` exit 0; `TMPDIR=<lane>/artefacts/tmp npm test` 1038 pass, 0 fail, 2 skipped (22 workspaces
 ran, log `artefacts/paystage-test-1115.log`); `node scripts/check-claims.mjs` clean (791 files); `git diff --check`
 exit 0. The lane branch is still absent from origin, so `lane-propose` leaves the row taken.
+
+**Re-verified on resume (2027-01-02 11:40Z, ops origin/main `8a08ea791` unchanged):** `git ls-remote` shows
+ops `origin/main` still at `8a08ea7915fed7290c61f9748922555b6453d85d`; the scratch clone
+`artefacts/ops-2354-final-110819` at `8a08ea79` + `git am` (`245d225c`) re-ran clean: `node --test
+bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail; `CI_GATE_ROOT=<lane>/artefacts/ci-gate
+node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs
+bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node --test bin/push-speed.test.mjs` -> 7 pass; `node
+bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage `npm run typecheck` exit 0; `TMPDIR=<lane>/artefacts/tmp
+npm test` 1038 pass, 0 fail, 2 skipped (log `artefacts/npm-test-resume-1138.log`); `node scripts/check-claims.mjs`
+clean (791 files); `git diff --check` exit 0. The lane branch is still absent from origin (`git ls-remote origin
+refs/heads/lane/2354*` empty), and the push identity's sweep is still refused by the root `/work/paystage`
+pre-push hook (its HEAD `bcb92399b` is 10 commits behind `origin/main` and `check-claims` exits 1 on 3 stale
+`supply.*` measurements; ledger 11:07Z gate `pass` then `skip` "paystage pre-push checks failed"), so
+`lane-propose` leaves the row taken.
