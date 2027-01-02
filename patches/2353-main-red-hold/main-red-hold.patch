@@ -1,4 +1,4 @@
-From 35949087ddb943b423854238562e0363f0376989 Mon Sep 17 00:00:00 2001
+From a1cde6c2211374557b29e969e90b14bd504b9745 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Sat, 2 Jan 2027 04:22:19 +0000
 Subject: [PATCH] fix(2353): main-red hold reads the gate's verdict with a
@@ -30,19 +30,19 @@ main stops the sweep, a passing probe continues); `bin/push-lane-order.test.mjs`
 now writes a fresh gate verdict instead of stubbing `gh`; `bin/merge-path-health.mjs` re-exports the
 shared reader unchanged.
 
-Verified in a scratch clone of ops origin/main c0ad29f69: node --test on the 8 related test files
+Verified in a scratch clone of ops origin/main 95faebd08: node --test on the 8 related test files
 -> 108 pass, 0 fail; check-main-ci-local, check-ci-gate-cap, check-loop-timers and check-loop-gates
 exit 0.
 ---
  bin/lane-collect.mjs         |  33 ++++-
  bin/lib/main-ci-verdict.mjs  | 102 +++++++++++++++
- bin/lib/main-red-hold.mjs    | 192 +++++++++++++++++++++++----
+ bin/lib/main-red-hold.mjs    | 194 ++++++++++++++++++++++++----
  bin/main-red-hold.test.mjs   | 243 +++++++++++++++++++++++++++++------
  bin/merge-path-health.mjs    |  87 +------------
  bin/push-lane-order.test.mjs |  20 +--
  bin/push-lanes.mjs           |  63 +++++++--
  bin/push-lanes.test.mjs      | 126 +++++++++++++++++-
- 8 files changed, 691 insertions(+), 175 deletions(-)
+ 8 files changed, 692 insertions(+), 176 deletions(-)
  create mode 100644 bin/lib/main-ci-verdict.mjs
 
 diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
@@ -219,7 +219,7 @@ index 000000000..bba908e25
 +  return { state: verdict.ok ? "green" : "red", verdict, ageMs };
 +}
 diff --git a/bin/lib/main-red-hold.mjs b/bin/lib/main-red-hold.mjs
-index 9c2b10218..8e4d2811d 100644
+index 7b359fb41..2a28dec7e 100644
 --- a/bin/lib/main-red-hold.mjs
 +++ b/bin/lib/main-red-hold.mjs
 @@ -1,16 +1,32 @@
@@ -262,7 +262,7 @@ index 9c2b10218..8e4d2811d 100644
  export function defaultGh(args) {
    return execFileSync("gh", args, {
      encoding: "utf8",
-@@ -21,44 +37,112 @@ export function defaultGh(args) {
+@@ -21,45 +37,113 @@ export function defaultGh(args) {
  
  export const PUBLIC_PAYSTAGE_REMOTE = /github\.com[/:]base-buzz\/paystage(\.git)?$/;
  
@@ -354,15 +354,17 @@ index 9c2b10218..8e4d2811d 100644
 +    return { hold: false, state: "unknown", unknown: true, why, unchecked: why, ageMs: null };
    }
 -  if (result.red && result.red !== "unreadable") {
--    return { hold: true, reason: `main-red (${result.red}) — no lane pushes while main is red` };
+-    const where = result.url ? ` — ${result.url}` : "";
+-    return { hold: true, reason: `main-red (${result.red})${where} — no lane pushes while main is red` };
 +  if (observed?.state === "red") {
 +    const rawFailed = Array.isArray(observed.verdict?.failed) ? observed.verdict.failed.filter(Boolean) : [];
 +    const named = rawFailed.length
 +      ? rawFailed
 +      : [String(observed.verdict?.line ?? "gate failed").replace(/\s+/g, " ").trim().slice(0, 140) || "gate failed"];
++    const where = observed.verdict?.url ? ` — ${observed.verdict.url}` : "";
 +    return {
 +      hold: true, state: "red",
-+      reason: `main-red (${named.join(", ")}) — no lane pushes while main is red`,
++      reason: `main-red (${named.join(", ")})${where} — no lane pushes while main is red`,
 +      failed: named,
 +      ageMs: observed.ageMs ?? null,
 +      verdict: observed.verdict ?? null,
@@ -393,7 +395,7 @@ index 9c2b10218..8e4d2811d 100644
    if (isRecordedMainFix({ repoRoot, sha, branch: branch ?? "", title })) {
      return { hold: false, bypass: "fixes-main" };
    }
-@@ -67,5 +151,61 @@ export function mainRedHold({ repoRoot, repo, sha, branch = null, title = "", gh
+@@ -68,5 +152,61 @@ export function mainRedHold({ repoRoot, repo, sha, branch = null, title = "", gh
      if (state.unchecked && !isPublicPaystageRepo(repoRoot)) return state;
      return state;
    }

@@ -13,8 +13,8 @@ This lane cannot write `/work/.wt/ops-run`, so the patch is the durable delivery
 |---|---|
 | Row | #2353 — The main-red hold must read the gate's verdict, with a 35-minute freshness rule (approved, in build) |
 | Row source | `public.backlog_rows#2353`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `c0ad29f69dc1586051960b325c9dd36c939e2fe7` (2027-01-02), re-verified clean on `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` and `533fcad6d314570c3ceeb51439663b9bf242a906` (2027-01-02, after the AION routing switch) |
-| Patch | `patches/2353-main-red-hold/main-red-hold.patch` (`git format-patch` mbox, one commit `35949087d`) |
+| Patch base | ops `origin/main` `95faebd08eb7a5506221f083f5cc6a53de76f17c` (2027-01-02), rebased clean over `c0ad29f69` / `f75abaac5` / `533fcad6d`; the only conflict was `#2338`'s failing-check URL in `bin/lib/main-red-hold.mjs`, preserved when the gate verdict carries one |
+| Patch | `patches/2353-main-red-hold/main-red-hold.patch` (`git format-patch` mbox, one commit `a1cde6c22`) |
 | Built in | scratch clone under the lane's ignored `tmp/ops-2353` (`/work/.wt/paystage-2353/tmp/ops-2353`) |
 | Lane worktree | `/work/.wt/paystage-2353`, branch `lane/2353-the-main-red-hold-must-read-the-gate-s-verdi` (paystage) |
 | Row state | `taken` by `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; a paystage lane cannot write `/work/.wt/ops-run` or relabel the row, so it delivers the patch |
@@ -69,7 +69,7 @@ Out of scope: `bin/lib/auto-merge.mjs`'s separate `mainRed()` merge brake still 
 GitHub check-run source; this row changes the push hold (`mainRedState` / `mainRedHold`) and the
 sweeps that use it.
 
-## Verification run in this lane (scratch ops clone at ops `origin/main` `533fcad6d`)
+## Verification run in this lane (scratch ops clone at ops `origin/main` `95faebd08`)
 
 ```sh
 cd /work/.wt/paystage-2353/tmp/ops-2353
@@ -77,13 +77,13 @@ CI_GATE_ROOT=/work/.wt/paystage-2353/tmp/ci-gate TMPDIR=/work/.wt/paystage-2353/
   node --test bin/main-red-hold.test.mjs bin/push-lanes.test.mjs bin/push-lane-order.test.mjs \
     bin/merge-path-health.test.mjs bin/lane-collect.test.mjs bin/lane-collect-final.test.mjs \
     bin/pre-push-ci.test.mjs bin/push-lanes-audit.test.mjs
-# -> 108 tests, 108 pass, 0 fail (patch applied on ops origin/main 533fcad6d, 2027-01-02)
+# -> 108 tests, 108 pass, 0 fail (patch applied on ops origin/main 95faebd08, 2027-01-02)
 
 node --check bin/lib/main-ci-verdict.mjs bin/lib/main-red-hold.mjs bin/push-lanes.mjs \
   bin/lane-collect.mjs bin/merge-path-health.mjs   # all clean
 git diff --check HEAD~1..HEAD                      # clean
 git -C /work/.wt/ops-run apply --check \
-  /work/.wt/paystage-2353/patches/2353-main-red-hold/main-red-hold.patch   # exit 0
+  /work/.wt/paystage-2353/patches/2353-main-red-hold/main-red-hold.patch   # exit 0 on 95faebd08
 
 node bin/check-main-ci-local.mjs    # PASS — red main names check-titles.mjs, gen-payer-alert.mjs --check; green main passes
 node bin/check-ci-gate-cap.mjs      # PASS — cap 3/3 ceiling
