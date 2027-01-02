@@ -357,3 +357,38 @@ Push state at 09:30Z: `git ls-remote origin refs/heads/lane/2376-…` is still e
 merging the patch file to paystage main does not put the check on `base-buzz/paystage-ops` main, and this paystage
 lane cannot write `/work/.wt/ops-run` or push. The row stays taken until the ops patch is applied to
 `base-buzz/paystage-ops` main and `--live` is fired from there.
+
+## Misroute handoff — relabelled repo=paystage→ops and released to the ops queue (2027-01-02T09:55Z)
+
+Row #2376 was filed as `repo = paystage` while every file it names (`bin/lib/reclaim.mjs`, `bin/loop-reclaim.mjs`,
+`bin/lane-spawn.mjs`, `bin/lib/lane-relaunch.mjs`, `bin/check-dead-lane-relaunch.mjs`) lives in
+`base-buzz/paystage-ops`. The dispatcher therefore created `/work/.wt/paystage-2376`, a sandbox that cannot write
+`/work/.wt/ops-run`, push, or merge to ops main — so the literal done-when ("the check is on main and has fired in a
+live pass") cannot be met from this lane. The previous runs only re-verified the patch and were then released by
+`loop-reclaim` and respawned (the #2376 loop).
+
+This pass re-verified the unchanged patch against ops `origin/main` `9c85eb98a` in a fresh clone
+(`/work/.wt/paystage-2376/artefacts/tmp/ops-2376-final`, `git am` → commit `5b6473d6d`):
+
+```sh
+node --test bin/lib/lane-relaunch.test.mjs          # 7 pass, 0 fail
+node bin/check-dead-lane-relaunch.mjs               # PASS — 31 fact(s), 0 failure(s)
+LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop \
+  node bin/check-dead-lane-relaunch.mjs --live      # PASS — 32 fact(s) · live 8 taken row(s), 0 violation(s)
+node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs \
+  bin/lib/reclaim-attempts.test.mjs bin/lane-collect-final.test.mjs   # 30 pass, 0 fail
+node --test bin/lib/finished-lane.test.mjs bin/lib/lane-alive.test.mjs bin/lane-pool.test.mjs  # 20 pass
+node bin/check-loop-timers.mjs                      # PASS — 104 fact(s), 0 failure(s)
+node bin/check-lane-alive.mjs                       # PASS
+node bin/check-finished-lane-handoff.mjs            # ok · store not checked
+node bin/check-lane-spawn-schema.mjs                # ok — 6 loop.items column shapes
+```
+
+Paystage lane checks: `npm run typecheck` exit 0; `npm test` 1038 pass, 0 fail, 2 skipped.
+
+The lane relabelled `loop.items#2376.repo` paystage→ops, added `- repo: ops` plus the verified patch pointer to
+`public.backlog_rows#2376` body/raw, ticked delivered, and released the row taken→queued for an ops lane
+(2027-01-02T09:55Z note: row is `repo=ops`, `state=queued`). **Do not propose the paystage branch
+`lane/2376-dead-lane-processes-a-claimed-row-whose-proc`**: an ops lane must apply
+`patches/2376-dead-lane-relaunch/dead-lane-relaunch.patch` to ops main, propose and merge the ops commit, then run
+`bin/check-dead-lane-relaunch.mjs --live` from ops main before the row closes.
