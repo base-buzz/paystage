@@ -75,9 +75,9 @@ guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-col
 
 ## Verification (scratch clone of ops `origin/main` `2e8e11be1` with the patch applied)
 
-Re-verified 2027-01-02 against current ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
+Re-verified 2027-01-02 11:30Z on ops `origin/main` `8a08ea7915fed7290c61f9748922555b6453d85d` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
 patch applies (`git am -3`), `check-lane-brief-gate-set.mjs` PASS, `check-ci-local-parity.mjs` ok (208 checks),
-`node --test` **66 pass, 0 fail**. Rebased from `acf0a655d` onto `dcc519ed9` (`71f6a123c` moved lane-spawn imports), then `9c85eb98a` (#2386 changed `ci/ops-checks.json` neighbours) and `2e8e11be1` (#2363 weekly loop self-review); the code change is identical.
+`node --test` **66 pass, 0 fail**. (Patch base `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1`; it also applied cleanly to `acf0a655d`, `dcc519ed9`, `9c85eb98a`, `2e8e11be1` and `8a08ea791`.) Rebased from `acf0a655d` onto `dcc519ed9` (`71f6a123c` moved lane-spawn imports), then `9c85eb98a` (#2386 changed `ci/ops-checks.json` neighbours) and `2e8e11be1` (#2363 weekly loop self-review); the code change is identical.
 
 - `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **27 pass, 0 fail**
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
