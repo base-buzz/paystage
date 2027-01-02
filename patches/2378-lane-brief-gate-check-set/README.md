@@ -13,7 +13,7 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/`,
 |---|---|
 | Row source | `public.backlog_rows#2378` (`The lane brief names the gate's own check set, and one command runs it before propose`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679`; re-verified clean against `95faebd08eb7a5506221f083f5cc6a53de76f17c` on 2027-01-02 |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679`; re-verified clean against `95faebd08eb7a5506221f083f5cc6a53de76f17c` and current `49b5b97a0b18bb40e74c0cc242ec55bd92b360ae` on 2027-01-02 |
 | Patch | `patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit) |
 | Built in | scratch clone under the lane's git-excluded `artefacts/ops-2378/ops` |
 | Lane branch | `lane/2378-the-lane-brief-names-the-gate-s-own-check-se` (paystage) |
@@ -60,13 +60,14 @@ currently mislabelled `paystage`; a lane cannot relabel it.
 
 ## Verification
 
-Re-verified 2027-01-02 against current ops `origin/main` `95faebd08` (patch applied cleanly with `git am` in a
+Re-verified 2027-01-02 against current ops `origin/main` `49b5b97a0` (patch applied cleanly with `git am` in a
 fresh scratch clone; `pre-push-ci.mjs` and `ci/ops-checks.json` had advanced since the authoring base):
 
-- `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail**
+- `TMPDIR=artefacts/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail** (18 + 8)
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
-- `node --test bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs` → **21 pass, 0 fail**
-- `git -C /work/.wt/ops-run apply --check <patch>` → clean against the ops tree at `origin/main` `95faebd08`
+- `TMPDIR=artefacts/tmp node --test bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs` → **21 pass, 0 fail**
+- `git -C /work/.wt/ops-run apply --check <patch>` → clean against the ops tree at `origin/main` `49b5b97a0`
+  (and earlier re-verified clean at `95faebd08`, 26 pass / 0 fail + 21 pass / 0 fail)
 
 Original verification (scratch clone at ops `origin/main` `6868ee802`):
 
