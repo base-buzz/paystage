@@ -39,12 +39,23 @@ function mockFacilitatorClient() {
   };
 }
 
+/**
+ * The default pass is live at the run, not on a calendar date.
+ *
+ * This fixture used to hardcode `2027-01-01T00:00:00.000Z`. It passed at 2027-01-01T00:00Z, and from that minute
+ * the middleware refused every default pass as `pass_expired` before any cap or allowlist check could run — seven
+ * assertions failed with a calendar, not a regression. A fixture that expires is a test that lies. The *expired*
+ * pass case below keeps its fixed 2020 date on purpose: there the past date is the scenario being tested, not a
+ * stand-in for "still live".
+ */
+const LIVE_PASS_EXPIRY = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
 function pass(overrides: Partial<PassRecord> = {}): PassRecord {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     maxPerCallUsdc: "0.03",
     maxPerDayUsdc: "1.00",
-    expiresAt: "2027-01-01T00:00:00.000Z",
+    expiresAt: LIVE_PASS_EXPIRY,
     revokedAt: null,
     payees: ["api.paystage.xyz"],
     todayUsageAtomic: "0",
