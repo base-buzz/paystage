@@ -188,3 +188,31 @@ Delivery is blocked only on the push identity. At 09:53Z `push-lanes --dry-run -
 ahead, so this branch has not been pushed. The branch is not on origin (remote `refs/heads/lane/2362*`
 absent), so `lane-propose` exits 4 (`no-sha-on-origin`) and the row stays taken. Nothing is forced and
 no push is made from this lane (rule 14).
+
+## Resume re-verification (2027-01-02T10:35Z, ops main `2e8e11be1`)
+
+Ops `origin/main` is still `2e8e11be1` (checked by `git ls-remote` at 10:27Z). The #2362 mbox still
+applies cleanly on the baseline snapshot `artefacts/ops-base-9c85`: `git apply --check` exit 0. The
+existing scratch clone `artefacts/ops-verify-9c85` is `2e8e11be1` plus the single #2362 commit
+`a357362c1`, whose diff matches the patch; the mbox was not regenerated.
+
+Re-verified on `2e8e11be1` + patch at 10:30Z: `bin/check-open-code-route.test.mjs` 19 pass / 0 fail;
+`--structural-only` PASS (provider `open-code`, `x-opencode-session` declared, two models, default
+stays `aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert); live `with-secret
+OPEN_CODE_API_KEY` PASS (`/models` 200 40 models limits match, chat 200 `deepseek-v4.1-flash`,
+headerless control 400 `MissingSessionID`); negative guards exit 1 for missing header,
+default→open-code and `roles.lane`→open-code; `check-nexus-route.mjs --no-live` ok. Paystage checks
+in the worktree: `npm run typecheck` exit 0; `TMPDIR=... npm test` exit 0 — 1038 pass, 0 fail, 2
+skipped (1040 tests); `node scripts/check-claims.mjs` clean (791 files); `secret-names.mjs` shows
+`refs.OPEN_CODE_API_KEY` and `refs.OPENCODE_KEY1` both 51 chars, sha256 `80952c3e63` (neither deleted
+nor renamed).
+
+Delivery is still blocked only on the push identity, and the queue is stalled ahead of this branch:
+at 10:34Z the push sweep took the first 2 of 971 lanes (`--limit=2`), both priority-top lanes #2377
+and #2381 failed the pre-push checks and were skipped, while this branch was not in the window. The
+row's `priority: top` line sits in `public.backlog_rows.body` but not in `raw` (which
+`blockForRow`/`priorityOf` read), so `push-lanes` ranks #2362 `priority=none`; the row is also
+labelled `repo = paystage` even though the payload lives in `base-buzz/paystage-ops`. The branch is
+not on origin (remote `refs/heads/lane/2362*` absent) and there is no #2362 entry in
+`docs/state/push-gate-ledger.jsonl`, so `lane-propose` exits 4 (`no-sha-on-origin`) and the row stays
+taken. Nothing is forced and no push is made from this lane (rule 14).
