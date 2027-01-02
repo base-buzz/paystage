@@ -1,47 +1,33 @@
-From 9ee32aa424ad9bb0c35ef1460eb70e87c7684d3d Mon Sep 17 00:00:00 2001
+From e7902b3d855c6f5d1fc2c04092bb615c880a5913 Mon Sep 17 00:00:00 2001
 From: paystage lane <lane@example.com>
 Date: Sat, 2 Jan 2027 05:00:18 +0000
 Subject: [PATCH] ops(2381): lane brief names the gate's own check set; propose
  records its result
 
-lane-spawn's briefFor() now names the one command that runs the pre-push
-gate's exact check set for the tree (paystage: node scripts/ci-local.mjs
---changed origin/main; ops: node bin/ci-local.mjs) instead of only npm run
-typecheck / npm test / 'the relevant check'. lane-propose requires that
-command among --check (or an already-recorded pass from lane-collect), runs
-it, and records each check result plus the gateCheck verdict on the proposed
-transition's event evidence (loop.propose now forwards evidence to
-loop.transition). lane-collect passes its strict gate verdict or a recorded
-push-gate pass, falling back to letting lane-propose run the gate command
-for an already-on-origin branch with no recorded pass.
-bin/lib/gate-check-set.mjs is the single source of the mapping;
-bin/check-lane-brief-gate-set.mjs fails closed on drift and runs
-bin/lane-brief-gate-set.test.mjs, which trips the missing-command and
-missing-record paths once. Registered in ci/ops-checks.json deterministic
-set.
+lane-spawn's briefFor() now names the one command that runs the pre-push gate's exact check set for the tree (paystage: node scripts/ci-local.mjs --changed origin/main; ops: node bin/ci-local.mjs) instead of only npm run typecheck / npm test / 'the relevant check'. lane-propose requires that command among --check (or an already-recorded pass from lane-collect), runs it, and records each check result plus the gateCheck verdict on the proposed transition's event evidence (loop.propose now forwards evidence to loop.transition). lane-collect passes its strict gate verdict or a recorded push-gate pass, falling back to letting lane-propose run the gate command for an already-on-origin branch with no recorded pass. bin/lib/gate-check-set.mjs is the single source of the mapping; bin/check-lane-brief-gate-set.mjs fails closed on drift (including resolving this ops worktree's /work/.wt/ops-run/.git common dir to ops) and runs bin/lane-brief-gate-set.test.mjs, which trips the missing-command and missing-record paths once. repoForWorktree now maps /work/.wt/ops-run/.git and /srv/paystage-ops/.git to ops so real ops lanes do not fail closed on the checkout name. Registered in ci/ops-checks.json deterministic set.
 
-AREA: bin/lane-spawn.mjs, bin/lane-propose.mjs, bin/lane-collect.mjs, bin/lib/loop-state.mjs, bin/lib/gate-check-set.mjs, bin/check-lane-brief-gate-set.mjs, bin/lane-brief-gate-set.test.mjs, ci/ops-checks.json (ops patch target base-buzz/paystage-ops; row is labelled paystage so delivery is the patches/2381-lane-brief-gate-check-set/ convention)
+AREA: bin/lane-spawn.mjs, bin/lane-propose.mjs, bin/lane-collect.mjs, bin/lib/loop-state.mjs, bin/lib/gate-check-set.mjs, bin/check-lane-brief-gate-set.mjs, bin/lane-brief-gate-set.test.mjs, bin/lane-propose.test.mjs, ci/ops-checks.json (ops patch target base-buzz/paystage-ops; row is labelled paystage so delivery is the patches/2381-lane-brief-gate-check-set/ convention)
 ---
- bin/check-lane-brief-gate-set.mjs |  74 ++++++++++++
- bin/lane-brief-gate-set.test.mjs  | 185 ++++++++++++++++++++++++++++++
- bin/lane-collect.mjs              |  27 ++++-
- bin/lane-propose.mjs              |  75 ++++++++++--
- bin/lane-propose.test.mjs         | 105 ++++++++++++++---
- bin/lane-spawn.mjs                |  27 ++---
- bin/lib/gate-check-set.mjs        | 151 ++++++++++++++++++++++++
+ bin/check-lane-brief-gate-set.mjs |  89 +++++++++++++
+ bin/lane-brief-gate-set.test.mjs  | 205 ++++++++++++++++++++++++++++++
+ bin/lane-collect.mjs              |  27 +++-
+ bin/lane-propose.mjs              |  87 +++++++++++--
+ bin/lane-propose.test.mjs         | 107 +++++++++++++---
+ bin/lane-spawn.mjs                |  27 ++--
+ bin/lib/gate-check-set.mjs        | 151 ++++++++++++++++++++++
  bin/lib/loop-state.mjs            |   6 +-
  ci/ops-checks.json                |   1 +
- 9 files changed, 605 insertions(+), 46 deletions(-)
+ 9 files changed, 651 insertions(+), 49 deletions(-)
  create mode 100644 bin/check-lane-brief-gate-set.mjs
  create mode 100644 bin/lane-brief-gate-set.test.mjs
  create mode 100644 bin/lib/gate-check-set.mjs
 
 diff --git a/bin/check-lane-brief-gate-set.mjs b/bin/check-lane-brief-gate-set.mjs
 new file mode 100644
-index 000000000..ec99b5cab
+index 000000000..4a0690bde
 --- /dev/null
 +++ b/bin/check-lane-brief-gate-set.mjs
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,89 @@
 +#!/usr/bin/env node
 +/**
 + * #2381 — the lane brief names the gate's own check set, and one command runs it before propose.
@@ -65,6 +51,7 @@ index 000000000..ec99b5cab
 +import { join } from "node:path";
 +import { fileURLToPath } from "node:url";
 +import { briefFor } from "./lane-spawn.mjs";
++import { repoForWorktree } from "./lane-propose.mjs";
 +import { GATE_CHECK_SET, verifyLaneBriefGateSet } from "./lib/gate-check-set.mjs";
 +
 +const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -96,6 +83,20 @@ index 000000000..ec99b5cab
 +  process.exit(1);
 +}
 +
++/* The propose step must resolve the real common git dir of the ops lane worktree (`/work/.wt/ops-run/.git`)
++ * to `ops`, not fail closed on the checkout's directory name. */
++let detectedRepo = null;
++try {
++  detectedRepo = repoForWorktree(execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8", timeout: 30_000 }).trim());
++} catch (error) {
++  console.error(`check-lane-brief-gate-set: could not resolve this worktree's repo — ${String(error?.message ?? error).split("\n")[0]} (failing closed)`);
++  process.exit(2);
++}
++if (detectedRepo !== "ops") {
++  console.error(`check-lane-brief-gate-set: lane-propose resolves this ops worktree's common git dir to ${JSON.stringify(detectedRepo)}, not "ops" — failing closed`);
++  process.exit(1);
++}
++
 +/* The fixture trips the failure path once: a broken brief and a propose that stops recording the result must both
 + * be reported, so the guard is proven to fail closed rather than only pass on the current source. */
 +let scratch = null;
@@ -118,10 +119,10 @@ index 000000000..ec99b5cab
 +console.log(`check-lane-brief-gate-set: PASS — brief names the gate's exact check set (paystage: ${GATE_CHECK_SET.paystage.command}; ops: ${GATE_CHECK_SET.ops.command}), lane-propose requires it and records its result on the proposed transition evidence, lane-collect passes its already-recorded gate verdict, and the fixture trips both failure paths`);
 diff --git a/bin/lane-brief-gate-set.test.mjs b/bin/lane-brief-gate-set.test.mjs
 new file mode 100644
-index 000000000..a131fe570
+index 000000000..b5b6dcda8
 --- /dev/null
 +++ b/bin/lane-brief-gate-set.test.mjs
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,205 @@
 +/**
 + * #2381 — the lane brief names the gate's own check set, and one command runs it before propose.
 + *
@@ -155,13 +156,13 @@ index 000000000..a131fe570
 +  return dir;
 +}
 +
-+function gitFor(dir = worktreeWithResult()) {
++function gitFor(dir = worktreeWithResult(), commonDir = "/work/paystage/.git") {
 +  return (args) => {
 +    const cmd = args.join(" ");
 +    if (cmd === "rev-parse --abbrev-ref HEAD") return "lane/2381-fixture";
 +    if (cmd === "rev-parse HEAD") return SHA;
 +    if (cmd === "status --porcelain") return "";
-+    if (cmd.includes("--git-common-dir")) return "/work/paystage/.git";
++    if (cmd.includes("--git-common-dir")) return commonDir;
 +    if (cmd === "rev-parse --show-toplevel") return dir;
 +    throw new Error(`unexpected git ${cmd}`);
 +  };
@@ -259,6 +260,26 @@ index 000000000..a131fe570
 +  assert.deepEqual(JSON.parse(transition.params[3]), evidence);
 +});
 +
++test("an ops worktree at /work/.wt/ops-run resolves the ops gate command and records its result (#2381)", async () => {
++  const captured = [];
++  const code = await proposeLane({
++    argv: ["--row", "920", "--check", gateCheckCommand("ops")],
++    deps: {
++      git: gitFor(worktreeWithResult(), "/work/.wt/ops-run/.git"),
++      runCheck: () => "",
++      shaHome: async () => "ops",
++      propose: async ({ evidence }) => { captured.push(evidence); },
++      log: () => {},
++      error: () => {},
++    },
++  });
++  assert.equal(code, 0);
++  assert.equal(captured.length, 1);
++  assert.equal(captured[0].gateCheck.repo, "ops");
++  assert.equal(captured[0].gateCheck.command, gateCheckCommand("ops"));
++  assert.equal(captured[0].gateCheck.ok, true);
++});
++
 +test("a recorded gate pass from lane-collect is accepted and marked recorded on the evidence", async () => {
 +  const captured = [];
 +  const code = await proposeLane({
@@ -353,7 +374,7 @@ index 24d19b39a..3f8a171a7 100644
      const aheadNow = Number(git(worktree, ["rev-list", "--count", "origin/main..HEAD"]));
      console.log(`proposed #${row} — ${branch} (${aheadNow} commit(s))`);
 diff --git a/bin/lane-propose.mjs b/bin/lane-propose.mjs
-index 3ee04d1a7..bf3bd812d 100644
+index 3ee04d1a7..f9177e60d 100644
 --- a/bin/lane-propose.mjs
 +++ b/bin/lane-propose.mjs
 @@ -29,6 +29,7 @@ export const OPS_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -364,7 +385,26 @@ index 3ee04d1a7..bf3bd812d 100644
  
  /**
   * `lane/920-…` names row 920. This is the spawner's own branch convention (`bin/lane-spawn.mjs`), so the argument is
-@@ -59,7 +60,7 @@ export function repoForWorktree(gitCommonDir) {
+@@ -49,17 +50,23 @@ export function checksFromArgs(argv) {
+   return checks;
+ }
+ 
+-/** The repo a worktree belongs to: its common git dir is `<repo>/.git`, so `dirname` is the checkout. */
++/** The repo a worktree belongs to: its common git dir is `<repo>/.git`, so `dirname` is the checkout.
++ * The primary ops checkout is `/work/.wt/ops-run/.git` (basename `ops-run`), and `/srv/paystage-ops/.git`
++ * may be the ops alias — both map to `ops`; a checkout with the repo's files also resolves when its directory
++ * name is not one of the known paths. */
+ export function repoForWorktree(gitCommonDir) {
+   const root = dirname(String(gitCommonDir));
+-  if (basename(root) === "paystage") return "paystage";
+-  if (basename(root) === "ops") return "ops";
++  const name = basename(root);
++  if (name === "paystage") return "paystage";
++  if (name === "ops" || name === "ops-run" || name === "paystage-ops") return "ops";
++  if (existsSync(join(root, "scripts", "ci-local.mjs"))) return "paystage";
++  if (existsSync(join(root, "bin", "lane-propose.mjs"))) return "ops";
+   return null;
+ }
  
  /**
   * The whole lane-side flow as one function, with every side effect injectable so the test does not need a store:
@@ -373,7 +413,7 @@ index 3ee04d1a7..bf3bd812d 100644
   */
  export async function proposeLane({ argv = process.argv.slice(2), cwd = process.cwd(), deps = {} } = {}) {
    /**
-@@ -73,11 +74,11 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
+@@ -73,11 +80,11 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
    });
    const runCheck = deps.runCheck ?? ((cmd) => execFileSync("bash", ["-c", cmd], { cwd, encoding: "utf8", timeout: 600_000 }));
    const shaHome = deps.shaHome ?? (async (sha) => (await import("./lib/loop-state.mjs")).shaHome(sha));
@@ -387,7 +427,7 @@ index 3ee04d1a7..bf3bd812d 100644
      finally { await close(); }
    });
    const log = deps.log ?? console.log;
-@@ -151,19 +152,74 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
+@@ -151,19 +158,74 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
      log(`lane-propose: ${resultLabel} satisfies the contract — ${verdict.values.TESTS}; anomaly: ${verdict.values.ANOMALY.slice(0, 80)}`);
    }
  
@@ -465,7 +505,7 @@ index 3ee04d1a7..bf3bd812d 100644
  
    if (subject) {
      const close = deps.closeSubject ?? ((id) => execFileSync("node", [join(OPS_ROOT, "bin", "research-close.mjs"), id], { cwd, encoding: "utf8", timeout: 120_000 }));
-@@ -185,14 +241,13 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
+@@ -185,14 +247,13 @@ export async function proposeLane({ argv = process.argv.slice(2), cwd = process.
      error(`lane-propose: do not push it yourself — rule 14. The push identity's bin/push-lanes.mjs sweep pushes lane branches, then bin/lane-collect.mjs proposes. Nothing was written; the row stays taken.`);
      return 4;
    }
@@ -484,7 +524,7 @@ index 3ee04d1a7..bf3bd812d 100644
    } catch (e) {
      error(`lane-propose: the store refused #${row} — ${String(e.message).split("\n")[0]}`);
 diff --git a/bin/lane-propose.test.mjs b/bin/lane-propose.test.mjs
-index 0750e923f..843c4c2f8 100644
+index 0750e923f..2d08f64e1 100644
 --- a/bin/lane-propose.test.mjs
 +++ b/bin/lane-propose.test.mjs
 @@ -13,9 +13,11 @@ import { tmpdir } from "node:os";
@@ -499,7 +539,16 @@ index 0750e923f..843c4c2f8 100644
  
  /** A worktree with a RESULT.txt that satisfies the contract (#1242), because a lane that proposes owes the seven keys. */
  function worktreeWithResult({ omit = [], blank = [] } = {}) {
-@@ -66,13 +68,13 @@ test("a lane that proposes itself becomes eligible for auto-merge", async () =>
+@@ -59,6 +61,8 @@ test("--check commands are collected in order and may repeat or use =", () => {
+ test("a worktree's common git dir resolves to its repo", () => {
+   assert.equal(repoForWorktree("/work/paystage/.git"), "paystage");
+   assert.equal(repoForWorktree("/srv/ops/.git"), "ops");
++  assert.equal(repoForWorktree("/work/.wt/ops-run/.git"), "ops");
++  assert.equal(repoForWorktree("/srv/paystage-ops/.git"), "ops");
+   assert.equal(repoForWorktree("/tmp/elsewhere/.git"), null);
+ });
+ 
+@@ -66,13 +70,13 @@ test("a lane that proposes itself becomes eligible for auto-merge", async () =>
    let stored = { row_id: 920, repo: "paystage", proposed_sha: null, state: "taken", gate: "", attempt: 0, title: "x" };
    const writes = [];
    const code = await proposeLane({
@@ -516,7 +565,7 @@ index 0750e923f..843c4c2f8 100644
          stored = { ...stored, state: "proposed", proposed_sha: sha };
        },
        log: () => {},
-@@ -80,7 +82,11 @@ test("a lane that proposes itself becomes eligible for auto-merge", async () =>
+@@ -80,7 +84,11 @@ test("a lane that proposes itself becomes eligible for auto-merge", async () =>
      },
    });
    assert.equal(code, 0);
@@ -529,7 +578,7 @@ index 0750e923f..843c4c2f8 100644
    assert.equal(stored.state, "proposed");
    assert.equal(stored.proposed_sha, SHA);
  
-@@ -121,7 +127,7 @@ test("a red check is refused before anything is proposed", async () => {
+@@ -121,7 +129,7 @@ test("a red check is refused before anything is proposed", async () => {
    let proposed = false;
    const errors = [];
    const code = await proposeLane({
@@ -538,7 +587,7 @@ index 0750e923f..843c4c2f8 100644
      deps: {
        git: gitFor(),
        runCheck: () => { throw Object.assign(new Error("red"), { stdout: "1 failing test" }); },
-@@ -133,13 +139,13 @@ test("a red check is refused before anything is proposed", async () => {
+@@ -133,13 +141,13 @@ test("a red check is refused before anything is proposed", async () => {
    });
    assert.equal(code, 3);
    assert.equal(proposed, false);
@@ -554,7 +603,7 @@ index 0750e923f..843c4c2f8 100644
      deps: {
        git: gitFor(),
        runCheck: () => "",
-@@ -156,18 +162,20 @@ test("a sha that is not on origin is refused, and the helper never pushes", asyn
+@@ -156,18 +164,20 @@ test("a sha that is not on origin is refused, and the helper never pushes", asyn
  test("the row argument is optional when the branch names it", async () => {
    let called = null;
    const code = await proposeLane({
@@ -578,7 +627,7 @@ index 0750e923f..843c4c2f8 100644
  });
  
  test("a detached or non-lane branch with no --row is a usage error", async () => {
-@@ -206,7 +214,7 @@ test("known runtime files alone do not dirty a finished lane (#78)", async () =>
+@@ -206,7 +216,7 @@ test("known runtime files alone do not dirty a finished lane (#78)", async () =>
    const writes = [];
    const errors = [];
    const code = await proposeLane({
@@ -587,7 +636,7 @@ index 0750e923f..843c4c2f8 100644
      deps: {
        git: gitFor({ dirty: "?? docs/state/pre-push-ci-local.jsonl\n M PROVENANCE.md" }),
        runCheck: () => "",
-@@ -217,7 +225,9 @@ test("known runtime files alone do not dirty a finished lane (#78)", async () =>
+@@ -217,7 +227,9 @@ test("known runtime files alone do not dirty a finished lane (#78)", async () =>
      },
    });
    assert.equal(code, 0, errors.join("\n"));
@@ -598,7 +647,7 @@ index 0750e923f..843c4c2f8 100644
    assert.equal(errors.length, 0);
    assert.ok(logs.some((m) => /ignoring 2 known runtime path\(s\)/.test(m)), logs.join("\n"));
  });
-@@ -263,7 +273,9 @@ test("runtime-only classification is exact, unstaged/untracked, and never hides
+@@ -263,7 +275,9 @@ test("runtime-only classification is exact, unstaged/untracked, and never hides
  });
  
  test("real git porcelain keeps the leading space of an unstaged runtime change (#78)", async () => {
@@ -609,7 +658,7 @@ index 0750e923f..843c4c2f8 100644
    const g = (args) => execFileSync("git", args, { cwd: dir, stdio: "pipe" });
    g(["init", "-q", "-b", "lane/920-runtime"]);
    g(["config", "user.name", "lane test"]);
-@@ -291,7 +303,7 @@ test("real git porcelain keeps the leading space of an unstaged runtime change (
+@@ -291,7 +305,7 @@ test("real git porcelain keeps the leading space of an unstaged runtime change (
    const errors = [];
    const logs = [];
    const code = await proposeLane({
@@ -618,7 +667,7 @@ index 0750e923f..843c4c2f8 100644
      cwd: dir,
      deps: {
        shaHome: async () => "paystage",
-@@ -302,7 +314,10 @@ test("real git porcelain keeps the leading space of an unstaged runtime change (
+@@ -302,7 +316,10 @@ test("real git porcelain keeps the leading space of an unstaged runtime change (
      },
    });
    assert.equal(code, 0, errors.join("\n"));
@@ -630,7 +679,7 @@ index 0750e923f..843c4c2f8 100644
    assert.ok(logs.some((m) => /ignoring 2 known runtime path\(s\)/.test(m)), logs.join("\n"));
  });
  
-@@ -316,3 +331,63 @@ test("a blank ANOMALY is refused — that is the shape of a lane that did not lo
+@@ -316,3 +333,63 @@ test("a blank ANOMALY is refused — that is the shape of a lane that did not lo
    assert.equal(code, 6);
    assert.ok(errors.some((m) => /empty ANOMALY/.test(m)), errors.join("\n"));
  });
