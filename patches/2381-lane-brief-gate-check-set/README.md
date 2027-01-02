@@ -62,6 +62,15 @@ currently mislabelled `paystage`; a lane cannot relabel it. The same applies to 
    wiring, and runs `bin/lane-brief-gate-set.test.mjs`, which trips the missing-command and missing-record
    failure paths once.
 
+## Verify without touching the shared ops checkout
+
+```sh
+node patches/2381-lane-brief-gate-check-set/verify.mjs
+```
+
+Clones `/work/.wt/ops-run` (or `OPS_REPO`), applies the patch to `origin/main`, links `node_modules` and runs the
+guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-collect/lane-spawn test files.
+
 ## Verification (scratch clone of ops `origin/main` `49b5b97a0` with the patch applied)
 
 - `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail**
@@ -71,6 +80,7 @@ currently mislabelled `paystage`; a lane cannot relabel it. The same applies to 
 - `node bin/check-ci-local-parity.mjs` → exit 0
 - `node bin/check-research-lanes.mjs` → exit 0
 - `node bin/check-lane-spawn-schema.mjs` → exit 0
+- `node patches/2381-lane-brief-gate-check-set/verify.mjs` (paystage worktree) → **exit 0**; patch applies cleanly on ops `origin/main` `49b5b97a0`, guard passes, `node --test` 65 pass / 0 fail
 - `git -C /work/.wt/ops-run apply --check <patch>` → clean against ops `origin/main` `49b5b97a0`
 
 Environment-only failures in this lane sandbox (not caused by the patch): `node bin/check-pre-push-check-set.mjs`
