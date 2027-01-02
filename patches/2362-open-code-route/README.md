@@ -100,20 +100,24 @@ and needs Dave's approval.
 The 10 pre-existing failures (4 lane-start + 6 model-router) are on ops main `49b5b97a` without this patch
 and are out of row scope; this patch does not add any failure.
 
-## Resume re-verification (2027-01-02T08:38Z, ops main `acf0a655d`)
+## Resume re-verification (2027-01-02T08:55Z, ops main `acf0a655d`)
 
-Ops `origin/main` advanced from `49b5b97a` to `acf0a655d` (the #2357 loop-supervisor merge). A fresh
-scratch clone `artefacts/ops-verify-acf0` at `acf0a655d` + this patch: `git apply --check` clean and
-`git am` clean (one commit `98268089`); `bin/check-open-code-route.test.mjs` 19 pass / 0 fail;
-`--structural-only` PASS (default stays `aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert);
-live `with-secret OPEN_CODE_API_KEY` PASS (`/models` 200 with 40 models and declared limits matching,
-chat 200 `deepseek-v4.1-flash`, headerless control 400 `MissingSessionID`); `check-nexus-route.mjs
---no-live` ok; paystage `npm run typecheck` exit 0; `npm test` 1038 pass / 0 fail (1 skipped);
-`node scripts/check-claims.mjs` clean (791 files); both vault aliases present (51 chars, sha256
-`80952c3e63`).
+Ops `origin/main` is still `acf0a655d`. Re-verified in the scratch clone `artefacts/ops-verify-acf0`
+(parent `acf0a655d`, patched commit `98268089`) and on a clean archive of the seven touched files from
+`origin/main` (`git apply --check` exit 0; one 4-line offset in `ci/ops-checks.json`):
+`bin/check-open-code-route.test.mjs` 19 pass / 0 fail; `--structural-only` PASS (provider `open-code`,
+`x-opencode-session` declared, both models present, default stays
+`aion-local/deepseek/deepseek-v4.1-flash-1214`, route inert — absent from `roles.lane`, preferences, free
+pool and `PROVIDER_MODEL_FALLBACKS`); live `with-secret OPEN_CODE_API_KEY` PASS (`/models` 200 with 40
+models and declared limits matching, chat 200 `deepseek-v4.1-flash`, headerless control 400
+`MissingSessionID`); `check-nexus-route.mjs --no-live` ok; paystage `npm run typecheck` exit 0; `npm test`
+1038 pass / 0 fail (1 skipped across both suites); `node scripts/check-claims.mjs` clean (791 files);
+both vault aliases `OPEN_CODE_API_KEY` and `OPENCODE_KEY1` still present, 51 chars, sha256 `80952c3e63`.
 
-Delivery is blocked only on the push identity: `push-lanes --dry-run --limit=12` on paystage ranks
-this branch 6/971 (five taken priority-top lanes ahead of the first taken priority-none lane), while
-the refill sweep runs `--limit=2`; `docs/state/push-gate-ledger.jsonl` still has no entry for #2362,
-so the branch has never been gated or pushed. `lane-propose` therefore exits 4 (`no-sha-on-origin`)
-and the row stays taken; nothing is forced and no push is made from this lane.
+Delivery is blocked only on the push identity. At 08:55Z `push-lanes --dry-run` on paystage ranks this
+branch 6/971: the sweep runs `--limit=2` and the two taken priority-top lanes it gates (2381, 2377) fail
+`check-claims.mjs` in the pre-push suite (pre-push-refusals 08:51Z, hookStatus 1), so the window never
+reaches this branch; our branch passes `check-claims.mjs`. Separately the row's `priority: top` sits in
+`public.backlog_rows.body` but not `raw`, so `priorityOf` reads it as priority-none. There is no #2362
+entry in `docs/state/push-gate-ledger.jsonl`; `lane-propose` exits 4 (`no-sha-on-origin`) and the row
+stays taken. Nothing is forced and no push is made from this lane (rule 14).
