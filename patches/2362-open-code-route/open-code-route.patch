@@ -1,4 +1,4 @@
-From a8996045f0bebc05d14b87b08d663eb09b9dada2 Mon Sep 17 00:00:00 2001
+From 4b67bca632d49106588d64d87451c500b39fb7e0 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Fri, 1 Jan 2027 07:44:41 +0000
 Subject: [PATCH] feat(open-code): inert provider + session-header route check
@@ -11,9 +11,9 @@ Row #2362 delivery for base-buzz/paystage-ops, carried as a patch in the
 paystage tree because loop.items stores the row with repo=paystage while the
 provider/router files live only in ops. Originally rebased from agent-25's
 feat/open-code-route bd9f7431a; this revision is rebased onto ops origin/main
-533fcad6d (2027-01-02 19:15 NZDT AION switch), keeping both the aion-local
-account/default and the nexus rollback block alongside open-code. No live
-wiring, no lane dispatch.
+dcc519ed9 (2027-01-02), keeping the aion-local account/default, the nexus
+rollback block and lane-2370's gateway-ceiling router changes (routeId /
+routeEligible) alongside open-code. No live wiring, no lane dispatch.
 
 Operator decision 2027-01-01 20:12 NZDT was to add opencode.ai as a lane route
 to measure it while its Go balance runs to 2027-01-18. gb held it at 07:37Z: it
@@ -41,7 +41,7 @@ What lands:
 - docs/state/model-router.json: inert `open-code` account + sourced prices;
   deliberately NOT in roles.lane, the routing preference cache, the free pool
   or any fallback chain, so no refill, ramp or route-selection default can
-  pick it. aion-local and nexus remain intact.
+  pick it. aion-local, nexus and lane-2370's router changes remain intact.
 - bin/lib/model-router.mjs: routeFor carries an account's `headers`;
   writeRouteOverlay emits them with {row} = the lane's row id, so a future
   lane gets its own session; open-code declares low/high reasoning levels
@@ -66,19 +66,26 @@ Vault aliases untouched: OPEN_CODE_API_KEY and OPENCODE_KEY1 are the same
 credential (sha256 80952c3e63); #2347 is the vault dedupe row and neither
 alias is deleted or renamed without Dave's approval.
 
-Verification (scratch clone of ops main 533fcad6d + this patch):
+Verification (scratch clone of ops main dcc519ed9 + this patch, 2027-01-02):
+- git am -3 applies cleanly (auto-merges bin/lib/model-router.mjs and
+  ci/ops-checks.json against lane-2370); regenerated patch passes git apply
+  --check on dcc519ed9 without 3-way;
 - node --test bin/check-open-code-route.test.mjs -> 19 pass, 0 fail;
 - node bin/check-open-code-route.mjs --structural-only -> PASS (exit 0);
 - bin/with-secret OPEN_CODE_API_KEY node bin/check-open-code-route.mjs -> PASS
-  (exit 0: /models 200, chat 200, control without header 400 MissingSessionID);
+  (exit 0: /models 200 with 40 models and limits matching, chat 200
+  deepseek-v4.1-flash, control without header 400 MissingSessionID);
 - node bin/check-nexus-route.mjs --no-live -> ok (exit 0, AION default intact);
-- node --test bin/lib/model-router.test.mjs -> 15 pass, 6 fail: the 6 failures
-  reproduce on unmodified ops main 533fcad6d (stale pre-AION-switch
-  expectations); the 2 new open-code assertions pass;
-- node --test bin/lane-start.test.mjs -> 24 pass, 4 fail: the 4 failures
-  reproduce identically on unmodified ops main 533fcad6d (stale nexus
-  expectations from the AION switch); not caused by this patch, left untouched
-  as out of row scope.
+- negative guards: missing header exit 1, agent-default-model -> open-code
+  exit 1, roles.lane includes open-code exit 1;
+- node --test bin/lib/model-router.test.mjs -> 15 pass, 6 fail (baseline on
+  unmodified dcc519ed9: 14 pass, 6 fail — the 6 pre-existing failures are
+  identical; the new open-code assertions and overlay-header test pass);
+- node --test bin/lane-start.test.mjs -> 24 pass, 4 fail, identical to
+  unmodified dcc519ed9 (the 4 failures are pre-existing stale nexus
+  expectations from the AION switch; left untouched as out of row scope);
+- node /work/.wt/ops-run/bin/secret-names.mjs -> OPEN_CODE_API_KEY and
+  OPENCODE_KEY1 both present, 51 chars, sha256 80952c3e63.
 ---
  bin/check-open-code-route.mjs      | 491 +++++++++++++++++++++++++++++
  bin/check-open-code-route.test.mjs | 412 ++++++++++++++++++++++++
@@ -1007,12 +1014,12 @@ index 000000000..b0d841e08
 +  } finally { cleanup(); }
 +});
 diff --git a/bin/lib/model-router.mjs b/bin/lib/model-router.mjs
-index fff95d77e..712ab65f9 100644
+index 890858378..9243ceb22 100644
 --- a/bin/lib/model-router.mjs
 +++ b/bin/lib/model-router.mjs
 @@ -380,6 +380,9 @@ function routeFor({ role, account, config, source }) {
    return {
-     hold: false, role, account, source: source ?? account,
+     hold: false, role, account, routeId: account, source: source ?? account,
      provider: a.provider, model: a.model, baseURL: a.baseURL, keyEnv: a.keyEnv,
 +    // A route that needs a request header on the chat call declares it on its account (OpenCode's
 +    // `x-opencode-session`); writeRouteOverlay carries it into the per-row overlay. Never a credential.
@@ -1020,7 +1027,7 @@ index fff95d77e..712ab65f9 100644
      modelRoute: `${a.provider}/${a.model}`, free: false,
    };
  }
-@@ -940,15 +943,38 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
+@@ -974,15 +977,38 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
    // The model is intermittent (it was listed at 16:31 and absent at 16:35). lane-start proceeds with the
    // RunComputer route on a 404 instead of re-routing; the overlay below carries retryPolicy so the lane
    // retries inside the same session for ~5 minutes before the turn fails.
@@ -1064,7 +1071,7 @@ index fff95d77e..712ab65f9 100644
    const effortDefault = thinking ? "    reasoningEffort: low\n" : "";
    // Operator, 2026-12-20: RunComputer's free id is intermittent (404 "not available" then 200). Lanes are not
    // time-sensitive, so retry the route inside the same lane session for ~5 minutes before the turn fails.
-@@ -981,7 +1007,7 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
+@@ -1015,7 +1041,7 @@ export function writeRouteOverlay(route, dir, { rowId = null } = {}) {
          apiKeyEnv: ${route.keyEnv}
          api: openai-completions
          baseURL: ${JSON.stringify(route.baseURL)}
@@ -1120,10 +1127,10 @@ index 561b42369..906a67331 100644
    const eco = readFileSync(writeRouteOverlay({ free: false, provider: "opengateway", baseURL: "https://apis.opengateway.ai/v1", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY" }, tempDir()), "utf8");
    assert.match(eco, /reasoningEfforts:/);
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index 0d4a25d97..047b30ade 100644
+index 3fc608912..d82259626 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
-@@ -813,6 +813,12 @@
+@@ -817,6 +817,12 @@
        "reason": "docs/backlog.md is a generated view absent from a clean worktree (#51)",
        "retries": 0
      },
