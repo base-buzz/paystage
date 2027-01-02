@@ -70,8 +70,10 @@ guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-col
 
 ## Verification
 
-Re-verified 2027-01-02 against current ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` via
-`node patches/2378-lane-brief-gate-check-set/verify.mjs`:
+Re-verified 2027-01-02T10:04Z against current ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` via
+`node patches/2378-lane-brief-gate-check-set/verify.mjs` → exit 0 (patch applies with `git am -3`, guard PASS,
+parity 208, tests 65 pass / 0 fail). Earlier the same day, against ops `origin/main`
+`9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0`, `node patches/2378-lane-brief-gate-check-set/verify.mjs`:
 
 - patch applies with `git am -3` (clean 3-way merge of `ci/ops-checks.json` against #2386's new entry)
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
