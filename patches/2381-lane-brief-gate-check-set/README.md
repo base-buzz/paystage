@@ -17,9 +17,9 @@ the durable delivery (same convention as `patches/198-file-leases/`, `patches/78
 |---|---|
 | Row | #2381 — `The lane brief names the gate's own check set, and one command runs it before propose` |
 | Row source | `public.backlog_rows#2381`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `dcc519ed9e9a3ee9d9399c97dd0ce578a950d736` (2027-01-02) |
-| Patch | `patches/2381-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit `62955310c`) |
-| Built in | scratch clone `.tmp/ops-rebase-2381` (from `/work/.wt/ops-run` at `origin/main` `dcc519ed9`) |
+| Patch base | ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` (2027-01-02) |
+| Patch | `patches/2381-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit `b4efaad17`) |
+| Built in | scratch clone `.tmp/ops-rebase-2381-2` (from `/work/.wt/ops-run` at `origin/main` `9c85eb98a`) |
 | Lane branch | `lane/2381-the-lane-brief-names-the-gate-s-own-check-se` (paystage) |
 
 ## Apply
@@ -27,7 +27,7 @@ the durable delivery (same convention as `patches/198-file-leases/`, `patches/78
 ```sh
 cd /work/.wt/ops-run
 git checkout -b lane/2381-lane-brief-gate-check-set origin/main
-git am /work/.wt/paystage-2381/patches/2381-lane-brief-gate-check-set/lane-brief-gate-check-set.patch
+git am -3 /work/.wt/paystage-2381/patches/2381-lane-brief-gate-check-set/lane-brief-gate-check-set.patch
 TMPDIR=/work/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs
 node bin/check-lane-brief-gate-set.mjs
 ```
@@ -71,11 +71,11 @@ node patches/2381-lane-brief-gate-check-set/verify.mjs
 Clones `/work/.wt/ops-run` (or `OPS_REPO`), applies the patch to `origin/main`, links `node_modules` and runs the
 guard, `check-ci-local-parity.mjs` and the nine lane-propose/lane-brief/lane-collect/lane-spawn test files.
 
-## Verification (scratch clone of ops `origin/main` `dcc519ed9` with the patch applied)
+## Verification (scratch clone of ops `origin/main` `9c85eb98a` with the patch applied)
 
-Re-verified 2027-01-02 against current ops `origin/main` `dcc519ed9e9a3ee9d9399c97dd0ce578a950d736` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
-patch applies cleanly with `git am`, `check-lane-brief-gate-set.mjs` PASS, `check-ci-local-parity.mjs` ok (208 checks),
-`node --test` **65 pass, 0 fail**. Rebased from `acf0a655d` onto `dcc519ed9` after `bin/lane-spawn.mjs` import context moved (`71f6a123c`); the code change is identical.
+Re-verified 2027-01-02 against current ops `origin/main` `9c85eb98af8c2d2273548dfff3c84a2cecc4a0d0` via `node patches/2381-lane-brief-gate-check-set/verify.mjs`:
+patch applies (`git am -3`), `check-lane-brief-gate-set.mjs` PASS, `check-ci-local-parity.mjs` ok (208 checks),
+`node --test` **65 pass, 0 fail**. Rebased from `acf0a655d` onto `dcc519ed9` (`71f6a123c` moved lane-spawn imports) and then `9c85eb98a` (#2386 changed `ci/ops-checks.json` neighbours); the code change is identical.
 
 - `node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail**
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
@@ -84,8 +84,8 @@ patch applies cleanly with `git am`, `check-lane-brief-gate-set.mjs` PASS, `chec
 - `node bin/check-ci-local-parity.mjs` → exit 0
 - `node bin/check-research-lanes.mjs` → exit 0
 - `node bin/check-lane-spawn-schema.mjs` → exit 0
-- `node patches/2381-lane-brief-gate-check-set/verify.mjs` (paystage worktree) → **exit 0**; patch applies cleanly on ops `origin/main` `dcc519ed9`, guard passes, `node --test` 65 pass / 0 fail
-- `git -C /work/.wt/ops-run apply --check <patch>` → clean against ops `origin/main` `dcc519ed9`
+- `node patches/2381-lane-brief-gate-check-set/verify.mjs` (paystage worktree) → **exit 0**; patch applies cleanly on ops `origin/main` `9c85eb98a`, guard passes, `node --test` 65 pass / 0 fail
+- `git -C /work/.wt/ops-run apply --check <patch>` → clean against ops `origin/main` `9c85eb98a`
 
 Environment-only failures in this lane sandbox (not caused by the patch): `node bin/check-pre-push-check-set.mjs`
 and its `bin/pre-push-ci.test.mjs` fixture fail at `EACCES: permission denied, mkdir '/work/.ci-gate/slots/slot-0'`

@@ -1,4 +1,4 @@
-From 62955310c91fb78125086dc4a239634bdaa57459 Mon Sep 17 00:00:00 2001
+From b4efaad178ace56e80b6e3cfdf921a105ddc16ac Mon Sep 17 00:00:00 2001
 From: paystage lane <lane@example.com>
 Date: Sat, 2 Jan 2027 05:00:18 +0000
 Subject: [PATCH] ops(2381): lane brief names the gate's own check set; propose
@@ -928,7 +928,7 @@ index 7722d331c..4ccbe57f9 100644
    return r;
  }
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index 3fc608912..33972c018 100644
+index 6dda5953e..fef71aa23 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
 @@ -114,6 +114,7 @@
@@ -938,7 +938,7 @@ index 3fc608912..33972c018 100644
 +    "bin/check-lane-brief-gate-set.mjs",
      "bin/check-lane-pool.mjs",
      "bin/check-lane-quota-cooling.mjs",
-     "bin/check-lane-report.mjs",
+     "bin/check-lane-rate-limited.mjs",
 -- 
 2.53.0
 

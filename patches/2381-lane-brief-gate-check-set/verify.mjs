@@ -38,7 +38,7 @@ const run = (cmd, args, cwd = dir) => {
 try {
   execFileSync("git", ["clone", "--shared", "--no-checkout", opsRepo, dir], { stdio: "pipe", timeout: 120_000 });
   run("git", ["checkout", "-q", "origin/main", "-b", "verify-2381"]);
-  run("git", ["-c", "user.name=verify", "-c", "user.email=verify@example.invalid", "am", patch]);
+  run("git", ["-c", "user.name=verify", "-c", "user.email=verify@example.invalid", "am", "-3", patch]);
   const nm = join(opsRepo, "node_modules");
   if (existsSync(nm)) symlinkSync(nm, join(dir, "node_modules"));
   mkdirSync(join(dir, "tmp"), { recursive: true });
