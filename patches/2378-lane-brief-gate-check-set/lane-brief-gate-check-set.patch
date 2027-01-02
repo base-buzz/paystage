@@ -1,4 +1,4 @@
-From 112e1da4b7a30a80dc8a37f2214c1563e8ee11af Mon Sep 17 00:00:00 2001
+From 431c463600d95b91f375f2fef21902b09b845e40 Mon Sep 17 00:00:00 2001
 From: paystage lane <lane@example.com>
 Date: Sat, 2 Jan 2027 05:00:18 +0000
 Subject: [PATCH] ops(2378): lane brief names the gate's own check set, propose
@@ -679,18 +679,18 @@ index 0750e923f..013b2492d 100644
 +  assert.equal(evidence.gateCheck.repo, "paystage");
 +});
 diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
-index 621c6f39a..f2334b741 100644
+index 8b45d387c..765268395 100644
 --- a/bin/lane-spawn.mjs
 +++ b/bin/lane-spawn.mjs
 @@ -76,6 +76,7 @@ import {
- import { GATEWAY_CEILING_FILE as GATEWAY_CEILING_RELATIVE, readCeiling } from "./lib/gateway-ceiling.mjs";
+ import { GATEWAY_CEILING_FILE as GATEWAY_CEILING_RELATIVE, loadCeilingDocument, readCeiling, readLaneCeiling } from "./lib/gateway-ceiling.mjs";
  import { DISK_LANE_FLOOR_BYTES, diskRefusal } from "./lib/disk-self-heal.mjs";
  import { restoreLaneDependencies } from "./lib/lane-deps.mjs";
 +import { gateCheckBriefLine, gateCheckCommand } from "./lib/gate-check-set.mjs";
  
  export const ROOT = new URL("..", import.meta.url).pathname;
  export const OPS_ROOT = process.env.OPS_ROOT ?? new URL("..", import.meta.url).pathname.replace(/\/$/, "");
-@@ -779,18 +780,12 @@ export function briefFor({ row, repo, lane, worktree, branch, session, leaseExpi
+@@ -796,18 +797,12 @@ export function briefFor({ row, repo, lane, worktree, branch, session, leaseExpi
    const depsLine = deps?.kind === "lane-store" && deps.storeAvailable
      ? `- Dependencies were restored by spawn from the shared lockfile-keyed store (\`${storePath}\`); do not run \`npm ci\` over a restored tree. Run \`npm ci\` only if a tree is missing.`
      : "- Dependencies were not restored from the shared store (miss/unavailable); spawn ran a private `npm ci` when it could. Run `npm ci` only if a tree is still missing.";
@@ -715,7 +715,7 @@ index 621c6f39a..f2334b741 100644
    return `# Lane brief — #${row.row_id} ${row.title}
  
  - **Repo:** \`${REPO_PATH(repo)}\` (${repo})
-@@ -831,12 +826,12 @@ A finished lane does not wait for a human to mark it. After your **last commit**
+@@ -848,12 +843,12 @@ A finished lane does not wait for a human to mark it. After your **last commit**
  A finished lane does not wait for a human to mark it. After your **last commit** and with the checks above **green**:
  
  \`\`\`
@@ -912,10 +912,10 @@ index 7722d331c..f27dbe447 100644
    return r;
  }
 diff --git a/ci/ops-checks.json b/ci/ops-checks.json
-index d9fde4149..b9df72ad7 100644
+index 3fc608912..33972c018 100644
 --- a/ci/ops-checks.json
 +++ b/ci/ops-checks.json
-@@ -112,6 +112,7 @@
+@@ -114,6 +114,7 @@
      "bin/check-label-constraint.mjs",
      "bin/check-labelled-provenance.mjs",
      "bin/check-lane-alive.mjs",

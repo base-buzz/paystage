@@ -13,7 +13,7 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/`,
 |---|---|
 | Row source | `public.backlog_rows#2378` (`The lane brief names the gate's own check set, and one command runs it before propose`) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679`; re-verified clean against `95faebd08eb7a5506221f083f5cc6a53de76f17c` and current `49b5b97a0b18bb40e74c0cc242ec55bd92b360ae` on 2027-01-02 |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679`; re-applied cleanly (3-way; `bin/lane-spawn.mjs` auto-merged with #2370) against current `dcc519ed9e9a3ee9d9399c97dd0ce578a950d736` on 2027-01-02 |
 | Patch | `patches/2378-lane-brief-gate-check-set/lane-brief-gate-check-set.patch` (`git format-patch` mbox, one commit) |
 | Built in | scratch clone under the lane's git-excluded `artefacts/ops-2378/ops` |
 | Lane branch | `lane/2378-the-lane-brief-names-the-gate-s-own-check-se` (paystage) |
@@ -60,14 +60,14 @@ currently mislabelled `paystage`; a lane cannot relabel it.
 
 ## Verification
 
-Re-verified 2027-01-02 against current ops `origin/main` `49b5b97a0` (patch applied cleanly with `git am` in a
-fresh scratch clone; `pre-push-ci.mjs` and `ci/ops-checks.json` had advanced since the authoring base):
+Re-verified 2027-01-02 against current ops `origin/main` `dcc519ed9` (patch applied with `git am --3way` in the
+lane's scratch clone; `bin/lane-spawn.mjs` had moved for #2370 and auto-merged without conflict):
 
-- `TMPDIR=artefacts/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail** (18 + 8)
 - `node bin/check-lane-brief-gate-set.mjs` → **exit 0** (PASS; fixture trips both failure paths)
+- `TMPDIR=artefacts/tmp node --test bin/lane-propose.test.mjs bin/lane-brief-gate-set.test.mjs` → **26 pass, 0 fail** (18 + 8)
 - `TMPDIR=artefacts/tmp node --test bin/lane-collect-final.test.mjs bin/lane-collect.test.mjs` → **21 pass, 0 fail**
-- `git -C /work/.wt/ops-run apply --check <patch>` → clean against the ops tree at `origin/main` `49b5b97a0`
-  (and earlier re-verified clean at `95faebd08`, 26 pass / 0 fail + 21 pass / 0 fail)
+- `TMPDIR=artefacts/tmp node --test bin/lane-spawn-load.test.mjs bin/lane-spawn-plan.test.mjs` → **13 pass, 0 fail**
+- Earlier re-verified 2027-01-02 at `49b5b97a0`: 26 pass / 0 fail, 21 pass / 0 fail, check exit 0.
 
 Original verification (scratch clone at ops `origin/main` `6868ee802`):
 
