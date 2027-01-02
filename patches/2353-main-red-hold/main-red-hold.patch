@@ -1,0 +1,1165 @@
+From a1cde6c2211374557b29e969e90b14bd504b9745 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Sat, 2 Jan 2027 04:22:19 +0000
+Subject: [PATCH] fix(2353): main-red hold reads the gate's verdict with a
+ 35-minute freshness rule
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The lane push hold read GitHub check-runs (`mainRed`) while the push gate runs paystage's own
+`scripts/ci-local.mjs`, so the two could disagree — on 2027-01-01 26 branches were gated and
+rejected at ~20 minutes each before the fixes-main branch was reachable. The hold now reads the
+gate's own `main-ci-local` verdict through the same reader `merge-path-health` uses (new
+`bin/lib/main-ci-verdict.mjs`), with the 35-minute freshness rule:
+
+- fresh red -> hold everything but a recorded `fixes-main` branch, naming the failing check(s) from
+  the verdict;
+- fresh green -> no hold;
+- stale (>35 min), missing or unreadable -> `unknown`, never green: `push-lanes` and `lane-collect`
+  gate exactly one branch as a probe (`probeGateResult`) and stop the sweep if that probe fails on
+  main (naming the check), while a passing or lane-only-failing probe lets the sweep continue;
+- `isPublicPaystageRepo` reads the configured origin URL so a local insteadOf fixture rewrite does
+  not hide the public checkout identity.
+
+Tests: `bin/main-red-hold.test.mjs` covers fresh red/green, the 35-minute boundary, stale / missing /
+unreadable unknown, the fixes-main bypass and every probe outcome; `bin/push-lanes.test.mjs` adds the
+replay fixture (fresh red + 3 queued branches -> zero gate invocations for non-fix branches; a
+fixes-main branch still gated and pushed; missing verdict -> exactly one probe, a probe failing on
+main stops the sweep, a passing probe continues); `bin/push-lane-order.test.mjs`'s red-main fixture
+now writes a fresh gate verdict instead of stubbing `gh`; `bin/merge-path-health.mjs` re-exports the
+shared reader unchanged.
+
+Verified in a scratch clone of ops origin/main 95faebd08: node --test on the 8 related test files
+-> 108 pass, 0 fail; check-main-ci-local, check-ci-gate-cap, check-loop-timers and check-loop-gates
+exit 0.
+---
+ bin/lane-collect.mjs         |  33 ++++-
+ bin/lib/main-ci-verdict.mjs  | 102 +++++++++++++++
+ bin/lib/main-red-hold.mjs    | 194 ++++++++++++++++++++++++----
+ bin/main-red-hold.test.mjs   | 243 +++++++++++++++++++++++++++++------
+ bin/merge-path-health.mjs    |  87 +------------
+ bin/push-lane-order.test.mjs |  20 +--
+ bin/push-lanes.mjs           |  63 +++++++--
+ bin/push-lanes.test.mjs      | 126 +++++++++++++++++-
+ 8 files changed, 692 insertions(+), 176 deletions(-)
+ create mode 100644 bin/lib/main-ci-verdict.mjs
+
+diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
+index 24d19b39a..dcf79d093 100644
+--- a/bin/lane-collect.mjs
++++ b/bin/lane-collect.mjs
+@@ -26,7 +26,7 @@ import { agentPidOf } from "./lib/lane-lease.mjs";
+ import { authCookie, rpc } from "./handover-manager.mjs";
+ import { mainCheckout, recordGateVerdict, repoName } from "./lib/pre-push-ci.mjs";
+ import { gatePushAsync, pushRefOrThrowAsync } from "./lib/lane-collect-async.mjs";
+-import { mainRedHold, mainRedState } from "./lib/main-red-hold.mjs";
++import { mainRedHold, mainRedState, probeGateResult } from "./lib/main-red-hold.mjs";
+ import { helperIdentityRefusal } from "./lib/push-identity.mjs";
+ import { selectCollectable } from "./lib/lane-collect.mjs";
+ import { alreadyHeld, finishedLaneAction } from "./lib/finished-lane.mjs";
+@@ -53,6 +53,8 @@ const ROOT = process.env.PAYSTAGE_LIVE_ROOT ?? new URL("..", import.meta.url).pa
+ const WORKTREE_ROOT = "/work/.wt";
+ /** Main-red state per gate checkout, computed once per collect run (the CI fix step 1 hold). */
+ const mainRedCache = {};
++/** Unknown-main probe outcome per gate checkout (#2353): one probe row, then stop on a main failure. */
++const unknownMainProbe = {};
+ 
+ const argv = process.argv.slice(2);
+ const flag = (n, d = null) => { const i = argv.indexOf(`--${n}`); return i === -1 ? d : (argv[i + 1] ?? d); };
+@@ -487,7 +489,22 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+       const ledgerRoot = mainCheckout(gateRoot);
+       const laneRepoName = repoName(gateRoot);
+       if (!(gateRoot in mainRedCache)) mainRedCache[gateRoot] = mainRedState({ repoRoot: gateRoot, repo: laneRepoName });
+-      const laneHold = mainRedHold({ repoRoot: gateRoot, repo: laneRepoName, sha: head, branch, title: rowTitle, state: mainRedCache[gateRoot] });
++      const rootMainState = mainRedCache[gateRoot];
++      const stoppedProbe = rootMainState?.unknown ? unknownMainProbe[gateRoot] : null;
++      if (stoppedProbe?.stop) {
++        if (stoppedProbe.queued) {
++          summary.queued++;
++          console.log(`queued #${row} — main-red unknown probe queued; not gated, no gate verdict recorded`);
++          continue;
++        }
++        recordGate(pushGateSource, head, "skip", stoppedProbe.reason, {
++          root: ledgerRoot, repo: laneRepoName, branch, checks: stoppedProbe.failed ?? [], checkSet: null,
++        });
++        console.log(`skip   #${row} — ${stoppedProbe.reason}`);
++        summary.skipped++;
++        continue;
++      }
++      const laneHold = mainRedHold({ repoRoot: gateRoot, repo: laneRepoName, sha: head, branch, title: rowTitle, state: rootMainState });
+       if (laneHold.hold) {
+         recordGate(pushGateSource, head, "skip", laneHold.reason, {
+           root: ledgerRoot, repo: laneRepoName, branch, checks: [], checkSet: null,
+@@ -507,6 +524,18 @@ for (const [collectIndex, { row, repo: rowRepo, title: rowTitle, takenBy: rowTak
+       gate = await gatePushAsync({
+         repoRoot: gateRoot, sha: head, mainRef: "origin/main", branch, title: rowTitle,
+       });
++      /**
++       * **Unknown main-red state is never green (#2353).** The first row whose gate runs in an unknown state is the
++       * one probe: a probe that fails on main stops the collect sweep for every remaining row (the failing check is
++       * named in each skip), so a stale or missing verdict cannot burn 20 minutes per row against a red main.
++       */
++      if (rootMainState?.unknown && !unknownMainProbe[gateRoot]) {
++        const probe = probeGateResult(gate);
++        unknownMainProbe[gateRoot] = probe;
++        console.log(probe.stop
++          ? `collect: main-red unknown — probe #${row} ${probe.line}; stopping the collect sweep`
++          : `collect: main-red unknown — probe #${row} ${probe.line}; continuing`);
++      }
+       /**
+        * **A gate-slot wait is a queue, not a skipped lane (2026-12-31).** The worker retries within the bounded
+        * `PAYSTAGE_GATE_QUEUE_TIMEOUT_MS`; a queued lane records no gate verdict (a `skip` would name a check that
+diff --git a/bin/lib/main-ci-verdict.mjs b/bin/lib/main-ci-verdict.mjs
+new file mode 100644
+index 000000000..bba908e25
+--- /dev/null
++++ b/bin/lib/main-ci-verdict.mjs
+@@ -0,0 +1,102 @@
++/**
++ * **The gate's own verdict on main (#1983, #2352, #2353).**
++ *
++ * `bin/main-ci-local.mjs --fetch --json` runs the same clean-checkout gate a lane push runs against `origin/main`
++ * and prints one `{ ok, at, failed, ... }` object per run. The group timer appends it to
++ * `/work/tmp/main-ci-local.log` every 30 minutes; `bin/main-ci-local.mjs` also writes the newest record (with the
++ * last 30 runs) to `docs/state/main-ci-local.json`.
++ *
++ * One reader serves both the merge-path health check (`bin/merge-path-health.mjs`) and the lane push hold
++ * (`bin/lib/main-red-hold.mjs`) so the hold and the gate can never read two different facts again (gb, 2027-01-01).
++ *
++ * **The 35-minute freshness rule.** The timer's cadence is 30 minutes and a gate run takes minutes; a verdict older
++ * than 35 minutes — or a missing/unreadable one — is `unknown`, and unknown is NEVER green.
++ */
++import { existsSync, readFileSync } from "node:fs";
++
++/** gb's freshness rule: a verdict older than this is `unknown`, and unknown is not green. */
++export const MAIN_VERDICT_MAX_AGE_MS = 35 * 60 * 1000;
++
++/** Where the group timer writes the gate's main verdict (`>> /work/tmp/main-ci-local.log 2>&1`). */
++export const MAIN_CI_LOG_DEFAULT = "/work/tmp/main-ci-local.log";
++
++function firstLine(error) {
++  return String(error?.message ?? error ?? "unknown").split("\n")[0].slice(0, 200);
++}
++
++export function msOf(value) {
++  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : NaN;
++  if (typeof value === "number" && Number.isFinite(value)) return value;
++  return Date.parse(String(value ?? ""));
++}
++
++/** `12m`, `8h 4m`, `1d 2h` — the shape the examples use. */
++export function formatAge(ms) {
++  const total = Math.max(0, Math.round(Number(ms) / 60_000));
++  if (total < 60) return `${total}m`;
++  const hours = Math.floor(total / 60);
++  const minutes = total % 60;
++  if (hours < 24) return `${hours}h ${minutes}m`;
++  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
++}
++
++/**
++ * The **last** complete `{ ok, at, … }` object in the log. `main-ci-local.mjs --json` pretty-prints one object per run,
++ * so a top-level `{` at column 0 opens a record and a `}` at column 0 closes it; stderr lines between records are
++ * ignored. Strings are single-line (JSON.stringify escapes newlines), so a brace count outside strings is exact.
++ */
++export function parseLastVerdict(text) {
++  const lines = String(text ?? "").split(/\r?\n/);
++  let buffer = null;
++  let depth = 0;
++  let last = null;
++  for (const line of lines) {
++    if (buffer === null) {
++      if (line === "{") { buffer = ["{"]; depth = 1; }
++      continue;
++    }
++    buffer.push(line);
++    let inString = false;
++    let escaped = false;
++    for (const ch of line) {
++      if (inString) {
++        if (escaped) escaped = false;
++        else if (ch === "\\") escaped = true;
++        else if (ch === '"') inString = false;
++      } else if (ch === '"') inString = true;
++      else if (ch === "{") depth += 1;
++      else if (ch === "}") depth -= 1;
++    }
++    if (depth === 0) {
++      try {
++        const record = JSON.parse(buffer.join("\n"));
++        if (record && typeof record.ok === "boolean" && record.at) last = record;
++      } catch { /* a partial/other object is not a verdict */ }
++      buffer = null;
++    }
++  }
++  return last;
++}
++
++/** The last main-ci-local verdict and its age; missing/stale/unreadable is `unknown`, never green. */
++export function readMainCiVerdict({
++  logPath = MAIN_CI_LOG_DEFAULT, now = Date.now(), readFile = readFileSync, exists = existsSync,
++  maxAgeMs = MAIN_VERDICT_MAX_AGE_MS,
++} = {}) {
++  let text;
++  try {
++    if (!exists(logPath)) return { state: "unknown", why: "verdict missing", verdict: null, ageMs: null };
++    text = readFile(logPath, "utf8");
++  } catch (error) {
++    return { state: "unknown", why: `verdict unreadable — ${firstLine(error)}`, verdict: null, ageMs: null };
++  }
++  const verdict = parseLastVerdict(text);
++  if (!verdict) return { state: "unknown", why: "verdict missing", verdict: null, ageMs: null };
++  const at = msOf(verdict.at);
++  if (!Number.isFinite(at)) return { state: "unknown", why: "verdict timestamp unreadable", verdict, ageMs: null };
++  const ageMs = Math.max(0, now - at);
++  if (ageMs > maxAgeMs) {
++    return { state: "unknown", why: `verdict ${formatAge(ageMs)} old — older than ${Math.round(maxAgeMs / 60_000)}m`, verdict, ageMs, stale: true };
++  }
++  return { state: verdict.ok ? "green" : "red", verdict, ageMs };
++}
+diff --git a/bin/lib/main-red-hold.mjs b/bin/lib/main-red-hold.mjs
+index 7b359fb41..2a28dec7e 100644
+--- a/bin/lib/main-red-hold.mjs
++++ b/bin/lib/main-red-hold.mjs
+@@ -1,16 +1,32 @@
+ /**
+- * Hold lane pushes while the public paystage main is red (gb 2026-12-28, CI fix step 1).
++ * Hold lane pushes while the public paystage main is red, reading the gate's own verdict (#2353, superseding the
++ * GitHub check-runs reader of 2026-12-28).
+  *
+- * The loop's merge path (auto-merge) already skips merging while main is red. This closes the
+- * earlier door: `push-lanes` and `lane-collect` must not publish new lane branches onto a broken
+- * baseline either. A branch that records `fixes-main` is the one exception (it is a CI fix), and an
+- * unreadable GitHub check-run answer is reported as unchecked rather than inventing a red main.
++ * **Why the source changed.** The hold used to call `mainRed(repo, { gh })`, which read GitHub check-runs on main.
++ * The push gate does not read GitHub: it runs paystage's own `scripts/ci-local.mjs` against main, including checks
++ * that GitHub's workflow does not run. So the hold and the gate could disagree — main green on GitHub while red in
++ * the gate — and on 2027-01-01 that disagreement cost 26 branches gated and rejected at ~20 minutes each before the
++ * `fixes-main` branch was reachable.
++ *
++ * **The rule now:**
++ *   - a FRESH red verdict from the gate's main-ci-local record holds everything but a recorded `fixes-main` branch,
++ *     and the hold reason names the failing check(s) from the verdict (`main-red (<check>) — …`);
++ *   - a fresh green verdict does not hold;
++ *   - a verdict older than 35 minutes, or missing/unreadable, is `unknown` — NEVER green. Callers gate exactly one
++ *     branch as a probe and stop the sweep if that probe fails on main (`probeGateResult`);
++ *   - a recorded `fixes-main` lane remains the one bypass.
++ *
++ * The verdict reader is `readMainCiVerdict` in `./main-ci-verdict.mjs`, the same reader `bin/merge-path-health.mjs`
++ * uses, so the hold and the health check can never read two different facts again.
+  */
+ import { execFileSync } from "node:child_process";
+-import { mainRed } from "./auto-merge.mjs";
++import { existsSync, readFileSync } from "node:fs";
++import {
++  MAIN_CI_LOG_DEFAULT, MAIN_VERDICT_MAX_AGE_MS, formatAge, msOf, readMainCiVerdict,
++} from "./main-ci-verdict.mjs";
+ import { isRecordedMainFix } from "./pre-push-ci.mjs";
+ 
+-/** Default GitHub reader: `gh <args>` with a bounded timeout. */
++/** Default GitHub reader retained for callers that still import it; the main-red hold no longer calls GitHub. */
+ export function defaultGh(args) {
+   return execFileSync("gh", args, {
+     encoding: "utf8",
+@@ -21,45 +37,113 @@ export function defaultGh(args) {
+ 
+ export const PUBLIC_PAYSTAGE_REMOTE = /github\.com[/:]base-buzz\/paystage(\.git)?$/;
+ 
+-export function isPublicPaystageRepo(repoRoot) {
++/** The configured `origin` URL of a checkout, before any local `url.<base>.insteadOf` transport rewrite. */
++export function originUrl(repoRoot) {
++  try {
++    const raw = execFileSync("git", ["-C", repoRoot, "config", "--get", "remote.origin.url"], {
++      encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"],
++    }).trim();
++    if (raw) return raw;
++  } catch { /* fall through to remote get-url */ }
+   try {
+-    const url = execFileSync("git", ["-C", repoRoot, "remote", "get-url", "origin"], { encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"] }).trim();
+-    return PUBLIC_PAYSTAGE_REMOTE.test(url);
++    return execFileSync("git", ["-C", repoRoot, "remote", "get-url", "origin"], {
++      encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"],
++    }).trim();
+   } catch {
+-    return false;
++    return null;
+   }
+ }
+ 
++export function isPublicPaystageRepo(repoRoot) {
++  const url = originUrl(repoRoot);
++  return Boolean(url && PUBLIC_PAYSTAGE_REMOTE.test(url));
++}
++
++/** The freshness constant, visible to callers and fixtures from the hold module too. */
++export const MAIN_RED_VERDICT_MAX_AGE_MS = MAIN_VERDICT_MAX_AGE_MS;
++
++/** Classify an explicit verdict object (fixtures may pass one) with the same 35-minute freshness rule. */
++export function classifyMainVerdict(verdict, { now = Date.now(), maxAgeMs = MAIN_VERDICT_MAX_AGE_MS } = {}) {
++  if (!verdict || typeof verdict !== "object") return { state: "unknown", why: "verdict missing", verdict: null, ageMs: null };
++  if (["red", "green", "unknown"].includes(verdict.state)) {
++    return {
++      ...verdict,
++      state: verdict.state,
++      why: verdict.why ?? (verdict.state === "unknown" ? "verdict unknown" : undefined),
++      verdict: verdict.verdict ?? verdict,
++      ageMs: verdict.ageMs ?? null,
++    };
++  }
++  const at = msOf(verdict.at);
++  if (!Number.isFinite(at)) return { state: "unknown", why: "verdict timestamp unreadable", verdict, ageMs: null };
++  const ageMs = Math.max(0, now - at);
++  if (ageMs > maxAgeMs) {
++    return { state: "unknown", why: `verdict ${formatAge(ageMs)} old — older than ${Math.round(maxAgeMs / 60_000)}m`, verdict, ageMs, stale: true };
++  }
++  if (typeof verdict.ok !== "boolean") return { state: "unknown", why: "verdict has no ok verdict", verdict, ageMs };
++  return { state: verdict.ok ? "green" : "red", verdict, ageMs };
++}
++
+ /**
+  * The main-red state for one checkout, computed once and reusable by callers that judge many lanes.
+- * `{hold:true, reason}` only for a positively red paystage main; an unreadable answer is `unchecked`.
++ *
++ * Returns:
++ *   `{ hold: true, state: "red", reason, failed, ageMs }`   a fresh red verdict from the gate
++ *   `{ hold: false, state: "green", ageMs }`                a fresh green verdict
++ *   `{ hold: false, state: "unknown", unknown: true, why, unchecked }`  stale (>35 min), missing or unreadable
++ *   `{ hold: false, state: "unchecked", unchecked }`         an ops lane or a non-public paystage checkout
++ *
++ * `unknown` is deliberately NOT green: the sweep gates one branch as a probe and stops if it fails on main.
+  */
+-export function mainRedState({ repoRoot, repo, gh = defaultGh } = {}) {
+-  if (repo !== "paystage") return { hold: false, unchecked: `${repo} is not checked (public paystage only)` };
++export function mainRedState({
++  repoRoot, repo, now = Date.now(), logPath = process.env.MAIN_CI_LOG ?? MAIN_CI_LOG_DEFAULT,
++  readFile = readFileSync, exists = existsSync, readVerdict = readMainCiVerdict, verdict = null,
++} = {}) {
++  if (repo !== "paystage") return { hold: false, state: "unchecked", unchecked: `${repo} is not checked (public paystage only)` };
+   if (!isPublicPaystageRepo(repoRoot)) {
+-    return { hold: false, unchecked: `${repoRoot} is not a checkout of github.com/base-buzz/paystage` };
++    return { hold: false, state: "unchecked", unchecked: `${repoRoot} is not a checkout of github.com/base-buzz/paystage` };
+   }
+-  let result;
++  let observed;
+   try {
+-    result = mainRed(repo, { gh });
++    observed = verdict
++      ? classifyMainVerdict(verdict, { now })
++      : readVerdict({ logPath, now, readFile, exists });
+   } catch (error) {
+-    return { hold: false, unchecked: `main red state could not be read: ${String(error?.message ?? error).split("\n")[0].slice(0, 200)}` };
++    const detail = String(error?.message ?? error).split("\n")[0].slice(0, 200);
++    const why = `main red state could not be read: ${detail}`;
++    return { hold: false, state: "unknown", unknown: true, why, unchecked: why, ageMs: null };
+   }
+-  if (result.red && result.red !== "unreadable") {
+-    const where = result.url ? ` — ${result.url}` : "";
+-    return { hold: true, reason: `main-red (${result.red})${where} — no lane pushes while main is red` };
++  if (observed?.state === "red") {
++    const rawFailed = Array.isArray(observed.verdict?.failed) ? observed.verdict.failed.filter(Boolean) : [];
++    const named = rawFailed.length
++      ? rawFailed
++      : [String(observed.verdict?.line ?? "gate failed").replace(/\s+/g, " ").trim().slice(0, 140) || "gate failed"];
++    const where = observed.verdict?.url ? ` — ${observed.verdict.url}` : "";
++    return {
++      hold: true, state: "red",
++      reason: `main-red (${named.join(", ")})${where} — no lane pushes while main is red`,
++      failed: named,
++      ageMs: observed.ageMs ?? null,
++      verdict: observed.verdict ?? null,
++    };
+   }
+-  if (result.red === "unreadable") {
+-    return { hold: false, unchecked: "main red state unreadable — not a positive red" };
++  if (observed?.state === "green") {
++    return { hold: false, state: "green", ageMs: observed.ageMs ?? null, verdict: observed.verdict ?? null };
+   }
+-  return { hold: false };
++  const why = observed?.why ?? "verdict unknown";
++  return {
++    hold: false, state: "unknown", unknown: true, why,
++    unchecked: `main red state unknown — ${why}`,
++    ageMs: observed?.ageMs ?? null,
++    verdict: observed?.verdict ?? null,
++  };
+ }
+ 
+ /**
+- * Return `{hold, reason?, bypass?, unchecked?}` for one lane tip. Pass a precomputed `state`
++ * Return `{hold, reason?, bypass?, unchecked?, unknown?}` for one lane tip. Pass a precomputed `state`
+  * from `mainRedState` when judging many lanes in one pass.
+  */
+-export function mainRedHold({ repoRoot, repo, sha, branch = null, title = "", gh = defaultGh, state = null } = {}) {
++export function mainRedHold({ repoRoot, repo, sha, branch = null, title = "", gh = defaultGh, state = null, ...rest } = {}) {
+   if (isRecordedMainFix({ repoRoot, sha, branch: branch ?? "", title })) {
+     return { hold: false, bypass: "fixes-main" };
+   }
+@@ -68,5 +152,61 @@ export function mainRedHold({ repoRoot, repo, sha, branch = null, title = "", gh
+     if (state.unchecked && !isPublicPaystageRepo(repoRoot)) return state;
+     return state;
+   }
+-  return mainRedState({ repoRoot, repo, gh });
++  return mainRedState({ repoRoot, repo, ...rest });
++}
++
++/**
++ * What an unknown-main probe gate told us about main (#2353).
++ *
++ * The sweep gates ONE branch when the gate's main verdict is stale/missing (`unknown`). That gate result is read
++ * here — never as green without evidence:
++ *   - `ok:true`                         probe passed -> the sweep may continue;
++ *   - failed on main                    `ok:false` and the gate's main comparison failed -> `stop` with the
++ *                                       failing check names; the sweep stops and holds every remaining branch;
++ *   - failed on the lane only           `ok:false` with the main comparison green -> the sweep may continue;
++ *   - queued / unreadable / no main     no verdict or no main comparison -> `stop` as unknown (never green).
++ *
++ * `failed` is the list of checks failing on main, used to name the hold reason on remaining branches.
++ */
++export function probeGateResult(verdict = {}) {
++  if (verdict?.queued === true) {
++    const why = `probe gate queued (${String(verdict.line ?? "no verdict").slice(0, 140)})`;
++    return {
++      stop: true, mainRed: null, unknown: true, failed: [], queued: true,
++      line: why,
++      reason: `main-red unknown — ${why}; sweep stopped`,
++    };
++  }
++  if (verdict?.ok === true) {
++    return { stop: false, mainRed: false, unknown: false, failed: [], line: "probe passed" };
++  }
++  const main = verdict?.main ?? null;
++  if (main && main.ok === false && main.queued !== true) {
++    const failed = Array.isArray(main.failed) ? main.failed.filter(Boolean) : [];
++    const named = failed.length
++      ? failed
++      : [String(main.line ?? verdict?.line ?? "gate failed").replace(/\s+/g, " ").trim().slice(0, 140) || "gate failed"];
++    return {
++      stop: true, mainRed: true, unknown: false, failed: named,
++      line: `failed on main (${named.join(", ")})`,
++      reason: `main-red (${named.join(", ")}) — probe failed on main; sweep stopped`,
++    };
++  }
++  if (main && main.queued === true) {
++    const why = `probe main comparison queued (${String(main.line ?? "no verdict").slice(0, 140)})`;
++    return {
++      stop: true, mainRed: null, unknown: true, failed: [], queued: true,
++      line: why,
++      reason: `main-red unknown — ${why}; sweep stopped`,
++    };
++  }
++  if (!main) {
++    const detail = String(verdict?.mainError ?? verdict?.line ?? "no main comparison").replace(/\s+/g, " ").trim().slice(0, 160);
++    return {
++      stop: true, mainRed: null, unknown: true, failed: [],
++      line: `could not confirm main (${detail})`,
++      reason: `main-red unknown (${detail}) — probe could not confirm main green; sweep stopped`,
++    };
++  }
++  return { stop: false, mainRed: false, unknown: false, failed: [], line: "probe failed on the lane only; main passed the gate" };
+ }
+diff --git a/bin/main-red-hold.test.mjs b/bin/main-red-hold.test.mjs
+index 9b4b18506..47b19c26a 100644
+--- a/bin/main-red-hold.test.mjs
++++ b/bin/main-red-hold.test.mjs
+@@ -1,61 +1,228 @@
+ /**
+- * The red-main lane push hold (gb 2026-12-28, CI fix step 1) and the no-`--no-verify` guard on
+- * the automated push paths.
++ * The red-main lane push hold reading the gate's own verdict with a 35-minute freshness rule (#2353), and the
++ * no-`--no-verify` guard on the automated push paths.
+  *
+  *   node --test bin/main-red-hold.test.mjs
+  */
+ import test from "node:test";
+ import assert from "node:assert/strict";
+-import { readFileSync } from "node:fs";
++import { execFileSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
+ import { join } from "node:path";
+-import { mainRedHold } from "./lib/main-red-hold.mjs";
++import {
++  MAIN_RED_VERDICT_MAX_AGE_MS, isPublicPaystageRepo, mainRedHold, mainRedState, probeGateResult,
++} from "./lib/main-red-hold.mjs";
+ 
+ const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+ const SHA = "a".repeat(40);
+-const ghWith = (body) => () => JSON.stringify(body);
++const NOW = Date.parse("2027-01-02T08:00:00.000Z");
++const MIN = 60_000;
++const iso = (at) => new Date(at).toISOString();
+ 
+-test("a positively red paystage main holds the lane push", () => {
+-  const res = mainRedHold({
+-    repoRoot: "/work/paystage", repo: "paystage", sha: SHA, branch: "lane/example",
+-    gh: ghWith([{ id: 1, n: "ci", s: "completed", c: "failure" }]),
+-  });
+-  assert.equal(res.hold, true);
+-  assert.match(res.reason, /main-red \(ci:failure\)/);
++/** A minimal public-paystage-shaped checkout: only the configured origin URL is read, no network. */
++function paystageCheckout() {
++  const dir = mkdtempSync(join(tmpdir(), "main-red-hold-"));
++  const git = (args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
++  git(["init", "-q", "-b", "main"]);
++  git(["remote", "add", "origin", "https://github.com/base-buzz/paystage.git"]);
++  return dir;
++}
++
++function writeVerdict(dir, verdict, name = "main-ci-local.log") {
++  const logPath = join(dir, name);
++  writeFileSync(logPath, `${JSON.stringify(verdict, null, 1)}\n`);
++  return logPath;
++}
++
++test("a fresh red gate verdict holds the lane push and names the failing check", () => {
++  const dir = paystageCheckout();
++  try {
++    const logPath = writeVerdict(dir, {
++      at: iso(NOW - 5 * MIN), sha: SHA, ok: false, failed: ["check-titles", "gen-payer-alert --check"],
++    });
++    const state = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath });
++    assert.equal(state.hold, true);
++    assert.equal(state.state, "red");
++    assert.match(state.reason, /main-red \(check-titles, gen-payer-alert --check\)/);
++    assert.deepEqual(state.failed, ["check-titles", "gen-payer-alert --check"]);
++
++    const hold = mainRedHold({ repoRoot: dir, repo: "paystage", sha: SHA, branch: "lane/example", now: NOW, logPath });
++    assert.equal(hold.hold, true);
++    assert.match(hold.reason, /check-titles/);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
+ });
+ 
+-test("a green paystage main does not hold the lane push", () => {
+-  const res = mainRedHold({
+-    repoRoot: "/work/paystage", repo: "paystage", sha: SHA, branch: "lane/example",
+-    gh: ghWith([{ id: 1, n: "ci", s: "completed", c: "success" }]),
+-  });
+-  assert.equal(res.hold, false);
++test("a fresh green gate verdict does not hold the lane push", () => {
++  const dir = paystageCheckout();
++  try {
++    const logPath = writeVerdict(dir, { at: iso(NOW - 12 * MIN), sha: SHA, ok: true, failed: [] });
++    const state = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath });
++    assert.equal(state.hold, false);
++    assert.equal(state.state, "green");
++    assert.equal(state.unknown, undefined);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
+ });
+ 
+-test("a recorded fixes-main lane is the one exception", () => {
+-  const res = mainRedHold({
+-    repoRoot: "/work/paystage", repo: "paystage", sha: SHA, branch: "lane/fixes-main-ci",
+-    gh: ghWith([{ id: 1, n: "ci", s: "completed", c: "failure" }]),
+-  });
+-  assert.equal(res.hold, false);
+-  assert.equal(res.bypass, "fixes-main");
++test("the freshness rule is 35 minutes: exactly 35m is fresh, older than 35m is unknown and never green", () => {
++  assert.equal(MAIN_RED_VERDICT_MAX_AGE_MS, 35 * 60 * 1000);
++  const dir = paystageCheckout();
++  try {
++    const freshPath = writeVerdict(dir, { at: iso(NOW - MAIN_RED_VERDICT_MAX_AGE_MS), sha: SHA, ok: false, failed: ["x"] }, "fresh.log");
++    assert.equal(mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath: freshPath }).state, "red");
++
++    const stalePath = writeVerdict(dir, { at: iso(NOW - MAIN_RED_VERDICT_MAX_AGE_MS - 1000), sha: SHA, ok: true, failed: [] }, "stale.log");
++    const stale = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath: stalePath });
++    assert.equal(stale.hold, false);
++    assert.equal(stale.state, "unknown");
++    assert.equal(stale.unknown, true);
++    assert.match(stale.why, /older than 35m/);
++    assert.ok(!stale.hold, "a stale verdict falls back to hold, never a green verdict");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
+ });
+ 
+-test("an unreadable GitHub answer is unchecked, not a positive red", () => {
+-  const res = mainRedHold({
+-    repoRoot: "/work/paystage", repo: "paystage", sha: SHA, branch: "lane/example",
+-    gh: () => { throw new Error("gh unavailable"); },
+-  });
+-  assert.equal(res.hold, false);
+-  assert.match(res.unchecked, /main red state/);
++test("a missing or unreadable gate verdict is unknown, never green", () => {
++  const dir = paystageCheckout();
++  try {
++    const missing = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath: join(dir, "absent.log") });
++    assert.equal(missing.hold, false);
++    assert.equal(missing.state, "unknown");
++    assert.equal(missing.unknown, true);
++    assert.match(missing.why, /verdict missing/);
++    assert.match(missing.unchecked, /main red state unknown/);
++
++    const malformed = join(dir, "malformed.log");
++    writeFileSync(malformed, "not a verdict\n");
++    const bad = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath: malformed });
++    assert.equal(bad.state, "unknown");
++    assert.equal(bad.unknown, true);
++
++    const unreadable = mainRedState({
++      repoRoot: dir, repo: "paystage", now: NOW, logPath: malformed,
++      readFile: () => { throw new Error("EACCES"); },
++    });
++    assert.equal(unreadable.state, "unknown");
++    assert.match(unreadable.why, /unreadable/);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("the last complete verdict in the log wins over earlier lines and stderr noise", () => {
++  const dir = paystageCheckout();
++  try {
++    const logPath = join(dir, "multi.log");
++    writeFileSync(logPath, [
++      "Preparing worktree (detached HEAD aaaaaaa)",
++      JSON.stringify({ at: iso(NOW - 2 * 60 * MIN), sha: SHA, ok: true, failed: [] }, null, 1),
++      "more stderr",
++      JSON.stringify({ at: iso(NOW - 8 * MIN), sha: SHA, ok: false, failed: ["check-console-surfaces"] }, null, 1),
++    ].join("\n"));
++    const state = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath });
++    assert.equal(state.state, "red");
++    assert.deepEqual(state.failed, ["check-console-surfaces"]);
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
+ });
+ 
+-test("an ops lane is not checked against the public paystage main", () => {
+-  const res = mainRedHold({
+-    repoRoot: ROOT, repo: "ops", sha: SHA, branch: "lane/example",
+-    gh: () => { throw new Error("should not be called"); },
++test("a recorded fixes-main lane is the one exception still allowed through a fresh red verdict", () => {
++  const dir = paystageCheckout();
++  try {
++    const logPath = writeVerdict(dir, { at: iso(NOW - 5 * MIN), sha: SHA, ok: false, failed: ["check-titles"] });
++    const state = mainRedState({ repoRoot: dir, repo: "paystage", now: NOW, logPath });
++    assert.equal(state.hold, true);
++    const res = mainRedHold({
++      repoRoot: dir, repo: "paystage", sha: SHA, branch: "lane/fixes-main-ci", state,
++    });
++    assert.equal(res.hold, false);
++    assert.equal(res.bypass, "fixes-main");
++
++    const viaTitle = mainRedHold({
++      repoRoot: dir, repo: "paystage", sha: SHA, branch: "lane/example", title: "fixes-main: repair the gate", state,
++    });
++    assert.equal(viaTitle.hold, false);
++    assert.equal(viaTitle.bypass, "fixes-main");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("an ops lane or a non-public checkout is not checked against the public paystage main", () => {
++  const dir = paystageCheckout();
++  try {
++    const logPath = writeVerdict(dir, { at: iso(NOW - 5 * MIN), sha: SHA, ok: false, failed: ["x"] });
++    const ops = mainRedHold({
++      repoRoot: ROOT, repo: "ops", sha: SHA, branch: "lane/example", now: NOW, logPath,
++    });
++    assert.equal(ops.hold, false);
++    assert.equal(ops.unchecked, "ops is not checked (public paystage only)");
++
++    const other = mkdtempSync(join(tmpdir(), "main-red-other-"));
++    try {
++      execFileSync("git", ["-C", other, "init", "-q", "-b", "main"]);
++      execFileSync("git", ["-C", other, "remote", "add", "origin", "https://example.invalid/other.git"]);
++      assert.equal(isPublicPaystageRepo(other), false);
++      const res = mainRedState({ repoRoot: other, repo: "paystage", now: NOW, logPath });
++      assert.equal(res.hold, false);
++      assert.equal(res.state, "unchecked");
++    } finally {
++      rmSync(other, { recursive: true, force: true });
++    }
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("isPublicPaystageRepo reads the configured origin URL, not a local insteadOf transport rewrite", () => {
++  const dir = paystageCheckout();
++  try {
++    const bare = join(dir, "bare.git");
++    mkdirSync(bare, { recursive: true });
++    execFileSync("git", ["-C", bare, "init", "-q", "--bare"]);
++    execFileSync("git", ["-C", dir, "config", `url.${bare}.insteadOf`, "https://github.com/base-buzz/paystage.git"]);
++    assert.equal(isPublicPaystageRepo(dir), true, "a fixture transport rewrite must not hide the public checkout identity");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++test("probeGateResult: a probe failing on main stops the sweep and names the check; a green probe continues", () => {
++  const passed = probeGateResult({ ok: true, failed: [], line: "ci ok" });
++  assert.equal(passed.stop, false);
++  assert.equal(passed.mainRed, false);
++
++  const laneOnly = probeGateResult({
++    ok: false, failed: ["check-lane"], line: "pre-push CI failed",
++    main: { ok: true, failed: [], line: "ci ok" },
+   });
+-  assert.equal(res.hold, false);
+-  assert.equal(res.unchecked, "ops is not checked (public paystage only)");
++  assert.equal(laneOnly.stop, false);
++  assert.equal(laneOnly.mainRed, false);
++
++  const redMain = probeGateResult({
++    ok: false, failed: ["check-titles"], line: "pre-push CI failed",
++    main: { ok: false, failed: ["check-titles"], line: "ci-local failed: check-titles" },
++  });
++  assert.equal(redMain.stop, true);
++  assert.equal(redMain.mainRed, true);
++  assert.deepEqual(redMain.failed, ["check-titles"]);
++  assert.match(redMain.reason, /main-red \(check-titles\)/);
++
++  const queued = probeGateResult({ ok: false, queued: true, failed: [], line: "ci-gate: waiting for a gate slot — queued, not refused" });
++  assert.equal(queued.stop, true);
++  assert.equal(queued.queued, true);
++  assert.equal(queued.mainRed, null);
++
++  const noMain = probeGateResult({ ok: false, failed: ["check-lane"], line: "pre-push CI failed", main: null, mainError: "fetch failed" });
++  assert.equal(noMain.stop, true, "no main comparison must never fall back to green");
++  assert.equal(noMain.mainRed, null);
++  assert.match(noMain.reason, /main-red unknown/);
+ });
+ 
+ test("no automated push path or refill runbook tells the reader to push with --no-verify", () => {
+diff --git a/bin/merge-path-health.mjs b/bin/merge-path-health.mjs
+index dacded7cb..06a0831be 100644
+--- a/bin/merge-path-health.mjs
++++ b/bin/merge-path-health.mjs
+@@ -55,13 +55,15 @@ import {
+   MERGE_PROGRESS_WINDOW_MS, checkMergeStall, countLaneBranchesAhead, readStallEvidence,
+ } from "./reconcile-loop.mjs";
+ import { readReconcileState, upsertReconcileState } from "./lib/reconcile-state.mjs";
++import {
++  MAIN_CI_LOG_DEFAULT, MAIN_VERDICT_MAX_AGE_MS, formatAge, msOf, parseLastVerdict, readMainCiVerdict,
++} from "./lib/main-ci-verdict.mjs";
++
++export { MAIN_VERDICT_MAX_AGE_MS, formatAge, parseLastVerdict, readMainCiVerdict };
+ 
+ const ROOT = fileURLToPath(new URL("..", import.meta.url));
+ const PAYSTAGE_ROOT = process.env.PAYSTAGE_REPO ?? "/work/paystage";
+-const MAIN_CI_LOG = process.env.MAIN_CI_LOG ?? "/work/tmp/main-ci-local.log";
+-
+-/** gb's freshness rule: a verdict older than this is `unknown`, and unknown is not green. */
+-export const MAIN_VERDICT_MAX_AGE_MS = 35 * 60 * 1000;
++const MAIN_CI_LOG = process.env.MAIN_CI_LOG ?? MAIN_CI_LOG_DEFAULT;
+ /** One repeat while RED, no more often than this. */
+ export const RED_REPEAT_MS = 3 * 60 * 60 * 1000;
+ /** The refill prompt sweeps `push-lanes --limit=3`; a wider window is an env override, not a second default. */
+@@ -82,83 +84,6 @@ export const VERIFY_COMMAND =
+ 
+ const firstLine = (error) => String(error?.message ?? error ?? "unknown").split("\n")[0].slice(0, 200);
+ 
+-function msOf(value) {
+-  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : NaN;
+-  if (typeof value === "number" && Number.isFinite(value)) return value;
+-  return Date.parse(String(value ?? ""));
+-}
+-
+-/** `12m`, `8h 4m`, `1d 2h` — the shape the examples use. */
+-export function formatAge(ms) {
+-  const total = Math.max(0, Math.round(Number(ms) / 60_000));
+-  if (total < 60) return `${total}m`;
+-  const hours = Math.floor(total / 60);
+-  const minutes = total % 60;
+-  if (hours < 24) return `${hours}h ${minutes}m`;
+-  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+-}
+-
+-/**
+- * The **last** complete `{ ok, at, … }` object in the log. `main-ci-local.mjs --json` pretty-prints one object per run,
+- * so a top-level `{` at column 0 opens a record and a `}` at column 0 closes it; stderr lines between records are
+- * ignored. Strings are single-line (JSON.stringify escapes newlines), so a brace count outside strings is exact.
+- */
+-export function parseLastVerdict(text) {
+-  const lines = String(text ?? "").split(/\r?\n/);
+-  let buffer = null;
+-  let depth = 0;
+-  let last = null;
+-  for (const line of lines) {
+-    if (buffer === null) {
+-      if (line === "{") { buffer = ["{"]; depth = 1; }
+-      continue;
+-    }
+-    buffer.push(line);
+-    let inString = false;
+-    let escaped = false;
+-    for (const ch of line) {
+-      if (inString) {
+-        if (escaped) escaped = false;
+-        else if (ch === "\\") escaped = true;
+-        else if (ch === '"') inString = false;
+-      } else if (ch === '"') inString = true;
+-      else if (ch === "{") depth += 1;
+-      else if (ch === "}") depth -= 1;
+-    }
+-    if (depth === 0) {
+-      try {
+-        const record = JSON.parse(buffer.join("\n"));
+-        if (record && typeof record.ok === "boolean" && record.at) last = record;
+-      } catch { /* a partial/other object is not a verdict */ }
+-      buffer = null;
+-    }
+-  }
+-  return last;
+-}
+-
+-/** The last main-ci-local verdict and its age; missing/stale/unreadable is `unknown`, never green. */
+-export function readMainCiVerdict({
+-  logPath = MAIN_CI_LOG, now = Date.now(), readFile = readFileSync, exists = existsSync,
+-  maxAgeMs = MAIN_VERDICT_MAX_AGE_MS,
+-} = {}) {
+-  let text;
+-  try {
+-    if (!exists(logPath)) return { state: "unknown", why: "verdict missing", verdict: null, ageMs: null };
+-    text = readFile(logPath, "utf8");
+-  } catch (error) {
+-    return { state: "unknown", why: `verdict unreadable — ${firstLine(error)}`, verdict: null, ageMs: null };
+-  }
+-  const verdict = parseLastVerdict(text);
+-  if (!verdict) return { state: "unknown", why: "verdict missing", verdict: null, ageMs: null };
+-  const at = msOf(verdict.at);
+-  if (!Number.isFinite(at)) return { state: "unknown", why: "verdict timestamp unreadable", verdict, ageMs: null };
+-  const ageMs = Math.max(0, now - at);
+-  if (ageMs > maxAgeMs) {
+-    return { state: "unknown", why: `verdict ${formatAge(ageMs)} old — older than ${Math.round(maxAgeMs / 60_000)}m`, verdict, ageMs, stale: true };
+-  }
+-  return { state: verdict.ok ? "green" : "red", verdict, ageMs };
+-}
+-
+ function defaultGit(root, args) {
+   return execFileSync("git", ["-C", root, ...args], {
+     encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "pipe"],
+diff --git a/bin/push-lane-order.test.mjs b/bin/push-lane-order.test.mjs
+index c6852aa3f..97024f90d 100644
+--- a/bin/push-lane-order.test.mjs
++++ b/bin/push-lane-order.test.mjs
+@@ -162,7 +162,10 @@ function makeFixture({ githubOrigin = false, backlog = "# Backlog\n" } = {}) {
+   writeFileSync(backlogFile, backlog);
+   const itemsFile = join(scratch, "items.json");
+   writeFileSync(itemsFile, "[]");
+-  return { scratch, repo, bare, base, backlogFile, itemsFile, ledger: join(scratch, "ledger.jsonl") };
++  return {
++    scratch, repo, bare, base, backlogFile, itemsFile,
++    ledger: join(scratch, "ledger.jsonl"), mainLog: join(scratch, "main-ci-local.log"),
++  };
+ }
+ 
+ /** A lane with one commit, dated explicitly so recency is a fixture fact rather than a race. */
+@@ -327,16 +330,15 @@ test("a red main still holds every lane, taken first or not, and the key is prin
+     makeLane(fx, "lane/2317-taken-and-held", { at: 1_700_000_000 });
+     writeFileSync(fx.itemsFile, JSON.stringify([{ row_id: 2317, state: "taken" }]));
+ 
+-    // A positively red public paystage main, read through the sweep's own `gh` call (stubbed, no network).
+-    const bin = join(fx.scratch, "gh");
+-    writeFileSync(bin, "#!/bin/sh\nprintf '%s\\n' '[{\"id\":1,\"n\":\"ci\",\"s\":\"completed\",\"c\":\"failure\"}]'\n");
+-    execFileSync("chmod", ["+x", bin]);
++    // A fresh red gate verdict on public paystage main (#2353): the hold reads the gate's own main-ci-local
++    // verdict, not a second GitHub check-runs read.
++    writeFileSync(fx.mainLog, `${JSON.stringify({ at: new Date().toISOString(), sha: fx.base, ok: false, failed: ["check-titles"] }, null, 1)}\n`);
+ 
+-    const out = sweep(fx, ["--remote=fixture"], { PATH: `${fx.scratch}:${process.env.PATH}` });
++    const out = sweep(fx, ["--remote=fixture"], { MAIN_CI_LOG: fx.mainLog });
+     assert.equal(out.status, 2, out.stdout + out.stderr);
+-    assert.match(out.stdout, /push-lanes: main is red — main-red \(ci:failure\) — no lane pushes while main is red/);
+-    assert.match(out.stdout, /skipped lane\/2317-taken-and-held — main-red \(ci:failure\) — no lane pushes while main is red · key: 1\/2 value=taken priority=none/);
+-    assert.match(out.stdout, /skipped lane\/0000-verify-scope-20261229 — main-red \(ci:failure\) — no lane pushes while main is red · key: 2\/2 value=none/);
++    assert.match(out.stdout, /push-lanes: main is red — main-red \(check-titles\) — no lane pushes while main is red/);
++    assert.match(out.stdout, /skipped lane\/2317-taken-and-held — main-red \(check-titles\) — no lane pushes while main is red · key: 1\/2 value=taken priority=none/);
++    assert.match(out.stdout, /skipped lane\/0000-verify-scope-20261229 — main-red \(check-titles\) — no lane pushes while main is red · key: 2\/2 value=none/);
+     assert.equal(onRemote(fx, "lane/2317-taken-and-held"), false, "the hold is not bypassed by the value order");
+     assert.equal(onRemote(fx, "lane/0000-verify-scope-20261229"), false);
+   } finally { rmSync(fx.scratch, { recursive: true, force: true }); }
+diff --git a/bin/push-lanes.mjs b/bin/push-lanes.mjs
+index a81b66970..360e1cdf8 100755
+--- a/bin/push-lanes.mjs
++++ b/bin/push-lanes.mjs
+@@ -43,8 +43,8 @@ import {
+   auditOriginLaneTips, gatePushWhenSlotFree, isRecordedMainFix, recordGateVerdict, recordedGateStatus, repoName,
+ } from "./lib/pre-push-ci.mjs";
+ import { deriveGateConcurrency } from "./lib/ci-gate.mjs";
+-import { runGatePool, spawnGateWorker } from "./lib/push-lanes-gate-pool.mjs";
+-import { mainRedHold, mainRedState } from "./lib/main-red-hold.mjs";
++import { gateLaunchOrder, runGatePool, spawnGateWorker } from "./lib/push-lanes-gate-pool.mjs";
++import { mainRedHold, mainRedState, probeGateResult } from "./lib/main-red-hold.mjs";
+ import {
+   LANE_REFS_FORMAT, parseLaneRefs, rankLanes, readValueContext, VALUE_STATES,
+ } from "./lib/push-lane-order.mjs";
+@@ -140,8 +140,10 @@ const record = (lane, sha, gate, reason, extra = {}) => recordGateVerdict({
+   log: (line) => console.log(`${line.trim()} ${lane}`),
+ });
+ const holdState = mainRedState({ repoRoot, repo });
++const mainUnknown = holdState.unknown === true;
+ if (holdState.hold) console.log(`push-lanes: main is red — ${holdState.reason} (only a recorded fixes-main lane is exempt)`);
+-if (holdState.unchecked) console.log(`push-lanes: main-red check skipped — ${holdState.unchecked}`);
++if (mainUnknown) console.log(`push-lanes: main-red verdict unknown — ${holdState.why ?? holdState.unchecked} (one probe gate will decide whether the sweep stops)`);
++else if (holdState.unchecked) console.log(`push-lanes: main-red check skipped — ${holdState.unchecked}`);
+ /**
+  * `--limit` keeps its meaning: it bounds the sweep, and the window it bounds is the first `limit` lanes **of the value
+  * order** — so a taken/proposed lane is inside every window that has a slot (`--limit=1` included), and no window is
+@@ -195,7 +197,36 @@ const plans = window.map((entry, index) => {
+ });
+ 
+ const gateLimits = deriveGateConcurrency({ env: process.env });
+-const gatePlans = plans.filter((plan) => plan.needsGate);
++let gatePlans = plans.filter((plan) => plan.needsGate);
++/**
++ * **Unknown main-red state is never green (#2353).** A stale (>35 min) or missing gate verdict does not mean main is
++ * green: the sweep gates exactly one branch as a probe. If that probe fails on main, the sweep stops here and every
++ * other branch is held with the failing check named — no second 20-minute gate is burned on a red main. A probe that
++ * passes, or fails only on the lane with main green, lets the sweep continue; a queued/unconfirmable probe stops it.
++ */
++const gateResults = new Map();
++if (mainUnknown && gatePlans.length > 0) {
++  const probePlan = gateLaunchOrder(gatePlans)[0];
++  console.log(`push-lanes: main-red unknown — gating ${probePlan.lane} as the one probe before the sweep`);
++  const probeVerdict = await spawnGateWorker({
++    plan: probePlan, repoRoot, remote, env: process.env,
++    log: (line) => console.log(`  ${probePlan.lane} — ${line}`),
++  });
++  gateResults.set(probePlan.index, probeVerdict);
++  const probe = probeGateResult(probeVerdict);
++  const remaining = gatePlans.filter((plan) => plan !== probePlan);
++  if (probe.stop) {
++    console.log(`push-lanes: probe ${probePlan.lane} ${probe.line} — stopping the sweep (${remaining.length} branch(es) not gated)`);
++    for (const plan of remaining) {
++      if (probe.queued) plan.probeQueued = true;
++      else plan.hold = { hold: true, state: probe.mainRed ? "red" : "unknown", reason: probe.reason };
++    }
++    gatePlans = [];
++  } else {
++    console.log(`push-lanes: probe ${probePlan.lane} ${probe.line} — continuing the sweep`);
++    gatePlans = remaining;
++  }
++}
+ if (gatePlans.length > 0) {
+   const cap = Math.max(1, Math.min(gateLimits.cap, gatePlans.length));
+   console.log(`push-lanes: gating ${gatePlans.length} branch(es) with up to ${cap} at once (${gateLimits.limiting} cap ${gateLimits.cap}) — verdicts and pushes stay in sweep order`);
+@@ -205,17 +236,25 @@ if (gatePlans.length > 0) {
+  * `acquireGateSlot`; a fixes-main plan passes `reserveForFix` so it claims the reserved queue position and ordinary
+  * waiters yield. The pool returns verdicts keyed by sweep index; nothing is recorded or pushed here.
+  */
+-const gateResults = await runGatePool({
+-  plans: gatePlans,
+-  cap: gateLimits.cap,
+-  runGate: (plan) => spawnGateWorker({
+-    plan, repoRoot, remote, env: process.env,
+-    log: (line) => console.log(`  ${plan.lane} — ${line}`),
+-  }),
+-});
++if (gatePlans.length > 0) {
++  const rest = await runGatePool({
++    plans: gatePlans,
++    cap: gateLimits.cap,
++    runGate: (plan) => spawnGateWorker({
++      plan, repoRoot, remote, env: process.env,
++      log: (line) => console.log(`  ${plan.lane} — ${line}`),
++    }),
++  });
++  for (const [index, verdict] of rest) gateResults.set(index, verdict);
++}
+ 
+ for (const plan of plans) {
+   const { lane, key, sha } = plan;
++  if (plan.probeQueued) {
++    queued++;
++    console.log(`queued ${lane} — main-red unknown probe queued; not gated, no gate verdict recorded · ${key}`);
++    continue;
++  }
+   if (plan.hold.hold) {
+     record(lane, sha, "skip", plan.hold.reason, {});
+     console.log(`skipped ${lane} — ${plan.hold.reason} · ${key}`);
+diff --git a/bin/push-lanes.test.mjs b/bin/push-lanes.test.mjs
+index 15204d1a8..48cad6c58 100644
+--- a/bin/push-lanes.test.mjs
++++ b/bin/push-lanes.test.mjs
+@@ -11,7 +11,7 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+ import { execFileSync, spawn, spawnSync } from "node:child_process";
+-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { readGateRecords } from "./lib/pre-push-ci.mjs";
+@@ -43,7 +43,17 @@ write("end");
+ console.log("fixture ci-local: green (${branch})");
+ `;
+ 
+-function makeFixture() {
++const ciLocalFail = (branch, label, ms) => `import { appendFileSync } from "node:fs";
++const log = process.env.FIXTURE_LOG;
++const write = (event) => { if (log) appendFileSync(log, JSON.stringify({ event, branch: ${JSON.stringify(branch)}, pid: process.pid, at: Date.now() }) + "\\n"); };
++write("start");
++Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${ms});
++write("end");
++console.error("  FAIL  ${label}");
++process.exit(1);
++`;
++
++function makeFixture({ mainScript = ciLocal("main", 0), mainVerdict = { ok: true, failed: [] } } = {}) {
+   const scratch = mkdtempSync(join(TMP, "push-lanes-concurrent-"));
+   const repo = join(scratch, "repo");
+   const bare = join(scratch, "remote.git");
+@@ -54,26 +64,33 @@ function makeFixture() {
+   git(repo, ["config", "user.email", "fixture@example.invalid"]);
+   git(repo, ["config", "user.name", "fixture"]);
+   mkdirSync(join(repo, "scripts"), { recursive: true });
+-  writeFileSync(join(repo, "scripts", "ci-local.mjs"), ciLocal("main", 0));
++  writeFileSync(join(repo, "scripts", "ci-local.mjs"), mainScript);
+   writeFileSync(join(repo, "README.md"), "fixture\n");
+   git(repo, ["add", "."]);
+   git(repo, ["commit", "-q", "-m", "base"]);
+   const base = git(repo, ["rev-parse", "HEAD"]);
+-  git(repo, ["remote", "add", "origin", bare]);
++  // The checkout keeps a public-paystage origin URL (the hold only applies to a public paystage checkout),
++  // while a local insteadOf rewrite routes fetch/push to the fixture's bare remote.
++  git(repo, ["remote", "add", "origin", "https://github.com/base-buzz/paystage.git"]);
++  git(repo, ["config", `url.${bare}.insteadOf`, "https://github.com/base-buzz/paystage.git"]);
+   git(repo, ["push", "-q", "origin", "main"]);
+   const backlogFile = join(scratch, "backlog.md");
+   writeFileSync(backlogFile, "# Backlog\n");
+   const itemsFile = join(scratch, "items.json");
+   writeFileSync(itemsFile, "[]");
++  const mainLog = join(scratch, "main-ci-local.log");
++  if (mainVerdict) {
++    writeFileSync(mainLog, `${JSON.stringify({ at: new Date().toISOString(), sha: base, ...mainVerdict }, null, 1)}\n`);
++  }
+   return {
+-    scratch, repo, bare, base, backlogFile, itemsFile,
++    scratch, repo, bare, base, backlogFile, itemsFile, mainLog,
+     ledger: join(scratch, "ledger.jsonl"), log: join(scratch, "gate.log"), gateRoot: join(scratch, "gate"),
+   };
+ }
+ 
+-function makeLane(fx, name, { at = null, ms = 0 } = {}) {
++function makeLane(fx, name, { at = null, ms = 0, script = null } = {}) {
+   git(fx.repo, ["checkout", "-q", "-b", name, "main"]);
+-  writeFileSync(join(fx.repo, "scripts", "ci-local.mjs"), ciLocal(name, ms));
++  writeFileSync(join(fx.repo, "scripts", "ci-local.mjs"), script ?? ciLocal(name, ms));
+   git(fx.repo, ["add", "."]);
+   const env = at === null ? {} : { GIT_AUTHOR_DATE: `${at} +0000`, GIT_COMMITTER_DATE: `${at} +0000` };
+   git(fx.repo, ["commit", "-q", "-m", `lane ${name}`], env);
+@@ -89,6 +106,7 @@ const sweepEnv = (fx, extra = {}) => ({
+   LOOP_ITEMS_FILE: fx.itemsFile,
+   BACKLOG_FILE: fx.backlogFile,
+   FIXTURE_LOG: fx.log,
++  MAIN_CI_LOG: fx.mainLog,
+   // Force the derived cap to the ceiling of 3 regardless of this host's memory, as the gate's fixture hook allows.
+   CI_GATE_MEMORY_LIMIT_BYTES: String(16 * 1024 ** 3),
+   PAYSTAGE_GATE_SLOT_WAIT_MS: "3000",
+@@ -103,6 +121,7 @@ const sweep = (fx, args = [], extra = {}) => spawnSync(process.execPath, [PUSH_L
+ const onRemote = (fx, name) => spawnSync("git", ["-C", fx.bare, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { encoding: "utf8" }).status === 0;
+ 
+ function gateEvents(logPath) {
++  if (!existsSync(logPath)) return [];
+   return readFileSync(logPath, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+ }
+ 
+@@ -224,3 +243,96 @@ test("a queued branch records no verdict and stays unpushed", () => {
+     rmSync(fx.scratch, { recursive: true, force: true });
+   }
+ });
++
++/**
++ * #2353 replay fixture: a FRESH red gate verdict on main holds every queued non-fix branch with ZERO gate invocations;
++ * the one recorded fixes-main branch is still gated and can reach origin.
++ */
++test("main red and 3 queued branches: zero gate invocations for non-fix branches", () => {
++  const fx = makeFixture({ mainVerdict: { ok: false, failed: ["check-titles"] } });
++  try {
++    makeLane(fx, "lane/1-queued", { at: 1_800_000_300 });
++    makeLane(fx, "lane/2-queued", { at: 1_800_000_200 });
++    makeLane(fx, "lane/3-queued", { at: 1_800_000_100 });
++    const out = sweep(fx);
++    assert.equal(out.status, 2, out.stdout + out.stderr);
++    const events = gateEvents(fx.log).filter((event) => event.event === "start");
++    assert.equal(events.length, 0, `non-fix branches must not be gated while main is red: ${JSON.stringify(events)}`);
++    for (const name of ["lane/1-queued", "lane/2-queued", "lane/3-queued"]) {
++      assert.equal(onRemote(fx, name), false, `${name} must stay unpushed`);
++    }
++    const records = readGateRecords(fx.ledger).filter((record) => !record.malformed && record.gate === "skip");
++    assert.equal(records.length, 3);
++    for (const record of records) assert.match(record.reason, /main-red \(check-titles\)/);
++    assert.match(out.stdout, /main is red — main-red \(check-titles\)/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("main red holds non-fix branches but still gates and pushes a recorded fixes-main branch", () => {
++  const fx = makeFixture({ mainVerdict: { ok: false, failed: ["check-titles"] } });
++  try {
++    makeLane(fx, "lane/1-queued", { at: 1_800_000_300 });
++    makeLane(fx, "lane/2-queued", { at: 1_800_000_200 });
++    makeLane(fx, "lane/3-fixes-main", { at: 1_800_000_100 });
++    const out = sweep(fx);
++    assert.equal(out.status, 2, out.stdout + out.stderr);
++    const started = gateEvents(fx.log).filter((event) => event.event === "start").map((event) => event.branch);
++    assert.deepEqual(started, ["lane/3-fixes-main"], "only the recorded main-fix is gated while main is red");
++    assert.equal(onRemote(fx, "lane/3-fixes-main"), true);
++    assert.equal(onRemote(fx, "lane/1-queued"), false);
++    assert.equal(onRemote(fx, "lane/2-queued"), false);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++/**
++ * #2353 freshness: a missing (or stale) verdict is UNKNOWN, never green. The sweep gates exactly one branch as a
++ * probe; when that probe fails on main the sweep stops, so the other branches are not gated at all.
++ */
++test("missing verdict is unknown: one probe gate, and a probe failing on main stops the sweep", () => {
++  const fx = makeFixture({ mainVerdict: null, mainScript: ciLocalFail("main", "check-red", 0) });
++  try {
++    makeLane(fx, "lane/1-probe", { at: 1_800_000_300, script: ciLocalFail("lane/1-probe", "check-red", 0) });
++    makeLane(fx, "lane/2-other", { at: 1_800_000_200, script: ciLocalFail("lane/2-other", "check-red", 0) });
++    makeLane(fx, "lane/3-other", { at: 1_800_000_100, script: ciLocalFail("lane/3-other", "check-red", 0) });
++    const out = sweep(fx);
++    assert.equal(out.status, 2, out.stdout + out.stderr);
++    assert.match(out.stdout, /main-red verdict unknown/);
++    const started = gateEvents(fx.log).filter((event) => event.event === "start" && event.branch !== "main").map((event) => event.branch);
++    assert.equal(started.length, 1, `exactly one probe branch is gated: ${JSON.stringify(started)}`);
++    assert.deepEqual(started, ["lane/1-probe"]);
++    assert.match(out.stdout, /stopping the sweep/);
++    for (const name of ["lane/1-probe", "lane/2-other", "lane/3-other"]) {
++      assert.equal(onRemote(fx, name), false, `${name} must stay unpushed`);
++    }
++    const records = readGateRecords(fx.ledger).filter((record) => !record.malformed && record.gate === "skip");
++    assert.equal(records.length, 3);
++    const stopped = records.filter((record) => /probe failed on main/.test(record.reason));
++    assert.equal(stopped.length, 2);
++    for (const record of stopped) assert.match(record.reason, /main-red \(check-red\)/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("unknown verdict: a passing probe lets the sweep continue, never reporting the unknown as green", () => {
++  const fx = makeFixture({ mainVerdict: null });
++  try {
++    makeLane(fx, "lane/1-a", { at: 1_800_000_300, ms: 0 });
++    makeLane(fx, "lane/2-b", { at: 1_800_000_200, ms: 0 });
++    makeLane(fx, "lane/3-c", { at: 1_800_000_100, ms: 0 });
++    const out = sweep(fx);
++    assert.equal(out.status, 0, out.stdout + out.stderr);
++    assert.match(out.stdout, /main-red verdict unknown/);
++    assert.match(out.stdout, /gating .* as the one probe/);
++    assert.match(out.stdout, /probe .* continuing the sweep/);
++    const started = gateEvents(fx.log).filter((event) => event.event === "start").map((event) => event.branch);
++    assert.equal(started.length, 3);
++    for (const name of ["lane/1-a", "lane/2-b", "lane/3-c"]) assert.equal(onRemote(fx, name), true, `${name} reached origin`);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
+-- 
+2.53.0
+
