@@ -132,6 +132,17 @@ bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs b
 writable `artefacts/tmp`); `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage `npm run typecheck`
 exit 0, `npm test` 1038 pass, 0 fail, 2 skipped, `node scripts/check-claims.mjs` exit 0.
 
+**Re-verified on resume (2027-01-02 09:10Z, ops origin/main `dcc519ed9` — #2357 loop-supervisor and #2370 gateway
+ceiling/cron checks):** the 15 commits since `49b5b97a0` touch only `bin/lib/loop-supervisor.mjs`,
+`bin/loop-supervisor.mjs`, `bin/main-ci-retry.mjs`, `bin/check-loop-supervisor.mjs`, the gateway-ceiling probe,
+cron-script checks and their tests/docs, none of the gate-slot files. Fresh `git am` onto `dcc519ed9` applied cleanly
+(`3f0d448df`); `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail; `node --test
+bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs bin/check-push-gate-ledger.test.mjs`
+-> 52 pass, 0 fail; `node --test bin/push-speed.test.mjs bin/option1-gate-fix.test.mjs bin/push-main.test.mjs`
+-> 30 pass, 6 skipped (sudo-only), 0 fail (scratch test harness's hardcoded `/work/tmp` pointed at the lane's
+writable `artefacts/tmp`); `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage `npm run typecheck`
+exit 0, `npm test` 1038 pass, 0 fail, 2 skipped, `node scripts/check-claims.mjs` exit 0.
+
 **Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
 of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
 (including #2348's concurrent gate pool and fixes-main reservation) and does not include the #R1 changes.
