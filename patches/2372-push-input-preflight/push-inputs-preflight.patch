@@ -1,0 +1,1085 @@
+From 5888c544f101a6c1a90dda6184af97999fb3172c Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Sat, 2 Jan 2027 04:48:10 +0000
+Subject: [PATCH] #2372: validate push inputs before the gate runs
+
+The branch-push wrapper and push-lanes ran the pre-push gate before checking the inputs the root-owned launcher refuses: a fix/... target, a 12-char --expect, or a worktree HEAD that is not the branch. Two pushes on 2027-01-01 spent ~35 min of gate time on invalid inputs (18:12Z, 18:43Z).
+
+Add bin/lib/push-inputs.mjs with the shared preflight: target is refs/heads/main or refs/heads/lane/*; --expect is a full 40-char sha equal to the branch tip; the worktree HEAD is on the branch at that commit. Pure string checks run before any git call, so a bad target or short sha returns in milliseconds with the reason and runs nothing.
+
+Add bin/push-branch.mjs, the tracked branch-push wrapper (replacing the ad-hoc /work/tmp/paystage-branch-push.mjs), which validates before gatePush. push-lanes validates --limit/--remote and each lane's target/tip before spawning any gate worker, skipping an invalid lane with the reason and no gate verdict. push-as knows push-branch; check-option1-gate-fix guards the new helper and the validate-before-gate ordering.
+
+Tests cover every refusal (bad target, short sha, sha != tip, HEAD mismatch) and assert the gate marker is never created; the valid path gates once, records the pass and pushes the lane to origin.
+---
+ bin/check-option1-gate-fix.mjs |  15 ++-
+ bin/lib/push-inputs.mjs        | 179 +++++++++++++++++++++++++
+ bin/lib/push-inputs.test.mjs   | 186 ++++++++++++++++++++++++++
+ bin/push-as.mjs                |   1 +
+ bin/push-branch.mjs            | 160 ++++++++++++++++++++++
+ bin/push-branch.test.mjs       | 233 +++++++++++++++++++++++++++++++++
+ bin/push-lanes-inputs.test.mjs | 135 +++++++++++++++++++
+ bin/push-lanes.mjs             |  40 +++++-
+ 8 files changed, 943 insertions(+), 6 deletions(-)
+ create mode 100644 bin/lib/push-inputs.mjs
+ create mode 100644 bin/lib/push-inputs.test.mjs
+ create mode 100644 bin/push-branch.mjs
+ create mode 100644 bin/push-branch.test.mjs
+ create mode 100644 bin/push-lanes-inputs.test.mjs
+
+diff --git a/bin/check-option1-gate-fix.mjs b/bin/check-option1-gate-fix.mjs
+index 9554a149f..c45378706 100644
+--- a/bin/check-option1-gate-fix.mjs
++++ b/bin/check-option1-gate-fix.mjs
+@@ -28,14 +28,25 @@ check(helperIdentityRefusal({ uid: 1000 }) === null, "push helpers must run as d
+ 
+ // 2. Every push helper refuses the credential-holding identities at startup and routes its push.
+ for (const [file, name] of [
+-  ["bin/push-lanes.mjs", "push-lanes"], ["bin/lane-collect.mjs", "lane-collect"], ["bin/auto-merge.mjs", "auto-merge"],
+-  ["bin/merge-queue.mjs", "merge-queue"], ["bin/lib/revert-merge.mjs", "revert-merge"], ["bin/push-main.mjs", "push-main"],
++  ["bin/push-lanes.mjs", "push-lanes"], ["bin/push-branch.mjs", "push-branch"], ["bin/lane-collect.mjs", "lane-collect"],
++  ["bin/auto-merge.mjs", "auto-merge"], ["bin/merge-queue.mjs", "merge-queue"],
++  ["bin/lib/revert-merge.mjs", "revert-merge"], ["bin/push-main.mjs", "push-main"],
+ ]) {
+   const src = read(file);
+   check(/helperIdentityRefusal\(\)/.test(src), `${file} does not refuse root/paystage-push at startup`);
+   check(/pushRef(OrThrow)?\(/.test(src) || /pushRefOrThrowAsync\(/.test(src), `${file} does not route its push through pushRef`);
+   check(!/run\([^\n]*"git", \["push"|spawnSync\("git", \["push"|git\(\["push"/.test(src), `${file} still calls git push directly`);
+ }
++// #2372: the branch-push wrapper and push-lanes validate their push inputs before any gate can start.
++const pushBranchSrc = read("bin/push-branch.mjs");
++const pushLanesSrc = read("bin/push-lanes.mjs");
++const validateAt = pushBranchSrc.indexOf("validate({");
++const gateAt = pushBranchSrc.indexOf("gate({");
++check(validateAt >= 0 && gateAt > validateAt, "bin/push-branch.mjs does not validate push inputs before gatePush");
++check(/validateLanePushInputs\(/.test(pushLanesSrc), "bin/push-lanes.mjs does not validate lane push inputs");
++const laneValidateAt = pushLanesSrc.indexOf("validateLanePushInputs(");
++const laneGateAt = pushLanesSrc.indexOf("runGatePool(");
++check(laneValidateAt >= 0 && laneGateAt > laneValidateAt, "bin/push-lanes.mjs validates after the gate pool starts");
+ // push-main is the Master's direct main-commit path: it must require main, a fast-forward and no bypass flags.
+ const pushMain = read("bin/push-main.mjs");
+ check(/symbolic-ref|--short", "HEAD"/.test(pushMain) && /not main/.test(pushMain), "push-main must require the current branch is main");
+diff --git a/bin/lib/push-inputs.mjs b/bin/lib/push-inputs.mjs
+new file mode 100644
+index 000000000..364435a6e
+--- /dev/null
++++ b/bin/lib/push-inputs.mjs
+@@ -0,0 +1,179 @@
++/**
++ * **Validate the inputs of a branch push before the gate starts (#2372).**
++ *
++ * Two pushes on 2027-01-01 spent ~35 minutes in the pre-push gate and then were refused by the root-owned
++ * push launcher: one named a `fix/...` target (the launcher allows only `refs/heads/main` or `refs/heads/lane/*`)
++ * and one passed a 12-character `--expect` that was not the branch tip. The gate had already passed twice
++ * (18:12Z, 18:43Z) before the launcher said no. A bad input is a fact that takes milliseconds to read; it must
++ * never buy a gate slot.
++ *
++ * This module is the one preflight rule both push paths share:
++ *
++ *   - `bin/push-branch.mjs` (the branch-push wrapper) validates its `worktree` / `target` / `--expect` inputs
++ *     before calling `gatePush`;
++ *   - `bin/push-lanes.mjs` validates each lane's target ref and tip sha before spawning any gate worker.
++ *
++ * The rule checks, in order, and does the pure string checks before any git call so a bad target or short sha
++ * returns without touching the repository:
++ *
++ *   1. `target` is `refs/heads/main` or `refs/heads/lane/*` (bare `main` / `lane/...` is accepted and normalised);
++ *   2. `--expect` is a full 40-character commit sha (not a 7–12 character abbreviation);
++ *   3. the branch ref resolves and its tip equals `--expect`;
++ *   4. the worktree HEAD is on that branch and its commit equals `--expect` (a detached HEAD or a worktree on
++ *      another branch is refused — pushing the ref would publish something other than what the worktree holds).
++ *
++ * Nothing here runs a check, a build, a fetch or a gate. A refusal returns a reason the caller prints verbatim.
++ */
++import { execFileSync } from "node:child_process";
++import { existsSync } from "node:fs";
++import { resolve } from "node:path";
++
++/** The launcher's target rule: main or a lane branch, never a `fix/...` or arbitrary ref. */
++export const TARGET_RE = /^refs\/heads\/(?:main|lane\/[A-Za-z0-9._/-]+)$/;
++/** A full commit sha — 40 hex characters, not an abbreviation. */
++export const FULL_SHA_RE = /^[0-9a-f]{40}$/i;
++
++/** `main` → `refs/heads/main`; `lane/x` → `refs/heads/lane/x`; already-qualified refs pass through. */
++export function normaliseTarget(target) {
++  const raw = String(target ?? "").trim();
++  if (!raw) return "";
++  return raw.startsWith("refs/") ? raw : `refs/heads/${raw}`;
++}
++
++function defaultGit(worktree, args, env) {
++  return execFileSync("git", ["-C", worktree, ...args], {
++    encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"], env,
++  }).trim();
++}
++
++function resolveCommit(worktree, rev, { env, git }) {
++  try {
++    const out = git(worktree, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`], env);
++    return /^[0-9a-f]{40}$/i.test(out) ? out.toLowerCase() : "";
++  } catch {
++    return "";
++  }
++}
++
++/**
++ * Validate one branch push before any check starts.
++ *
++ * Returns `{ ok: true, target, branch, sha }` or `{ ok: false, reason }`. `reason` is the complete refusal line
++ * body; callers prefix their own tool name. `requireHead` is true for a single-worktree push (the wrapper) and
++ * can be false only when the caller has no worktree on the branch (push-lanes sweeps branches from the shared
++ * checkout); when a worktree is known, `validateLanePushInputs` enforces the same HEAD rule.
++ */
++export function validatePushInputs({
++  worktree, target, expect, env = process.env, requireHead = true, git = defaultGit,
++} = {}) {
++  const wt = resolve(String(worktree ?? ""));
++  const rawTarget = String(target ?? "").trim();
++  const rawExpect = String(expect ?? "").trim();
++
++  // Pure string checks first: a bad target or short sha must stop before any git process runs.
++  const ref = normaliseTarget(rawTarget);
++  if (!TARGET_RE.test(ref)) {
++    return { ok: false, reason: `--target must be refs/heads/main or refs/heads/lane/… (got ${JSON.stringify(rawTarget || "nothing")})` };
++  }
++  if (!FULL_SHA_RE.test(rawExpect)) {
++    const length = rawExpect.length;
++    return { ok: false, reason: `--expect must be a full 40-char commit sha (got ${JSON.stringify(rawExpect || "nothing")}${length ? `, ${length} char(s)` : ""})` };
++  }
++  if (!worktree || !existsSync(wt)) {
++    return { ok: false, reason: `worktree does not exist: ${wt}` };
++  }
++
++  const branch = ref.slice("refs/heads/".length);
++  const tip = resolveCommit(wt, ref, { env, git });
++  if (!tip) return { ok: false, reason: `${ref} does not resolve to a commit in ${wt}` };
++  if (tip !== rawExpect.toLowerCase()) {
++    return { ok: false, reason: `--expect ${rawExpect} is not the tip of ${ref} (${tip})` };
++  }
++
++  if (requireHead) {
++    let headBranch = "";
++    try { headBranch = git(wt, ["symbolic-ref", "--quiet", "--short", "HEAD"], env); } catch { headBranch = ""; }
++    const headSha = resolveCommit(wt, "HEAD", { env, git });
++    if (!headBranch) {
++      return { ok: false, reason: `worktree HEAD is detached (${headSha ? headSha.slice(0, 12) : "unreadable"}), not ${branch} — refusing before the gate` };
++    }
++    if (headBranch !== branch) {
++      return { ok: false, reason: `worktree HEAD is ${headBranch} (${headSha ? headSha.slice(0, 12) : "unreadable"}), not ${branch} — refusing before the gate` };
++    }
++    if (headSha !== tip) {
++      return { ok: false, reason: `worktree HEAD ${headSha || "unreadable"} does not match ${ref} (${tip}) — refusing before the gate` };
++    }
++  }
++
++  return { ok: true, target: ref, branch, sha: tip };
++}
++
++/** Parse `git worktree list --porcelain` into `{ path, head, branch }` records. */
++export function parseWorktreeList(output) {
++  const worktrees = [];
++  let current = null;
++  for (const rawLine of String(output ?? "").split("\n")) {
++    const line = rawLine.trim();
++    if (!line) {
++      if (current?.path) worktrees.push(current);
++      current = null;
++      continue;
++    }
++    const [key, ...rest] = line.split(/\s+/);
++    const value = rest.join(" ");
++    if (key === "worktree") current = { path: value, head: "", branch: "" };
++    else if (current && key === "HEAD") current.head = value;
++    else if (current && key === "branch") current.branch = value;
++  }
++  if (current?.path) worktrees.push(current);
++  return worktrees;
++}
++
++/**
++ * Validate one lane the sweep is about to gate. The target is always `refs/heads/lane/<lane>`, the expect is the
++ * tip sha the sweep resolved, and any registered worktree that has the branch checked out must have its HEAD at
++ * that same tip. A branch with no worktree (removed after merge, or pushed from the shared checkout) is judged by
++ * its ref alone.
++ */
++export function readWorktreeList({ repoRoot, env = process.env, git = defaultGit } = {}) {
++  const root = resolve(String(repoRoot ?? ""));
++  return parseWorktreeList(git(root, ["worktree", "list", "--porcelain"], env));
++}
++
++export function validateLanePushInputs({
++  repoRoot, lane, sha, env = process.env, git = defaultGit, worktrees = null,
++} = {}) {
++  const target = `refs/heads/${String(lane ?? "")}`;
++  if (target === "refs/heads/main") {
++    return { ok: false, reason: `target refs/heads/main is not a lane branch (push-lanes pushes refs/heads/lane/*)` };
++  }
++  if (!/^refs\/heads\/lane\/[A-Za-z0-9._/-]+$/.test(target)) {
++    return { ok: false, reason: `target ${JSON.stringify(target)} is not a valid refs/heads/lane/* name` };
++  }
++  const expect = String(sha ?? "").trim();
++  if (!FULL_SHA_RE.test(expect)) {
++    return { ok: false, reason: `lane tip ${JSON.stringify(expect)} is not a full 40-char commit sha` };
++  }
++  const root = resolve(String(repoRoot ?? ""));
++  if (!repoRoot || !existsSync(root)) return { ok: false, reason: `repo root does not exist: ${root}` };
++  const tip = resolveCommit(root, target, { env, git });
++  if (!tip) return { ok: false, reason: `${target} does not resolve to a commit in ${root}` };
++  if (tip !== expect.toLowerCase()) {
++    return { ok: false, reason: `--expect ${expect} is not the tip of ${target} (${tip})` };
++  }
++  let registered = Array.isArray(worktrees) ? worktrees : [];
++  if (!Array.isArray(worktrees)) {
++    try { registered = readWorktreeList({ repoRoot: root, env, git }); }
++    catch { registered = []; }
++  }
++  for (const worktree of registered.filter((entry) => entry.branch === target)) {
++    let headSha = "";
++    try {
++      headSha = git(worktree.path, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], env);
++    } catch { headSha = ""; }
++    if (!FULL_SHA_RE.test(headSha) || headSha.toLowerCase() !== tip) {
++      return { ok: false, reason: `worktree ${worktree.path} HEAD ${headSha || "unreadable"} does not match ${target} (${tip})` };
++    }
++  }
++  return { ok: true, target, branch: String(lane), sha: tip };
++}
+diff --git a/bin/lib/push-inputs.test.mjs b/bin/lib/push-inputs.test.mjs
+new file mode 100644
+index 000000000..7a818b04c
+--- /dev/null
++++ b/bin/lib/push-inputs.test.mjs
+@@ -0,0 +1,186 @@
++/**
++ * Refusals for the #2372 push-input preflight: bad target, short sha, sha != branch tip, worktree HEAD mismatch.
++ * Every refusal must be answered from git metadata only — no gate, no check, no push.
++ *
++ *   node --test bin/lib/push-inputs.test.mjs
++ */
++import test from "node:test";
++import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import {
++  FULL_SHA_RE, TARGET_RE, normaliseTarget, parseWorktreeList, validateLanePushInputs, validatePushInputs,
++} from "./push-inputs.mjs";
++
++const ROOT = fileURLToPath(new URL("../..", import.meta.url));
++const TMP = join(ROOT, "tmp");
++mkdirSync(TMP, { recursive: true });
++
++const git = (cwd, args) => execFileSync("git", args, {
++  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
++  env: {
++    ...process.env,
++    GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid",
++    GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid",
++  },
++}).trim();
++
++function makeRepo() {
++  const dir = mkdtempSync(join(TMP, "push-inputs-"));
++  git(dir, ["init", "-q", "-b", "main"]);
++  git(dir, ["config", "user.email", "fixture@example.invalid"]);
++  git(dir, ["config", "user.name", "fixture"]);
++  writeFileSync(join(dir, "README.md"), "fixture\n");
++  git(dir, ["add", "."]);
++  git(dir, ["commit", "-q", "-m", "base"]);
++  const main = git(dir, ["rev-parse", "HEAD"]);
++  git(dir, ["checkout", "-q", "-b", "lane/test", "main"]);
++  writeFileSync(join(dir, "lane.txt"), "lane\n");
++  git(dir, ["add", "."]);
++  git(dir, ["commit", "-q", "-m", "lane work"]);
++  const lane = git(dir, ["rev-parse", "HEAD"]);
++  git(dir, ["checkout", "-q", "main"]);
++  return { dir, main, lane };
++}
++
++test("target rule is refs/heads/main or refs/heads/lane/*", () => {
++  assert.equal(TARGET_RE.test("refs/heads/main"), true);
++  assert.equal(TARGET_RE.test("refs/heads/lane/2372-x"), true);
++  assert.equal(TARGET_RE.test("refs/heads/fix/thing"), false);
++  assert.equal(TARGET_RE.test("refs/heads/feature/x"), false);
++  assert.equal(normaliseTarget("lane/x"), "refs/heads/lane/x");
++  assert.equal(normaliseTarget("main"), "refs/heads/main");
++  assert.equal(FULL_SHA_RE.test("a".repeat(40)), true);
++  assert.equal(FULL_SHA_RE.test("a".repeat(12)), false);
++});
++
++test("a valid lane push passes when the worktree HEAD is the branch at the expected tip", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.dir, ["checkout", "-q", "lane/test"]);
++    const ok = validatePushInputs({ worktree: fx.dir, target: "lane/test", expect: fx.lane });
++    assert.equal(ok.ok, true, ok.reason);
++    assert.equal(ok.target, "refs/heads/lane/test");
++    assert.equal(ok.branch, "lane/test");
++    assert.equal(ok.sha, fx.lane);
++    const refForm = validatePushInputs({ worktree: fx.dir, target: "refs/heads/lane/test", expect: fx.lane });
++    assert.equal(refForm.ok, true, refForm.reason);
++    git(fx.dir, ["checkout", "-q", "main"]);
++    const mainOk = validatePushInputs({ worktree: fx.dir, target: "refs/heads/main", expect: fx.main });
++    assert.equal(mainOk.ok, true, mainOk.reason);
++  } finally {
++    rmSync(fx.dir, { recursive: true, force: true });
++  }
++});
++
++test("bad target is refused from strings alone, before any git call", () => {
++  let gitCalls = 0;
++  const started = Date.now();
++  const result = validatePushInputs({
++    worktree: "/does/not/exist", target: "refs/heads/fix/thing", expect: "a".repeat(40),
++    git: () => { gitCalls += 1; return ""; },
++  });
++  assert.equal(result.ok, false);
++  assert.match(result.reason, /--target must be refs\/heads\/main or refs\/heads\/lane/);
++  assert.equal(gitCalls, 0, "a bad target must not spawn git");
++  assert.ok(Date.now() - started < 1000, "refusal must be immediate");
++});
++
++test("short sha is refused before any git call", () => {
++  let gitCalls = 0;
++  const started = Date.now();
++  const result = validatePushInputs({
++    worktree: "/does/not/exist", target: "refs/heads/lane/test", expect: "abcdef123456",
++    git: () => { gitCalls += 1; return ""; },
++  });
++  assert.equal(result.ok, false);
++  assert.match(result.reason, /--expect must be a full 40-char commit sha/);
++  assert.match(result.reason, /12 char\(s\)/);
++  assert.equal(gitCalls, 0, "a short sha must not spawn git");
++  assert.ok(Date.now() - started < 1000, "refusal must be immediate");
++});
++
++test("sha that is not the branch tip is refused", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.dir, ["checkout", "-q", "lane/test"]);
++    const result = validatePushInputs({ worktree: fx.dir, target: "refs/heads/lane/test", expect: fx.main });
++    assert.equal(result.ok, false);
++    assert.match(result.reason, /is not the tip of refs\/heads\/lane\/test/);
++    assert.match(result.reason, new RegExp(fx.lane));
++  } finally {
++    rmSync(fx.dir, { recursive: true, force: true });
++  }
++});
++
++test("worktree HEAD on another branch is refused", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.dir, ["checkout", "-q", "main"]);
++    const result = validatePushInputs({ worktree: fx.dir, target: "refs/heads/lane/test", expect: fx.lane });
++    assert.equal(result.ok, false);
++    assert.match(result.reason, /worktree HEAD is main/);
++    assert.match(result.reason, /not lane\/test/);
++  } finally {
++    rmSync(fx.dir, { recursive: true, force: true });
++  }
++});
++
++test("detached worktree HEAD is refused", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.dir, ["checkout", "-q", "--detach", fx.lane]);
++    const result = validatePushInputs({ worktree: fx.dir, target: "refs/heads/lane/test", expect: fx.lane });
++    assert.equal(result.ok, false);
++    assert.match(result.reason, /worktree HEAD is detached/);
++  } finally {
++    rmSync(fx.dir, { recursive: true, force: true });
++  }
++});
++
++test("lane preflight refuses a bad target, short sha and a tip mismatch", () => {
++  const fx = makeRepo();
++  try {
++    const ok = validateLanePushInputs({ repoRoot: fx.dir, lane: "lane/test", sha: fx.lane });
++    assert.equal(ok.ok, true, ok.reason);
++    const badTarget = validateLanePushInputs({ repoRoot: fx.dir, lane: "main", sha: fx.main });
++    assert.equal(badTarget.ok, false);
++    assert.match(badTarget.reason, /is not a lane branch/);
++    const short = validateLanePushInputs({ repoRoot: fx.dir, lane: "lane/test", sha: fx.lane.slice(0, 12) });
++    assert.equal(short.ok, false);
++    assert.match(short.reason, /not a full 40-char commit sha/);
++    const notTip = validateLanePushInputs({ repoRoot: fx.dir, lane: "lane/test", sha: fx.main });
++    assert.equal(notTip.ok, false);
++    assert.match(notTip.reason, /is not the tip of refs\/heads\/lane\/test/);
++  } finally {
++    rmSync(fx.dir, { recursive: true, force: true });
++  }
++});
++
++test("lane preflight refuses a registered worktree whose HEAD does not match the branch tip", () => {
++  const fx = makeRepo();
++  try {
++    const fakeGit = (cwd, args) => {
++      if (args[0] === "worktree") {
++        return `worktree ${fx.dir}\nHEAD ${fx.main}\nbranch refs/heads/lane/test\n\nworktree /other\nHEAD ${fx.main}\nbranch refs/heads/main\n`;
++      }
++      if (args[0] === "rev-parse" && cwd === fx.dir && args.includes("refs/heads/lane/test^{commit}")) return fx.lane;
++      if (args[0] === "rev-parse" && cwd === fx.dir && args.includes("HEAD^{commit}")) return fx.main;
++      return "";
++    };
++    const result = validateLanePushInputs({ repoRoot: fx.dir, lane: "lane/test", sha: fx.lane, git: fakeGit });
++    assert.equal(result.ok, false);
++    assert.match(result.reason, /worktree .* HEAD .* does not match refs\/heads\/lane\/test/);
++  } finally {
++    rmSync(fx.dir, { recursive: true, force: true });
++  }
++});
++
++test("parseWorktreeList reads worktree, HEAD and branch blocks", () => {
++  const parsed = parseWorktreeList(`worktree /a\nHEAD ${"a".repeat(40)}\nbranch refs/heads/main\n\nworktree /b\nHEAD ${"b".repeat(40)}\ndetached\n`);
++  assert.equal(parsed.length, 2);
++  assert.deepEqual(parsed[0], { path: "/a", head: "a".repeat(40), branch: "refs/heads/main" });
++  assert.deepEqual(parsed[1], { path: "/b", head: "b".repeat(40), branch: "" });
++});
+diff --git a/bin/push-as.mjs b/bin/push-as.mjs
+index 6cf2e64f0..817a1a77a 100755
+--- a/bin/push-as.mjs
++++ b/bin/push-as.mjs
+@@ -21,6 +21,7 @@ import { spawnSync } from "node:child_process";
+ 
+ export const COMMANDS = [
+   "push-main",
++  "push-branch",
+   "push-lanes",
+   "lane-collect",
+   "auto-merge",
+diff --git a/bin/push-branch.mjs b/bin/push-branch.mjs
+new file mode 100644
+index 000000000..ac4006e24
+--- /dev/null
++++ b/bin/push-branch.mjs
+@@ -0,0 +1,160 @@
++#!/usr/bin/env node
++/**
++ * **The branch-push wrapper — validate inputs, then gate one branch, then push it through the push identity (#2372).**
++ *
++ * The Master's ad-hoc `paystage-branch-push.mjs` ran `gatePush` first and called `pushRefOrThrow` afterwards, so a
++ * bad target (`fix/...`) or a short `--expect` was refused by the root-owned launcher only after a full gate cycle
++ * had passed — twice on 2027-01-01 (18:12Z, 18:43Z), ~35 minutes of gate time for inputs that were invalid before
++ * the gate started.
++ *
++ * This helper is the tracked replacement. It runs `validatePushInputs` before anything else:
++ *
++ *   - target is `refs/heads/main` or `refs/heads/lane/*`;
++ *   - `--expect` is a full 40-char sha equal to the branch tip;
++ *   - the worktree HEAD is on that branch and at that commit.
++ *
++ * A bad input prints the reason and exits 2 in milliseconds — no gate slot, no check, no push. Only after the
++ * inputs pass does it gate the exact commit, record the pass in the push-gate ledger (source `push-lanes`, the
++ * same source the ad-hoc wrapper used) and push through `pushRefOrThrow` (which runs the paystage rich hook as
++ * `dsh` and the final push as `paystage-push` via the root-owned launcher when enabled).
++ *
++ * Usage:
++ *   node bin/push-branch.mjs <worktree> <branch> <sha> [repoRoot]
++ *   node bin/push-branch.mjs --worktree <path> --target <refs/heads/…|branch> --expect <40-hex> [--repo-root <path>] [--repo <paystage|ops>]
++ *
++ * Exit: 0 pushed · 1 gate or push refused · 2 bad input / usage / wrong identity · 3 queued until the gate queue
++ * timeout expired (nothing gated to a verdict, nothing pushed).
++ */
++import { helperIdentityRefusal, pushRefOrThrow } from "./lib/push-identity.mjs";
++import { gatePush, recordGateVerdict, repoName } from "./lib/pre-push-ci.mjs";
++import { validatePushInputs } from "./lib/push-inputs.mjs";
++
++export const USAGE = `usage: node bin/push-branch.mjs <worktree> <branch> <sha> [repoRoot]
++       node bin/push-branch.mjs --worktree <path> --target <refs/heads/…|branch> --expect <40-hex> [--repo-root <path>] [--repo <paystage|ops>]`;
++
++/** Parse positional or flag arguments. Unknown flags are refused before any check can run. */
++export function parseBranchPushArgs(argv) {
++  const args = { worktree: null, target: null, expect: null, repoRoot: null, repo: null, help: false };
++  const positional = [];
++  for (let i = 0; i < argv.length; i += 1) {
++    const arg = String(argv[i]);
++    const take = (flag) => {
++      const value = argv[++i];
++      if (value === undefined || String(value).startsWith("--")) {
++        throw new Error(`${flag} needs a value`);
++      }
++      return String(value);
++    };
++    if (arg === "--help" || arg === "-h") args.help = true;
++    else if (arg === "--worktree") args.worktree = take(arg);
++    else if (arg === "--target" || arg === "--branch") args.target = take(arg);
++    else if (arg === "--expect") args.expect = take(arg);
++    else if (arg === "--repo-root") args.repoRoot = take(arg);
++    else if (arg === "--repo") args.repo = take(arg);
++    else if (arg.startsWith("--")) throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
++    else positional.push(arg);
++  }
++  if (positional.length > 0) {
++    if (args.worktree || args.target || args.expect || args.repoRoot) {
++      throw new Error("use either positional <worktree> <branch> <sha> [repoRoot] or named flags, not both");
++    }
++    if (positional.length < 3 || positional.length > 4) {
++      throw new Error("expected <worktree> <branch> <sha> [repoRoot]");
++    }
++    [args.worktree, args.target, args.expect] = positional;
++    if (positional[3]) args.repoRoot = positional[3];
++  }
++  return args;
++}
++
++/**
++ * Run one validated branch push. Exported with injectable dependencies so the refusal paths can be tested without
++ * a gate or a network: every refusal must return before `gatePush` is called.
++ */
++export async function runBranchPush(argv, deps = {}) {
++  const {
++    gate = gatePush,
++    record = recordGateVerdict,
++    push = (options) => pushRefOrThrow(options),
++    repoOf = repoName,
++    validate = validatePushInputs,
++    log = (line) => console.log(line),
++    err = (line) => console.error(line),
++    env = process.env,
++    now = () => Date.now(),
++    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
++  } = deps;
++
++  let args;
++  try {
++    args = parseBranchPushArgs(argv);
++  } catch (error) {
++    err(`push-branch: ${String(error?.message ?? error)}`);
++    err(USAGE);
++    return 2;
++  }
++  if (args.help) { log(USAGE); return 0; }
++  if (!args.worktree || !args.target || !args.expect) {
++    err(`push-branch: --worktree, --target and --expect are required — nothing run`);
++    err(USAGE);
++    return 2;
++  }
++
++  // The preflight: pure string checks first, then branch tip and worktree HEAD. A bad input runs nothing.
++  const checked = validate({ worktree: args.worktree, target: args.target, expect: args.expect, env });
++  if (!checked.ok) {
++    err(`push-branch: ${checked.reason} — refusing before the gate (nothing run)`);
++    return 2;
++  }
++  const { branch, target, sha } = checked;
++  const repoRoot = args.repoRoot || args.worktree;
++  const repo = args.repo || (() => { try { return repoOf(repoRoot); } catch { return null; } })();
++  if (!repo) {
++    err(`push-branch: cannot identify the repository at ${repoRoot} — refusing before the gate (nothing run)`);
++    return 2;
++  }
++
++  const t0 = now();
++  const budgetMs = Number(env.PAYSTAGE_GATE_QUEUE_TIMEOUT_MS ?? 40 * 60_000);
++  const waitMs = 30_000;
++  let gateResult = null;
++  for (;;) {
++    gateResult = gate({ repoRoot, sha, mainRef: "origin/main", branch });
++    if (gateResult?.ok) break;
++    if (gateResult?.queued && now() - t0 < budgetMs) {
++      log(`GATE QUEUED (slot wait ${Math.round((now() - t0) / 1000)}s) — retrying, not a failure`);
++      await sleep(waitMs);
++      continue;
++    }
++    log(`GATE ${gateResult?.queued ? "QUEUED-TIMEOUT(not pushed)" : "FAIL"} ${String(gateResult?.line || "").slice(0, 240)}`);
++    log("STOPPED at gate");
++    return gateResult?.queued ? 3 : 1;
++  }
++  log(`GATE ok ${String(gateResult?.line || "").slice(0, 200)}`);
++  record({
++    gate: "pass",
++    reason: `gated by the Master for ${branch} (main@${String(gateResult.mainSha || "").slice(0, 8)})`,
++    source: "push-lanes", root: repoRoot, sha, branch, repo,
++  });
++  try {
++    push({
++      repo, worktree: args.worktree, source: target, target, expect: sha, branch,
++      directArgs: ["push", "origin", `${branch}:${branch}`],
++    });
++  } catch (error) {
++    log(`FAILED ${String(error?.message ?? error).slice(0, 300)}`);
++    return 1;
++  }
++  log(`PUSH OK ${Math.round((now() - t0) / 1000)}s`);
++  return 0;
++}
++
++async function main(argv) {
++  const unsafeIdentity = helperIdentityRefusal();
++  if (unsafeIdentity) { console.error(`push-branch: ${unsafeIdentity}`); return 2; }
++  return runBranchPush(argv);
++}
++
++if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
++  process.exit(await main(process.argv.slice(2)));
++}
+diff --git a/bin/push-branch.test.mjs b/bin/push-branch.test.mjs
+new file mode 100644
+index 000000000..8beab6756
+--- /dev/null
++++ b/bin/push-branch.test.mjs
+@@ -0,0 +1,233 @@
++/**
++ * The branch-push wrapper (#2372): a bad target, short sha, sha != branch tip or worktree HEAD mismatch must be
++ * refused in seconds with the reason, before `gatePush` runs and before anything reaches origin. The refusal tests
++ * plant a marker in `scripts/ci-local.mjs` and assert it was never created.
++ *
++ *   node --test bin/push-branch.test.mjs
++ */
++import test from "node:test";
++import assert from "node:assert/strict";
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { runBranchPush } from "./push-branch.mjs";
++import { readGateRecords } from "./lib/pre-push-ci.mjs";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const PUSH_BRANCH = join(ROOT, "bin", "push-branch.mjs");
++const TMP = join(ROOT, "tmp");
++mkdirSync(TMP, { recursive: true });
++
++const git = (cwd, args, env = {}) => execFileSync("git", args, {
++  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
++  env: {
++    ...process.env,
++    GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid",
++    GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid",
++    ...env,
++  },
++}).trim();
++
++const ciLocal = `import { appendFileSync } from "node:fs";
++const marker = process.env.GATE_MARKER;
++if (marker) appendFileSync(marker, "ran\\n");
++console.log("fixture ci-local: green");
++`;
++
++function makeRepo({ withOrigin = false } = {}) {
++  const scratch = mkdtempSync(join(TMP, "push-branch-"));
++  const repo = join(scratch, "repo");
++  const bare = join(scratch, "origin.git");
++  mkdirSync(join(repo, "scripts"), { recursive: true });
++  git(repo, ["init", "-q", "-b", "main"]);
++  git(repo, ["config", "user.email", "fixture@example.invalid"]);
++  git(repo, ["config", "user.name", "fixture"]);
++  writeFileSync(join(repo, "scripts", "ci-local.mjs"), ciLocal);
++  writeFileSync(join(repo, "README.md"), "fixture\n");
++  git(repo, ["add", "."]);
++  git(repo, ["commit", "-q", "-m", "base"]);
++  const main = git(repo, ["rev-parse", "HEAD"]);
++  if (withOrigin) {
++    mkdirSync(bare, { recursive: true });
++    git(bare, ["init", "-q", "--bare"]);
++    git(repo, ["remote", "add", "origin", bare]);
++    git(repo, ["push", "-q", "origin", "main"]);
++  }
++  git(repo, ["checkout", "-q", "-b", "lane/test", "main"]);
++  writeFileSync(join(repo, "lane.txt"), "lane\n");
++  git(repo, ["add", "."]);
++  git(repo, ["commit", "-q", "-m", "lane work"]);
++  const lane = git(repo, ["rev-parse", "HEAD"]);
++  git(repo, ["checkout", "-q", "main"]);
++  return { scratch, repo, bare, main, lane, marker: join(scratch, "gate-ran.marker"), ledger: join(scratch, "ledger.jsonl"), log: join(scratch, "gate.log"), gateRoot: join(scratch, "gate") };
++}
++
++const cliEnv = (fx, extra = {}) => ({
++  ...process.env,
++  TMPDIR: fx.scratch,
++  CI_GATE_ROOT: fx.gateRoot,
++  PUSH_GATE_LEDGER: fx.ledger,
++  PAYSTAGE_PUSH_AS: "0",
++  GATE_MARKER: fx.marker,
++  CI_GATE_MEMORY_LIMIT_BYTES: String(16 * 1024 ** 3),
++  PAYSTAGE_GATE_SLOT_WAIT_MS: "3000",
++  PAYSTAGE_GATE_QUEUE_TIMEOUT_MS: "8000",
++  ...extra,
++});
++
++const run = (fx, args, extra = {}) => spawnSync(process.execPath, [PUSH_BRANCH, ...args], {
++  cwd: fx.repo, encoding: "utf8", env: cliEnv(fx, extra), timeout: 120_000,
++});
++
++const onRemote = (fx, name) => spawnSync("git", ["-C", fx.bare, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { encoding: "utf8" }).status === 0;
++
++function assertRefusedFast(fx, result, pattern) {
++  assert.equal(result.status, 2, `expected exit 2, got ${result.status}: ${result.stdout}${result.stderr}`);
++  assert.match(result.stderr, pattern);
++  assert.match(result.stderr, /nothing run/);
++  assert.equal(existsSync(fx.marker), false, "the gate must not run for a bad input");
++}
++
++test("bad target is refused before the gate runs", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    const started = Date.now();
++    const result = run(fx, [fx.repo, "fix/not-a-lane", fx.lane, fx.repo]);
++    assert.ok(Date.now() - started < 3000, "refusal must stop within seconds");
++    assertRefusedFast(fx, result, /--target must be refs\/heads\/main or refs\/heads\/lane/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("short sha is refused before the gate runs", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    const started = Date.now();
++    const result = run(fx, [fx.repo, "lane/test", fx.lane.slice(0, 12), fx.repo]);
++    assert.ok(Date.now() - started < 3000, "refusal must stop within seconds");
++    assertRefusedFast(fx, result, /--expect must be a full 40-char commit sha/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("sha that is not the branch tip is refused before the gate runs", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    const started = Date.now();
++    const result = run(fx, [fx.repo, "lane/test", fx.main, fx.repo]);
++    assert.ok(Date.now() - started < 3000, "refusal must stop within seconds");
++    assertRefusedFast(fx, result, /is not the tip of refs\/heads\/lane\/test/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("worktree HEAD mismatch is refused before the gate runs", () => {
++  const fx = makeRepo();
++  try {
++    // The worktree is on main while the caller asks to push lane/test.
++    const started = Date.now();
++    const result = run(fx, [fx.repo, "lane/test", fx.lane, fx.repo]);
++    assert.ok(Date.now() - started < 3000, "refusal must stop within seconds");
++    assertRefusedFast(fx, result, /worktree HEAD is main/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("named flags are validated the same way as positional arguments", () => {
++  const fx = makeRepo();
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    const result = run(fx, ["--worktree", fx.repo, "--target", "refs/heads/lane/test", "--expect", fx.lane.slice(0, 12), "--repo-root", fx.repo]);
++    assertRefusedFast(fx, result, /--expect must be a full 40-char commit sha/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("a valid push reaches the gate once and then the push identity with the validated ref", async () => {
++  const fx = makeRepo();
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    const calls = { gate: [], record: [], push: [] };
++    const logs = [];
++    const status = await runBranchPush([fx.repo, "lane/test", fx.lane, fx.repo], {
++      gate: (payload) => { calls.gate.push(payload); return { ok: true, line: "fixture gate ok", mainSha: fx.main }; },
++      record: (payload) => { calls.record.push(payload); return "recorded"; },
++      push: (payload) => { calls.push.push(payload); return { status: 0 }; },
++      repoOf: () => "paystage",
++      log: (line) => logs.push(line),
++      err: (line) => logs.push(`ERR ${line}`),
++      env: { ...process.env, PAYSTAGE_GATE_QUEUE_TIMEOUT_MS: "1000" },
++    });
++    assert.equal(status, 0, logs.join("\n"));
++    assert.equal(calls.gate.length, 1, "the gate runs once");
++    assert.deepEqual(calls.gate[0], { repoRoot: fx.repo, sha: fx.lane, mainRef: "origin/main", branch: "lane/test" });
++    assert.equal(calls.record.length, 1);
++    assert.equal(calls.record[0].gate, "pass");
++    assert.equal(calls.record[0].source, "push-lanes");
++    assert.equal(calls.record[0].sha, fx.lane);
++    assert.equal(calls.record[0].repo, "paystage");
++    assert.equal(calls.push.length, 1);
++    assert.equal(calls.push[0].repo, "paystage");
++    assert.equal(calls.push[0].worktree, fx.repo);
++    assert.equal(calls.push[0].source, "refs/heads/lane/test");
++    assert.equal(calls.push[0].target, "refs/heads/lane/test");
++    assert.equal(calls.push[0].expect, fx.lane);
++    assert.equal(calls.push[0].branch, "lane/test");
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("an invalid push never calls the gate or the push function", async () => {
++  const fx = makeRepo();
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    let gateCalls = 0;
++    let pushCalls = 0;
++    const errors = [];
++    const status = await runBranchPush([fx.repo, "fix/bad", fx.lane, fx.repo], {
++      gate: () => { gateCalls += 1; return { ok: true }; },
++      push: () => { pushCalls += 1; return { status: 0 }; },
++      record: () => "recorded",
++      err: (line) => errors.push(line),
++      log: () => {},
++    });
++    assert.equal(status, 2);
++    assert.equal(gateCalls, 0);
++    assert.equal(pushCalls, 0);
++    assert.match(errors.join("\n"), /--target must be refs\/heads\/main or refs\/heads\/lane/);
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("end to end: valid inputs gate, record a pass and push the lane to origin", () => {
++  const fx = makeRepo({ withOrigin: true });
++  try {
++    git(fx.repo, ["checkout", "-q", "lane/test"]);
++    const result = run(fx, [fx.repo, "lane/test", fx.lane, fx.repo]);
++    assert.equal(result.status, 0, result.stdout + result.stderr);
++    assert.match(result.stdout, /GATE ok fixture ci-local: green/);
++    assert.match(result.stdout, /PUSH OK/);
++    assert.equal(existsSync(fx.marker), true, "the gate ran after validation passed");
++    assert.equal(readFileSync(fx.marker, "utf8").trim().split("\n").length, 1, "the gate ran once");
++    assert.equal(onRemote(fx, "lane/test"), true, "the lane reached origin");
++    assert.equal(git(fx.bare, ["rev-parse", "refs/heads/lane/test"]), fx.lane);
++    const passes = readGateRecords(fx.ledger).filter((record) => !record.malformed && record.source === "push-lanes" && record.gate === "pass");
++    assert.equal(passes.length, 1);
++    assert.equal(passes[0].sha, fx.lane);
++    assert.equal(passes[0].branch, "lane/test");
++    assert.equal(passes[0].repo, "paystage");
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
+diff --git a/bin/push-lanes-inputs.test.mjs b/bin/push-lanes-inputs.test.mjs
+new file mode 100644
+index 000000000..fb3b59987
+--- /dev/null
++++ b/bin/push-lanes-inputs.test.mjs
+@@ -0,0 +1,135 @@
++/**
++ * push-lanes input validation (#2372): a bad CLI input or a lane whose target/tip cannot be validated must stop
++ * before any gate worker starts. The gate marker in `scripts/ci-local.mjs` must never be created.
++ *
++ *   node --test bin/push-lanes-inputs.test.mjs
++ */
++import test from "node:test";
++import assert from "node:assert/strict";
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const PUSH_LANES = join(ROOT, "bin", "push-lanes.mjs");
++const TMP = join(ROOT, "tmp");
++mkdirSync(TMP, { recursive: true });
++
++const git = (cwd, args, env = {}) => execFileSync("git", args, {
++  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
++  env: {
++    ...process.env,
++    GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid",
++    GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid",
++    ...env,
++  },
++}).trim();
++
++const ciLocal = `import { appendFileSync } from "node:fs";
++const marker = process.env.GATE_MARKER;
++if (marker) appendFileSync(marker, "ran\\n");
++console.log("fixture ci-local: green");
++`;
++
++function makeFixture() {
++  const scratch = mkdtempSync(join(TMP, "push-lanes-inputs-"));
++  const repo = join(scratch, "repo");
++  const bare = join(scratch, "origin.git");
++  mkdirSync(join(repo, "scripts"), { recursive: true });
++  git(repo, ["init", "-q", "-b", "main"]);
++  git(repo, ["config", "user.email", "fixture@example.invalid"]);
++  git(repo, ["config", "user.name", "fixture"]);
++  writeFileSync(join(repo, "scripts", "ci-local.mjs"), ciLocal);
++  writeFileSync(join(repo, "README.md"), "fixture\n");
++  git(repo, ["add", "."]);
++  git(repo, ["commit", "-q", "-m", "base"]);
++  const base = git(repo, ["rev-parse", "HEAD"]);
++  mkdirSync(bare, { recursive: true });
++  git(bare, ["init", "-q", "--bare"]);
++  git(repo, ["remote", "add", "origin", bare]);
++  git(repo, ["push", "-q", "origin", "main"]);
++  const backlogFile = join(scratch, "backlog.md");
++  writeFileSync(backlogFile, "# Backlog\n");
++  const itemsFile = join(scratch, "items.json");
++  writeFileSync(itemsFile, "[]");
++  return {
++    scratch, repo, bare, base, backlogFile, itemsFile,
++    marker: join(scratch, "gate-ran.marker"), ledger: join(scratch, "ledger.jsonl"), gateRoot: join(scratch, "gate"),
++  };
++}
++
++const envFor = (fx, extra = {}) => ({
++  ...process.env,
++  TMPDIR: fx.scratch,
++  CI_GATE_ROOT: fx.gateRoot,
++  PUSH_GATE_LEDGER: fx.ledger,
++  PAYSTAGE_PUSH_AS: "0",
++  GATE_MARKER: fx.marker,
++  LOOP_ITEMS_FILE: fx.itemsFile,
++  BACKLOG_FILE: fx.backlogFile,
++  CI_GATE_MEMORY_LIMIT_BYTES: String(16 * 1024 ** 3),
++  PAYSTAGE_GATE_SLOT_WAIT_MS: "3000",
++  PAYSTAGE_GATE_QUEUE_TIMEOUT_MS: "8000",
++  ...extra,
++});
++
++const sweep = (fx, args = [], extra = {}) => spawnSync(process.execPath, [PUSH_LANES, ...args], {
++  cwd: fx.repo, encoding: "utf8", env: envFor(fx, extra), timeout: 120_000,
++});
++
++function makeLane(fx, name) {
++  git(fx.repo, ["checkout", "-q", "-b", name, "main"]);
++  writeFileSync(join(fx.repo, `${name.replaceAll("/", "-")}.txt`), "lane\n");
++  git(fx.repo, ["add", "."]);
++  git(fx.repo, ["commit", "-q", "-m", `lane ${name}`]);
++  const sha = git(fx.repo, ["rev-parse", "HEAD"]);
++  git(fx.repo, ["checkout", "-q", "main"]);
++  return sha;
++}
++
++test("bad --limit is refused before any lane is listed or gated", () => {
++  const fx = makeFixture();
++  try {
++    makeLane(fx, "lane/test");
++    for (const bad of ["--limit=abc", "--limit=0", "--limit=-2", "--limit", "--limit=1.5"]) {
++      const started = Date.now();
++      const out = sweep(fx, [bad]);
++      assert.equal(out.status, 2, `${bad}: ${out.stdout}${out.stderr}`);
++      assert.match(out.stderr, /--limit must be a positive integer|--limit needs a value/);
++      assert.ok(Date.now() - started < 3000, `${bad} must stop within seconds`);
++      assert.equal(existsSync(fx.marker), false, `${bad} must run no gate`);
++    }
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("--remote without a value is refused before any check", () => {
++  const fx = makeFixture();
++  try {
++    makeLane(fx, "lane/test");
++    const out = sweep(fx, ["--remote"]);
++    assert.equal(out.status, 2, out.stdout + out.stderr);
++    assert.match(out.stderr, /--remote needs a value/);
++    assert.equal(existsSync(fx.marker), false, "no gate ran");
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
++
++test("a lane whose target is not an allowed ref is skipped before any gate starts", () => {
++  const fx = makeFixture();
++  try {
++    // git allows a UTF-8 branch name; the launcher and the preflight allow only [A-Za-z0-9._/-].
++    makeLane(fx, "lane/café");
++    const started = Date.now();
++    const out = sweep(fx, []);
++    assert.equal(out.status, 2, out.stdout + out.stderr);
++    assert.match(out.stdout, /skipped lane\/café — invalid push input: target "refs\/heads\/lane\/café" is not a valid refs\/heads\/lane\/\* name/);
++    assert.ok(Date.now() - started < 3000, "the bad lane must stop within seconds");
++    assert.equal(existsSync(fx.marker), false, "no gate worker may start for the invalid lane");
++  } finally {
++    rmSync(fx.scratch, { recursive: true, force: true });
++  }
++});
+diff --git a/bin/push-lanes.mjs b/bin/push-lanes.mjs
+index a81b66970..f9b03a37f 100755
+--- a/bin/push-lanes.mjs
++++ b/bin/push-lanes.mjs
+@@ -49,6 +49,7 @@ import {
+   LANE_REFS_FORMAT, parseLaneRefs, rankLanes, readValueContext, VALUE_STATES,
+ } from "./lib/push-lane-order.mjs";
+ import { helperIdentityRefusal, pushRefOrThrow } from "./lib/push-identity.mjs";
++import { readWorktreeList, validateLanePushInputs } from "./lib/push-inputs.mjs";
+ 
+ const unsafeIdentity = helperIdentityRefusal();
+ if (unsafeIdentity) { console.error(`push-lanes: ${unsafeIdentity}`); process.exit(2); }
+@@ -73,8 +74,26 @@ if (argv.includes("--no-ci")) {
+   console.error("push-lanes: --no-ci is refused (#2101) — every automated push goes through the local gate; only a recorded main-fix is exempt");
+   process.exit(2);
+ }
++if (argv.includes("--remote")) {
++  const value = argv[argv.indexOf("--remote") + 1];
++  if (!value || value.startsWith("--")) {
++    console.error("push-lanes: --remote needs a value — refusing before any check runs");
++    process.exit(2);
++  }
++}
+ const limitArg = argv.find((a) => a.startsWith("--limit="));
+-const limit = limitArg ? Number(limitArg.split("=")[1]) : Infinity;
++let limit = Infinity;
++if (limitArg) {
++  const raw = limitArg.slice("--limit=".length);
++  if (!/^[1-9]\d*$/.test(raw)) {
++    console.error(`push-lanes: --limit must be a positive integer (got ${JSON.stringify(raw)}) — refusing before any check runs`);
++    process.exit(2);
++  }
++  limit = Number(raw);
++} else if (argv.includes("--limit")) {
++  console.error("push-lanes: --limit needs a value (--limit=N) — refusing before any check runs");
++  process.exit(2);
++}
+ const repoRoot = git(["rev-parse", "--show-toplevel"]);
+ const repo = repoName(repoRoot);
+ 
+@@ -175,23 +194,31 @@ if (dryRun) {
+  * same sweep order, so a verdict can never be recorded for the wrong branch. `--limit` already bounded `window`,
+  * so it still bounds everything below.
+  */
++const worktrees = (() => { try { return readWorktreeList({ repoRoot }); } catch { return []; } })();
+ const plans = window.map((entry, index) => {
+   const lane = entry.name;
+   const key = entry.key;
+   let sha = "";
+   try { sha = git(["rev-parse", lane], { cwd: repoRoot }); } catch { /* deleted mid-sweep */ }
++  /**
++   * **Validate the push inputs before any gate starts (#2372).** A lane's target ref and tip sha are checked before
++   * a gate worker can be spawned: a bad input is skipped with the reason and buys no gate slot. The same rule
++   * refuses a registered worktree whose HEAD is not the branch tip.
++   */
++  const input = validateLanePushInputs({ repoRoot, lane, sha, env: process.env, worktrees });
++  const invalid = input.ok ? null : input.reason;
+   const laneHold = mainRedHold({ repoRoot, repo, sha, branch: lane, state: holdState });
+   const remoteSha = (() => { try { return git(["rev-parse", `refs/remotes/${remote}/${lane}`], { cwd: repoRoot }); } catch { return ""; } })();
+   let fastPath = false;
+-  if (sha && remoteSha === sha) {
++  if (sha && !invalid && remoteSha === sha) {
+     const status = recordedGateStatus({ root: repoRoot, sha, repo });
+     fastPath = status.pass && !status.quarantined;
+   }
+-  const needsGate = Boolean(sha) && !laneHold.hold && !fastPath;
++  const needsGate = Boolean(sha) && !invalid && !laneHold.hold && !fastPath;
+   // Only a branch that will actually gate needs its fixes-main reservation decided now; the fast-path fallback
+   // below re-reads it if a recorded pass is refused and the tip has to be gated after all.
+   const fix = needsGate && isRecordedMainFix({ repoRoot, sha, branch: lane });
+-  return { index, entry, lane, key, sha, hold: laneHold, fastPath, needsGate, fix };
++  return { index, entry, lane, key, sha, invalid, hold: laneHold, fastPath, needsGate, fix };
+ });
+ 
+ const gateLimits = deriveGateConcurrency({ env: process.env });
+@@ -216,6 +243,11 @@ const gateResults = await runGatePool({
+ 
+ for (const plan of plans) {
+   const { lane, key, sha } = plan;
++  if (plan.invalid) {
++    console.log(`skipped ${lane} — invalid push input: ${plan.invalid} · ${key}`);
++    skipped++;
++    continue;
++  }
+   if (plan.hold.hold) {
+     record(lane, sha, "skip", plan.hold.reason, {});
+     console.log(`skipped ${lane} — ${plan.hold.reason} · ${key}`);
+-- 
+2.53.0
+

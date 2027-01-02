@@ -1,0 +1,92 @@
+# #2372 — validate push inputs before the gate runs (ops patch)
+
+This is the #2372 implementation for `base-buzz/paystage-ops`, carried as an applicable patch in the
+paystage tree because `loop.items` stores the row with `repo = paystage` and the dispatcher created
+`/work/.wt/paystage-2372`, while every file the row names — the branch-push wrapper and `bin/push-lanes.mjs` —
+lives in the ops repo. This lane cannot write `/work/.wt/ops-run`, so the patch is the durable delivery (same
+convention as `patches/198-file-leases/`, `patches/1701-lane-collect-mid-work/` and
+`patches/77-release-taken-lease-on-exit/`).
+
+## Provenance
+
+| Fact | Value |
+|---|---|
+| Row | #2372 — `Validate push inputs before the gate runs: target ref, full-sha expect, worktree HEAD` |
+| Row source | `public.backlog_rows#2372`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02) |
+| Patch | `patches/2372-push-input-preflight/push-inputs-preflight.patch` (`git format-patch` mbox, one commit `5888c544f`) |
+| Built in | scratch clone `/work/.wt/paystage-2372/tmp/ops-2372` |
+| Lane branch | `lane/2372-validate-push-inputs-before-the-gate-runs-ta` (paystage) |
+
+## Apply
+
+```sh
+cd /work/.wt/ops-run
+git checkout -b lane/2372-push-input-preflight origin/main
+git am /work/.wt/paystage-2372/patches/2372-push-input-preflight/push-inputs-preflight.patch
+node --test bin/lib/push-inputs.test.mjs bin/push-branch.test.mjs bin/push-lanes-inputs.test.mjs \
+  bin/push-lanes.test.mjs bin/push-lane-order.test.mjs bin/push-as.test.mjs
+node bin/check-option1-gate-fix.mjs
+```
+
+Then relabel row #2372 to `repo = ops` in the store and propose the ops commit against #2372; a lane cannot
+relabel its own row. The tracked branch-push wrapper replaces the ad-hoc `/work/tmp/paystage-branch-push.mjs`:
+
+```sh
+node bin/push-branch.mjs <worktree> <branch> <sha> [repoRoot]
+node bin/push-branch.mjs --worktree <path> --target <refs/heads/…|branch> --expect <40-hex> [--repo-root <path>]
+```
+
+## What it fixes
+
+The two push refusals on 2027-01-01 (18:12Z, 18:43Z) each cost a full gate cycle (~35 min total): the root-owned
+launcher refused a `fix/...` target (only `refs/heads/main` or `refs/heads/lane/*` is allowed) and a 12-char
+`--expect` that was not the branch tip, but only **after** the pre-push gate had passed twice.
+
+1. **`bin/lib/push-inputs.mjs` — the one preflight rule.** `validatePushInputs()` checks, in order:
+   - target is `refs/heads/main` or `refs/heads/lane/*` (bare `main` / `lane/...` normalised);
+   - `--expect` is a full 40-char commit sha (not an abbreviation);
+   - the branch ref resolves and its tip equals `--expect`;
+   - the worktree HEAD is on that branch and at that commit (detached HEAD or another branch is refused).
+   The target and sha-shape checks are pure string checks, run before any git process, so a bad target or short
+   sha returns in milliseconds with the reason and runs nothing. `validateLanePushInputs()` applies the same rule
+   to one lane (`refs/heads/lane/<lane>`, full tip sha, and any registered worktree checked out on that branch
+   must have its HEAD at the tip).
+2. **`bin/push-branch.mjs` — the tracked branch-push wrapper.** Replaces the ad-hoc
+   `/work/tmp/paystage-branch-push.mjs` (same positional interface, plus named flags). It runs
+   `validatePushInputs()` before `gatePush()`; a bad input exits 2 with the reason and runs no gate, no check and
+   no push. Only valid inputs reach the gate, the ledger pass (source `push-lanes`) and `pushRefOrThrow`.
+   Registered in `bin/push-as.mjs` (`push-branch`).
+3. **`bin/push-lanes.mjs`.** Validates `--limit` (positive integer) and `--remote` (needs a value) before listing
+   any lane; validates each lane's target/tip/worktree HEAD in the planning phase, before any gate worker can be
+   spawned. An invalid lane is skipped with `skipped <lane> — invalid push input: <reason>` and records no gate
+   verdict.
+4. **`bin/check-option1-gate-fix.mjs`.** Adds `push-branch` to the helper identity/push-routing guard and pins
+   the validate-before-gate ordering in both `push-branch` and `push-lanes`.
+
+No schema change; no change to the gate, the ledger format or the root-owned launcher.
+
+## Verification run in this lane (fresh ops clone at `6868ee802`, patch applied with `git am`)
+
+```sh
+node --test bin/lib/push-inputs.test.mjs bin/push-branch.test.mjs bin/push-lanes-inputs.test.mjs \
+  bin/push-lanes.test.mjs bin/push-lane-order.test.mjs bin/push-as.test.mjs
+# -> 45 tests, 45 pass, 0 fail
+
+node bin/check-option1-gate-fix.mjs
+# -> check-option1-gate-fix: PASS
+
+git diff --check HEAD~1..HEAD       # clean
+git -C /work/.wt/ops-run apply --check patches/2372-push-input-preflight/push-inputs-preflight.patch   # applies cleanly
+```
+
+The refusal tests plant a marker in the fixture's `scripts/ci-local.mjs` and assert it was never created; each
+refusal exits 2 in well under 3 s. Tests cover bad target, short sha, sha != branch tip and worktree HEAD
+mismatch (wrong branch and detached HEAD), plus the valid path (gate once, ledger pass recorded, lane pushed to
+origin).
+
+## Row-state note
+
+The row is held by the dispatcher session `session-c9aec041-ea20-46e8-b46e-49b958ec7fca`; this lane is the same
+session id in `loop.sessions`. The row is mislabelled `repo = paystage` (the files are all in the ops repo); the
+paystage branch carries the patch and the store label needs `repo = ops` before the ops commit is proposed.
