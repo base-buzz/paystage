@@ -248,3 +248,16 @@ bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node --test bin/push-s
 exits 1 on 3 stale `supply.*` drifts, so every paystage push-lanes sweep is refused before the push identity is
 invoked; this lane worktree is clean on the same `origin/main` content, and the branch is still absent from
 origin (`git ls-remote origin refs/heads/lane/2354-…` empty), so `lane-propose` leaves the row taken.
+
+**Re-verified on resume (2027-01-02 11:19Z, ops origin/main advanced to `8a08ea791` — #2377 merge-stall/reconcile):**
+the two commits since `2e8e11be1` touch only `bin/check-main-merge-passes.mjs`, `bin/main-red-gate.test.mjs`,
+`bin/merge-path-health.mjs`, `bin/merge-path-health.test.mjs`, `bin/reconcile-loop.mjs`,
+`bin/reconcile-loop.test.mjs` and `ci/ops-checks.json`, none of the gate-slot files. Reused scratch clone
+`artefacts/ops-2354-final-110819`, reset to `8a08ea791`; `git am gate-slot-reclaim.patch` applied cleanly
+(`245d225c`); `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail;
+`CI_GATE_ROOT=<lane>/artefacts/ci-gate node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs
+bin/push-lanes-audit.test.mjs bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node --test
+bin/push-speed.test.mjs` -> 7 pass; `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage
+`npm run typecheck` exit 0; `TMPDIR=<lane>/artefacts/tmp npm test` 1038 pass, 0 fail, 2 skipped (22 workspaces
+ran, log `artefacts/paystage-test-1115.log`); `node scripts/check-claims.mjs` clean (791 files); `git diff --check`
+exit 0. The lane branch is still absent from origin, so `lane-propose` leaves the row taken.
