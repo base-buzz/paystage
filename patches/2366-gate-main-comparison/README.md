@@ -16,7 +16,7 @@ pool, `gatePush`'s main-branch comparison and the push-gate ledger live in
 | Row source | `public.backlog_rows#2366`; measured 2027-01-01 22:12 NZDT: three pushes each printed `Preparing worktree (detached HEAD ...)` then `ci-gate: waiting for a gate slot (3 in use, cap 3) — queued, not refused`; ledger records `the main gate queued for a slot ... — a main-fix comparison cannot be made, so there is no exemption` |
 | Target repo | `base-buzz/paystage-ops` |
 | Patch base | ops `origin/main` `f75abaac513c0f0bb3ca85a7b230a10d5ae99fe7` (2027-01-02, includes #2373 push-speed) |
-| Re-verified against | ops `origin/main` `2e8e11be170bd14d45a7271bd66cd82a8ecd3cd1` (2027-01-02): `verify.mjs` applies cleanly, 57 pass / 0 fail |
+| Re-verified against | ops `origin/main` `8a08ea7915fed7290c61f9748922555b6453d85d` (2027-01-02): `verify.mjs` applies cleanly, 57 pass / 0 fail |
 | Patch | `patches/2366-gate-main-comparison/gate-main-comparison.patch` (`git format-patch` mbox, one commit `a1b38203a`) |
 | Built in | scratch clone `/work/.wt/paystage-2366/tmp/ops-2366-rb` |
 | Lane branch | `lane/2366-a-gate-holds-a-slot-while-its-main-compariso` (paystage) |
@@ -64,7 +64,7 @@ node patches/2366-gate-main-comparison/verify.mjs
    existing queue path (`push-lanes`, `lane-collect`, `push-main`, `auto-merge`), so the
    ledger no longer records that phrase as a gate failure.
 
-## Verification run in this lane (scratch ops clone at `f75abaac5`; re-verified on `95faebd08`, `49b5b97a0`, `acf0a655d`, `dcc519ed`, `9c85eb98` and `2e8e11be`)
+## Verification run in this lane (scratch ops clone at `f75abaac5`; re-verified on `95faebd08`, `49b5b97a0`, `acf0a655d`, `dcc519ed`, `9c85eb98`, `2e8e11be` and `8a08ea79`)
 
 ```sh
 node --test bin/pre-push-ci.test.mjs             # 35 tests, 35 pass, 0 fail
