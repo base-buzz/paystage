@@ -194,3 +194,16 @@ checks: paystage `npm run typecheck` exit 0; `TMPDIR=<lane>/artefacts/tmp npm te
 `node scripts/check-claims.mjs` clean (791 files); `git diff --check` exit 0. Ops `origin/main` unchanged at
 `2e8e11be1` (checked by `git ls-remote`). The lane branch is still not on origin (critical `push-lanes` window is
 `--limit=2`; newer priority-top taken lanes rank ahead), so `lane-propose` leaves the row taken.
+
+**Re-verified on resume (2027-01-02 10:13Z, ops origin/main `2e8e11be1` unchanged):** fresh `git clone` of ops
+origin/main in `artefacts/ops-2354-verify-1013` at `2e8e11be1`; `git am gate-slot-reclaim.patch` applied cleanly
+(`7fd81f695`); `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail; `node --test
+bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs bin/check-push-gate-ledger.test.mjs`
+-> 52 pass, 0 fail; `node bin/check-ci-gate-cap.mjs` -> PASS; `node --test bin/push-speed.test.mjs` -> 7 pass;
+`node --test bin/option1-gate-fix.test.mjs bin/push-main.test.mjs` -> 23 pass, 6 skipped (sudo-only), 0 fail
+(scratch clone's hardcoded `/work/tmp` pointed at the lane's writable `artefacts/tmp`, scratch-only, not part of
+the patch). Lane checks: paystage `npm run typecheck` exit 0; `TMPDIR=<lane>/artefacts/tmp npm test` 1038 pass,
+0 fail, 2 skipped; `node scripts/check-claims.mjs` clean (791 files); `git diff --check` exit 0. Ops `origin/main`
+unchanged at `2e8e11be1` (`git ls-remote`). All 6 taken lane branches are still unpushed and the `--limit=2`
+window is held by taken priority-top lanes (2372/2375/2378), so this high-priority lane remains unswept and
+`lane-propose` leaves the row taken.
