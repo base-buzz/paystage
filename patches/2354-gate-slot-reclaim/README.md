@@ -1,0 +1,76 @@
+# #2354 — reclaim a gate slot only when its owner is confirmed gone or past its own budget (ops patch)
+
+This is the #2354 implementation for `base-buzz/paystage-ops`, carried as an applicable patch in the
+paystage tree because `loop.items` stores the row with `repo = paystage` and the dispatcher created
+`/work/.wt/paystage-2354`, while every file the row names (`bin/lib/ci-gate.mjs`, `bin/lib/pre-push-ci.mjs`,
+`bin/push-lanes.mjs`) lives in the ops repo. This lane cannot write `/work/.wt/ops-run`, so the patch is the
+durable delivery (same convention as `patches/198-file-leases/`, `patches/202-host-capacity/` and
+`patches/196-master-plan-freshness/`).
+
+## Provenance
+
+| Fact | Value |
+|---|---|
+| Row | #2354 — `Reclaim a gate slot only when its owner is confirmed gone or past budget (approved, in build)` |
+| Row source | `public.backlog_rows#2354`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
+| Measured defect | two superseded push wrappers held 2 of 3 gate slots for 46 and 99 minutes; a lane-collect held one for 9h26m burning doomed gates while main was red |
+| Done-when | reclaim only when the owner pid is confirmed gone or the slot is past its own budget; alive, no-pid and unreadable cases are never reclaimed and say why; idempotent on a second run; logged with the evidence |
+| Patch base | ops `origin/main` `6868ee802b8356e6983201b524a50e173dd5f679` (2027-01-02) |
+| Patch | `patches/2354-gate-slot-reclaim/gate-slot-reclaim.patch` (`git format-patch` mbox, one commit `e57deb04b`) |
+| Built in | scratch clone `/work/.wt/paystage-2354/artefacts/ops-2354` (cloned from `/work/.wt/ops-run`) |
+| Lane branch | `lane/2354-reclaim-a-gate-slot-only-when-its-owner-is-c` (paystage) |
+
+## Apply
+
+```sh
+cd /work/.wt/ops-run
+git checkout -b lane/2354-gate-slot-reclaim origin/main
+git am /work/.wt/paystage-2354/patches/2354-gate-slot-reclaim/gate-slot-reclaim.patch
+TMPDIR=/work/tmp node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs
+node bin/check-ci-gate-cap.mjs
+```
+
+Then relabel row #2354 to `repo = ops` in the store and propose the ops commit against #2354; a lane cannot
+relabel its own row.
+
+## What it fixes
+
+1. **One reclaim predicate, narrow on purpose.** `bin/lib/slot-reclaim.mjs` `slotReclaimDecision` reclaims only:
+   - the owner pid is confirmed not alive (`kill(pid, 0)` → not alive; `EPERM` means alive, never "gone"); or
+   - the slot is past **its own** budget (`meta.budgetMs`, written by `acquireGateSlot` from the gate's run
+     timeout + 10m margin; legacy slots with no `budgetMs` fall back to the 2h `GATE_SLOT_MAX_AGE_MS`).
+   Alive-within-budget, no-pid and missing/unreadable-meta slots are **never** reclaimed and each decision carries
+   a reason. (`alive` in the done-when means alive-and-within-budget; a live owner past its declared budget is the
+   "past its own budget" branch and is reclaimed so a wedged gate cannot pin a slot forever.)
+2. **No more `!held.meta` shortcut.** `acquireGateSlot` used to treat a missing/unreadable `meta.json` as dead after
+   5s and reclaim any slot older than a caller-supplied `maxAgeMs`; it now uses `slotReclaimDecision` and writes
+   `budgetMs` into every new slot's `meta.json`.
+3. **Evidence is logged.** Every decision logs pid, observation (`kill(pid, 0) → …`, age vs budget), age, budget
+   and reason — `acquireGateSlot` logs reclaims and first-time leave decisions, and `push-lanes` runs a scan of
+   `slots/` before waiting, printing every decision and appending JSONL to `<gateRoot>/slot-reclaims.jsonl`.
+4. **Idempotent.** Reclaiming is an atomic `rename` to a trash name then remove; a second scan finds nothing to
+   reclaim and writes nothing. `--dry-run` reports `would-reclaim` without touching the slot.
+
+## Verification run in this lane (scratch ops clone at `6868ee802`)
+
+```sh
+TMPDIR=/work/.wt/paystage-2354/artefacts/tmp CI_GATE_ROOT=/work/.wt/paystage-2354/artefacts/ci-gate \
+  node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs
+# -> 25 tests, 25 pass, 0 fail
+
+TMPDIR=/work/.wt/paystage-2354/artefacts/tmp CI_GATE_ROOT=/work/.wt/paystage-2354/artefacts/ci-gate \
+  node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs \
+    bin/check-push-gate-ledger.test.mjs
+# -> 32 + 9 + 7 tests pass (pre-push-ci 32/32, push-lanes 4/4, audit 9/9, ledger 7/7)
+
+node bin/check-ci-gate-cap.mjs
+# -> PASS — cap 3/3 on this host, 3/3 concurrent completed, 4-run max 3, memory-limited cap 1 serialised 2 runs
+```
+
+Fixture copy lists in `bin/pre-push-ci.test.mjs`, `bin/push-lanes-audit.test.mjs`, `bin/check-push-gate-ledger.test.mjs`,
+`bin/handover-record-race.test.mjs`, `bin/option1-gate-fix.test.mjs` and `bin/push-main.test.mjs` were updated to
+copy the new `bin/lib/slot-reclaim.mjs` alongside `bin/lib/ci-gate.mjs` (they build throwaway trees of the gate).
+
+**Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
+of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
+(including #2348's concurrent gate pool and fixes-main reservation) and does not include the #R1 changes.
