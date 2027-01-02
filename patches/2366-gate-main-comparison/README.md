@@ -35,6 +35,13 @@ node bin/check-ci-gate-cache.mjs
 node bin/check-push-speed.mjs
 ```
 
+One-command verification from the paystage worktree (clones the local ops repo, applies the
+patch at its `origin/main`, runs the five test files and seven guards):
+
+```sh
+node patches/2366-gate-main-comparison/verify.mjs
+```
+
 ## What it fixes
 
 1. **The main comparison runs without a slot.** `gatePush` called `gate({ sha: mainSha })`
@@ -71,6 +78,7 @@ node bin/check-ci-gate-cache.mjs                 # PASS
 node bin/check-option1-gate-fix.mjs              # PASS
 node bin/check-prepush-pass.mjs                  # PASS
 node bin/check-push-speed.mjs                    # PASS
+node patches/2366-gate-main-comparison/verify.mjs  # exit 0: 57 pass, 0 fail
 ```
 
 `bin/push-main.test.mjs` was also attempted: 5 pass, 1 sudo-skip, and 7 fail in the lane
