@@ -13,7 +13,7 @@ This lane cannot write `/work/.wt/ops-run`, so the patch is the durable delivery
 |---|---|
 | Row | #2376 — `Dead lane processes: a claimed row whose process is gone is relaunched within 5 minutes, preserving unpushed commits (#2337)` |
 | Row source | `public.backlog_rows#2376`; `loop.items.repo = paystage` (target repo is `base-buzz/paystage-ops`) |
-| Patch base | ops `origin/main` `49b5b97a0` (2027-01-02) |
+| Patch base | ops `origin/main` `49b5b97a0` (2027-01-02); still applies plain to `dcc519ed9` (2027-01-02T09:05Z) |
 | Patch | `patches/2376-dead-lane-relaunch/dead-lane-relaunch.patch` (`git format-patch` mbox, one commit `cba7220ef`) |
 | Built in | scratch clone `/work/.wt/paystage-2376/tmp/ops-2376` |
 | Lane branch | `lane/2376-dead-lane-processes-a-claimed-row-whose-proc` (paystage) |
@@ -283,3 +283,41 @@ the stale `/work/paystage` main checkout: `check-claims` reports 3 stale measure
 refusal was recorded for four other lane branches around the same time (2381, 2378, 2377, 2372), so it is an
 environment/push-hook issue, not this patch; the gate itself passed on the branch tree (`/work/.ci-gate/worktrees/push-ci-P5pmx9`,
 `node scripts/check-claims.mjs` exit 0, 127 measurements, 0 stale).
+
+## Re-verification on ops main dcc519ed9 (2027-01-02T09:05Z)
+
+Ops `origin/main` moved from `acf0a655d` to `dcc519ed9` (`#2370` lane ceiling probe, `#2357` loop supervisor merged).
+The patch is unchanged and applies with plain `git am` (no `--3way`) to a fresh clone at `dcc519ed9`
+(commit `57e024bd9`, clone `/work/.wt/paystage-2376/artefacts/tmp/ops-2376-plain`). From the patched clone:
+
+```sh
+TMPDIR=<lane artefacts>/tmp node --test bin/lib/lane-relaunch.test.mjs
+# -> 7 pass, 0 fail
+
+TMPDIR=<lane artefacts>/tmp node bin/check-dead-lane-relaunch.mjs
+# -> PASS — 31 fact(s), 0 failure(s) (fixture 7 pass, 0 fail)
+
+TMPDIR=<lane artefacts>/tmp LOOP_DB_URL=postgresql://postgres@127.0.0.1:5432/opsloop \
+  node bin/check-dead-lane-relaunch.mjs --live
+# -> PASS — 32 fact(s), 0 failure(s) · live 9 taken row(s), 0 violation(s)
+
+TMPDIR=<lane artefacts>/tmp node --test bin/lib/reclaim.test.mjs bin/lib/reclaim-both-gone.test.mjs \
+  bin/lib/reclaim-attempts.test.mjs bin/lane-collect-final.test.mjs
+# -> 30 pass, 0 fail
+
+node bin/check-loop-timers.mjs            # PASS — 104 fact(s), 0 failure(s)
+node bin/check-lane-alive.mjs             # PASS — claimed rows with no process count 0
+node bin/check-finished-lane-handoff.mjs  # ok · store not checked
+node bin/check-lane-spawn-schema.mjs      # ok — 6 loop.items column shapes
+node --test bin/lib/finished-lane.test.mjs bin/lib/lane-alive.test.mjs bin/lane-pool.test.mjs  # 20 pass
+```
+
+Paystage lane checks: `npm run typecheck` exit 0; `TMPDIR=<lane artefacts>/tmp npm test` exit 0 (1038 pass, 0 fail,
+2 skipped).
+
+Push state at 09:03Z: `git ls-remote origin refs/heads/lane/2376-…` is empty (branch not on origin). The push sweep
+ranks this branch 3rd (`push-lanes --dry-run`: value=taken, priority=top) behind the two actively-committing lanes
+#2375 and #2372; at 08:38Z it gated `e37915f4` green but refused the push because HEAD had moved to `0df36d8b2` between
+plan and push. The done-when still requires the check on ops main and `--live` fired there; merging this paystage
+branch only adds the patch file to paystage main, so the ops patch must still be applied to `base-buzz/paystage-ops`
+and `--live` run from ops main before #2376 is genuinely done.
