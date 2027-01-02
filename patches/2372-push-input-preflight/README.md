@@ -80,7 +80,7 @@ git diff --check HEAD~1..HEAD       # clean
 git -C /work/.wt/paystage-2372/tmp/ops-2372-indep apply --check --reverse /work/.wt/paystage-2372/patches/2372-push-input-preflight/push-inputs-preflight.patch   # applied cleanly on 533fcad6d
 ```
 
-On the paystage lane branch itself (the patch and this README only): `npm run typecheck` exits 0,
+On the paystage lane branch itself (rebased onto paystage `origin/main` `e889dd27`; the patch and this README only): `npm run typecheck` exits 0,
 `TMPDIR=/work/.wt/paystage-2372/tmp npm test` is 1038 pass / 0 fail / 2 skipped (1006 vitest + 32 node), and
 `node scripts/check-claims.mjs` is clean (791 files scanned).
 
