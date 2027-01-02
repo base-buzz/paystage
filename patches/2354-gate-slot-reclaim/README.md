@@ -71,6 +71,13 @@ Fixture copy lists in `bin/pre-push-ci.test.mjs`, `bin/push-lanes-audit.test.mjs
 `bin/handover-record-race.test.mjs`, `bin/option1-gate-fix.test.mjs` and `bin/push-main.test.mjs` were updated to
 copy the new `bin/lib/slot-reclaim.mjs` alongside `bin/lib/ci-gate.mjs` (they build throwaway trees of the gate).
 
+**Re-verified on resume (2027-01-02 05:00Z, ops origin/main still `6868ee802`):** a fresh clone + `git am` gave
+commit `43b4cbe83`; `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass, 0 fail;
+`node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs
+bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node bin/check-ci-gate-cap.mjs` -> PASS. Paystage lane
+checks: `npm run typecheck` exit 0, `npm test` 1038 pass / 0 fail / 1 skipped, and
+`node scripts/run-ci-checks.mjs --workflow ci.yml --set fast` 14 pass / 0 fail.
+
 **Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
 of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
 (including #2348's concurrent gate pool and fixes-main reservation) and does not include the #R1 changes.
