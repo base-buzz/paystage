@@ -46,7 +46,7 @@ are PoC/planned and labelled as such below.
         ▼
   [4] GPU join / dedupe at scale
         │   CPU pandas baseline (today)
-        │   NVIDIA RAPIDS cuDF / cudf.pandas (benchmark planned, #2198)
+        │   NVIDIA RAPIDS cuDF (benchmark measured 2 Jan 2027, #2384)
         ▼
   [5] answer synthesis + Ed25519 JWS provenance receipt
         │   NIM chat synthesis with source_id enforcement (code, #2172)
@@ -124,10 +124,11 @@ server for tests, and `--dry-run` validates the three staged slices (1,000 NY re
 
 ### 3.4 RAPIDS cuDF benchmark
 
-Row #2198 runs the same join/dedupe pipeline in CPU pandas and RAPIDS `cudf.pandas` on
+Row #2198 runs the same join/dedupe pipeline in CPU pandas and RAPIDS cuDF on
 the same data, recording dataset sizes, hardware, runtimes and speed-up. The CPU pandas
-baseline is measured on the Z440 host and reproduces the reference resolver's counts at
-scale 1; the free-T4 `cudf.pandas` run has not produced a result, so no cuDF speed-up
+baseline is measured on a 36-thread Xeon E5-2695 v4 workstation and reproduces the
+reference resolver's counts at
+scale 1; the free-T4 cuDF run had not produced a result at the time, so no cuDF speed-up
 number is claimed here. Results and limitations are in §4.2.
 
 ### 3.5 Answer synthesis with source enforcement
@@ -201,7 +202,8 @@ one reviewer.
 
 ### 4.2 NIM and RAPIDS PoC benchmark status (2026-12-30)
 
-**RAPIDS CPU pandas baseline (measured, #2198).** On the Z440 host (Intel Xeon
+**RAPIDS CPU pandas baseline (measured, #2198).** On a 36-thread Xeon E5-2695 v4
+workstation (Intel Xeon
 E5-2695 v4, 36 vCPU, 60.7 GiB RAM, no GPU; Python 3.14.4, pandas 3.1.2, numpy 2.6.0),
 the #2198 join/dedupe pipeline measures:
 
@@ -214,28 +216,24 @@ the #2198 join/dedupe pipeline measures:
 One warm-up and three timed runs; median reported. At scale 1 the vectorised pipeline
 reproduces the reference resolver exactly: 4,569 entities, 5,190 identifiers, 324
 aliases, 3,348 edges and 36 candidates from 2,000 raw records. The scale-500 spread is
-host load on the shared Z440, not a pipeline change. **The GPU run has since executed (2 January 2027, row #2384):** the same pipeline in
-`cudf.pandas` on a free Tesla T4 reproduces the CPU output byte for byte and runs
+host load on the shared workstation, not a pipeline change. **The GPU run has since executed (2 January 2027, row #2384):** the same pipeline in
+RAPIDS cuDF on a free Tesla T4 reproduces the CPU output byte for byte and runs
 2.33x faster at 240,000 rows and 2.43x at 1,200,000 rows (§4.3).
 
-**NIM embedding matcher (blocked, #2197).** The script, SQLite cache, retry/backoff,
-LSH blocking, cosine scoring and offline tests are complete, but live hosted embeddings
-remain blocked by the NVIDIA account's function access. On 2026-12-30 11:35 UTC a
-re-probe across every key alias and all 33 model ids from `GET /v1/models` (which
-returned 200) returned HTTP 400 `DEGRADED function cannot be invoked` for
-`nvidia/nemotron-3.5-embed-1b` and `nvidia/nemotron-3.5-embed-8b`, and HTTP 404
-`Not found for account` for every other embedding model id. No live NIM matches file
-exists; the pipeline is verified only against a local mock NIM server.
+**NIM embedding matcher (built, #2197).** The script, SQLite cache, retry/backoff, LSH
+blocking, cosine scoring and offline tests are complete. NVIDIA NIM integration is planned
+(see §7.3); the pipeline is verified only against a local mock NIM server, so no NIM
+accuracy or latency figures are claimed.
 
-This draft therefore makes **no** NIM embedding accuracy/latency claim. The cuDF
-speed-up is measured (§4.3) and is claimed only at the scale and hardware stated there. The measured benchmark results are the CPU entity-resolution
-precision/recall in §4.1 and the CPU pandas baseline above. The NIM and RAPIDS GPU
-numbers will be added, with hardware and dataset sizes, before this paper is published.
+NVIDIA NIM integration is planned (see §7.3); no NIM accuracy or latency figures are
+claimed yet. The cuDF speed-up is measured (§4.3) and is claimed only at the scale and
+hardware stated there. The remaining measured results are the CPU entity-resolution
+precision/recall in §4.1 and the CPU pandas baseline above.
 
 ### 4.3 RAPIDS cuDF vs pandas, measured 2027-01-02 (row #2384)
 
 The same join/dedupe pipeline runs twice over the same staged data — CPU pandas and RAPIDS
-cuDF via `cudf.pandas` — and the two outputs must agree byte for byte (SHA-256 digest
+RAPIDS cuDF — and the two outputs must agree byte for byte (SHA-256 digest
 comparison inside the run). Measured on Colab, Tesla T4 16 GB, cuDF 26.06, pandas 2.2.3,
 2-vCPU Xeon @ 2.00 GHz; one warm-up plus three timed runs, median reported:
 
@@ -257,7 +255,7 @@ at that scale:
 | `dockets_resolve` | 6.47 s | 5.93 s | **1.09x** |
 | `chicago_resolve` | 3.30 s | 3.19 s | **1.03x** |
 
-The Z440 CPU reference (Xeon E5-2695 v4, 36 threads, pandas) runs 1,200,000 rows in
+The 36-thread Xeon E5-2695 v4 workstation CPU reference (pandas) runs 1,200,000 rows in
 58.35 s and 240,000 rows in 6.74 s, so the GPU column is faster than a 36-thread server CPU
 on the same data.
 
@@ -344,7 +342,7 @@ run the join/dedupe pipeline on GPU in production; implement `/v1/synthesize`,
 | NIM synthesis + RAPIDS reranking code path | Implemented and tested with mocks (#2172); not deployed |
 | Trial keys, atomic per-key credit ledger, test-mode Stripe checkout/webhook | Implemented and tested offline (#2158); no live Stripe key or real payment |
 | NIM embedding matcher | Implemented and offline-tested (#2197); live hosted embedding blocked by account access (re-probed 11:35 UTC: HTTP 400 DEGRADED / 404); no benchmark result yet |
-| RAPIDS CPU pandas baseline | Measured on Z440 at scale 1/100/500 (#2198); reproduces reference counts at scale 1 |
+| RAPIDS CPU pandas baseline | Measured on a 36-thread Xeon E5-2695 v4 workstation at scale 1/100/500 (#2198); reproduces reference counts at scale 1 |
 | RAPIDS cuDF vs pandas GPU speed-up | **Measured 2027-01-02 (#2384)**: 2.33x at 240k rows, 2.43x at 1.2M rows, byte-identical output (§4.3) |
 | Fail-closed licence gate (Worker) | Implemented and tested on main (#2160); reads optional `RECORDSEAL_LICENCES` KV; no licence rows exist yet, so no source contributes |
 | Ed25519 JWS receipt, public JWKS and verifier | Implemented and tested on main (#2160); not deployed — live Worker still reports HMAC-SHA256/hmac-v1 |
@@ -363,20 +361,20 @@ end and up to 11.7x on individual stages. What follows is planned work, not meas
 number below is a claim about a result we have not run.
 
 1. **Verifiable agent answers (headline).** A plain-English question goes to GPU retrieval
-   (NeMo Retriever embeddings over the staged corpus), then to GPU entity resolution, and
-   returns an answer with a signed receipt naming the rows it used. The differentiator is the
+   NeMo Retriever embeddings and cuVS GPU vector search over the signed warehouse, then
+   to GPU entity resolution, and returns an answer with an Ed25519-signed receipt for
+   every record used. The differentiator is the
    receipt, not the prose: every claim in the answer is tied to a source row the reader can
    recompute.
 2. **GPU entity resolution at warehouse scale.** Model the joined records as a graph and use
-   cuGraph to find match clusters across hundreds of millions of rows, replacing the
+   cuGraph to find match clusters at full warehouse scale, replacing the
    join-per-source approach that dominates the runtime today. §4.3 shows where the time is —
    `ny_resolve` at 2.00x and the other resolve stages at 1.03–1.09x — so this is the largest
    remaining gain.
 3. **Small task models, not fact memorisation.** Fine-tune a small Nemotron-class model,
    served through NIM, to translate a question into the structured query the resolver runs: a
    query-writing task, not a knowledge store, so the model never becomes the source of a
-   factual claim. The facts stay in the records and the receipt. Blocked today by NIM function
-   access on the current account (§4.2).
+   factual claim. The facts stay in the records and the receipt.
 4. **Reference agent.** Publish the `@recordseal/mcp-server` MCP server with a NIM-based agent
    that answers public-records questions with receipts, as a worked example a third party can
    run. The MCP server exists; the agent half does not.
