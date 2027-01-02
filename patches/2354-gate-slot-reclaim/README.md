@@ -143,6 +143,18 @@ bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs b
 writable `artefacts/tmp`); `node bin/check-ci-gate-cap.mjs` -> PASS. Lane checks: paystage `npm run typecheck`
 exit 0, `npm test` 1038 pass, 0 fail, 2 skipped, `node scripts/check-claims.mjs` exit 0.
 
+**Re-verified on resume (2027-01-02 09:20Z, ops origin/main `9c85eb98a` — #2386 lane 429/402 failover recovery):**
+the 16 commits since `dcc519ed9` touch only `bin/lane-failover*`, `bin/lane-supervisor.mjs`, `bin/lane-start*`,
+`bin/lib/lane-alive.mjs`, `bin/lib/lane-drain.mjs`, `bin/lib/lane-failover.mjs`, `bin/lane-telemetry-apply.mjs`,
+`ci/ops-checks.json`, `docs/specs/lane-telemetry.sql` and their tests, none of the gate-slot files. Fresh `git am`
+onto `9c85eb98a` applied cleanly (`98f146f90`); `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs`
+-> 25 pass, 0 fail; `node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs
+bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node --test bin/push-speed.test.mjs
+bin/option1-gate-fix.test.mjs bin/push-main.test.mjs` -> 30 pass, 6 skipped (sudo-only), 0 fail (scratch test
+harness's hardcoded `/work/tmp` pointed at the lane's writable `artefacts/tmp`); `node bin/check-ci-gate-cap.mjs`
+-> PASS. Lane checks: paystage `npm run typecheck` exit 0; `TMPDIR=<lane>/artefacts/tmp npm test` 1038 pass, 0 fail,
+2 skipped.
+
 **Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
 of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
 (including #2348's concurrent gate pool and fixes-main reservation) and does not include the #R1 changes.
