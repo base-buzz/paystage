@@ -81,6 +81,12 @@ bin/option1-gate-fix.test.mjs bin/push-main.test.mjs` -> 30 pass, 6 skipped (sud
 `WORKTMP` pointed at the lane's writable artefacts tmp because the lane sandbox cannot write `/work/tmp`);
 `node bin/check-ci-gate-cap.mjs` -> PASS.
 
+**Re-verified on resume (2027-01-02 06:30Z, ops origin/main `533fcad6d` — AION lane-model switch):** the patch
+still applies cleanly with `git am` onto `533fcad6d` (the new commit touches only model routing/check-nexus-route
+files, none of the gate files). `node --test bin/lib/slot-reclaim.test.mjs bin/lib/ci-gate.test.mjs` -> 25 pass,
+0 fail; `node --test bin/pre-push-ci.test.mjs bin/push-lanes.test.mjs bin/push-lanes-audit.test.mjs
+bin/check-push-gate-ledger.test.mjs` -> 52 pass, 0 fail; `node bin/check-ci-gate-cap.mjs` -> PASS.
+
 **Overlap note:** the local unmerged branch `fix/hold-and-slot-reclaim` carries an older combined implementation
 of this row together with #R1 main-red-hold changes. This patch is standalone on current ops `origin/main`
 (including #2348's concurrent gate pool and fixes-main reservation) and does not include the #R1 changes.
